@@ -1,0 +1,10 @@
+// Open Workbench · CRS MaaS 资源报备快照（模板；真实文件由 tools/crs_report_fetch.js 归一 inbox tools/crs_reports.json 产出）
+// 口径：crs-sfm-demand-my-tracked —— 本人作为 SA / BTE 跟进的客户所提报备单（只读，一单一模型）
+// plans[]: { demandPlanId, deliveryPlanId, demandId, bpid, cid, uid, customerName, demandName, model,
+//            resourceType, resourceTypeDesc, region, site, rateLimitType, rpm, tpm, concurrency, queueTask,
+//            dailyTokens, reasonCategory, scenario, rampUpAt, quotaExpireAt,
+//            approvalStatus, approvalStatusDesc, approvalNodeStatus, deliveryStatus, deliveryStatusDesc,
+//            itemCount, gmtCreate, gmtModified, state }
+// state: draft 草稿未提交 | approving 审批中 | approved 已通过待交付 | delivering 交付中 | delivered 已交付 | rejected 已拒绝 | cancelled 已取消
+// status: ok | degraded（inbox 过期 / 行数腰斩）| unconfigured（占位原样）；linkTemplate 为空即页面不出外链
+window.__CRS_REPORTS__ = {"fetchedAt":"","status":"unconfigured","note":"","source":"","scope":"tracked","scopeDesc":"","window":null,"inboxFetchedAt":"","inboxAgeDays":null,"total":0,"count":0,"linkTemplate":"","plans":[]};

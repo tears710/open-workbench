@@ -1,0 +1,133 @@
+/* ============================================================
+ * Open Workbench · 小橙个人助手设置页（pet.html）
+ * 只承载小橙专属样式；通用卡片 / tab / 表单 / 按钮沿用 app.css。
+ * ============================================================ */
+/* 高度链交给 app.css「知识资产域整段滚动」：hero / KPI / 页内 Tab 面板都取自然高度 */
+
+/* ---------- 头部 ---------- */
+.pet-hero{display:flex;align-items:center;gap:18px;padding:18px 20px;margin-bottom:12px;
+  background:linear-gradient(120deg,#fff7f0 0%,var(--panel) 58%)}
+.pet-face{width:66px;height:66px;flex:none;border-radius:20px;background:linear-gradient(135deg,#ffa45c,#ff6a00);
+  box-shadow:0 8px 22px rgba(255,106,0,.22);display:grid;place-items:center}
+.pet-face svg{width:52px;height:52px;display:block}
+.pet-id{flex:1;min-width:0}
+.pet-nm{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pet-nm h3{font-size:20px;font-weight:800;letter-spacing:-.2px}
+.pet-greet{font-size:var(--fs-body);color:var(--ink-2);margin-top:3px}
+.pet-meta{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:7px;font-size:var(--fs-sub);color:var(--ink-4)}
+.pet-meta b{color:var(--ink-2);font-weight:650}
+.pet-hacts{display:flex;flex-direction:column;gap:7px;flex:none;align-items:stretch}
+.pet-hacts .btn{justify-content:center}
+.pet-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.pet-kpi{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:11px 14px;box-shadow:var(--shadow-sm)}
+.pet-kpi .n{font-size:22px;font-weight:800;letter-spacing:-.4px;line-height:1.15;font-variant-numeric:tabular-nums}
+.pet-kpi .l{font-size:var(--fs-meta);color:var(--ink-4);margin-top:2px}
+
+/* ---------- 通用块 ---------- */
+.pet-msg{display:flex;align-items:flex-start;gap:8px;border-radius:10px;padding:9px 12px;margin-bottom:10px;
+  font-size:var(--fs-sub);line-height:1.6;background:var(--green-soft);color:#065f46;border:1px solid #c9ecd9}
+.pet-msg.bad{background:#fdecef;color:#b91c1c;border-color:#f8c9d3}
+.pet-msg.info{background:var(--blue-soft);color:#1e40af;border-color:#dbe8ff}
+.pet-grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.pet-sec{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow-sm);
+  padding:16px 18px;margin-bottom:12px}
+.pet-sec h4{font-size:var(--fs-h);font-weight:750;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pet-sec .sub{font-size:var(--fs-sub);color:var(--ink-4);line-height:1.65;margin:4px 0 12px}
+.pet-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px}
+.pet-actions .grow{flex:1;min-width:0}
+.pet-form{display:grid;gap:12px}
+.pet-form .row2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.pet-form .row3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.pet-form .fld textarea{min-height:88px}
+.pet-note{font-size:var(--fs-meta);color:var(--ink-4);line-height:1.65}
+.pet-note.warn{color:#92400e;background:var(--amber-soft);border:1px solid #f5dfc0;border-radius:8px;padding:8px 10px}
+.pet-cost{font-size:var(--fs-meta);color:var(--ink-4);margin-top:2px}
+.pet-kv{display:grid;grid-template-columns:110px 1fr;gap:7px 12px;font-size:var(--fs-sub)}
+.pet-kv dt{color:var(--ink-4)}
+.pet-kv dd{color:var(--ink-2);word-break:break-all}
+.pet-kv dd .mono{font-size:var(--fs-meta)}
+
+/* ---------- 技能 ---------- */
+.pet-skill{display:grid;grid-template-columns:1fr auto;gap:8px 14px;align-items:start;padding:11px 0;border-bottom:1px dashed var(--line-2)}
+.pet-skill:last-child{border-bottom:0}
+.pet-skill .nm{display:flex;align-items:center;gap:7px;font-size:var(--fs-body);font-weight:700;cursor:pointer}
+.pet-skill .nm input{accent-color:var(--brand);width:15px;height:15px}
+.pet-skill .d{font-size:var(--fs-sub);color:var(--ink-4);line-height:1.6;margin-top:3px}
+.pet-skill .sc{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.pet-skill .sc .tag{padding:1px 7px;font-size:var(--fs-meta)}
+.pet-skill .rt{font-size:var(--fs-meta);color:var(--ink-4);text-align:right;white-space:nowrap}
+.pet-qlist{border:1px solid var(--line);border-radius:10px;padding:4px 10px;margin-top:10px}
+.pet-qitem{display:flex;gap:9px;align-items:flex-start;padding:8px 0;border-bottom:1px dashed var(--line-2)}
+.pet-qitem:last-child{border-bottom:0}
+.pet-qitem input{accent-color:var(--brand);width:15px;height:15px;margin-top:2px;flex:none}
+.pet-qitem .qn{font-size:var(--fs-sub);font-weight:650;color:var(--ink-2);word-break:break-word}
+.pet-qitem .qd{font-size:var(--fs-meta);color:var(--ink-4);line-height:1.55;margin-top:1px}
+.pet-qitem .qs{font-size:9px;color:var(--ink-4);margin-top:2px}
+.pet-search{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.pet-search input{flex:1;min-width:160px;font:inherit;font-size:var(--fs-body);border:1px solid var(--line);
+  border-radius:8px;padding:6px 10px;outline:none;background:#fff}
+.pet-search input:focus{border-color:var(--brand)}
+
+/* ---------- 人设编辑器 ---------- */
+.pet-docs{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:10px}
+.pet-docpick{font-family:inherit;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:9px;
+  padding:7px 12px;cursor:pointer;font-size:var(--fs-sub);color:var(--ink-3)}
+.pet-docpick b{display:block;font-size:var(--fs-body);color:var(--ink-2)}
+.pet-docpick .pet-note{display:block;margin-top:2px;font-size:var(--fs-meta)}
+.pet-docpick.on{border-color:#ffd8bd;background:var(--brand-soft);color:var(--brand-ink)}
+.pet-docpick.on b{color:var(--brand-ink)}
+.pet-docedit textarea{width:100%;min-height:320px;resize:vertical;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+  font-size:var(--fs-sub);line-height:1.7;border:1px solid var(--line);border-radius:10px;padding:11px 12px;outline:none;color:var(--ink)}
+.pet-docedit textarea:focus{border-color:var(--brand);box-shadow:0 0 0 3px var(--brand-soft)}
+.pet-vers{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.pet-ver{display:flex;align-items:center;gap:8px;font-size:var(--fs-meta);color:var(--ink-4);
+  padding:6px 9px;border:1px solid var(--line-2);border-radius:8px}
+.pet-ver .grow{flex:1;min-width:0;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* ---------- 记忆 ---------- */
+.pet-memlist{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.pet-mem{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fff}
+.pet-mem .mh{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.pet-mem .mh b{font-size:var(--fs-body);font-weight:700;word-break:break-word}
+.pet-mem .mt{font-size:var(--fs-meta);color:var(--ink-4)}
+.pet-mem .mv{font-size:var(--fs-sub);color:var(--ink-2);line-height:1.7;white-space:pre-wrap;word-break:break-word;margin-top:5px}
+.pet-mem .macts{display:flex;gap:5px;margin-left:auto;flex:none}
+.pet-mem .macts .btn{padding:2px 8px;font-size:var(--fs-meta);border-radius:6px}
+.pet-mem.pinned{border-color:#ffd8bd;background:#fffaf5}
+.pet-memform{display:grid;gap:10px;border:1px dashed var(--line);border-radius:10px;padding:12px;margin-top:10px;background:#fbfcfe}
+.pet-empty{font-size:var(--fs-sub);color:var(--ink-4);padding:14px 4px;line-height:1.7}
+.pet-memcfg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+
+/* ---------- 进化 ---------- */
+.pet-prop{border:1px solid #ffd8bd;background:#fffaf5;border-radius:11px;padding:12px 14px;margin-bottom:9px}
+.pet-prop .ph{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pet-prop .ph b{font-size:var(--fs-body);font-weight:750}
+.pet-prop .pr{font-size:var(--fs-sub);color:var(--ink-3);line-height:1.7;margin-top:5px;white-space:pre-wrap;word-break:break-word}
+.pet-prop .pv{font-size:var(--fs-meta);color:var(--ink-4);background:#fff;border:1px solid var(--line-2);border-radius:8px;
+  padding:7px 9px;margin-top:7px;white-space:pre-wrap;word-break:break-word;max-height:140px;overflow:auto}
+.pet-prop .pa{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.pet-journal{border-bottom:1px dashed var(--line-2);padding:9px 0}
+.pet-journal:last-child{border-bottom:0}
+.pet-journal .jh{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pet-journal .jh b{font-size:var(--fs-sub);font-weight:700}
+.pet-journal .jt{font-size:var(--fs-meta);color:var(--ink-4)}
+.pet-journal .jb{font-size:var(--fs-sub);color:var(--ink-3);line-height:1.7;white-space:pre-wrap;margin-top:3px;word-break:break-word}
+.pet-worker{display:flex;flex-wrap:wrap;gap:7px 16px;font-size:var(--fs-sub);color:var(--ink-4)}
+.pet-worker b{color:var(--ink-2);font-weight:650}
+
+@media (max-width:900px){
+  .pet-hero{align-items:flex-start;flex-wrap:wrap}
+  .pet-hacts{flex-direction:row;width:100%}
+  .pet-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .pet-grid2,.pet-form .row2,.pet-form .row3,.pet-memcfg{grid-template-columns:1fr}
+}
+
+/* ---------- 数字人（hero 形象位：真人 HD → 3D → SVG 三级回退） ---------- */
+.pet-face{position:relative;overflow:hidden;transition:width .25s,height .25s}
+.pet-face .pet-avstage{position:absolute;inset:0;display:none}
+.pet-face.pet-hd{width:150px;height:184px;border-radius:22px;box-shadow:0 6px 22px rgba(214,106,26,.18)}
+.pet-face.pet-hd>svg{display:none}
+.pet-face.pet-hd .pet-avstage{display:block}
+.pet-face.pet-3d{width:96px;height:96px;border-radius:26px}
+.pet-face.pet-3d>svg{display:none}
+.pet-face.pet-3d .pet-avstage{display:block}

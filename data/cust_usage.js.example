@@ -1,0 +1,9 @@
+// Open Workbench · 客户云资源用量（七大件）快照模板（真实文件由 tools/fetch/cust_usage_fetch.py 产出，
+// scripts/refresh.js custusage 组拼装；个人数据不入 git）
+// 口径：FBI 616045「公共云资源管理看板」→「客户资源保有量明细」，与 devata 资源页同源；数据日 T+2
+// 七大件 = 弹性计算 / 存储 / 网络 / 安全 / 数据库 / 云原生 / 大数据
+// 明细表按客户给：ECS 保有量(核)、ECS 实例数(个)、OSS 存储量(TB)、网络网元 CU(个)、月95峰值带宽(Gbps)、
+//   公网上行/下行流量(GB)、专线流入/流出(GB)、数据库 CPU 核数(核)/实例数(个)/内存(GB)/磁盘(TB)、
+//   容器 ECS/ECI 日核数(核)、大数据 CU(个)/存储(GB)；「安全」在该明细表无按客户列，页面标注未覆盖。
+// 字段：dataDate / expected / captured / partial / byGc / totals / rows[] / source / fields（列名以接口 label 为准）
+window.__CUST_USAGE__ = {"fetchedAt":"","dataDate":"","expected":0,"captured":0,"partial":true,"rounds":0,"byGc":{},"totals":{},"rows":[],"source":{"dashboard":"公共云资源管理看板（FBI 616045）","table":"客户资源保有量明细","url":"https://fbi.example.com/report/616045"}};

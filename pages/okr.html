@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>OKR 目标 · 个人本体工作台</title>
+<link rel="stylesheet" href="../assets/css/app.css" />
+<script src="../data/_site.js"></script>
+<script src="../data/_caps.js"></script>
+<script src="../data/health.js" onerror="window.__SA_HEALTH_ERR__=1"></script>
+<script src="../data/data.js" onerror="window.__SA_DATA_ERR__=1"></script>
+<script src="../data/demo_alias.js" onerror="window.__DEMO_ALIAS_ERR__=1"></script>
+<script src="../data/okr.js" onerror="window.__OKR_ERR__=1"></script>
+<script src="../data/okr_suggest.js" onerror="window.__OKR_SUGGEST_ERR__=1"></script>
+<script src="../data/cust_profiles.js" onerror="window.__CUST_PROFILES_ERR__=1"></script>
+<script src="../data/campaign.js"></script>
+</head>
+<body data-page="okr">
+<div class="app">
+  <aside class="side">
+    <div class="brand">
+      <div class="logo">本</div>
+      <div>
+        <h1>个人本体工作台</h1>
+        <p>Personal Ontology Workbench</p>
+      </div>
+    </div>
+    <nav class="nav" id="nav"></nav>
+    <div class="side-foot sf-tip">
+      <span class="ti" tabindex="0" aria-label="站点说明" data-tip="数据由本地服务自动维护&#10;口径红线：不报价 · DTU 不透卡型 · POC 不对客"></span>
+    </div>
+  </aside>
+
+  <div id="side-mask" aria-hidden="true"></div>
+
+  <main class="main">
+    <div class="topbar">
+      <div style="display:flex;align-items:center;gap:10px;min-width:0">
+        <button class="mbtn" id="mbtn" aria-label="打开导航" aria-expanded="false" title="导航">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h13"/></svg>
+        </button>
+        <h2 id="title">OKR 目标</h2>
+      </div>
+      <div class="meta">
+        <button class="kbtn" id="kbtn" aria-label="打开命令面板" title="命令面板（⌘K）">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          搜索<kbd>⌘K</kbd>
+        </button>
+        <button class="pill sdot" id="topHealth" title="系统健康明细">检测中</button>
+        <button class="pill sdot" id="topFresh" type="button" data-tip-html="#sa-fresh-tip" aria-label="数据新鲜度明细">数据 · —</button>
+      </div>
+    </div>
+
+    <div class="wrap">
+      <section>
+        <p class="lead"><b>OKR 目标</b><span class="ti" tabindex="0" aria-label="OKR 页说明" data-tip-html="#tip-okr-lead"></span></p>
+        <div id="tip-okr-lead" hidden><b>CRD 目标管理</b>（FY27 年度周期）的 O/KR 原值 ＋ <b>《FY27 上半财年述职》</b>逐章挂载为 S1 进展证据。CRD 内 <code>progress</code> 与 <code>jobReview</code> 均为空，本页不推算完成率：有实测数据的写实测值，缺分子/分母的如实标为口径缺口。支持 <b>✎ 本地编辑</b>（存本机、导出后 <code>npm run okr-sync</code> 人工确认回写 CRD）、<b>✦ AI 辅助建议</b>（<code>npm run okr-ai</code> 生成，采纳进编辑层）与 <b>⇪ 述职回填 CRD</b>（本地桥在线时，把述职证据一键回填为 CRD 进展记录＋KR 状态，弹层逐项勾选确认）。</div>
+
+        <div class="okr-head" id="okrHead">
+          <div class="live-bar" id="okrBar"><div class="st">加载中…</div></div>
+
+          <div class="live-bar" id="okrLiveBar" style="display:none"></div>
+
+          <div id="okrEditBar" style="display:none"></div>
+        </div>
+
+        <div class="okr-id" id="okrId"></div>
+
+        <div class="sec-h"><h3>盘面<span class="ti" tabindex="0" aria-label="盘面说明" data-tip="全部取 CRD 原值 · O 权重为 CRD 各自口径，不可相加当 100%"></span></h3></div>
+        <div class="dt-kstrip pg-kstrip" id="okrKpis"></div>
+
+        <div id="okrSuggest" style="display:none"></div>
+
+        <div class="pt-root" id="okrRoot">
+          <div class="ptabs">
+            <button type="button" class="tabbtn pt-tab active" data-tab="os">目标与关键结果</button>
+            <button type="button" class="tabbtn pt-tab" data-tab="map">述职归属</button>
+            <button type="button" class="tabbtn pt-tab" data-tab="gaps">口径缺口</button>
+            <span class="pt-sp"></span>
+            <button type="button" class="tipchip" id="okrNoteChip" aria-label="OKR 口径与机制说明" data-tip-html="#okrNote"><span class="ti" aria-hidden="true"></span>OKR 口径与机制</button>
+          </div>
+
+          <div class="ppanel active" data-panel="os">
+            <div class="sec-h"><h3>目标与关键结果<span class="ti" tabindex="0" aria-label="目标与关键结果说明" data-tip="KR 数值目标取 krNumIndex，缺失时回落「完成度」口径 · 证据按钮点击读述职原文 · ✎ 编辑模式下可本地修改"></span></h3></div>
+            <div id="okrOs"></div>
+          </div>
+
+          <div class="ppanel fill" data-panel="map">
+            <div class="sec-h"><h3>述职章节 → O/KR 归属<span class="ti" tabindex="0" aria-label="归属表说明" data-tip="↳ 为加粗伪标题子章节 · 点击任意行读该章节原文"></span></h3></div>
+            <div class="ctbl-wrap" id="okrMapWrap">
+              <table class="ctbl">
+                <thead><tr><th scope="col">述职章节</th><th scope="col">归属 O</th><th scope="col" class="num">字数</th><th scope="col" class="num">原文行</th><th scope="col"></th></tr></thead>
+                <tbody id="okrMap"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="ppanel fill" data-panel="gaps">
+            <div class="sec-h"><h3>口径缺口<span class="ti" tabindex="0" aria-label="口径缺口说明" data-tip="已挂载证据中无法与 KR 目标直接对齐的项 · S2 须补分子/分母"></span></h3></div>
+            <div class="ctbl-wrap" style="max-height:none">
+              <table class="ctbl">
+                <thead><tr><th scope="col">KR</th><th scope="col">判定</th><th scope="col">实测数据</th><th scope="col">缺口</th></tr></thead>
+                <tbody id="okrGaps"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div id="okrNote" hidden></div>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<script src="../assets/models/datasource-model.js"></script>
+<script src="../assets/models/demo-model.js"></script>
+<script src="../assets/components/demo-mode.js"></script>
+<script src="../assets/components/core.js"></script>
+<script src="../assets/models/okr-progress-model.js"></script>
+<script src="../assets/pages/okr.js"></script>
+</body>
+</html>

@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>战略方向 · 个人本体工作台</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23ff6a00'/%3E%3Ctext x='32' y='42' text-anchor='middle' font-size='28' fill='white'%3ESA%3C/text%3E%3C/svg%3E" />
+<link rel="stylesheet" href="../assets/css/app.css" />
+<script src="../data/_site.js"></script>
+<script src="../data/_caps.js"></script>
+<script src="../data/health.js" onerror="window.__SA_HEALTH_ERR__=1"></script>
+<script src="../data/data.js" onerror="window.__SA_DATA_ERR__=1"></script>
+<script src="../data/demo_alias.js" onerror="window.__DEMO_ALIAS_ERR__=1"></script>
+<script src="../data/sysstatus.js" onerror="window.__SYS_STATUS_ERR__=1"></script>
+<script src="../data/cust_profiles.js" onerror="window.__CUST_PROFILES_ERR__=1"></script>
+<script src="../data/campaign.js"></script>
+<script src="../data/strategy.js" onerror="window.__STRATEGY_ERR__=1"></script>
+</head>
+<body data-page="strategy">
+<div class="app">
+  <aside class="side">
+    <div class="brand"><div class="logo">本</div><div><h1>个人本体工作台</h1><p>Personal Ontology Workbench</p></div></div>
+    <nav class="nav" id="nav"></nav>
+    <div class="side-foot sf-tip">
+      <span class="ti" tabindex="0" aria-label="站点说明" data-tip="战略方向 · 人工维护 data/strategy.js（不入 git）&#10;内部会议提炼 · 勿截屏外传"></span>
+    </div>
+  </aside>
+  <div id="side-mask" aria-hidden="true"></div>
+  <main class="main">
+    <div class="topbar">
+      <div style="display:flex;align-items:center;gap:10px;min-width:0">
+        <button class="mbtn" id="mbtn" aria-label="打开导航" aria-expanded="false" title="导航"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h13"/></svg></button>
+        <h2>阿里云战略方向</h2>
+      </div>
+      <div class="meta">
+        <button class="kbtn" id="kbtn" aria-label="打开命令面板" title="命令面板（⌘K）"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>搜索<kbd>⌘K</kbd></button>
+        <button class="pill sdot" id="topHealth" title="系统健康明细">检测中</button><button class="pill sdot" id="topFresh" type="button" data-tip-html="#sa-fresh-tip" aria-label="数据新鲜度明细">数据 · —</button>
+      </div>
+    </div>
+    <div class="wrap">
+      <div class="pt-root">
+        <div class="ppanel active">
+          <section id="sgHead" aria-label="战略主线" hidden>
+            <div class="sec-h"><h3>战略主线<span class="ti" tabindex="0" aria-label="战略主线说明" data-tip="人工维护 data/strategy.js（不入 git）· 内部会议提炼，勿截屏外传"></span></h3></div>
+            <div class="card pad">
+              <p class="sg-line" id="sgLine"></p>
+              <div class="mi-chips" id="sgPaths"></div>
+              <p class="sg-src" id="sgMeta"></p>
+            </div>
+          </section>
+
+          <section id="sgPillars" aria-label="四条战线" hidden>
+            <div class="sec-h"><h3>四条战线<span class="ti" tabindex="0" aria-label="四条战线说明" data-tip="四条主攻方向与打法要点 · 色标区分赛道"></span></h3></div>
+            <div class="grid sg-grid" id="sgPillarGrid"></div>
+          </section>
+
+          <section id="sgShifts" aria-label="范式转变" hidden>
+            <div class="sec-h"><h3>范式转变<span class="ti" tabindex="0" aria-label="范式转变说明" data-tip="销售范式的「从 → 到」对照"></span></h3></div>
+            <div class="card pad" id="sgShiftList"></div>
+          </section>
+
+          <section id="sgCta" aria-label="SA 落地动作" hidden>
+            <div class="sec-h"><h3>SA 落地动作<span class="ti" tabindex="0" aria-label="落地动作说明" data-tip="把本页对齐到本周的客户动作 · 前往对应工作页"></span></h3><span class="hint" id="sgActCount"></span></div>
+            <div class="card pad" id="sgActList"></div>
+          </section>
+
+          <section id="blkStratEmpty" hidden>
+            <div class="card pad">
+              <b>战略方向未配置</b>
+              <div class="dm-foot" style="margin-top:6px">复制 data/strategy.js.example 为 data/strategy.js 后手动维护（该文件不入 git）：
+                headline 主线、四条战线（β / α / δ / Physical AI）、范式转变、SA 落地动作与延伸阅读。
+                内容源自内部会议，注意保密。</div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script src="../assets/models/datasource-model.js"></script>
+<script src="../assets/models/demo-model.js"></script>
+<script src="../assets/components/demo-mode.js"></script>
+<script src="../assets/components/core.js"></script>
+<script src="../assets/models/cockpit-model.js"></script>
+<script src="../assets/pages/strategy.js"></script>
+</body>
+</html>

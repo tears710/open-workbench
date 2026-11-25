@@ -1,0 +1,5 @@
+// Open Workbench · Agent&MaaS 日报快照占位（npm run refresh -- --only aitable 生成真实数据；源为钉钉 AI 表格「Agent&MaaS日报」）
+// 金额为日报口径万元；席位/席位GAAP 来自 Agent 板块席位行；trend 保留近 trendDays（tools/aitable_daily.json）天核心指标，
+// 并按日期在本机快照累积，行内 qwen={seats,paid,trial,assigned,active,credits} 供驾驶舱「千问办公使用与积分」块使用
+// （席位行兼容旧「指标」嵌套与 2026-10-29 起平铺两种写法；上游分区缺 活跃/已分配/Credits 时对应字段缺省，页面显式提示暂缺）
+window.__AITABLE_DAILY__ = {"fetchedAt":"","status":"unconfigured","note":"尚未配置：复制 tools/aitable_daily.json.example 为 tools/aitable_daily.json 并填 baseId/tableId，运行 npm run refresh -- --only aitable","source":"tools/aitable_daily_fetch.js · dws aitable「Agent&MaaS日报」","href":"","date":"","kpi":{"maas":null,"agent":null,"total":null,"maasPct":null,"agentPct":null,"totalPct":null,"seatQoder":null,"seatQoderCn":null,"seatQwen":null,"seatTotal":null,"seatDelta":null,"qwenPaid":null,"qwenTrial":null,"qwenCredits":null},"trend":[],"custTop10":{"agent":[],"maas":[]},"modelTop10":[],"productChanges":[],"launches":[],"scenarios":[],"campaign":[],"conclusions":[],"seats":{}};

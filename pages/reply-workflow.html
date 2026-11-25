@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>回复工作流 · 个人本体工作台</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23ff6a00'/%3E%3Ctext x='32' y='42' text-anchor='middle' font-size='28' fill='white'%3ESA%3C/text%3E%3C/svg%3E" />
+<link rel="stylesheet" href="../assets/css/app.css" />
+<script src="../data/_site.js"></script>
+<script src="../data/_caps.js"></script>
+<script src="../data/health.js" onerror="window.__SA_HEALTH_ERR__=1"></script>
+<script src="../data/data.js" onerror="window.__SA_DATA_ERR__=1"></script>
+<script src="../data/demo_alias.js" onerror="window.__DEMO_ALIAS_ERR__=1"></script>
+<script src="../data/sysstatus.js" onerror="window.__SYS_STATUS_ERR__=1"></script>
+<script src="../data/cust_profiles.js" onerror="window.__CUST_PROFILES_ERR__=1"></script>
+</head>
+<body data-page="reply-workflow">
+<div class="app">
+  <aside class="side">
+    <div class="brand"><div class="logo">本</div><div><h1>个人本体工作台</h1><p>Personal Ontology Workbench</p></div></div>
+    <nav class="nav" id="nav"></nav>
+    <div class="side-foot sf-tip">
+      <span class="ti" tabindex="0" aria-label="站点说明" data-tip="回复工作流 · 分类驱动&#10;默认按分类走不同回复流程"></span>
+    </div>
+  </aside>
+  <div id="side-mask" aria-hidden="true"></div>
+  <main class="main">
+    <div class="topbar">
+      <div style="display:flex;align-items:center;gap:10px;min-width:0">
+        <button class="mbtn" id="mbtn" aria-label="打开导航" aria-expanded="false" title="导航"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h13"/></svg></button>
+        <h2>回复工作流</h2>
+      </div>
+      <div class="meta">
+        <button class="kbtn" id="kbtn" aria-label="打开命令面板" title="命令面板（⌘K）"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>搜索<kbd>⌘K</kbd></button>
+        <button class="pill sdot" id="topHealth" title="系统健康明细">检测中</button><button class="pill sdot" id="topFresh" type="button" data-tip-html="#sa-fresh-tip" aria-label="数据新鲜度明细">数据 · —</button>
+      </div>
+    </div>
+
+    <div class="wrap">
+      <section>
+        <p class="lead"><b>回复工作流</b><span class="ti" tabindex="0" aria-label="回复工作流说明" data-tip-html="#tip-rw-lead"></span></p>
+        <div id="tip-rw-lead" hidden>「消息中心 → 待回复」的默认引擎：<b>先按对话内容分类，再按分类走不同的回复流程</b>。<br>
+<b>分类判定</b>：关键词规则零成本预筛（表里的「关键词」），拿不准的批量送本机 QoderCLI 分类（按会话指纹缓存，对话推进才重判）。分类结论落本机 sqlite（<code>~/.open-workbench/reply-suggest.db</code> 的 <code>wflow</code> 表，只存结论不存正文）。<br>
+<b>每类可单独配置</b>：专属回复要求（追加进提示词）、语气、字数上限、上下文来源（客户画像 / 组织架构 / 找人 / 知识库逐类开关）、生成引擎与模型。<br>
+<b>云端引擎为显式例外</b>：默认全部走本机 QoderCLI（正文不出本机）；某类选云端时需勾选确认（落配置留痕），该类建议正文会出机到百炼 DashScope——经 TLS、不落盘、不进日志。<br>
+<b>历史归纳</b>：「从历史总结新分类」扫近期候选的对话线程（只在内存流转），归纳出候选分类与建议配置，<b>生成的是提案</b>——你点「采纳」才进生效清单。<br>
+配置存 <code>~/.open-workbench/reply-workflows.json</code>（0600、仓库外）；内置三类不可删，只能停用或恢复默认。</div>
+
+        <div class="mc-top">
+          <div class="mc-stats" id="rwStats" aria-live="polite"></div>
+          <div class="mc-ops">
+            <button class="btn" id="rwRefresh" type="button">刷新</button>
+            <button class="btn primary" id="rwNew" type="button">新建分类</button>
+          </div>
+        </div>
+
+        <div class="card pad">
+          <div class="note" id="rwFlash" hidden></div>
+          <div id="rwOffline" hidden></div>
+          <div id="rwBody">
+            <div class="rw-list" id="rwList"><div class="mc-empty">加载中…</div></div>
+          </div>
+        </div>
+
+        <div class="card pad" style="margin-top:14px" id="rwProposalCard">
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+            <h3 style="margin:0">历史归纳提案</h3>
+            <button class="btn sm" id="rwDiscover" type="button">从历史总结新分类</button>
+            <span class="hint" id="rwDiscoverNote"></span>
+          </div>
+          <div class="sub" style="margin-top:6px">扫近期待回复候选的对话线程（本机模型、正文不落盘），归纳出已有分类覆盖不到的新分类。产出的是<b>提案</b>，点「采纳」才会生效；采纳后可再编辑。</div>
+          <div class="rw-proposals" id="rwProposals" style="margin-top:10px"></div>
+        </div>
+
+        <div class="card pad" style="margin-top:14px" id="rwTestCard">
+          <h3 style="margin:0">试跑</h3>
+          <div class="sub" style="margin-top:6px">粘贴一句对方消息，先看规则命中；需要的话再让本机模型判一次（约 15–60 秒，不落库、不进缓存）。</div>
+          <textarea id="rwTestText" rows="3" style="width:100%;margin-top:8px;font:inherit;font-size:var(--fs-meta)" placeholder="例如：qwen-max 支持.function call 吗？怎么开通？" spellcheck="false" aria-label="试跑样例文本"></textarea>
+          <div class="pf-row" style="margin-top:6px;gap:8px">
+            <button class="btn sm" id="rwTestRule" type="button">规则判定</button>
+            <button class="btn sm" id="rwTestModel" type="button">规则 + 本机模型判定</button>
+            <span class="hint" id="rwTestNote"></span>
+          </div>
+          <div id="rwTestOut" style="margin-top:8px"></div>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<script src="../assets/models/datasource-model.js"></script>
+<script src="../assets/models/demo-model.js"></script>
+<script src="../assets/components/demo-mode.js"></script>
+<script src="../assets/components/core.js"></script>
+<script src="../assets/pages/reply-workflow.js"></script>
+</body>
+</html>

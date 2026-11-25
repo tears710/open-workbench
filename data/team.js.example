@@ -1,0 +1,8 @@
+// Open Workbench · 团队周报快照（模板；真实文件由 npm run refresh 的 team 组产出，不入仓库）
+// 数据源：钉钉日志收件箱（dws report inbox list「我收到的日志」）逐条 entry get 正文，
+//        按协作关系表 roles 归类 SA / BTE / 其他；AI 判定按素材 hash 缓存（内容不变零调用）。
+// people[]: { name, dept, roles[], domain, cls: sa|bte|tl|other, fromLedger, count, lastAt, reportIds[] }
+// reports[]: { id, sender, dept, template, kind: daily|weekly|other, title, at, sections[{key,value}], chars }
+// _ai: { hash, at, engine, model, stale, overall, highlights[{name,cust,text,kind,at,important,known}], focus[{title,why,names[]}] } | null
+// status: ok | degraded（正文部分失败 / 翻页不完整）| unconfigured（占位原样：dws 未授权或你不是日志收件人）
+window.__TEAM__ = {"_fetchedAt":"","status":"unconfigured","note":"","days":14,"windowStart":"","windowEnd":"","stats":{"reports":0,"senders":0,"kinds":{},"detailFails":0,"aiMode":"skipped"},"people":[],"reports":[],"_ai":null};

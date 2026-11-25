@@ -1,0 +1,10 @@
+{
+  "note": "凌云直上精品案例导入源：宜搭「精品案例」表单导出 xlsx（新表覆盖旧表）+ 已下载素材目录。本文件 gitignore，绝对路径不入库。",
+  "xlsx": [
+    "~/Documents/SA-FY2027/案例-凌云直上/凌云直上案例_New.xlsx",
+    "~/Documents/SA-FY2027/案例-凌云直上/凌云直上SA案例汇总_带下载地址.xlsx"
+  ],
+  "materialDir": "~/Documents/SA-FY2027/案例-凌云直上",
+  "mediaDir": "data/lingyun-media",
+  "yidaHost": "https://yida-group.example.com"
+}

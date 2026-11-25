@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>微信办公 · 个人本体工作台</title>
+<link rel="stylesheet" href="../assets/css/app.css" />
+<script src="../data/_site.js"></script>
+<script src="../data/_caps.js"></script>
+<script src="../data/health.js" onerror="window.__SA_HEALTH_ERR__=1"></script>
+<script src="../data/data.js" onerror="window.__SA_DATA_ERR__=1"></script>
+<script src="../data/demo_alias.js" onerror="window.__DEMO_ALIAS_ERR__=1"></script>
+<script src="../data/sysstatus.js" onerror="window.__SYS_STATUS_ERR__=1"></script>
+<script src="../data/cust_profiles.js" onerror="window.__CUST_PROFILES_ERR__=1"></script>
+<script src="../data/wechat.js" onerror="window.__SA_WECHAT_ERR__=1"></script>
+</head>
+<body data-page="wechat">
+<div class="app">
+  <aside class="side">
+    <div class="brand">
+      <div class="logo">本</div>
+      <div>
+        <h1>个人本体工作台</h1>
+        <p>Personal Ontology Workbench</p>
+      </div>
+    </div>
+    <nav class="nav" id="nav"></nav>
+    <div class="side-foot sf-tip">
+      <span class="ti" tabindex="0" aria-label="站点说明" data-tip="数据由本地服务自动维护&#10;口径红线：不报价 · DTU 不透卡型 · POC 不对客"></span>
+    </div>
+  </aside>
+
+  <div id="side-mask" aria-hidden="true"></div>
+
+  <main class="main">
+    <div class="topbar">
+      <div style="display:flex;align-items:center;gap:10px;min-width:0">
+        <button class="mbtn" id="mbtn" aria-label="打开导航" aria-expanded="false" title="导航">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h13"/></svg>
+        </button>
+        <h2 id="title">微信办公</h2>
+      </div>
+      <div class="meta">
+        <button class="kbtn" id="kbtn" aria-label="打开命令面板" title="命令面板（⌘K）">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          搜索<kbd>⌘K</kbd>
+        </button>
+        <button class="pill sdot" id="topHealth" title="系统健康明细">检测中</button>
+        <button class="pill sdot" id="topFresh" type="button" data-tip-html="#sa-fresh-tip" aria-label="数据新鲜度明细">数据 · —</button>
+      </div>
+    </div>
+
+    <div class="wrap">
+      <section>
+        <p class="lead"><b>微信办公</b><span class="ti" tabindex="0" aria-label="微信办公说明" data-tip-html="#tip-wx-lead"></span></p>
+        <div id="tip-wx-lead" hidden>微信群-客户台账与「与我有关」消息流。数据来自<b>本机微信加密库的本地解密</b>：密钥由 <code>tools/wxkey</code> 在本机抓取（重签副本 + LLDB 断点 <code>CCKeyDerivationPBKDF</code>），SQLCipher 4 逐页解密后提取，<b>全程不出本机、不联网</b>。解密库与密钥留在 <code>~/.open-workbench/wx/</code>（密钥文件 0600），仓库内只落页面数据 <code>data/wechat.js</code>（已 gitignore）。群→客户绑定优先取人工配置 <code>tools/wechat_groups.json</code>，其次复用钉钉侧同一套 <code>cust_map.json</code> 群名推断口径。<b>免打扰群也在内</b>：本机 109/112 个群设了免打扰，所以不走系统通知而直接读库。数据由本地服务自动维护（微信 LIVE 同步按节奏重解密变化库）。</div>
+
+        <div class="sec-h"><h3>微信盘面<span class="ti" tabindex="0" aria-label="微信盘面说明" data-tip="活跃判定：窗口内有消息即活跃&#10;@我 判定：消息 source 的 atuserlist 含我的 wxid&#10;指标悬停看口径"></span></h3><span class="hint" id="wxWindowHint">统计窗口 · —</span></div>
+
+      <div class="pt-root" id="wxRoot">
+        <div class="ptabs">
+          <div class="dt-kstrip" id="wxKpis"></div>
+          <button type="button" class="tabbtn pt-tab active" data-tab="ledger">群-客户台账</button>
+          <button type="button" class="tabbtn pt-tab" data-tab="mine">与我有关</button>
+          <button type="button" class="tabbtn pt-tab" data-tab="todos">@我待办</button>
+          <button type="button" class="tabbtn pt-tab" data-tab="graph">关系图谱</button>
+          <span class="pt-sp"></span>
+          <button type="button" class="tipchip" id="wxNoteChip" aria-label="数据口径 · 来源与隐私边界" data-tip-html="#wxNote"><span class="ti" aria-hidden="true"></span></button>
+        </div>
+
+        <div class="ppanel fill active" data-panel="ledger">
+          <div class="sec-h"><h3>群-客户台账<span class="ti" tabindex="0" aria-label="群台账说明" data-tip-html="#tip-wx-ledger"></span></h3><span class="hint" id="wx-ledger-hint">— 个群</span></div>
+          <div id="tip-wx-ledger" hidden>每个微信群一行：归属客户（<b>已确认</b>＝人工绑定，<b>自动</b>＝群名命中客户名单/别名，<b>待确认</b>＝未命中，需人工判定）、成员数、近 7/30 天与统计窗口内消息数、窗口内活跃人数（去重发言者）、我发言数、@我 累计与是否未回复、是否免打扰、最后消息时间。点行展开看群公告、最近 @我 明细，并可就地绑定客户（写 <code>tools/wechat_groups.json</code>，需本地桥在线）。<b>默认只看与客户有关或近 30 天活跃的群</b>，其余收在「全部」里。</div>
+          <div class="wx-filters" id="wxLedgerFilters"></div>
+          <div id="wxLedger"></div>
+        </div>
+
+        <div class="ppanel fill" data-panel="mine">
+          <div class="sec-h"><h3>与我有关<span class="ti" tabindex="0" aria-label="与我有关说明" data-tip-html="#tip-wx-mine"></span></h3><span class="hint" id="wx-mine-hint">—</span><span id="wx-mine-live"></span></div>
+          <div id="tip-wx-mine" hidden>时间倒序的「需要我看一眼」流，两类来源：<b>@我</b>（群消息 <code>source</code> 的 <code>atuserlist</code> 含我的 wxid，免打扰群同样计入）与<b>单聊未回</b>（最后一条不是我发的，且近 30 天内）。带客户标记的行说明该群已绑定客户。红点＝该会话仍有未读。摘要为消息短摘（富媒体只给类型与标题），完整正文请回微信客户端看。</div>
+          <div class="wx-filters" id="wxMineFilters"></div>
+          <div id="wxMine"></div>
+        </div>
+
+        <div class="ppanel fill" data-panel="todos">
+          <div class="sec-h"><h3>@我未回复待办<span class="ti" tabindex="0" aria-label="待办说明" data-tip-html="#tip-wx-todos"></span></h3><span class="hint" id="wx-todos-hint">—</span></div>
+          <div id="tip-wx-todos" hidden>规则：某群<b>最后一次 @我</b> 之后我在该群没有发过言 → 记为待办。紧急度按距今天数：<b>高</b> ≤2 天 / <b>中</b> ≤7 天 / <b>低</b> ≤30 天 / <b>过期</b> &gt;30 天（过期多是已线下处理，留作回溯）。点行跳到该群在台账里的位置看上下文。</div>
+          <div id="wxTodos"></div>
+        </div>
+
+        <div class="ppanel fill" data-panel="graph">
+          <div class="sec-h"><h3>关系图谱<span class="ti" tabindex="0" aria-label="图谱说明" data-tip-html="#tip-wx-graph"></span></h3><span class="hint" id="wx-graph-hint">—</span></div>
+          <div id="tip-wx-graph" hidden>以我为心的确定性径向布局（统一引擎，不做力学模拟）：内环＝已绑定客户（经本体绑定关系），中环＝群，外环＝跨群出现的人（按共同群数取前 N）。连线粗细＝消息量；群点大小＝消息量、虚边＝未绑定客户、琥珀圈＝@我未回复。悬停看明细。数据单源＝个人本体生效图（群身份/客户绑定），本页台账提供分钟级热态覆盖；全量关系探索（含钉钉侧）在<b>本体管理 → 关系图谱</b>。</div>
+          <div class="wx-filters" id="wxGraphFilters"></div>
+          <div id="wxGraph"></div>
+        </div>
+      </div>
+      </section>
+
+      <div id="wxNote" hidden>
+        <b>数据来源</b>：本机微信 4.1.15 的 SQLCipher 4 加密库（<code>db_storage/</code> 下 23 个库）。密钥在本机抓取，解密与提取全部本地完成，<b>零网络上传</b>。<br/>
+        <b>落盘边界</b>：密钥 <code>~/.open-workbench/wx/keys.json</code>（0600）、解密库 <code>~/.open-workbench/wx/decrypted/</code>、图谱产物 <code>~/.open-workbench/wx/out/</code> 均在仓库外；仓库内只有页面数据 <code>data/wechat.js|json</code>，已 gitignore 并按用户隔离（切换登录用户时归档/移除）。<br/>
+        <b>隐私</b>：落盘数据含群名、成员显示名与消息短摘要（他人内容），仅限本机自用；对外分享材料须先脱敏。<br/>
+        <b>时效</b>：本地数据是<b>解密时刻的截面</b>。微信 4.1 的 WAL 帧是非标准加密结构，未 checkpoint 的最新消息读不到，因此实时性取决于微信自身落盘时机。<br/>
+        <b>合规</b>：仅处理本人账号、本机数据。微信加密机制处于持续对抗演进中，客户端升级可能导致密钥口径失效——失效时页面会给修复指引而不是空白。
+      </div>
+    </div>
+  </main>
+</div>
+
+<script src="../assets/models/datasource-model.js"></script>
+<script src="../assets/models/demo-model.js"></script>
+<script src="../assets/components/demo-mode.js"></script>
+<script src="../assets/components/core.js"></script>
+<script src="../assets/components/live.js"></script>
+<script src="../data/ontology_effective.js" onerror="window.__SA_ONTOLOGY_EFF_ERR__=1"></script>
+<script src="../assets/models/graph-model.js"></script>
+<script src="../assets/components/ontology-graph.js"></script>
+<script src="../assets/pages/wechat.js"></script>
+</body>
+</html>

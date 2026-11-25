@@ -1,0 +1,2 @@
+// Open Workbench · 本体生效图（个人快照勿提交；npm run refresh 物化，页面 <script> 消费，与 ontology_effective.json 同内容）
+window.__ONTOLOGY_EFFECTIVE__={"generatedAt":"","sourceStatus":{},"objects":{},"links":[],"unresolved":[],"stats":{},"conflicts":[],"violations":[],"overlay":null};

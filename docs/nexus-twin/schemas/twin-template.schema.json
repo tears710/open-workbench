@@ -1,0 +1,245 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nexus-twin.local/schemas/twin-template.schema.json",
+  "title": "TwinTemplate",
+  "description": "可分发分身模板 v2。硬规则：不含发送能力、不含 personal/secret、不含会话正文；安装只能收窄。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "name", "version", "minHost", "publisher", "createdAt", "createdBy", "persona", "context", "skills", "policy", "grant", "bindable", "limits", "integrity", "signature"],
+  "properties": {
+    "schema": { "const": "nexus.twin.template/2" },
+    "name": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{1,62}$" },
+    "version": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" },
+    "minHost": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" },
+    "boundary": { "type": ["string", "null"], "pattern": "^bdry_[0-9a-z]{1,32}$" },
+    "publisher": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "keyId"],
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "keyId": { "type": "string", "maxLength": 128 }
+      }
+    },
+    "createdAt": { "type": "string", "format": "date-time" },
+    "createdBy": { "type": "string", "maxLength": 128 },
+    "persona": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "role", "system"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "role": {
+          "type": "string",
+          "enum": ["presales", "delivery-support", "product-qa", "customer-success", "custom"]
+        },
+        "system": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["identity", "persona", "bible"],
+          "properties": {
+            "identity": { "type": "string", "maxLength": 20000 },
+            "persona": { "type": "string", "maxLength": 40000 },
+            "bible": { "type": "string", "maxLength": 40000 }
+          }
+        },
+        "harnessHint": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "backend": { "type": "string", "maxLength": 64 },
+            "modelHint": { "type": "string", "maxLength": 128 }
+          }
+        }
+      }
+    },
+    "context": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["grant"],
+      "properties": {
+        "grant": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["dataClasses", "layers", "items"],
+          "properties": {
+            "dataClasses": {
+              "type": "array",
+              "items": { "type": "string", "enum": ["public", "internal"] },
+              "minItems": 1,
+              "uniqueItems": true
+            },
+            "layers": {
+              "type": "array",
+              "items": { "type": "string", "enum": ["identity", "preference", "domain", "timeline", "sop"] },
+              "uniqueItems": true
+            },
+            "items": {
+              "type": "array",
+              "maxItems": 200,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["kind", "ref", "sensitivityCap"],
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": ["fact", "kb", "case", "group", "persona", "evidence", "tool", "skill"]
+                  },
+                  "ref": { "type": "string", "minLength": 1, "maxLength": 512 },
+                  "sensitivityCap": { "type": "string", "enum": ["public", "internal"] }
+                }
+              }
+            }
+          }
+        },
+        "conclusions": {
+          "type": "array",
+          "maxItems": 200,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["templateConclusionId", "layer", "statement", "evidenceIds", "evidenceHashes", "dataClass", "originDataClass", "confidence", "verifiedAt", "validUntil"],
+            "properties": {
+              "templateConclusionId": { "type": "string", "pattern": "^ctx_[0-9a-f]{24}$" },
+              "layer": { "type": "string", "enum": ["identity", "preference", "domain", "timeline", "sop"] },
+              "statement": { "type": "string", "minLength": 1, "maxLength": 2000 },
+              "evidenceIds": {
+                "type": "array",
+                "items": { "type": "string", "pattern": "^ev_[0-9a-f]{24}$" },
+                "minItems": 1,
+                "uniqueItems": true
+              },
+              "evidenceHashes": {
+                "type": "array",
+                "items": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+                "minItems": 1
+              },
+              "dataClass": { "type": "string", "enum": ["public", "internal"] },
+              "originDataClass": { "type": "string", "enum": ["public", "internal", "personal"] },
+              "confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+              "verifiedAt": { "type": "string", "format": "date-time" },
+              "validUntil": { "type": "string", "format": "date-time" }
+            }
+          }
+        }
+      }
+    },
+    "skills": {
+      "type": "array",
+      "maxItems": 100,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "version", "contentHash"],
+        "properties": {
+          "name": { "type": "string", "maxLength": 64 },
+          "version": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" },
+          "contentHash": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+          "dataClass": { "type": "string", "enum": ["public", "internal"] }
+        }
+      }
+    },
+    "policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["quotePolicy", "identityDisclosure", "defaultMode", "defaultTrigger"],
+      "properties": {
+        "quotePolicy": { "type": "string", "enum": ["block", "internal-only"] },
+        "identityDisclosure": { "const": "required" },
+        "defaultMode": { "const": "draft" },
+        "defaultTrigger": { "type": "string", "enum": ["mention", "keyword"] }
+      }
+    },
+    "grant": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["dataClasses", "layers", "actions", "tools", "channels"],
+      "properties": {
+        "dataClasses": {
+          "type": "array",
+          "items": { "type": "string", "enum": ["public", "internal"] },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "layers": {
+          "type": "array",
+          "items": { "type": "string", "enum": ["identity", "preference", "domain", "timeline", "sop"] },
+          "uniqueItems": true
+        },
+        "actions": {
+          "type": "array",
+          "items": { "type": "string", "enum": ["read", "draft"] },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "tools": {
+          "type": "array",
+          "items": { "type": "string", "maxLength": 64 },
+          "uniqueItems": true
+        },
+        "channels": {
+          "type": "array",
+          "items": { "type": "string", "enum": ["dingtalk", "feishu", "wechat", "email", "webhook"] },
+          "uniqueItems": true
+        }
+      }
+    },
+    "bindable": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["channelKinds", "defaultMode", "defaultTrigger"],
+      "properties": {
+        "channelKinds": {
+          "type": "array",
+          "items": { "type": "string", "enum": ["dingtalk", "feishu", "wechat", "email", "webhook"] },
+          "uniqueItems": true
+        },
+        "defaultMode": { "const": "draft" },
+        "defaultTrigger": { "type": "string", "enum": ["mention", "keyword"] }
+      }
+    },
+    "limits": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["maxGroups", "maxRunsPerHour", "maxCostPerDay"],
+      "properties": {
+        "maxGroups": { "type": "integer", "minimum": 1, "maximum": 100 },
+        "maxRunsPerHour": { "type": "integer", "minimum": 1, "maximum": 1000 },
+        "maxCostPerDay": { "type": "number", "minimum": 0, "maximum": 10000 }
+      }
+    },
+    "integrity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["alg", "digest"],
+      "properties": {
+        "alg": { "const": "sha256" },
+        "digest": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["path", "sha256"],
+            "properties": {
+              "path": { "type": "string", "maxLength": 512 },
+              "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+            }
+          }
+        }
+      }
+    },
+    "signature": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["alg", "keyId", "sig"],
+      "properties": {
+        "alg": { "const": "ed25519" },
+        "keyId": { "type": "string", "maxLength": 128 },
+        "sig": { "type": "string", "pattern": "^[A-Za-z0-9+/=_-]{32,}$" }
+      }
+    },
+    "notes": { "type": "string", "maxLength": 500 }
+  }
+}

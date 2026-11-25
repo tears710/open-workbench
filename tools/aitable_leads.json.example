@@ -1,0 +1,9 @@
+{
+  "$comment": "钉钉 AI 表格「拓新企业清单」→ data/leads.js 的配置模板。复制为 tools/aitable_leads.json 后填入自己 Base / Table / View 的 ID（在 AI 表格链接里：/i/nodes/<baseId>?sheetId=<tableId>&viewId=<viewId>）。字段按名称映射，无需填字段 ID。priorityProvinces = 优先拓新区域（命中计入「优先区域」）；radarCmd = 雷达采集命令（仅页面提示，花 LLM 调用费须显式触发）。此文件为个人数据，不入仓库。",
+  "baseId": "",
+  "tableId": "",
+  "viewId": "",
+  "tableName": "拓新企业清单",
+  "priorityProvinces": ["北京", "山东", "河南", "山西", "河北"],
+  "radarCmd": ""
+}

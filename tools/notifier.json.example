@@ -1,0 +1,25 @@
+{
+  "chat": { "to": "" },
+  "aitable": {
+    "baseId": "",
+    "tableId": "",
+    "baseName": "占位：AI 表格所在知识库名（npm run notify:bootstrap 自动回填）",
+    "tableName": "工作台消息台账",
+    "fields": {
+      "time": "",
+      "kind": "",
+      "title": "",
+      "summary": "",
+      "source": "",
+      "link": ""
+    }
+  },
+  "rules": {
+    "dingtalkTodo": { "enabled": true, "minPriority": "high" },
+    "leads": { "enabled": true },
+    "custChange": { "enabled": true },
+    "custUsage": { "enabled": true },
+    "reportReminder": { "enabled": true, "weekdays": [1, 2, 3, 4, 5], "at": "19:00" }
+  },
+  "quietHours": { "start": "22:00", "end": "08:30" }
+}

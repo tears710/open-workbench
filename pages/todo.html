@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>待办清单 · 个人本体工作台</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23ff6a00'/%3E%3Ctext x='32' y='42' text-anchor='middle' font-size='28' fill='white'%3ESA%3C/text%3E%3C/svg%3E" />
+<link rel="stylesheet" href="../assets/css/app.css" />
+<link rel="stylesheet" href="../assets/css/todo.css" />
+<script src="../data/_site.js"></script>
+<script src="../data/_caps.js"></script>
+<script src="../data/health.js" onerror="window.__SA_HEALTH_ERR__=1"></script>
+<script src="../data/sysstatus.js" onerror="window.__SYSSTATUS_ERR__=1"></script>
+<script src="../data/demo_alias.js" onerror="window.__DEMO_ALIAS_ERR__=1"></script>
+<script src="../data/todo.js" onerror="window.__TODO_ERR__=1"></script>
+</head>
+<body data-page="todo">
+<div class="app">
+  <aside class="side">
+    <div class="brand">
+      <div class="logo">本</div>
+      <div>
+        <h1>个人本体工作台</h1>
+        <p>Personal Ontology Workbench</p>
+      </div>
+    </div>
+    <nav class="nav" id="nav"></nav>
+    <div class="side-foot sf-tip">
+      <span class="ti" tabindex="0" aria-label="站点说明" data-tip="数据由本地服务自动维护&#10;口径红线：不报价 · DTU 不透卡型 · POC 不对客"></span>
+    </div>
+  </aside>
+
+  <div id="side-mask" aria-hidden="true"></div>
+
+  <main class="main">
+    <div class="topbar">
+      <div style="display:flex;align-items:center;gap:10px;min-width:0">
+        <button class="mbtn" id="mbtn" aria-label="打开导航" aria-expanded="false" title="导航">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h13"/></svg>
+        </button>
+        <h2 id="title">待办清单</h2>
+      </div>
+      <div class="meta">
+        <button class="kbtn" id="kbtn" aria-label="打开命令面板" title="命令面板（⌘K）">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          搜索<kbd>⌘K</kbd>
+        </button>
+        <button class="pill sdot" id="topHealth" title="系统健康明细">检测中</button>
+        <button class="pill sdot" id="topFresh" type="button" data-tip-html="#sa-fresh-tip" aria-label="数据新鲜度明细">数据 · —</button>
+      </div>
+    </div>
+
+    <div class="wrap">
+      <section class="todo-head">
+        <p class="lead"><b>待办清单</b><span class="ti" tabindex="0" aria-label="待办清单说明" data-tip-html="#tip-todo-lead"></span></p>
+        <div id="tip-todo-lead" hidden>把钉钉里的 <b>@我</b>、<b>聊天任务</b>、<b>待回复候选</b>、<b>Devata 审批与任务</b>和<b>钉钉待办</b>汇成一条清单，按 <b>逾期 / 今天 / 明天 / 本周 / 更晚</b> 排开；日历视图把有截止时间的事项与钉钉日程放在同一张月历上。<br><b>状态位</b>：完成 / 忽略 / 放回写在本机 <code>~/.open-workbench/todo-state.json</code>（0600、仓库外）；「待回复」来源的状态与驾驶舱、消息中心共用同一份判定结论。<br><b>隐私口径</b>：清单只保留会话名、标题与截断后的摘要，不额外抓正文；所有外链只放行站内页面与 http(s)。<br><b>自动维护</b>：本机服务每 2 小时汇总一次；当日活跃会话与待回复候选另有增量通道。</div>
+
+        <div class="dt-kstrip pg-kstrip" id="todoKpis" aria-live="polite"></div>
+
+        <div class="todo-tools">
+          <div class="seg" id="todoSrc" role="group" aria-label="按来源筛选"></div>
+          <div class="todo-tools-r">
+            <button class="btn" id="todoRefresh" type="button">刷新</button>
+          </div>
+        </div>
+
+        <div class="note" id="todoFlash" hidden></div>
+        <div id="todoOffline" hidden></div>
+        <div class="todo-sources" id="todoSources" aria-label="数据来源状态"></div>
+      </section>
+
+      <div class="pt-root" id="todoTabs">
+        <div class="ptabs">
+          <button type="button" class="tabbtn pt-tab" data-tab="list">清单</button>
+          <button type="button" class="tabbtn pt-tab" data-tab="cal">日历</button>
+          <button type="button" class="tabbtn pt-tab" data-tab="closed">已完成</button>
+        </div>
+
+        <div class="ppanel" data-panel="list">
+          <div class="card pad">
+            <div class="todo-groups" id="todoList"><div class="todo-empty">加载中…</div></div>
+          </div>
+        </div>
+
+        <div class="ppanel" data-panel="cal">
+          <div class="card pad todo-cal-card">
+            <div class="todo-cal-top">
+              <div class="todo-cal-title" id="calTitle">—</div>
+              <div class="todo-cal-nav">
+                <button class="btn sm" type="button" id="calPrev" aria-label="上个月">‹ 上月</button>
+                <button class="btn sm" type="button" id="calToday">今天</button>
+                <button class="btn sm" type="button" id="calNext" aria-label="下个月">下月 ›</button>
+              </div>
+              <div class="todo-cal-legend" aria-hidden="true">
+                <span><i class="lg-it"></i>待办截止</span>
+                <span><i class="lg-ev"></i>钉钉日程</span>
+                <span><i class="lg-od"></i>已逾期</span>
+              </div>
+            </div>
+            <div class="todo-cal-week" aria-hidden="true">
+              <span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span>
+            </div>
+            <div class="todo-cal-grid" id="calGrid"></div>
+            <div class="todo-cal-day" id="calDay"></div>
+          </div>
+        </div>
+
+        <div class="ppanel" data-panel="closed">
+          <div class="card pad">
+            <div class="todo-groups" id="todoClosed"><div class="todo-empty">加载中…</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script src="../assets/models/datasource-model.js"></script>
+<script src="../assets/models/demo-model.js"></script>
+<script src="../assets/components/demo-mode.js"></script>
+<script src="../assets/components/core.js"></script>
+<script src="../assets/pages/todo.js"></script>
+</body>
+</html>

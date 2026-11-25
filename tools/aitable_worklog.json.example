@@ -1,0 +1,22 @@
+{
+  "baseId": "",
+  "tableId": "",
+  "baseName": "Open Workbench数据",
+  "tableName": "历史工作记录",
+  "fields": {
+    "title": { "id": "", "name": "工作标题", "type": "text" },
+    "date": { "id": "", "name": "工作日期", "type": "date" },
+    "customer": { "id": "", "name": "客户", "type": "text" },
+    "category": { "id": "", "name": "原始分类", "type": "singleSelect" },
+    "topic": { "id": "", "name": "主题", "type": "text" },
+    "stage": { "id": "", "name": "生命周期环节", "type": "singleSelect" },
+    "stageSource": { "id": "", "name": "环节来源", "type": "singleSelect" },
+    "confidence": { "id": "", "name": "分类置信度", "type": "singleSelect" },
+    "pattern": { "id": "", "name": "重复模式", "type": "singleSelect" },
+    "source": { "id": "", "name": "来源渠道", "type": "singleSelect" },
+    "sourceKey": { "id": "", "name": "源记录键", "type": "text" },
+    "status": { "id": "", "name": "记录状态", "type": "singleSelect" },
+    "deliverable": { "id": "", "name": "交付物", "type": "url" },
+    "note": { "id": "", "name": "备注", "type": "text" }
+  }
+}

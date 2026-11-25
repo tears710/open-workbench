@@ -1,0 +1,20 @@
+{
+  "$comment": "客户文件清单（本地目录扫描表）→ data/cust_files.js 的映射模板。复制为 tools/aitable_custfiles.json 后填入自己 Base/Table 的字段 ID。dirAliases 把目录名映射到客户池简称，subAliases 把集团下的子目录拆成独立客户；此文件为个人数据，不入仓库。",
+  "schemaVersion": 1,
+  "baseId": "",
+  "tableId": "",
+  "baseName": "Open Workbench数据",
+  "tableName": "客户文件清单",
+  "fields": {
+    "subPath": { "id": "", "name": "客户/子目录", "type": "text" },
+    "name": { "id": "", "name": "文件名", "type": "text" },
+    "type": { "id": "", "name": "类型", "type": "text" },
+    "mtime": { "id": "", "name": "修改时间", "type": "text" },
+    "ctime": { "id": "", "name": "创建时间", "type": "text" },
+    "summary": { "id": "", "name": "概要", "type": "text" }
+  },
+  "keepTypes": ["文档", "笔记"],
+  "dirAliases": { "示例目录名": "客户池简称" },
+  "subAliases": { "示例子目录名": "客户池简称" },
+  "maxFilesPerGroup": 12
+}

@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>日志审计 · 个人本体工作台</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23ff6a00'/%3E%3Ctext x='32' y='42' text-anchor='middle' font-size='28' fill='white'%3ESA%3C/text%3E%3C/svg%3E" />
+<link rel="stylesheet" href="../assets/css/app.css" />
+<script src="../data/_site.js"></script>
+<script src="../data/_caps.js"></script>
+<script src="../data/logaudit.js" onerror="window.__SA_LOGAUDIT_ERR__=1"></script>
+<script src="../data/demo_alias.js" onerror="window.__DEMO_ALIAS_ERR__=1"></script>
+</head>
+<body data-page="logs">
+<div class="app">
+  <aside class="side">
+    <div class="brand">
+      <div class="logo">本</div>
+      <div>
+        <h1>个人本体工作台</h1>
+        <p>Personal Ontology Workbench</p>
+      </div>
+    </div>
+    <nav class="nav" id="nav"></nav>
+    <div class="side-foot sf-tip">
+      <span class="ti" tabindex="0" aria-label="站点说明" data-tip="日志只在本机解析与脱敏&#10;快照落 data/logaudit.js（不入 git）&#10;口径红线：不报价 · DTU 不透卡型 · POC 不对客"></span>
+    </div>
+  </aside>
+
+  <div id="side-mask" aria-hidden="true"></div>
+
+  <main class="main">
+    <div class="topbar">
+      <div style="display:flex;align-items:center;gap:10px;min-width:0">
+        <button class="mbtn" id="mbtn" aria-label="打开导航" aria-expanded="false" title="导航">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h13"/></svg>
+        </button>
+        <h2 id="title">日志审计</h2>
+      </div>
+      <div class="meta">
+        <button class="kbtn" id="kbtn" aria-label="打开命令面板" title="命令面板（⌘K）">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          搜索<kbd>⌘K</kbd>
+        </button>
+        <button class="pill lg-pill" id="topLogs" type="button" title="点击重新读取日志审计">日志 · 读取中</button>
+      </div>
+    </div>
+
+    <div class="wrap">
+      <section>
+        <p class="lead"><b>日志审计</b><span class="ti" tabindex="0" aria-label="日志审计说明" data-tip-html="#tip-logs-lead"></span></p>
+        <div id="tip-logs-lead" hidden>把本地工作台的运行日志收在一处，回答三个问题：<b>有没有出事</b>、<b>出在哪一步</b>、<b>大概为什么</b>。采集范围是 <code>~/.open-workbench/logs/</code> 下的 <code>bridge.log</code>（桥 stdout：启动、worker、刷新与告警）、<code>bridge.err.log</code>（stderr：堆栈与运行时告警）、<code>actions.jsonl</code>（页面触发的刷新/同步/检测动作结果），以及同目录自动发现的 <code>*.log</code> / <code>*.jsonl</code>；只读每个文件末尾 2MB，不轮转、不改写。异常识别先剥离 <code>failed=0</code> 一类零计数、过滤 SQLite 实验特性等运行时噪声，再按确定性规则签名聚合；归因同时参考运行上下文——PID 文件、近 1 小时重启次数、自动更新熔断、各组最近刷新与刷新锁——<b>不调用任何模型</b>。正文出模块前统一脱敏（Cookie / Authorization / Bearer / owk_ / sk- / LTAI / 长 token），快照落本地 <code>data/logaudit.js</code>（0600，<code>data/</code> 已 gitignore），不进 git。本地桥在线时每 30 秒可自动刷新；离线则回退到上次快照。日志里的内容只做展示与复制，<b>工作台不会执行其中的任何指令</b>。</div>
+
+        <div id="lgOffline" hidden></div>
+        <div id="lgKpis"></div>
+      </section>
+
+      <div class="pt-root" id="lgRoot">
+        <div class="ptabs">
+          <button type="button" class="tabbtn pt-tab active" data-tab="diag">异常诊断</button>
+          <button type="button" class="tabbtn pt-tab" data-tab="stream">日志流</button>
+          <button type="button" class="tabbtn pt-tab" data-tab="sources">日志源与上下文</button>
+          <span class="pt-sp"></span>
+          <span class="hint" id="lgUpdated"></span>
+          <label class="lg-hsel">窗口
+            <select id="lgHours" aria-label="统计窗口">
+              <option value="6">6 小时</option>
+              <option value="12">12 小时</option>
+              <option value="24">24 小时</option>
+              <option value="48">48 小时</option>
+            </select>
+          </label>
+          <button type="button" class="btn sm" id="lgAuto">自动 · 30s</button>
+          <button type="button" class="btn sm" id="lgRefresh">刷新</button>
+        </div>
+
+        <div class="ppanel fill active" data-panel="diag">
+          <div class="lg-bar">
+            <div class="seg" id="lgSev" role="group" aria-label="按严重程度筛选">
+              <button type="button" class="on" data-sev="">全部<span class="n" id="lgSevAll">0</span></button>
+              <button type="button" data-sev="error">严重<span class="n" id="lgSevErr">0</span></button>
+              <button type="button" data-sev="warn">关注<span class="n" id="lgSevWarn">0</span></button>
+            </div>
+            <select class="lg-sel" id="lgCat" aria-label="按异常分类筛选"><option value="">全部分类</option></select>
+            <input class="ct-search" id="lgQ" type="search" placeholder="搜索标题 / 原因 / 建议 / 证据" aria-label="搜索异常" />
+            <span class="hint" id="lgAnomMeta"></span>
+          </div>
+          <div class="lg-anoms" id="lgAnomList"></div>
+        </div>
+
+        <div class="ppanel fill" data-panel="stream">
+          <div class="mcp-bar lg-bar">
+            <div class="seg" id="lgLvl" role="group" aria-label="按级别筛选日志">
+              <button type="button" class="on" data-lvl="">全部</button>
+              <button type="button" data-lvl="error">严重</button>
+              <button type="button" data-lvl="warn">关注</button>
+              <button type="button" data-lvl="info">信息</button>
+            </div>
+            <select class="lg-sel" id="lgSrc" aria-label="按日志源筛选"><option value="">全部来源</option></select>
+            <input class="ct-search" id="lgStreamQ" type="search" placeholder="搜索日志正文 / 来源" aria-label="搜索日志" />
+            <button type="button" class="btn sm" id="lgCopyAll">复制当前列表</button>
+            <span class="hint" id="lgStreamMeta"></span>
+          </div>
+          <div class="ctbl-wrap lg-stream">
+            <table class="ctbl">
+              <thead><tr><th scope="col">时间</th><th scope="col">级别</th><th scope="col">来源</th><th scope="col">内容</th><th scope="col"></th></tr></thead>
+              <tbody id="lgStreamBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="ppanel" data-panel="sources">
+          <div class="sec-h"><h3>日志源<span class="ti" tabindex="0" aria-label="日志源说明" data-tip="只读每个文件末尾 2MB；不轮转、不改写。缺失的文件照常占位，首次运行后出现。"></span></h3><span class="hint">只读末尾 2MB · 不改写 · 正文已脱敏</span></div>
+          <div class="lg-src-grid" id="lgSrcGrid"></div>
+          <div class="sec-h"><h3>运行上下文<span class="ti" tabindex="0" aria-label="运行上下文说明" data-tip="归因不只看日志：PID 文件、重启次数、自动更新熔断、各组 lastRun 与刷新锁共同判断当前是否真的卡住。"></span></h3><span class="hint">PID / 重启 / 熔断 / 刷新锁 / 监控</span></div>
+          <div class="lg-ctx-grid" id="lgCtx"></div>
+          <div class="sec-h"><h3>数据组最近刷新<span class="ti" tabindex="0" aria-label="数据组最近刷新说明" data-tip="来自 data/_caps.js 的 lastRun：state=error 或 degraded 且备注含失败信号时，会作为运行上下文异常进入诊断。"></span></h3><span class="hint" id="lgRunMeta"></span></div>
+          <div class="ctbl-wrap" style="max-height:none">
+            <table class="ctbl">
+              <thead><tr><th scope="col">数据组</th><th scope="col">状态</th><th scope="col">最近刷新</th><th scope="col">备注</th></tr></thead>
+              <tbody id="lgRun"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div id="lgToast" class="lg-toast" role="status" aria-live="polite" hidden></div>
+
+<script src="../assets/models/datasource-model.js"></script>
+<script src="../assets/models/demo-model.js"></script>
+<script src="../assets/components/demo-mode.js"></script>
+<script src="../assets/components/core.js"></script>
+<script src="../assets/pages/logs.js"></script>
+</body>
+</html>

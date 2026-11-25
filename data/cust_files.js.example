@@ -1,0 +1,2 @@
+// Open Workbench · 客户本地文件快照模板（真实文件由 npm run refresh --only custfiles 生成：钉钉 AI 表格「客户文件清单」，按客户子目录聚合，仅文档/笔记）
+window.__CUST_FILES__ = {"_fetchedAt":"","source":"dingtalk-aitable","url":"","keepTypes":["文档","笔记"],"maxFilesPerGroup":12,"totalRecords":0,"totalFiles":0,"noDate":0,"groupCount":0,"customerCount":0,"skipped":{"noPath":0,"outOfPool":0,"typeFiltered":0},"byCustomer":{},"_sync":{"mode":"full-scan","status":"unconfigured","lastSuccessAt":"","schemaVersion":1,"url":""}};

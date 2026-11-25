@@ -1,0 +1,20 @@
+{
+  "note": "占位模板：复制本文件为 tools/ipd.json，人工维护 AI×IPD 认知内容（脉络 / 全链路 / 六阶段 / 词典 / 案例 / 适用性 / AI 切入 / 来源索引），然后运行 npm run ipd。字段契约见 tools/fetch/ipd_build.js 的校验；只存认知提炼与索引地址，不复制正文。",
+  "taxonomy": {
+    "termTags": [{ "id": "flow", "t": "流程阶段" }, { "id": "review", "t": "评审" }, { "id": "org", "t": "组织角色" }, { "id": "req", "t": "需求" }, { "id": "reuse", "t": "复用" }, { "id": "upstream", "t": "上游" }, { "id": "downstream", "t": "下游" }],
+    "access": [{ "id": "intranet", "t": "内网" }, { "id": "public", "t": "公开" }],
+    "wheres": [{ "id": "ata", "t": "ATA" }, { "id": "web", "t": "外部公开" }]
+  },
+  "brief": { "one": "一句话认知……", "why": [{ "t": "为什么 SA 要懂 1", "d": "……" }] },
+  "timeline": [{ "year": "1999", "event": "……", "src": ["s-xxx"] }],
+  "chain": [{ "id": "c-xxx", "t": "战略层", "en": "BLM / DSTE", "d": "……", "src": ["s-xxx"] }],
+  "phases": [{ "id": "p-concept", "t": "概念阶段", "goal": "……", "acts": ["……"], "dcp": { "t": "CDCP", "d": "……" }, "tr": "—", "ai": "……" }],
+  "trTable": [{ "id": "TR1", "t": "产品需求 / 概念评审" }],
+  "org": [{ "id": "o-xxx", "t": "IPMT", "en": "集成组合管理团队", "d": "……", "layer": "决策" }],
+  "review": [{ "id": "r-xxx", "t": "DCP 决策评审", "who": "IPMT", "d": "……", "src": ["s-xxx"] }],
+  "terms": [{ "id": "t-xxx", "term": "IPD", "en": "Integrated Product Development", "d": "……", "tag": "flow" }],
+  "cases": [{ "id": "k-xxx", "co": "华为", "title": "……", "d": "……", "facts": ["……（来源 s-xxx）"], "links": [{ "label": "……", "url": "https://…" }], "scope": "public" }],
+  "fit": [{ "id": "f-xxx", "kind": "pro", "t": "……", "d": "……", "src": ["s-xxx"] }],
+  "aiMap": [{ "id": "a-xxx", "t": "需求侧", "points": [{ "t": "……", "d": "……", "kind": "public|view" }], "src": ["s-xxx"] }],
+  "sources": [{ "id": "s-xxx", "title": "……", "author": "……", "where": "ata|web", "url": "https://…", "date": "2026-01-01", "access": "intranet|public", "hits": 0, "note": "……" }]
+}

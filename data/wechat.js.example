@@ -1,0 +1,3 @@
+// Open Workbench · 微信办公快照（模板；真实文件由 tools/wxkey/build.js 从本机微信解密库生成，个人数据不入 git）
+// 形状与 data/wechat.json.example 一致；未抓到密钥/未构建时 window.__SA_WECHAT__.groups 为空，页面给修复指引而非空白
+window.__SA_WECHAT__ = {"version":1,"updatedAt":null,"me":{"wxid":"","name":""},"source":{"decryptedDir":"","dbs":0,"tables":0,"messages":0,"groups":0,"singles":0,"window":90},"stats":{"groups":0,"groupsActive7":0,"groupsActive30":0,"groupsMine7":0,"custBound":0,"atMeAll":0,"atMe30":0,"todos":0,"todosHigh":0,"unread":0,"singleUnreplied":0,"messages":0},"groups":[],"todos":[],"mentions":[],"singles":[],"labels":[]};

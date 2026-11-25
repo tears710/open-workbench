@@ -1,0 +1,61 @@
+name: release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.x'
+
+      - name: Verify tag matches package.json
+        shell: bash
+        run: |
+          ver="$(node -p "require('./package.json').version")"
+          test "v$ver" = "$GITHUB_REF_NAME" || { echo "tag $GITHUB_REF_NAME != package.json $ver"; exit 1; }
+
+      - name: Reuse previous manifest (keeps history of older versions)
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p dist
+          gh release download --pattern update-manifest.json --dir dist --clobber || true
+
+      - name: Build package + manifest
+        shell: bash
+        env:
+          VERSION: ${{ github.ref_name }}
+          REPO: ${{ github.repository }}
+          SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
+        run: |
+          v="${VERSION#v}"
+          args=(build --version "$v" --out dist
+                --base-url "https://github.com/$REPO/releases/download/$VERSION"
+                --notes "Release $VERSION")
+          if [ -n "$SIGNING_KEY" ]; then
+            printf '%s' "$SIGNING_KEY" > "$RUNNER_TEMP/update-key.pem"
+            chmod 600 "$RUNNER_TEMP/update-key.pem"
+            args+=(--key "$RUNNER_TEMP/update-key.pem")
+          fi
+          node scripts/release.js "${args[@]}"
+          ls -l dist
+
+      - name: Publish GitHub Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/* \
+            --title "$GITHUB_REF_NAME" \
+            --notes "open-workbench $GITHUB_REF_NAME"

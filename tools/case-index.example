@@ -1,0 +1,82 @@
+{
+  "version": 1,
+  "updatedAt": "2026-11-07",
+  "note": "内部案例索引示例（不含真实客户数据）。复制为 tools/case-index.json 后按需增删，再运行 npm run case-index 生成 data/case-index.js。",
+  "taxonomy": {
+    "sources": [
+      { "id": "ata", "t": "ATA" },
+      { "id": "yunzhidao", "t": "云知道" }
+    ],
+    "sourceLibs": [
+      { "id": "ai-project", "t": "行业 AI 项目" },
+      { "id": "qwc", "t": "千问办公" },
+      { "id": "cloud", "t": "云产品" },
+      { "id": "ai-coding", "t": "AI Coding" },
+      { "id": "compliance", "t": "数据合规" },
+      { "id": "other", "t": "其他" }
+    ],
+    "publicity": [
+      { "id": "A", "t": "可直接引用" },
+      { "id": "B", "t": "需改写脱敏" },
+      { "id": "C", "t": "仅内部" }
+    ],
+    "access": [
+      { "id": "public", "t": "公开" },
+      { "id": "intranet", "t": "内网" },
+      { "id": "vpn", "t": "需 VPN" },
+      { "id": "limited", "t": "受限" },
+      { "id": "local", "t": "仅本机" }
+    ]
+  },
+  "items": [
+    {
+      "id": "ix-example-manufacturing",
+      "title": "示例：制造企业售后知识问答上线",
+      "subject": "某制造企业",
+      "source": "ata",
+      "sourceLib": "qwc",
+      "industry": "制造",
+      "products": ["千问办公"],
+      "scenes": ["售后支持", "知识问答"],
+      "value": "把分散的售后文档收进企业知识库，一线工程师用自然语言定位故障处理步骤。",
+      "facts": [
+        { "text": "故障定位平均耗时从 40 分钟降到 12 分钟", "basis": "客户内部试点统计，口径待客户确认", "asOf": "2026-09" }
+      ],
+      "links": [
+        { "label": "案例库原页", "url": "cases.html#/qwc", "system": "千问办公", "access": "intranet", "locator": "在「最佳实践」搜索客户名" },
+        { "label": "公开报道", "url": "https://example.com/case", "system": "媒体", "access": "public" }
+      ],
+      "form": "官方案例",
+      "publicity": "B",
+      "date": "2026-09-10",
+      "publishedAt": "2026-09-08",
+      "author": "示例作者",
+      "metrics": { "hit": 1200, "good": 36, "mark": 18 },
+      "owner": "示例维护人",
+      "tags": ["售后", "知识库", "试点"],
+      "note": "对外引用前需客户确认名称与数字口径。"
+    },
+    {
+      "id": "ix-example-ai-coding",
+      "title": "示例：研发团队用 AI Coding 建内部工具",
+      "subject": "",
+      "sourceLib": "ai-coding",
+      "industry": "软件与互联网",
+      "products": ["Qoder"],
+      "scenes": ["内部工具", "代码生成"],
+      "value": "研发团队把重复的脚手架与数据脚本交给 AI 生成，人工只做评审与集成。",
+      "facts": [
+        { "text": "内部工具从需求到可用版本约 3 天", "basis": "团队复盘记录，未独立核验", "asOf": "2026-10" }
+      ],
+      "links": [
+        { "label": "内部复盘", "url": "https://intranet.example.com/retro", "system": "内部文档", "access": "intranet" }
+      ],
+      "form": "内部实践",
+      "publicity": "C",
+      "date": "2026-10-20",
+      "owner": "示例维护人",
+      "tags": ["研发提效", "脚手架"],
+      "note": "仅内部参考，不对外传播。"
+    }
+  ]
+}

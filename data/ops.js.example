@@ -1,0 +1,9 @@
+// Open Workbench · 钉群客户机会扫描快照模板（原始消息不落盘）
+// groups[]: { group, cust, status, note, msgCount, lastAt,
+//             ai:{ summary, opportunities[{customer,title,tracks[],fit,confidence,stage,need,evidence,evidenceVerified,evidenceAt,evidenceSender,action,groups[],lastAt}],
+//                  risks[], todos[{text,owner,due}], maasDemands[{text,model,quota}] } }
+// opportunities 顶层 = 跨群去重后的机会（同客户 + 同轨道 + 同标题合并），供驾驶舱「机会」板块消费；口径在 assets/models/opportunity-model.js
+// tracks: delta(抢 Agent 入口) / beta(数据上云) / alpha(拓新与腰部) / physical(Physical AI) / seats(十百千席位)
+// strategy = data/strategy.js 的主线与轨道摘要；stats = 本轮扫描覆盖（群数 / AI 调用 / 缓存 / 预算延后）
+// maasDemands = 群里对大模型的资源诉求（限流 / 提额 / 点名模型问 TPM·RPM / 开通与报备），供「MaaS 资源报备」区块与 CRS 报备单对齐
+window.__OPS__ = {"fetchedAt":"","status":"unconfigured","note":"在 tools/lifecycle.json 配置 ops.groups","window":{"days":7},"strategy":{"status":"missing","tracks":[]},"groups":[],"opportunities":[],"stats":{}};

@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>案例库 · 个人本体工作台</title>
+<link rel="stylesheet" href="../assets/css/app.css" />
+<link rel="stylesheet" href="../assets/css/build.css" />
+<link rel="stylesheet" href="../assets/css/industry.css" />
+<link rel="stylesheet" href="../assets/css/qwc.css" />
+<link rel="stylesheet" href="../assets/css/intel.css" />
+<link rel="stylesheet" href="../assets/css/hub.css" />
+<script src="../data/_site.js"></script>
+<script src="../data/_caps.js"></script>
+<script src="../data/health.js" onerror="window.__SA_HEALTH_ERR__=1"></script>
+<script src="../data/cases.js" onerror="window.__CASES_ERR__=1"></script>
+<script src="../data/industry.js" onerror="window.__INDUSTRY_ERR__=1"></script>
+<script src="../data/qwc.js" onerror="window.__QWC_ERR__=1"></script>
+<script src="../data/qwc-decks.js" onerror="window.__QWC_DECKS_ERR__=1"></script>
+<script src="../data/case-index.js"></script>
+<script src="../data/casehub.js"></script>
+<script src="../data/cust_profiles.js" onerror="window.__CUST_PROFILES_ERR__=1"></script>
+<script src="../data/data.js" onerror="window.__SA_DATA_ERR__=1"></script>
+<script src="../data/demo_alias.js" onerror="window.__DEMO_ALIAS_ERR__=1"></script>
+</head>
+<body data-page="cases">
+<div class="app">
+  <aside class="side">
+    <div class="brand">
+      <div class="logo">本</div>
+      <div>
+        <h1>个人本体工作台</h1>
+        <p>Personal Ontology Workbench</p>
+      </div>
+    </div>
+    <nav class="nav" id="nav"></nav>
+    <div class="side-foot sf-tip">
+      <span class="ti" tabindex="0" aria-label="站点说明" data-tip="数据由本地服务自动维护&#10;口径红线：不报价 · DTU 不透卡型 · POC 不对客"></span>
+    </div>
+  </aside>
+
+  <div id="side-mask" aria-hidden="true"></div>
+
+  <main class="main">
+    <div class="topbar">
+      <div style="display:flex;align-items:center;gap:10px;min-width:0">
+        <button class="mbtn" id="mbtn" aria-label="打开导航" aria-expanded="false" title="导航">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h13"/></svg>
+        </button>
+        <h2 id="title">案例库</h2>
+      </div>
+      <div class="meta">
+        <button class="kbtn" id="kbtn" aria-label="打开命令面板" title="命令面板（⌘K）">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          搜索<kbd>⌘K</kbd>
+        </button>
+        <button class="pill sdot" id="topHealth" title="系统健康明细">检测中</button>
+        <button class="pill sdot" id="topFresh" type="button" data-tip-html="#sa-fresh-tip" aria-label="数据新鲜度明细">数据 · —</button>
+      </div>
+    </div>
+
+    <div class="wrap">
+      <section>
+        <!-- 五个案例库同页：库切换条是 topbar 下的 .modtabs.sub（core.js 渲染，常驻滚动区之外），
+             面板按 hash（#/hub · #/cases · #/industry · #/qwc · #/intel）显隐——切库不重载，各库筛选态与页签各自保留。
+             #/hub 是统一库（默认落地）：四库快照归一成一个筛选器，卡片与详情复用各库视图。 -->
+        <div class="cslib" data-lib="hub">
+        <div class="cs-head">
+          <p class="lead"><b>案例统一库</b><span class="ti" tabindex="0" aria-label="统一库说明" data-tip-html="#tip-hub-lead"></span></p>
+          <div class="cs-stats" id="hbKpis"></div>
+          <div class="cs-bar"><span class="hint dim" id="hbTotal"></span></div>
+        </div>
+        <div id="tip-hub-lead" hidden>四个案例库（发布材料 / 千问办公 / 内部证据 / 工业软件）归一成一个列表与一套筛选，不用先想进哪个库。&#10;&#10;筛选按使用排序：客户 · 主体与行业找素材做 PPT；口径轴统一回答「能不能对外讲」（对外可讲 / 需确认 / 仅内部，由各库原有口径映射）；形态轴直达用法（发布材料 / 可复现 Demo / 实践案例 / 文章证据 / 厂商案例 / 视频）；「来源」可切回单库视角。&#10;&#10;卡片与详情复用各库原有呈现（提示词翻面、全屏放映、素材预览、引用块、视频播放）。数据随四库刷新自动重建，也可 npm run casehub 单独重建。</div>
+        <div id="hbNote"></div>
+
+        <div class="pt-root" id="hbRoot">
+          <div class="ppanel fill active" data-panel="hub" id="hbMain">
+            <div class="sec-h"><h3>全部案例<span class="ti" tabindex="0" aria-label="统一筛选说明" data-tip="客户 · 主体 / 口径 / 形态 / 来源按使用排序；行业、标签、场景、产品、领域、厂商在「筛选 ▾」里。&#10;排序默认最近更新；关键词可搜标题、描述、客户、行业、场景与标签。"></span></h3></div>
+            <div class="card pad" style="padding:12px 14px">
+              <div class="toolbar" id="hbFilters" style="margin-bottom:8px"></div>
+              <div class="adv-row" id="hbAdv"></div>
+              <div class="q-row">
+                <input class="ct-search" id="hb-q" placeholder="搜索标题 / 客户 / 行业 / 场景 / 标签…">
+                <button type="button" class="chip" id="hbAdvTg" aria-expanded="false" aria-controls="hbAdv">筛选 ▾</button>
+                <button type="button" class="chip" id="hbView" aria-pressed="false" title="卡片 / 紧凑列表切换">☰ 紧凑</button>
+              </div>
+              <div class="cs-grid" id="hbGrid"></div>
+            </div>
+          </div>
+        </div>
+        </div><!-- /.cslib[data-lib=hub] -->
+
+        <div class="cslib" data-lib="cases" hidden>
+        <div class="cs-head">
+          <p class="lead"><b>解决方案案例库</b><span class="ti" tabindex="0" aria-label="案例库说明" data-tip-html="#tip-cases-lead"></span></p>
+          <div class="cs-stats" id="csKpis"></div>
+          <div class="cs-bar" id="csBar"></div>
+        </div>
+        <div id="tip-cases-lead" hidden>已发布的 HTML-PPT 与方案页汇总：Code 平台（a1 CLI，Aone Pages 内网站点）＋ OSS 发布桶（ossutil，自定义域名对外）。同一份材料在多个渠道发布时合并为一条，各渠道地址分列。本页只读元数据（标题 / 路径 / 链接），不存 html 正文；Codeup 为 P2（需云效个人访问令牌）。&#10;&#10;口径红线：「对外」链接才可用于客户；POC 类材料不对客，复制前会二次确认。</div>
+        <div id="tip-cases-video" hidden>本地挂载目录（tools/cases.json videos.dirs）的一级子目录 = 案例集（与 OSS collection 同粒度）。播放走本地桥 /media/video/&lt;token&gt; 流式传输（Range 按需加载，支持拖进度条），URL 不含真实路径与客户名；「对外」视频已发布在 OSS 公共读：复制链接给客户走对外域名，本机「OSS ↗」走直连端点（pf 域名本机可能被云壳拦）。&#10;时长取自 mp4/mov 容器头（mvhd），webm 不解；仅本地视频在桥离线时不可播；演示模式下视频不外放。</div>
+        <div id="csNote"></div>
+
+        <div class="pt-root" id="csRoot">
+          <div class="ptabs">
+            <button type="button" class="tabbtn pt-tab active" data-tab="cases">案例</button>
+            <button type="button" class="tabbtn pt-tab" data-tab="videos" id="csTabVideos" hidden>视频案例</button>
+            <button type="button" class="tabbtn pt-tab" data-tab="build">构建历程</button>
+            <span class="pt-sp"></span>
+          </div>
+
+          <div class="ppanel fill active" data-panel="cases" id="csMain">
+            <div class="sec-h"><h3>案例<span class="ti" tabindex="0" aria-label="案例筛选说明" data-tip="按平台 / 可见范围筛选，类型 / 客户 / 排序在「筛选 ▾」里；支持关键词搜索（标题、描述、页面名、仓库名）。&#10;更新时间：OSS 取文件修改时间；Code 平台无逐文件时间，取仓库最近活跃（标「仓库活跃」）。"></span></h3></div>
+            <div class="card pad" style="padding:12px 14px">
+              <div class="toolbar" id="csFilters" style="margin-bottom:8px"></div>
+              <div class="adv-row" id="csAdv"></div>
+              <div class="q-row">
+                <input class="ct-search" id="cs-q" placeholder="搜索案例标题 / 客户 / 页面名 / 仓库…">
+                <button type="button" class="chip" id="csAdvTg" aria-expanded="false" aria-controls="csAdv">筛选 ▾</button>
+              </div>
+              <div class="cs-grid" id="csGrid"></div>
+            </div>
+          </div>
+
+          <div class="ppanel fill" data-panel="videos" id="vidMain">
+            <div class="sec-h"><h3>视频案例<span class="ti" tabindex="0" aria-label="视频案例说明" data-tip-html="#tip-cases-video"></span></h3><span class="hint dim" id="vidTotal"></span></div>
+            <div class="card pad" style="padding:12px 14px">
+              <div class="toolbar" id="vidFilters" style="margin-bottom:10px"></div>
+              <input class="ct-search" id="vid-q" placeholder="搜索视频标题 / 案例集…">
+              <div id="vidNote"></div>
+              <div class="cs-grid vid-grid" id="vidGrid"></div>
+            </div>
+          </div>
+
+          <div class="ppanel" data-panel="build" id="buildMain">
+            <article class="bld" aria-label="工作台构建历程">
+
+              <header class="bld-hero">
+                <div>
+                  <span class="bld-kicker">案例 · 构建历程</span>
+                  <h3>三周，把一个人的工作台<br>从想法变成每天在用的系统</h3>
+                  <p class="bld-hero-lead">起点不是技术选型，而是一天的真实动线：客户信息、项目进展、沟通记录和汇报材料散在不同地方，每天都要重新拼一次。做法很朴素——先跑通一条最小闭环，再按每周的真实使用，把系统加厚一层。</p>
+                  <div class="bld-hero-meta"><span>一个角色</span><span>三周迭代</span><span>二十多个工作页面</span><span>每天自动更新</span></div>
+                </div>
+                <div class="bld-hero-side" aria-label="构建节奏">
+                  <div class="bld-htl on"><b>10 月 8 日</b><span>从第一条记录开始</span></div>
+                  <div class="bld-htl"><b>10 月 12 日</b><span>骨架跑通，能替代查数</span></div>
+                  <div class="bld-htl"><b>10 月 17 日</b><span>数据连成一条线</span></div>
+                  <div class="bld-htl"><b>10 月 19 日</b><span>从看到建议</span></div>
+                  <div class="bld-htl"><b>10 月 25 日</b><span>收口，能交付、能复用</span></div>
+                </div>
+              </header>
+
+              <div class="bld-kpis">
+                <div><b>三周</b><span>从第一条记录到日常使用</span></div>
+                <div><b>一个人</b><span>产品、开发、维护同一人</span></div>
+                <div><b>二十多个</b><span>覆盖客户、项目、汇报、知识与案例</span></div>
+                <div><b>每天</b><span>数据自动更新，无需手工维护</span></div>
+              </div>
+
+              <section class="bld-sec">
+                <div class="bld-hd"><span class="bld-no">①</span><h3>起点：一天里有三段时间花在“找”上</h3></div>
+                <p class="bld-lead">真正让人疲惫的不是工作量大，而是同一份信息要反复确认。系统要解决的，是这三件每天都在重复的小事。</p>
+                <div class="bld-probs">
+                  <div class="bld-pb"><span>找信息</span><h4>客户近况散在多个地方</h4><p>项目阶段、对接人、历史承诺分别记在客户系统、文档、聊天和表格里，见客户前要重新对一遍。</p></div>
+                  <div class="bld-pb"><span>拼现状</span><h4>汇报靠回忆拼出来</h4><p>周报与复盘需要从多个系统截取、复制、对齐口径，写完只代表“记得住的部分”。</p></div>
+                  <div class="bld-pb"><span>重做材料</span><h4>同类方案没有沉淀</h4><p>做过的好材料留在本地目录里，下一次同类需求仍然从零开始。</p></div>
+                </div>
+              </section>
+
+              <section class="bld-sec">
+                <div class="bld-hd"><span class="bld-no">②</span><h3>构建路径：每周只加一层，每层当天能用</h3></div>
+                <p class="bld-lead">没有一次性设计完整架构。每一周只回答一个问题，验收标准只有一个：这一层能不能在当天的工作里用上。</p>
+                <div class="bld-tl">
+                  <div class="bld-tli">
+                    <div class="bld-tlw">第 1 周<small>10 月 8 日 – 12 日</small></div>
+                    <div class="bld-tld"><i></i></div>
+                    <div class="bld-tlb"><h4>先有骨架</h4><p>从客户、目标、看板三页开始，接上第一批真实数据。目标不是“做个系统”，而是替代每天打开多个系统查数的动作。</p>
+                      <div class="bld-ev"><span>客户视图</span><span>目标看板</span><span>首次演示模式</span></div></div>
+                  </div>
+                  <div class="bld-tli">
+                    <div class="bld-tlw">第 2 周<small>10 月 13 日 – 17 日</small></div>
+                    <div class="bld-tld"><i></i></div>
+                    <div class="bld-tlb"><h4>连成一条线</h4><p>把沟通记录、工作记录与项目进展接进来。页面开始回答“今天先做什么”，而不只是“发生了什么”。</p>
+                      <div class="bld-ev"><span>待办识别</span><span>工作记录归类</span><span>运行状态可见</span></div></div>
+                  </div>
+                  <div class="bld-tli">
+                    <div class="bld-tlw">第 3 周<small>10 月 18 日 – 19 日</small></div>
+                    <div class="bld-tld"><i></i></div>
+                    <div class="bld-tlb"><h4>从看到建议</h4><p>加入知识检索与回复建议：检索结果附出处，建议给出理由；发送与提交仍由本人确认。</p>
+                      <div class="bld-ev"><span>知识检索</span><span>回复建议</span><span>关系图谱</span></div></div>
+                  </div>
+                  <div class="bld-tli">
+                    <div class="bld-tlw">第 4 周<small>10 月 20 日 – 25 日</small></div>
+                    <div class="bld-tld"><i></i></div>
+                    <div class="bld-tlb"><h4>收口与复用</h4><p>补上异常审计、团队视图与案例库，做了一轮全量安全复盘；把个人用法整理成可复制的岗位能力。</p>
+                      <div class="bld-ev"><span>异常审计</span><span>案例库</span><span>全量校验</span></div></div>
+                  </div>
+                </div>
+                <p class="bld-foot">构建过程留有完整版本记录；截至 2026 年 10 月，九百余项自动校验全部通过。</p>
+
+                <h4 class="bld-sub">怎么做到的：一个人 + 一套 AI 协作节奏<span>人负责判断做什么、为什么、边界在哪；AI 负责写、改、测、查。</span></h4>
+                <div class="bld-loop">
+                  <div class="bld-lp"><b>人定问题</b><h5>每天早上只确定一件事</h5><p>今天要解决哪一个真实的不顺手，而不是先列功能清单。</p></div>
+                  <div class="bld-lp"><b>AI 出实现</b><h5>当天拿到可用版本</h5><p>把意图与边界讲清楚，由 AI 完成实现与修改。</p></div>
+                  <div class="bld-lp"><b>真实场景验收</b><h5>不顺手就当场改</h5><p>直接放回当天的工作里试用，不把问题攒成需求池。</p></div>
+                  <div class="bld-lp"><b>自动校验收口</b><h5>回归不进门</h5><p>每次合并前跑全量检查，留下可回溯的版本记录。</p></div>
+                </div>
+
+                <blockquote class="bld-quote">把判断之前的信息整理交给系统，把判断本身留给人。</blockquote>
+              </section>
+
+              <section class="bld-sec">
+                <div class="bld-hd"><span class="bld-no">③</span><h3>每天在用的样子：四个动作，替代四次翻找</h3></div>
+                <p class="bld-lead">系统最终留下的不是功能清单，而是四个每天都在发生的动作。</p>
+                <div class="bld-flow">
+                  <div class="bld-fs"><b>早上 · 先做重要的</b><h4>今日行动</h4><p>谁在等我回复、哪个客户长期没触达、哪条任务逾期，按影响排序。</p><em>不先做“响”的，先做“重要”的。</em></div>
+                  <div class="bld-fs"><b>见客户前 · 一页看全</b><h4>客户视图</h4><p>阶段、项目、历史沟通与相关案例在同一页。</p><em>不用临场回忆，也不用翻四个系统。</em></div>
+                  <div class="bld-fs"><b>一天结束 · 记录归位</b><h4>工作记录</h4><p>本地记录按客户与阶段归类，汇报初稿由此生成。</p><em>写周报从“回忆”变成“审阅”。</em></div>
+                  <div class="bld-fs"><b>方案交付后 · 经验留下</b><h4>案例沉淀</h4><p>已发布材料按客户与类型归档，同类需求直接复用。</p><em>经验不随项目结束而消失。</em></div>
+                </div>
+              </section>
+
+              <section class="bld-sec">
+                <div class="bld-hd"><span class="bld-no">④</span><h3>一页看懂它怎么跑</h3></div>
+                <p class="bld-lead">结构刻意做得很薄：数据只从源头进，页面以只读为主，任何一层出问题都不影响整页打开。</p>
+                <div class="bld-arch">
+                  <div class="bld-layer l1"><b><i></i>数据源</b><p>客户与项目记录 · 商务沟通 · 工作记录 · 文档与知识 · 已发布案例</p></div>
+                  <div class="bld-arr" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></div>
+                  <div class="bld-layer l2"><b><i></i>本地数据层</b><p>统一口径 · 自动巡检 · 单源失败独立降级 · 只读快照</p></div>
+                  <div class="bld-arr" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></div>
+                  <div class="bld-layer l3"><b><i></i>工作台</b><p>今日行动 · 客户与项目 · 汇报 · 知识检索 · 案例</p></div>
+                  <div class="bld-arr" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></div>
+                  <div class="bld-layer l4"><b><i></i>输出</b><p>对客材料 · 周报与复盘 · 回复建议 · 可复用案例</p></div>
+                </div>
+                <div class="bld-principles">
+                  <div class="bld-pr"><b>本地优先</b><span>数据默认落在本机，本地处理优先</span></div>
+                  <div class="bld-pr"><b>只读为主</b><span>读取整理结果，不直接改源系统</span></div>
+                  <div class="bld-pr"><b>失败隔离</b><span>单个数据源异常，不影响整页打开</span></div>
+                  <div class="bld-pr"><b>可回溯</b><span>结论附来源，建议与事实分开</span></div>
+                </div>
+              </section>
+
+              <section class="bld-sec">
+                <div class="bld-hd"><span class="bld-no">⑤</span><h3>四个取舍：每个选择都放弃了另一条路</h3></div>
+                <p class="bld-lead">对个人工具来说，可维护比功能全更重要。下面四个选择，决定了系统今天的样子。</p>
+                <div class="bld-tblwrap">
+                  <table class="bld-tbl">
+                    <thead><tr><th>选择</th><th>放弃了什么</th><th>换来了什么</th></tr></thead>
+                    <tbody>
+                      <tr><td data-l="选择"><b>静态页面 + 自动巡检</b></td><td class="give" data-l="放弃">秒级实时（刷新有分钟级延迟）</td><td class="gain" data-l="换来">永远打得开；网络或单个数据源出问题，不影响使用</td></tr>
+                      <tr><td data-l="选择"><b>本地优先</b></td><td class="give" data-l="放弃">多人协同与云端同步</td><td class="gain" data-l="换来">客户与沟通记录默认留在本机，边界清楚</td></tr>
+                      <tr><td data-l="选择"><b>人做最后决定</b></td><td class="give" data-l="放弃">全自动执行</td><td class="gain" data-l="换来">建议可采纳可忽略，承诺与提交始终由人负责</td></tr>
+                      <tr><td data-l="选择"><b>每周一个闭环</b></td><td class="give" data-l="放弃">一次做全的完整感</td><td class="gain" data-l="换来">每一版当天可用，方向由真实使用纠偏；早期形态会比较粗糙</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </section>
+
+              <section class="bld-sec">
+                <div class="bld-hd"><span class="bld-no">⑥</span><h3>可迁移的四条经验</h3></div>
+                <p class="bld-lead">这套做法不只适用于个人工作台。任何“信息散、判断慢、经验留不住”的岗位，都可以按同样的顺序起步。</p>
+                <div class="bld-methods">
+                  <div class="bld-m"><b>I</b><h4>从一天的动线开始</h4><p>先写清楚早上打开它做什么、见客户前查什么、晚上收什么。页面会自己长出来，不用先画架构图。</p></div>
+                  <div class="bld-m"><b>II</b><h4>每个能力都能回答“它替我省下了什么”</h4><p>答不上来的功能，再新也先不做。功能数量不是进度。</p></div>
+                  <div class="bld-m"><b>III</b><h4>先定边界，再谈智能</h4><p>哪些数据留在本机、哪些动作必须人确认，要在接第一个数据源之前写下来。</p></div>
+                  <div class="bld-m"><b>IV</b><h4>把“能用”当验收标准</h4><p>能演示、能回溯、能交给别人，三条都过才算完成。</p></div>
+                </div>
+              </section>
+
+              <section class="bld-sec">
+                <div class="bld-hd"><span class="bld-no">⑦</span><h3>边界与下一步</h3></div>
+                <p class="bld-lead">把一个原型说成完整产品是容易的，难的是把边界讲清楚。</p>
+                <div class="bld-lim">
+                  <div class="bld-lbox"><h4>已经做到</h4><ul>
+                    <li>单人日常使用，多个工作场景在同一入口完成</li>
+                    <li>多类业务数据自动更新，单源异常不影响整页</li>
+                    <li>结论附来源，建议与事实分开呈现</li>
+                    <li>演示模式可替换客户与项目名称，便于对外讲解</li>
+                  </ul></div>
+                  <div class="bld-lbox no"><h4>还没做</h4><ul>
+                    <li>多人协作与权限体系</li>
+                    <li>跨设备同步；移动端不是主场景</li>
+                    <li>让建议直接变成对外承诺（发送与提交仍由人完成）</li>
+                  </ul></div>
+                </div>
+                <div class="bld-next"><b>下一步</b><p>不是继续加功能，而是把个人工作台封装成岗位能力：让团队按同一套方法复制，而不是复制一套代码。</p></div>
+              </section>
+
+              <footer class="bld-end"><span>构建记录 · 2026 年 10 月</span><span>这份记录会随工作台一起更新。</span></footer>
+
+            </article>
+          </div>
+        </div>
+        </div><!-- /.cslib[data-lib=cases] -->
+
+        <div class="cslib" data-lib="industry" hidden>
+        <div class="cs-head">
+          <p class="lead"><b>AI×工业软件</b><span class="ti" tabindex="0" aria-label="库说明" data-tip-html="#tip-ind-lead"></span></p>
+          <div class="cs-stats" id="indKpis"></div>
+          <div class="cs-bar" id="indBar"></div>
+        </div>
+        <div id="tip-ind-lead" hidden>把与工业软件（CAD / CAE / PLM / MOM / EDA / GIS / 质检 / 内核工具链）相关的历史工作、行业案例与沙龙分享收在一页。&#10;&#10;三个来源：① 工作沉淀＝Qoder / QoderWork 会话自动发现（只读文件头尾片段，不落原文，不进仓库）＋ tools/industry.json 人工口径；② 行业案例＝人工整理的厂商案例清单，只存摘要与官方来源链接；③ 沙龙案例＝本地挂载的视频，播放走本地桥流式传输，URL 不含真实路径。&#10;&#10;口径：自动发现只做线索，标题与结论以人工整理为准；案例视频来自客户现场，对外点名与公开传播需客户书面确认。</div>
+        <div id="indNote"></div>
+
+        <div class="pt-root" id="indRoot">
+          <div class="ptabs">
+            <button type="button" class="tabbtn pt-tab active" data-tab="overview">概览</button>
+            <button type="button" class="tabbtn pt-tab" data-tab="works">工作沉淀</button>
+            <button type="button" class="tabbtn pt-tab" data-tab="cases">行业案例</button>
+            <button type="button" class="tabbtn pt-tab" data-tab="salon">沙龙案例</button>
+            <span class="pt-sp"></span>
+          </div>
+
+          <div class="ppanel active" data-panel="overview" id="indOverview"></div>
+
+          <div class="ppanel" data-panel="works" id="indWorks">
+            <div class="sec-h"><h3>工作沉淀<span class="ti" tabindex="0" aria-label="工作沉淀说明" data-tip="人工整理优先，自动发现补充：Qoder 会话按工业软件词表打分（标题命中权重最高），只读文件头尾片段做判定，不保存对话原文。&#10;自动条目标 auto，标题取自会话首条人类消息，可能与实际内容有偏差——以工作台整理稿为准。"></span></h3><span class="hint dim" id="wkTotal"></span></div>
+            <div class="card pad">
+              <div class="toolbar" id="wkFilters" style="margin-bottom:10px"></div>
+              <input class="ct-search" id="wk-q" placeholder="搜索工作标题 / 摘要 / 标签…">
+              <div class="cs-grid" id="wkGrid"></div>
+            </div>
+          </div>
+
+          <div class="ppanel" data-panel="cases" id="indCases">
+            <div class="sec-h"><h3>行业案例<span class="ti" tabindex="0" aria-label="行业案例说明" data-tip="按方向整理的厂商案例：CAD / CAE / PLM / MOM / EDA / GIS / 工业质检 / 内核与工具链。&#10;只存一句摘要、量化指标与官方来源链接，不复制原文；链接指向厂商官网 / 官方文档 / 公开报道。"></span></h3><span class="hint dim" id="indCsTotal"></span></div>
+            <div class="card pad">
+              <div class="toolbar" id="indCsFilters" style="margin-bottom:10px"></div>
+              <input class="ct-search" id="indCsQ" placeholder="搜索案例标题 / 厂商 / 客户 / 标签…">
+              <div class="cs-grid" id="indCsGrid"></div>
+            </div>
+          </div>
+
+          <div class="ppanel" data-panel="salon" id="indSalon">
+            <div class="sec-h"><h3>沙龙案例<span class="ti" tabindex="0" aria-label="沙龙案例说明" data-tip="近期技术沙龙分享的现场案例。视频挂载在 tools/industry.json videos.dirs，播放走本地桥 /media/video/&lt;token&gt;（Range 流式，可拖进度）；桥离线时仅有 OSS 对外链接的视频可直连。&#10;演示模式下不取流、不播放。"></span></h3><span class="hint dim" id="salonTotal"></span></div>
+            <div id="salonHead"></div>
+            <div class="cs-grid vid-grid" id="salonGrid"></div>
+          </div>
+        </div>
+        </div><!-- /.cslib[data-lib=industry] -->
+
+        <div class="cslib" data-lib="qwc" hidden>
+        <div class="cs-head">
+          <p class="lead"><b>千问办公 · 案例库</b><span class="ti" tabindex="0" aria-label="库说明" data-tip-html="#tip-qwc-lead"></span></p>
+          <div class="cs-stats" id="qwcKpis"></div>
+          <div class="cs-bar" id="qwcBar"></div>
+        </div>
+        <div id="tip-qwc-lead" hidden>千问办公（QwenWork）官方案例弹药库的本地镜像：一张 Excel 两份表（最佳实践 / 场景实践）＋同目录素材树（PPT、案例卡、还原产物 HTML、效果 GIF、操作视频、逐字稿）。&#10;&#10;「客户实践整册」另接入内网 Slide / UI 资产库快照：39 册 / 380 页，按客户归档完整 Slide，卡片给封面缩略图、分享口径、册内页目录与「看原册」外链（内网 SSO）。&#10;&#10;素材不复制、不转码：只建 token 索引，点开由本地桥 /artifact/&lt;token&gt; 流式读取，页面上不出现本机路径。&#10;&#10;口径：内置提示词原样保留，方便「制作同款」；客户名称与素材仅在本机查看，对外使用需客户确认；演示模式下所有素材与缩略图不展示、不播放。</div>
+        <div id="qwcNote"></div>
+
+        <div class="pt-root" id="qwcRoot">
+          <div class="ptabs">
+            <button type="button" class="tabbtn pt-tab active" data-tab="scenes">场景实践</button>
+            <button type="button" class="tabbtn pt-tab" data-tab="practices">最佳实践</button>
+            <button type="button" class="tabbtn pt-tab" data-tab="decks">客户实践整册</button>
+            <span class="pt-sp"></span>
+          </div>
+
+          <div class="ppanel active" data-panel="scenes" id="qwcScenes">
+            <div class="sec-h"><h3>场景实践<span class="ti" tabindex="0" aria-label="场景实践说明" data-tip="场景实践案例库：按客户沉淀的一个个可复现场景，每个场景带提示词、还原产物 HTML、效果 GIF 与操作视频。&#10;操作视频在卡面自动播放（静音循环），点击进弹层看带声音的全屏；点「提示词」把卡片翻到背面看完整提示词，可复制、可去千问办公试做。&#10;「去千问办公试做」用表格里的原链接（含原文提示词），打开的是千问办公沙箱，不影响本地数据。"></span></h3><span class="hint dim" id="qTotal"></span><button type="button" class="rfbtn" id="qFsBtn" hidden aria-label="全屏滑动放映当前筛选结果">⛶ 放映</button></div>
+            <div class="card pad">
+              <div class="toolbar" id="qFilters" style="margin-bottom:10px"></div>
+              <input class="ct-search" id="q-q" placeholder="搜索场景 / 客户 / 行业 / 标签 / 提示词…">
+              <div class="cs-grid" id="qGrid"></div>
+            </div>
+          </div>
+
+          <div class="ppanel" data-panel="decks" id="qwcDecks">
+            <div class="sec-h"><h3>客户实践整册<span class="ti" tabindex="0" aria-label="客户实践整册说明" data-tip="按客户归档的完整 Slide（内部资产库快照：39 册 / 380 页）。&#10;卡片按「封面缩略图 + 分享口径 + 客户 / 行业 / 场景标签 + 册内页目录」呈现；点页码或「册内页」看整册目录，每一页都能单独打开原页。&#10;「看原册 / 看原页」跳内网资产库，需 SSO 登录；缩略图来自本机快照，演示模式下不展示。&#10;口径「可对外 / 单独授权 / 需先沟通 / 未标注」按资产库标注原样保留，对外引用前仍需客户确认。"></span></h3><span class="hint dim" id="dTotal"></span><span class="hint dim" id="dLoose"></span>
+              <div class="qdc-segwrap"><span class="seg" id="dSeg"><button type="button" class="on" data-dview="deck">整册</button><button type="button" data-dview="page">单页</button></span></div>
+            </div>
+            <div class="card pad" id="dDecks">
+              <div class="toolbar" id="dFilters" style="margin-bottom:10px"></div>
+              <input class="ct-search" id="d-q" placeholder="搜索客户 / 册名 / 行业 / 场景 / 页标题…">
+              <div class="cs-grid qdc-grid" id="dGrid"></div>
+            </div>
+          </div>
+
+          <div class="ppanel" data-panel="practices" id="qwcPractices">
+            <div class="sec-h"><h3>最佳实践<span class="ti" tabindex="0" aria-label="最佳实践说明" data-tip="最佳实践弹药库：每个客户一条对外可讲的实践，配套 AI 实践页、三分钟逐字稿、风格 1/2 PPT（可编辑版）、PPT 页截图与外发案例卡。&#10;Excel 之外的本机材料（企业案例合集 PDF、客户汇报 PPT、Demo 包）按「本机补充」并入同一库：卡片带标记，PDF 素材点开直接定位到该案例页。&#10;「对外可讲」以表格口径为准：标「是」可复用，标「否」需先与客户单独沟通；本机补充条目未标注分享口径，对外使用前先与客户确认。"></span></h3><span class="hint dim" id="pTotal"></span></div>
+            <div class="card pad">
+              <div class="toolbar" id="pFilters" style="margin-bottom:10px"></div>
+              <input class="ct-search" id="p-q" placeholder="搜索实践标题 / 客户 / 场景 / 负责人…">
+              <div class="cs-grid" id="pGrid"></div>
+            </div>
+          </div>
+        </div>
+        </div><!-- /.cslib[data-lib=qwc] -->
+
+        <div class="cslib" data-lib="intel" hidden>
+        <div class="cs-head">
+          <p class="lead"><b>内部案例索引</b><span class="ti" tabindex="0" aria-label="库说明" data-tip-html="#tip-intel-lead"></span></p>
+          <div class="cs-stats" id="ixKpis"></div>
+          <div class="cs-bar">
+            <span class="hint dim" id="ixTotal"></span>
+            <button type="button" class="rfbtn" id="ixExport" title="按当前筛选导出 Markdown；演示模式关闭">导出 Markdown</button>
+          </div>
+        </div>
+        <div id="tip-intel-lead" hidden>近半年 ATA、云知道与钉钉文档上沉淀的优秀案例索引：按行业 AI 项目、千问办公、云产品、AI Coding、数据合规归入主题库，一条条收成「核心事实 + 口径 + 索引地址」，做 PPT 时先在这里找证据，不复制正文。&#10;&#10;每条只存：来源站 / 作者 / 发布时间 / 热度（浏览、点赞、收藏、推荐）、主体 / 行业 / 产品 / 场景、可引用事实（数字必须带口径与时点）、索引地址（内网 / 需 VPN / 受限 / 公开分级）。&#10;&#10;口径：A 可直接引用；B 需改写脱敏；C 仅内部。演示模式隐藏 C 级案例与非公开链接，主体真名替换为「某企业」。索引源 tools/case-index.json 人工策展，运行 npm run case-index 生成快照。</div>
+        <div id="ixNote"></div>
+
+        <div class="pt-root" id="ixRoot">
+          <div class="ppanel fill active" data-panel="index" id="ixPanel">
+            <div class="sec-h"><h3>索引<span class="ti" tabindex="0" aria-label="索引筛选说明" data-tip="按来源站（ATA / 云知道 / 钉钉文档）、主题库、口径、行业、产品、场景、访问级别筛选，支持关键词搜索（标题、客户、作者、价值、事实与口径均可搜）。&#10;「最近更新」按条目日期倒序；A / B / C 是引用口径，不是可信度。"></span></h3></div>
+            <div class="card pad" style="padding:12px 14px">
+              <div id="ixFilters"></div>
+              <input class="ct-search" id="ix-q" style="margin-top:10px" placeholder="搜索客户 / 标题 / 作者 / 产品 / 场景 / 事实…">
+              <div class="cs-grid" id="ixGrid"></div>
+            </div>
+          </div>
+        </div>
+        </div><!-- /.cslib[data-lib=intel] -->
+      </section>
+
+      <div class="drawer-mask" id="ixMask"></div>
+      <aside class="drawer" id="ixDrawer" role="dialog" aria-modal="true" aria-labelledby="ixDTitle" aria-hidden="true">
+        <header><b id="ixDTitle">案例详情</b><button type="button" class="cd-close" id="ixDClose" aria-label="关闭">×</button></header>
+        <div class="db" id="ixDBody"></div>
+        <footer id="ixDFoot"></footer>
+      </aside>
+    </div>
+  </main>
+</div>
+
+<script src="../assets/models/datasource-model.js"></script>
+<script src="../assets/models/demo-model.js"></script>
+<script src="../assets/components/demo-mode.js"></script>
+<script src="../assets/components/core.js"></script>
+<script src="../assets/components/artview.js"></script>
+<script src="../assets/models/cases-model.js"></script>
+<script src="../assets/models/industry-model.js"></script>
+<script src="../assets/models/qwc-model.js"></script>
+<script src="../assets/models/case-index-model.js"></script>
+<script src="../assets/models/casehub-model.js"></script>
+<script src="../assets/models/atoms-model.js"></script>
+<script src="../assets/components/atoms.js"></script>
+<script src="../assets/components/industry-view.js"></script>
+<script src="../assets/models/qwc-decks-model.js"></script>
+<script src="../assets/components/qwc-decks-view.js"></script>
+<script src="../assets/components/qwc-view.js"></script>
+<script src="../assets/components/intel-view.js"></script>
+<script src="../assets/components/hub-view.js"></script>
+<script src="../assets/pages/cases.js"></script>
+</body>
+</html>

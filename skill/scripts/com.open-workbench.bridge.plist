@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Open Workbench · 本地桥常驻（launchd LaunchAgent）模板
+
+  由 skill/scripts/install-agent.sh 把 __TOKEN__ 替换成实机路径后写入
+  ~/Library/LaunchAgents/com.open-workbench.bridge.plist。不要直接加载本模板。
+
+  为什么需要它：数据过期自动补刷（scripts/lib/live/stale.js）挂在桥进程里，桥不常驻就等于
+  没有自动刷新。原先的工作日定时任务依赖 Qoder 会话在线，会话不在整条链路就停摆。
+
+  关键取舍：
+    KeepAlive.SuccessfulExit=false + Crashed=true —— 崩溃/异常退出才拉起；Ctrl-C 或
+      launchctl bootout 的正常退出（exit 0）不重启，否则卸载不掉。
+    ThrottleInterval=30 —— 起不来时最快 30s 重试一次，避免崩溃循环打满 CPU。
+    ProcessType=Background + Nice=10 + LowPriorityIO —— 桥是后台服务，不与前台抢资源。
+    PATH 必须显式给全：launchd 不加载 shell profile，桥的 config.resolveBin 靠 PATH 找
+      a1 / dws / qodercli / python3，缺一个对应能力就整块隐藏。
+    LANG 必须给：gen_sysstatus.py 等 Python 子进程要输出中文，缺 LANG 会退回 ASCII 编码报错。
+-->
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.open-workbench.bridge</string>
+
+  <key>ProgramArguments</key>
+  <array>
+    <string>__NODE__</string>
+    <string>__ROOT__/scripts/bridge.js</string>
+  </array>
+
+  <key>WorkingDirectory</key>
+  <string>__ROOT__</string>
+
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>HOME</key>
+    <string>__HOME__</string>
+    <key>OW_ROOT</key>
+    <string>__ROOT__</string>
+    <key>OW_HOME</key>
+    <string>__OWHOME__</string>
+    <key>PATH</key>
+    <string>__PATH__</string>
+    <key>LANG</key>
+    <string>zh_CN.UTF-8</string>
+    <!-- 桥据此判断自己是被 launchd 拉起的（而非终端手动 npm run bridge），并只对 OW_BRIDGE_LOG
+         这个文件做启动时自截断——launchd 不做日志轮转。手动启动时这两个变量都不存在，
+         因此绝不会误删 launchd 的日志。 -->
+    <key>OW_LAUNCHD</key>
+    <string>1</string>
+    <key>OW_BRIDGE_LOG</key>
+    <string>__LOGDIR__/bridge.log</string>
+  </dict>
+
+  <key>RunAtLoad</key>
+  <true/>
+
+  <key>KeepAlive</key>
+  <dict>
+    <key>SuccessfulExit</key>
+    <false/>
+    <key>Crashed</key>
+    <true/>
+  </dict>
+
+  <key>ThrottleInterval</key>
+  <integer>30</integer>
+
+  <key>ProcessType</key>
+  <string>Background</string>
+
+  <key>Nice</key>
+  <integer>10</integer>
+
+  <key>LowPriorityIO</key>
+  <true/>
+
+  <key>StandardOutPath</key>
+  <string>__LOGDIR__/bridge.log</string>
+
+  <key>StandardErrorPath</key>
+  <string>__LOGDIR__/bridge.err.log</string>
+</dict>
+</plist>

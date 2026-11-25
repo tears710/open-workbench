@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>客户全生命周期 · 个人本体工作台</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%237c5cff'/%3E%3Ctext x='32' y='42' text-anchor='middle' font-size='28' fill='white'%3ESA%3C/text%3E%3C/svg%3E" />
+<link rel="stylesheet" href="../assets/css/app.css" />
+<script src="../data/_site.js"></script>
+<script src="../data/_caps.js"></script>
+<script src="../data/health.js" onerror="window.__SA_HEALTH_ERR__=1"></script>
+<script src="../data/data.js" onerror="window.__SA_DATA_ERR__=1"></script>
+<script src="../data/demo_alias.js" onerror="window.__DEMO_ALIAS_ERR__=1"></script>
+<script src="../data/sysstatus.js" onerror="window.__SYS_STATUS_ERR__=1"></script>
+<script src="../data/cust_profiles.js" onerror="window.__CUST_PROFILES_ERR__=1"></script>
+<script src="../data/cust_usage.js" onerror="window.__CUST_USAGE_ERR__=1"></script>
+<script src="../data/cust_files.js" onerror="window.__CUST_FILES_ERR__=1"></script>
+<script src="../data/cust_files_status.js" onerror="window.__CUST_FILES_STATUS_ERR__=1"></script>
+<script src="../data/leads.js" onerror="window.__LEADS_ERR__=1"></script>
+<script src="../data/ppl.js" onerror="window.__PPL_ERR__=1"></script>
+<script src="../data/presales.js" onerror="window.__PRESALES_ERR__=1"></script>
+<script src="../data/ops.js" onerror="window.__OPS_ERR__=1"></script>
+<script src="../data/dingtalk-todos.js" onerror="window.__DINGTALK_TODOS_ERR__=1"></script>
+<script src="../data/crs_reports.js" onerror="window.__CRS_REPORTS_ERR__=1"></script>
+<script src="../data/dingtalk.js" onerror="window.__DINGTALK_ERR__=1"></script>
+<script src="../data/dingtalk-today.js" onerror="window.__DINGTALK_TODAY_ERR__=1"></script>
+<script src="../data/dingtalk-group-details.js" onerror="window.__DT_GROUPS_ERR__=1"></script>
+<script src="../data/oppty.js" onerror="window.__OPPTY_ERR__=1"></script>
+<script src="../data/team.js" onerror="window.__TEAM_ERR__=1"></script>
+<script src="../data/customer_ledger.js" onerror="window.__CUSTOMER_LEDGER_ERR__=1"></script>
+<script src="../assets/models/workflow-model.js"></script>
+<script src="../data/worklog.js" onerror="window.__WORKLOG_ERR__=1"></script>
+<script src="../data/worklog-status.js" onerror="window.__WORKLOG_STATUS_ERR__=1"></script>
+<script src="../data/business-status.js" onerror="window.__BUSINESS_STATUS_ERR__=1"></script>
+<script src="../data/campaign.js"></script>
+<script src="../data/cases.js" onerror="window.__CASES_ERR__=1"></script>
+<script src="../data/datamate.js" onerror="window.__DATAMATE_ERR__=1"></script>
+</head>
+<body data-page="lifecycle">
+<div class="app">
+  <aside class="side">
+    <div class="brand"><div class="logo">本</div><div><h1>个人本体工作台</h1><p>Personal Ontology Workbench</p></div></div>
+    <nav class="nav" id="nav"></nav>
+    <div class="side-foot sf-tip">
+      <span class="ti" tabindex="0" aria-label="站点说明" data-tip="数据由本地服务自动维护&#10;客户与 PPL 以鲲鹏为权威源"></span>
+    </div>
+  </aside>
+  <div id="side-mask" aria-hidden="true"></div>
+  <main class="main">
+    <div class="topbar">
+      <div style="display:flex;align-items:center;gap:10px;min-width:0">
+        <button class="mbtn" id="mbtn" aria-label="打开导航" aria-expanded="false" title="导航"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h13"/></svg></button>
+        <h2>客户全生命周期</h2>
+      </div>
+      <div class="meta">
+        <button class="kbtn" id="kbtn" aria-label="打开命令面板" title="命令面板（⌘K）"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>搜索<kbd>⌘K</kbd></button>
+        <button class="pill sdot" id="topHealth" title="系统健康明细">检测中</button>
+        <button class="pill sdot" id="topFresh" type="button" data-tip-html="#sa-fresh-tip" aria-label="数据新鲜度明细">数据 · —</button>
+      </div>
+    </div>
+    <div class="wrap lifecycle-page">
+      <p class="lead"><b>客户全生命周期</b><span class="ti" tabindex="0" aria-label="生命周期说明" data-tip="按四阶段九环节经营客户，重点看存量运营；客户与 PPL 以鲲鹏为权威源，触达证据来自群、日历、文档、本地档案与历史工作。"></span></p>
+      <div class="lv-dock" id="pplLiveBar" hidden></div>
+      <div class="life-axis" id="lifeStages" role="tablist" aria-label="生命周期阶段"></div>
+      <section id="lifeActions" class="life-actions" aria-label="本周该动"></section>
+      <section id="lifeContent"></section>
+    </div>
+  </main>
+</div>
+<script src="../assets/models/datasource-model.js"></script>
+<script src="../assets/models/demo-model.js"></script>
+<script src="../assets/components/demo-mode.js"></script>
+<script src="../assets/components/core.js"></script>
+<script src="../assets/models/cases-model.js"></script>
+<script src="../assets/models/atoms-model.js"></script>
+<script src="../assets/components/atoms.js"></script>
+<script src="../assets/models/cockpit-model.js"></script>
+<script src="../assets/models/crs-model.js"></script>
+<script src="../assets/models/crs-file-model.js"></script>
+<script src="../assets/models/ledger-model.js"></script>
+<script src="../assets/models/lifecycle-model.js"></script>
+<script src="../assets/pages/lifecycle.js"></script>
+</body>
+</html>

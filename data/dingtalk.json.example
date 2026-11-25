@@ -1,0 +1,14 @@
+{
+  "_fetchedAt": "",
+  "generatedBy": "Open Workbench · 初始模板（npm run init 生成的占位快照，npm run refresh --only dingtalk 会覆写）",
+  "status": "pending",
+  "note": "个人数据文件不入仓库。真实数据由 npm run refresh --only dingtalk 生成（tools/fetch_dingtalk.js 经 dws CLI 扫描钉钉会话与消息）。",
+  "window": {},
+  "scan": {},
+  "btes": [],
+  "custSeg": {},
+  "stats": {},
+  "conversations": [],
+  "todos": [],
+  "contextMsgs": []
+}

@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AI 资讯 · 个人本体工作台</title>
+<link rel="stylesheet" href="../assets/css/app.css" />
+<script src="../data/_site.js"></script>
+<script src="../data/_caps.js"></script>
+<script src="../data/health.js" onerror="window.__SA_HEALTH_ERR__=1"></script>
+<script src="../data/ai-news.js" onerror="window.__AINEWS_ERR__=1"></script>
+<script src="../data/ai-news-status.js" onerror="window.__AINEWS_STATUS_ERR__=1"></script>
+<script src="../data/data.js" onerror="window.__SA_DATA_ERR__=1"></script>
+<script src="../data/demo_alias.js" onerror="window.__DEMO_ALIAS_ERR__=1"></script>
+</head>
+<body data-page="ainews">
+<div class="app">
+  <aside class="side">
+    <div class="brand">
+      <div class="logo">本</div>
+      <div>
+        <h1>个人本体工作台</h1>
+        <p>Personal Ontology Workbench</p>
+      </div>
+    </div>
+    <nav class="nav" id="nav"></nav>
+    <div class="side-foot sf-tip">
+      <span class="ti" tabindex="0" aria-label="站点说明" data-tip="数据由本地服务自动维护&#10;口径红线：不报价 · DTU 不透卡型 · POC 不对客"></span>
+    </div>
+  </aside>
+
+  <div id="side-mask" aria-hidden="true"></div>
+
+  <main class="main">
+    <div class="topbar">
+      <div style="display:flex;align-items:center;gap:10px;min-width:0">
+        <button class="mbtn" id="mbtn" aria-label="打开导航" aria-expanded="false" title="导航">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h13"/></svg>
+        </button>
+        <h2 id="title">AI 资讯</h2>
+      </div>
+      <div class="meta">
+        <button class="kbtn" id="kbtn" aria-label="打开命令面板" title="命令面板（⌘K）">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          搜索<kbd>⌘K</kbd>
+        </button>
+        <button class="pill sdot" id="topHealth" title="系统健康明细">检测中</button>
+        <button class="pill sdot" id="topFresh" type="button" data-tip-html="#sa-fresh-tip" aria-label="数据新鲜度明细">数据 · —</button>
+      </div>
+    </div>
+
+    <div class="wrap">
+      <section>
+        <div class="pg-head">
+          <p class="lead"><b>AI 资讯</b><span class="ti" tabindex="0" aria-label="AI 资讯说明" data-tip="来源：钉钉 AI 表格「拓新客户清单 / 原始数据」（lead-radar 抓取的外部信源）· 只读。&#10;&#10;过滤口径：AI 产业宽口径——大模型 / 智能体 / 算力与芯片 / AI 基础设施 / 具身智能 / 机器人 / 自动驾驶 / AI 公司融资并购 / 政策与研究；宏观、行情、财报与重复转载已剔除。&#10;&#10;表内「商机方向初判」是线索判定，不是 AI 相关性判定（AI 垂类信源的新闻普遍被标成「不相关」），因此本页不采用。点击标题打开原文。"></span></p>
+          <div class="dt-kstrip pg-kstrip" id="anKpis"></div>
+        </div>
+        <div id="anNote"></div>
+
+        <div class="an-tools">
+          <div class="toolbar" id="anBar" style="margin-bottom:0"></div>
+          <div class="an-tools-r">
+            <select class="an-sel" id="an-src" aria-label="按信源筛选"></select>
+            <input class="ct-search an-q" id="an-q" placeholder="搜索标题 / 摘要 / 企业…" aria-label="搜索资讯">
+          </div>
+        </div>
+
+        <div class="an-feed" id="anFeed" aria-live="polite"></div>
+
+        <div class="note" id="anFoot"></div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<script src="../assets/models/datasource-model.js"></script>
+<script src="../assets/models/demo-model.js"></script>
+<script src="../assets/components/demo-mode.js"></script>
+<script src="../assets/components/core.js"></script>
+<script src="../assets/pages/ainews.js"></script>
+</body>
+</html>

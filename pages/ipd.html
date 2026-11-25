@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AI×IPD · 个人本体工作台</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23ff6a00'/%3E%3Ctext x='32' y='42' text-anchor='middle' font-size='28' fill='white'%3ESA%3C/text%3E%3C/svg%3E" />
+<link rel="stylesheet" href="../assets/css/app.css" />
+<link rel="stylesheet" href="../assets/css/ipd.css" />
+<script src="../data/_site.js"></script>
+<script src="../data/_caps.js"></script>
+<script src="../data/health.js" onerror="window.__SA_HEALTH_ERR__=1"></script>
+<script src="../data/data.js" onerror="window.__SA_DATA_ERR__=1"></script>
+<script src="../data/demo_alias.js" onerror="window.__DEMO_ALIAS_ERR__=1"></script>
+<script src="../data/sysstatus.js" onerror="window.__SYS_STATUS_ERR__=1"></script>
+<script src="../data/cust_profiles.js" onerror="window.__CUST_PROFILES_ERR__=1"></script>
+<script src="../data/ipd.js" onerror="window.__IPD_ERR__=1"></script>
+</head>
+<body data-page="ipd">
+<div class="app">
+  <aside class="side">
+    <div class="brand"><div class="logo">本</div><div><h1>个人本体工作台</h1><p>Personal Ontology Workbench</p></div></div>
+    <nav class="nav" id="nav"></nav>
+    <div class="side-foot sf-tip">
+      <span class="ti" tabindex="0" aria-label="站点说明" data-tip="AI×IPD 认知库 · 人工维护 tools/ipd.json → npm run ipd&#10;来源分级：内网（ATA）链接仅内网可开，演示模式隐藏；云知道源待接入"></span>
+    </div>
+  </aside>
+  <div id="side-mask" aria-hidden="true"></div>
+  <main class="main">
+    <div class="topbar">
+      <div style="display:flex;align-items:center;gap:10px;min-width:0">
+        <button class="mbtn" id="mbtn" aria-label="打开导航" aria-expanded="false" title="导航"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h13"/></svg></button>
+        <h2>AI×IPD · 集成产品开发认知库</h2>
+      </div>
+      <div class="meta">
+        <button class="kbtn" id="kbtn" aria-label="打开命令面板" title="命令面板（⌘K）"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>搜索<kbd>⌘K</kbd></button>
+        <button class="pill sdot" id="topHealth" title="系统健康明细">检测中</button><button class="pill sdot" id="topFresh" type="button" data-tip-html="#sa-fresh-tip" aria-label="数据新鲜度明细">数据 · —</button>
+      </div>
+    </div>
+    <div class="wrap">
+      <div class="pt-root" id="ipdRoot">
+        <!-- 五 Tab 收口：默认总览答「IPD 是什么」，流程与组织答「怎么运作」，AI 切入地图是主题延伸；
+             词典检索型、案例与来源追溯型。Tab 行吸顶（知识资产域整段滚动），状态经 panelTabs persist 记忆 -->
+        <div class="ptabs">
+          <button type="button" class="tabbtn pt-tab active" data-tab="overview">总览</button>
+          <button type="button" class="tabbtn pt-tab" data-tab="diagram">架构图</button>
+          <button type="button" class="tabbtn pt-tab" data-tab="flow">流程与组织</button>
+          <button type="button" class="tabbtn pt-tab" data-tab="ai">AI 切入地图</button>
+          <button type="button" class="tabbtn pt-tab" data-tab="terms">概念词典</button>
+          <button type="button" class="tabbtn pt-tab" data-tab="cases">案例与来源</button>
+          <span class="pt-sp"></span>
+        </div>
+        <div id="ipdPanels">
+
+          <div class="ppanel active" data-panel="overview" id="ipdOverview">
+            <section id="ipdLead" aria-label="一句话认知" hidden>
+              <div class="card pad ipd-lead">
+                <p class="ipd-one" id="ipdOne"></p>
+                <div class="grid ipd-why" id="ipdWhy"></div>
+              </div>
+            </section>
+
+            <section id="ipdTimeline" aria-label="脉络" hidden>
+              <div class="sec-h"><h3>脉络：从 PACE 到 AI×IPD<span class="ti" tabindex="0" aria-label="脉络说明" data-tip="IPD 的演进时间线：方法论源头 → IBM 实践 → 华为引入与内化 → 数字化 / AI 化。&#10;每条都带来源索引，内网（ATA）条目演示模式隐藏。"></span></h3></div>
+              <div class="card pad" id="ipdTimelineBody"></div>
+            </section>
+
+            <section id="ipdChain" aria-label="全链路定位" hidden>
+              <div class="sec-h"><h3>全链路定位：IPD 在哪<span class="ti" tabindex="0" aria-label="全链路说明" data-tip="华为系端到端体系：战略定方向 → 市场 / 规划出 Charter → IPD 做出产品 → LTC 卖出去 → ISC 交付 → ITR 售后反哺。&#10;对客时先定位客户想聊的是哪一层，再谈 AI 切入点。"></span></h3></div>
+              <div class="card pad ipd-chain" id="ipdChainBody"></div>
+            </section>
+          </div>
+
+          <div class="ppanel" data-panel="diagram" id="ipdDiagram">
+            <section aria-label="IPD 体系架构图">
+              <div class="sec-h"><h3>体系架构图<span class="hint dim">上游战略 → IPD 六阶段 → 商业闭环 · AI 切入层覆盖各阶段 · 可拖动缩放 / Live-Still</span></h3></div>
+              <iframe class="ipd-diagram-frame" src="../assets/diagrams/ipd.html" title="AI×IPD 体系架构图（archify 产物）" loading="lazy"></iframe>
+            </section>
+          </div>
+
+          <div class="ppanel" data-panel="flow" id="ipdFlow">
+            <section id="ipdPhases" aria-label="六阶段" hidden>
+              <div class="sec-h"><h3>六阶段与双评审<span class="ti" tabindex="0" aria-label="六阶段说明" data-tip="概念 / 计划 / 开发 / 验证 / 发布 / 生命周期六个阶段；DCP 是 IPMT 的投资决策（做不做），TR 是 PDT 的技术成熟度评审（做得对不对），两套互相独立。&#10;每个阶段带 AI 切入点：标【公开】的已有产品化实践，标【观点】的是整理性判断。"></span></h3></div>
+              <div class="card pad" id="ipdPhaseGrid"></div>
+            </section>
+
+            <section id="ipdReview" aria-label="双评审与组织" hidden>
+              <div class="sec-h"><h3>双评审与组织<span class="ti" tabindex="0" aria-label="评审说明" data-tip="DCP（投资决策）与 TR（技术评审）互相独立、互不替代；组织上 IPMT 管投资、PDT 对产品盈亏全程负责、扩展组按计划合同交付。"></span></h3></div>
+              <div class="grid ipd-review" id="ipdReviewBody"></div>
+              <div class="card pad" id="ipdTrTable" style="margin-top:12px"></div>
+              <div class="grid ipd-org" id="ipdOrgGrid" style="margin-top:12px"></div>
+            </section>
+
+            <section id="ipdFit" aria-label="适用性" hidden>
+              <div class="sec-h"><h3>适用性：什么时候用、什么时候裁<span class="ti" tabindex="0" aria-label="适用性说明" data-tip="ATA 同行的实践讨论：软硬一体适合、纯软件裁剪、跨 BU 弱矩阵难落地；落地四难（复杂度 / 文化 / 执行力 / 资源）。"></span></h3></div>
+              <div class="grid ipd-fit" id="ipdFitBody"></div>
+            </section>
+          </div>
+
+          <div class="ppanel" data-panel="ai" id="ipdAiPanel">
+            <section id="ipdAi" aria-label="AI×IPD" hidden>
+              <div class="sec-h"><h3>AI×IPD 切入地图<span class="ti" tabindex="0" aria-label="AI 切入说明" data-tip="按 IPD 体系分段整理的 AI 落点：需求侧 / 立项计划侧 / 开发侧 / 评审侧 / 生命周期侧。&#10;标「公开」的已有产品化实践（CodeArts IPD、华为示例云研发生产线、飞书 IPD 白皮书）；标「观点」的是整理性判断，未经客户验证。"></span></h3></div>
+              <div class="grid ipd-ai" id="ipdAiGrid"></div>
+            </section>
+          </div>
+
+          <div class="ppanel" data-panel="terms" id="ipdTermsPanel">
+            <section id="ipdTerms" aria-label="概念词典" hidden>
+              <div class="sec-h"><h3>概念词典<span class="hint" id="ipdTermCount"></span></h3></div>
+              <div class="card pad">
+                <div class="toolbar" id="ipdTermTags" style="margin-bottom:8px"></div>
+                <input class="ct-search" id="ipd-q" placeholder="搜索术语 / 英文 / 解释…">
+                <div class="grid ipd-terms" id="ipdTermGrid" style="margin-top:10px"></div>
+              </div>
+            </section>
+          </div>
+
+          <div class="ppanel" data-panel="cases" id="ipdCasesPanel">
+            <section id="ipdCases" aria-label="实施案例" hidden>
+              <div class="sec-h"><h3>实施案例<span class="ti" tabindex="0" aria-label="案例说明" data-tip="IBM / 华为 / H3C / 方太 / 美的：每条案例只存提炼与可追溯事实，不复制正文；事实行末标注来源 id，可在下方来源索引里找到原文。"></span></h3></div>
+              <div class="grid ipd-cases" id="ipdCaseGrid"></div>
+            </section>
+
+            <section id="ipdSources" aria-label="来源索引" hidden>
+              <div class="sec-h"><h3>来源索引<span class="hint" id="ipdSrcCount"></span></h3></div>
+              <div class="card pad" style="padding:12px 14px">
+                <div id="ipdSrcBody"></div>
+                <p class="dm-foot" style="margin-top:10px">内网（ATA）条目仅公司网络可开，演示模式整行隐藏；云知道源因可信设备二次认证暂未接入，待补。</p>
+              </div>
+            </section>
+          </div>
+
+        </div>
+
+        <section id="blkIpdEmpty" hidden>
+          <div class="card pad">
+            <b>AI×IPD 认知库尚未生成</b>
+            <div class="dm-foot" style="margin-top:6px">复制 tools/ipd.json.example 为 tools/ipd.json，人工维护认知内容后运行 <code>npm run ipd</code> 生成 data/ipd.js；校验不通过会列出具体条目，不会覆盖旧快照。</div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+</div>
+<script src="../assets/models/datasource-model.js"></script>
+<script src="../assets/models/demo-model.js"></script>
+<script src="../assets/components/demo-mode.js"></script>
+<script src="../assets/components/core.js"></script>
+<script src="../assets/pages/ipd.js"></script>
+</body>
+</html>

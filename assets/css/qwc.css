@@ -1,0 +1,214 @@
+/* ---------- 千问办公案例库（cases.html 的 #/qwc 库面板） ---------- */
+/* 高度链交给 app.css「知识资产域整段滚动」：案例网格取自然高度，整段滚动归 .wrap */
+
+/* 卡头：行业 / 口径标签在前，客户名靠右 */
+.qwc-top{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-width:0}
+.qwc-cust{margin-left:auto;min-width:0;max-width:60%;font-size:var(--fs-sub);font-weight:700;color:var(--ink-2);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qwc-practice h4,.qwc-scene h4{overflow-wrap:anywhere}
+
+/* 素材按钮：同一行放不下时折行，数量用小角标 */
+.qwc-practice .cs-act .rfbtn,.qwc-scene .cs-act .rfbtn{white-space:nowrap}
+.cs-act .rfbtn .c{margin-left:5px;opacity:.6;font-weight:700}
+
+.qwc-demo{font-size:var(--fs-sub);color:var(--ink-4);padding:8px 10px;border:1px dashed var(--line);
+  border-radius:8px;background:var(--bg);line-height:1.6}
+
+/* 首图：最佳实践卡顶部一张缩略，点开走同一套预览弹层 */
+.qwc-cover{display:block;width:auto;margin:-14px -15px 0;padding:0;border:0;border-bottom:1px solid var(--line-2);
+  border-radius:12px 12px 0 0;background:var(--line-2);height:118px;overflow:hidden;cursor:zoom-in}
+.qwc-cover img{display:block;width:100%;height:100%;object-fit:cover;object-position:top center}
+.qwc-cover:hover img{opacity:.94}
+
+/* 场景卡：操作视频内嵌自动播放（静音循环），提示词翻面呈现 */
+.qwc-scene>.qwc-flip{flex:1 1 auto;min-height:0;perspective:1600px}
+.qwc-flip-in{position:relative;height:100%;transform-style:preserve-3d;
+  transition:transform .55s cubic-bezier(.25,.7,.25,1)}
+.qwc-scene.flipped .qwc-flip-in{transform:rotateY(180deg)}
+.qwc-face{backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.qwc-face.front{display:flex;flex-direction:column;gap:8px;height:100%}
+.qwc-face.back{position:absolute;inset:0;transform:rotateY(180deg);overflow:auto;
+  display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:10px;background:var(--bg)}
+.qwc-face.back .qwc-pre{flex:1 1 auto;max-height:none;margin:0}
+.qwc-backhead{display:flex;align-items:center;justify-content:space-between;gap:8px;
+  font-size:var(--fs-sub);color:var(--ink-2)}
+.qwc-flipbtn{border-style:dashed}
+
+/* 卡面媒体：视频 / GIF 铺满卡宽，进视口才挂流；点击进弹层看带声音的全屏 */
+.qwc-media{position:relative;margin:-14px -15px 0;aspect-ratio:16/9;background:#0b1220;
+  border-radius:12px 12px 0 0;overflow:hidden;cursor:zoom-in}
+.qwc-media video,.qwc-media img{display:block;width:100%;height:100%;object-fit:cover}
+.qwc-media video.off{opacity:.28}
+.qwc-media-tag{position:absolute;left:8px;bottom:8px;padding:3px 9px;border-radius:999px;
+  background:rgba(11,18,32,.72);color:#e6edf7;font-size:var(--fs-meta);pointer-events:none}
+.qwc-zoom{position:absolute;top:8px;right:8px;display:grid;place-items:center;width:28px;height:28px;
+  border:0;border-radius:8px;background:rgba(11,18,32,.62);color:#e6edf7;font-size:15px;line-height:1;cursor:pointer}
+.qwc-zoom:hover{background:rgba(11,18,32,.85)}
+
+/* 字段化卡面（对齐官方案例库版式）：客户丸 → 核心场景 → 标签 → 角色 → 同款链接 */
+.qwc-fields{display:flex;flex-direction:column;gap:6px;min-width:0}
+.qwc-fl-l{font-size:var(--fs-sub);color:var(--ink-4)}
+.qwc-fv-title{font-size:var(--fs-h);font-weight:700;line-height:1.45;overflow-wrap:anywhere}
+.qwc-pillrow,.qwc-pills{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.qwc-pill{padding:3px 10px;border-radius:8px;font-size:var(--fs-sub);font-weight:650;white-space:nowrap}
+.qwc-pill.cust{background:#fdf1df;color:#9a5b12}
+.qwc-pill.c-ind{background:var(--bg);color:var(--ink-3);border:1px solid var(--line)}
+.qwc-pill.c-ok{background:#e5f6e9;color:#1f7a3d}
+.qwc-pill.c0{background:#e8eefc;color:#2b50a8}.qwc-pill.c1{background:#fdf6dd;color:#8a6a10}
+.qwc-pill.c2{background:#e5f6e9;color:#1f7a3d}.qwc-pill.c3{background:#fdeaea;color:#a83a3a}
+.qwc-pill.c4{background:#f0eafa;color:#6a3fa8}.qwc-pill.c5{background:#e2f4f4;color:#177070}
+.qwc-try{display:block;max-width:100%;color:#2563eb;text-decoration:none;font-size:var(--fs-sub);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qwc-try:hover{text-decoration:underline}
+
+/* 全屏滑动放映：案例区放大逐条看，← → / 滑动切换 */
+body.qwc-fs-lock{overflow:hidden}
+.qwc-fs{position:fixed;inset:0;z-index:90;display:flex;flex-direction:column;background:rgba(9,13,21,.94)}
+.qwc-fs[hidden]{display:none}
+.qwc-fs-bar{display:flex;align-items:center;gap:12px;padding:12px 18px;color:#e6edf7}
+.qwc-fs-bar b{min-width:0;font-size:var(--fs-h);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qwc-fs-count{font-variant-numeric:tabular-nums;color:#9fb0c8;font-size:var(--fs-sub);white-space:nowrap}
+.qwc-fs-hint{margin-left:auto;color:#7d8ea8;font-size:var(--fs-meta);white-space:nowrap}
+.qwc-fs-bar .rfbtn{margin-left:8px}
+.qwc-fs-body{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:minmax(0,7fr) minmax(320px,5fr);
+  gap:16px;padding:0 68px 18px}
+.qwc-fs-body.anim-r{animation:qwcFsR .26s ease}
+.qwc-fs-body.anim-l{animation:qwcFsL .26s ease}
+@keyframes qwcFsR{from{opacity:.2;transform:translateX(28px)}to{opacity:1;transform:none}}
+@keyframes qwcFsL{from{opacity:.2;transform:translateX(-28px)}to{opacity:1;transform:none}}
+.qwc-fs-media{min-height:0;display:grid;place-items:center;background:#0b1220;border-radius:14px;overflow:hidden}
+.qwc-fs-media video,.qwc-fs-media img{max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain}
+.qwc-fs-media iframe{width:100%;height:100%;border:0;background:#fff}
+.qwc-fs-media .qwc-demo{margin:16px}
+.qwc-fs-info{min-height:0;overflow:auto;display:flex;flex-direction:column;gap:8px;
+  background:var(--panel);border-radius:14px;padding:16px 18px}
+.qwc-fs-info .qwc-pre{flex:1 1 auto;max-height:none;margin:0}
+.qwc-fs-info .qwc-fv-title{font-size:16px}
+.qwc-fs-nav{position:fixed;top:50%;transform:translateY(-50%);z-index:2;display:grid;place-items:center;
+  width:44px;height:44px;border:1px solid rgba(255,255,255,.22);border-radius:50%;
+  background:rgba(255,255,255,.08);color:#e6edf7;font-size:22px;line-height:1;cursor:pointer}
+.qwc-fs-nav:hover{background:rgba(255,255,255,.18)}
+.qwc-fs-nav:disabled{opacity:.25;cursor:default}
+.qwc-fs-nav.prev{left:14px}.qwc-fs-nav.next{right:14px}
+@media (max-width:900px){
+  .qwc-fs-body{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto;padding:0 52px 14px}
+  .qwc-fs-info{max-height:42%}
+}
+@media (prefers-reduced-motion:reduce){
+  .qwc-fs-body.anim-r,.qwc-fs-body.anim-l{animation:none}
+}
+
+/* 提示词正文：翻面内限定高度滚动，避免长提示词把卡片撑开 */
+.qwc-pre{margin:8px 0 0;padding:10px 12px;max-height:220px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;
+  border:1px solid var(--line-2);border-radius:8px;background:var(--bg);
+  font:12px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--ink-3)}
+.qwc-pre::-webkit-scrollbar{width:8px;height:8px}
+.qwc-pre::-webkit-scrollbar-thumb{background:var(--line);border-radius:4px}
+.qwc-prompt-acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.qwc-prompt-acts .rfbtn{text-decoration:none;display:inline-flex;align-items:center}
+.qwc-face.back .qwc-prompt-acts{margin-top:0}
+
+@media (prefers-reduced-motion:reduce){
+  .qwc-flip-in{transition:none}
+}
+
+.qwc-link{color:var(--ink-4);text-decoration:none;white-space:nowrap}
+.qwc-link:hover{color:#2563eb}
+
+/* 演示护栏兜底：素材 / 封面 / 同款链接（?q= 就是提示词原文）/ 翻面按钮在渲染期就不出；
+ * 若演示模式是渲染后才开启（不重载页面），CSS 再兜一层，避免已渲染的卡面继续可见 */
+html.demo .qwc-media,html.demo .qwc-cover,html.demo .qwc-try,html.demo .qwc-zoom,
+html.demo .qwc-flipbtn,html.demo .qwc-fs{display:none!important}
+
+@media (max-width:760px){
+  .qwc-cover{height:96px}
+  .qwc-cust{max-width:100%;margin-left:0}
+}
+
+/* ---------- 客户实践整册（qdc*） ----------
+ * 呈现借内网 Slide / UI 资产库：封面缩略拼图 → 分享口径徽标 → 册名 / 客户 → 场景标签 → 册内页目录 → 看原册。
+ * 缩略图走本机快照 data/qwc-shots/*.jpg；演示模式整块收起。 */
+.qdc-segwrap{margin-left:auto}
+.qdc-segwrap .seg button .n{margin-left:6px;font-size:var(--fs-meta);font-weight:700;opacity:.62;font-variant-numeric:tabular-nums}
+.qdc-card h4,.qdc-pcard h4{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#dDecks>.qdc-grid{margin-top:12px}
+
+.qdc-card{padding-top:0}
+.qdc-cover{position:relative;display:grid;grid-template-columns:2fr 1fr;grid-template-rows:1fr 1fr;gap:2px;
+  margin:-14px -15px 0;height:152px;overflow:hidden;border-bottom:1px solid var(--line-2);
+  border-radius:12px 12px 0 0;background:linear-gradient(135deg,#eef2f8,#dde6f2)}
+.qdc-shot{display:block;min-height:0;overflow:hidden;background:#0b1220}
+.qdc-shot:first-child{grid-row:1/3}
+.qdc-shot img{display:block;width:100%;height:100%;object-fit:cover;object-position:top center;transition:transform .35s ease}
+.qdc-card:hover .qdc-shot img{transform:scale(1.03)}
+.qdc-shot.noimg{background:repeating-linear-gradient(135deg,#eef2f8,#eef2f8 8px,#e3eaf4 8px,#e3eaf4 16px)}
+.qdc-ph{grid-column:1/3;grid-row:1/3;display:grid;place-items:center;font-size:32px;font-weight:800;
+  color:var(--ink-4);letter-spacing:-.5px}
+.qdc-ph i{font-style:normal;font-size:14px;margin-left:2px}
+.qdc-badge{position:absolute;top:8px;left:8px;z-index:2}
+.qdc-badge .tag{box-shadow:0 1px 6px rgba(11,18,32,.22)}
+.qdc-pg{position:absolute;right:8px;bottom:8px;z-index:2;padding:2px 9px;border-radius:999px;
+  background:rgba(11,18,32,.68);color:#e6edf7;font-size:var(--fs-meta);font-weight:650;
+  max-width:72%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.qdc-top{display:flex;flex-wrap:wrap;align-items:center;gap:5px;min-width:0}
+.qdc-tag{padding:2px 8px;border-radius:7px;background:var(--bg);border:1px solid var(--line);
+  color:var(--ink-3);font-size:var(--fs-meta);font-weight:650;white-space:nowrap}
+.qdc-cht{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.qdc-chip{min-width:24px;height:24px;padding:0 5px;border:1px solid var(--line);border-radius:6px;
+  background:var(--panel);color:var(--ink-3);font:650 var(--fs-meta)/1 inherit;cursor:pointer;
+  font-variant-numeric:tabular-nums}
+.qdc-chip:hover{border-color:var(--brand);color:var(--brand-ink);background:var(--brand-soft)}
+.qdc-more{font-size:var(--fs-meta);color:var(--ink-4)}
+.qdc-acts{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:auto;padding-top:2px}
+.qdc-link{color:#2563eb;text-decoration:none;font-size:var(--fs-sub);font-weight:650;white-space:nowrap}
+.qdc-link:hover{text-decoration:underline}
+.qdc-empty{grid-column:1/-1;padding:28px;text-align:center;color:var(--ink-4);border:1px dashed var(--line);border-radius:12px}
+
+/* 单页视图：一页一卡，封面就是这一页 */
+.qdc-pcard{padding-top:0}
+.qdc-pcover{grid-template-columns:1fr;grid-template-rows:1fr;height:148px}
+.qdc-pcover .qdc-shot:first-child{grid-row:auto}
+
+/* 册内页弹层 */
+html.qdc-lock{overflow:hidden}
+.qdc-modal{position:fixed;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;
+  padding:20px;background:rgba(10,16,28,.56);backdrop-filter:blur(2px)}
+.qdc-modal[hidden]{display:none}
+.qdc-dialog{display:flex;flex-direction:column;width:min(1080px,100%);max-height:88vh;
+  background:var(--panel);border-radius:14px;box-shadow:0 24px 64px rgba(10,16,28,.36);overflow:hidden}
+.qdc-dhead{display:flex;align-items:flex-start;gap:10px;flex-wrap:wrap;padding:14px 18px;
+  border-bottom:1px solid var(--line);background:var(--panel);position:sticky;top:0;z-index:2}
+.qdc-dtitle{font-size:17px;font-weight:750;line-height:1.4;min-width:0;overflow-wrap:anywhere}
+.qdc-dcust{margin-left:6px;font-size:var(--fs-sub);font-weight:650;color:var(--ink-3)}
+.qdc-dmeta{display:flex;align-items:center;flex-wrap:wrap;gap:6px;flex:1 1 100%;min-width:0}
+.qdc-dacts{margin-left:auto;display:flex;align-items:center;gap:10px}
+.qdc-close{border:0;background:var(--bg);width:30px;height:30px;border-radius:8px;cursor:pointer;color:var(--ink-3)}
+.qdc-close:hover{background:var(--line-2);color:var(--ink)}
+.qdc-dl{font-size:var(--fs-meta);color:var(--ink-3)}
+.qdc-dbody{display:grid;grid-template-columns:repeat(auto-fill,minmax(232px,1fr));gap:10px;
+  padding:14px 18px 18px;overflow:auto}
+.qdc-pitem{position:relative;display:flex;flex-direction:column;gap:6px;padding:8px;border:1px solid var(--line);
+  border-radius:10px;background:var(--panel)}
+.qdc-pitem.hit{border-color:var(--brand);box-shadow:0 0 0 2px var(--brand-soft)}
+.qdc-pshot{position:relative;height:104px;border-radius:7px;overflow:hidden;background:#0b1220}
+.qdc-pshot img{display:block;width:100%;height:100%;object-fit:cover;object-position:top center}
+.qdc-pshot.noimg{background:repeating-linear-gradient(135deg,#eef2f8,#eef2f8 8px,#e3eaf4 8px,#e3eaf4 16px)}
+.qdc-pshot b{position:absolute;left:6px;top:6px;padding:1px 6px;border-radius:5px;
+  background:rgba(11,18,32,.68);color:#e6edf7;font-size:var(--fs-meta);font-weight:700}
+.qdc-pinfo{display:flex;flex-direction:column;gap:4px;min-width:0}
+.qdc-ptitle{font-size:var(--fs-sub);font-weight:650;line-height:1.45;overflow-wrap:anywhere;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.qdc-plink{font-size:var(--fs-meta);color:#2563eb;text-decoration:none;align-self:flex-start}
+.qdc-plink:hover{text-decoration:underline}
+
+/* 演示模式：缩略图 / 外链 / 弹层不出（渲染后才切演示也兜得住） */
+html.demo .qdc-shot,html.demo .qdc-pshot,html.demo .qdc-ph,html.demo .qdc-link,
+html.demo .qdc-plink,html.demo .qdc-dl,html.demo .qdc-modal{display:none!important}
+html.demo .qdc-cover,html.demo .qdc-pcover{height:64px;background:var(--line-2)}
+
+@media (max-width:760px){
+  .qdc-cover,.qdc-pcover{height:118px}
+  .qdc-dbody{grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}
+  .qdc-segwrap{margin-left:0}
+}

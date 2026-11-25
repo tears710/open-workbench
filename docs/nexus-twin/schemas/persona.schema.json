@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nexus-twin.local/schemas/persona.schema.json",
+  "title": "PersonaVersion",
+  "description": "人格版本：identity / persona / bible 三文件为源，DB 只存元数据与哈希；发布后不可变。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "id", "version", "name", "role", "system", "status", "createdAt", "createdBy", "hash"],
+  "properties": {
+    "schema": { "const": "nexus.persona/1" },
+    "id": { "type": "string", "pattern": "^per_[0-9a-f]{24}$" },
+    "version": { "type": "string", "pattern": "^\\d+\\.\\d+$" },
+    "name": { "type": "string", "minLength": 1, "maxLength": 64 },
+    "displayName": { "type": "string", "maxLength": 64 },
+    "role": {
+      "type": "string",
+      "enum": ["presales", "delivery-support", "product-qa", "customer-success", "custom"]
+    },
+    "system": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["identity", "persona", "bible"],
+      "properties": {
+        "identity": { "$ref": "#/$defs/file" },
+        "persona": { "$ref": "#/$defs/file" },
+        "bible": { "$ref": "#/$defs/file" }
+      }
+    },
+    "promptWorkspaceRef": { "type": ["string", "null"], "maxLength": 512 },
+    "harnessProfileId": { "type": ["string", "null"], "pattern": "^hpf_[0-9a-f]{24}$" },
+    "skills": {
+      "type": "array",
+      "items": { "type": "string", "pattern": "^skp_[0-9a-f]{24}$" },
+      "uniqueItems": true
+    },
+    "memoryBinding": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "scopes": {
+          "type": "array",
+          "items": { "type": "string", "enum": ["identity", "preference", "domain", "timeline", "sop"] },
+          "uniqueItems": true
+        },
+        "writeBack": { "type": "boolean", "default": false }
+      }
+    },
+    "policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "dataClassCeiling": { "type": "string", "enum": ["public", "internal", "personal"] },
+        "quotePolicy": { "type": "string", "enum": ["block", "internal-only"] },
+        "identityDisclosure": { "type": "string", "enum": ["required"] },
+        "escalation": { "type": "string", "enum": ["ask_human", "handoff"] }
+      }
+    },
+    "status": {
+      "type": "string",
+      "enum": ["draft", "testing", "published", "paused", "retired"]
+    },
+    "basedOn": { "type": ["string", "null"], "pattern": "^perv_[0-9a-f]{24}$" },
+    "createdAt": { "type": "string", "format": "date-time" },
+    "createdBy": { "type": "string", "maxLength": 128 },
+    "publishedAt": { "type": ["string", "null"], "format": "date-time" },
+    "hash": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+  },
+  "$defs": {
+    "file": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "sha256", "chars"],
+      "properties": {
+        "path": { "type": "string", "minLength": 1, "maxLength": 256 },
+        "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "chars": { "type": "integer", "minimum": 0, "maximum": 200000 }
+      }
+    }
+  }
+}

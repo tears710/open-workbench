@@ -1,0 +1,235 @@
+/* ============================================================
+ * 案例库 · 构建历程（对外案例页）
+ * 口径：面向客户 / 高管，只讲方法、节奏与取舍，不出现内部系统名
+ * 与真实客户数据；数字优先用中文数字，避免演示模式把结论糊掉。
+ * ============================================================ */
+
+/* 构建历程激活时，案例库的页头与价值头不参与展示（tab 行以上只留导航） */
+body[data-page="cases"][data-cstab="build"] .cs-head,
+body[data-page="cases"][data-cstab="build"] .sv-hero { display: none; }
+body[data-page="cases"][data-cstab="build"] #csNote { display: none; }
+body[data-page="cases"] #buildMain { padding: 0 2px 28px; }
+
+.bld { max-width: 1080px; margin: 0 auto; }
+
+/* ---------- 封面 ---------- */
+.bld-hero { position: relative; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(220px, .68fr);
+  gap: 30px; padding: 34px 38px; border-radius: 16px; color: #f8fafc;
+  background: linear-gradient(135deg, #111a2b 0%, #182238 55%, #1e2b43 100%);
+  box-shadow: 0 18px 42px rgba(15, 23, 42, .18); }
+.bld-hero::before { content: ""; position: absolute; inset: 0; opacity: .55; pointer-events: none;
+  background-image: linear-gradient(rgba(255, 255, 255, .055) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, .055) 1px, transparent 1px);
+  background-size: 28px 28px;
+  -webkit-mask-image: radial-gradient(130% 110% at 100% 0%, #000 0%, transparent 72%);
+  mask-image: radial-gradient(130% 110% at 100% 0%, #000 0%, transparent 72%); }
+.bld-hero::after { content: ""; position: absolute; right: -90px; top: -110px; width: 300px; height: 300px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 106, 0, .22) 0%, rgba(255, 106, 0, 0) 68%); pointer-events: none; }
+.bld-hero > * { position: relative; z-index: 1; }
+.bld-kicker { display: inline-block; font-size: 10.5px; font-weight: 800; letter-spacing: .16em;
+  color: #ffb27a; text-transform: uppercase; }
+.bld-hero h3 { margin-top: 10px; font-family: "Songti SC", "STSong", serif; font-size: 31px; line-height: 1.36;
+  font-weight: 700; letter-spacing: .3px; color: #fff; max-width: 560px; }
+.bld-hero-lead { margin-top: 13px; max-width: 58ch; font-size: 13px; line-height: 1.9; color: rgba(226, 232, 240, .74); }
+.bld-hero-meta { display: flex; flex-wrap: wrap; gap: 6px 0; margin-top: 18px;
+  font-size: 11.5px; color: rgba(226, 232, 240, .5); }
+.bld-hero-meta span { display: inline-flex; align-items: center; white-space: nowrap; }
+.bld-hero-meta span + span::before { content: ""; width: 3px; height: 3px; border-radius: 50%;
+  background: rgba(255, 255, 255, .28); margin: 0 10px; }
+
+.bld-hero-side { position: relative; align-self: center; padding-left: 18px; }
+.bld-hero-side::before { content: ""; position: absolute; left: 4px; top: 8px; bottom: 8px; width: 1px;
+  background: rgba(255, 255, 255, .14); }
+.bld-htl { position: relative; padding: 5px 0 5px 2px; }
+.bld-htl::before { content: ""; position: absolute; left: -17px; top: 11px; width: 7px; height: 7px;
+  border-radius: 50%; background: #33405a; border: 1px solid rgba(255, 255, 255, .22); box-sizing: border-box; }
+.bld-htl.on::before { background: var(--brand); border-color: var(--brand); box-shadow: 0 0 0 4px rgba(255, 106, 0, .16); }
+.bld-htl b { display: block; font-size: 10px; font-weight: 650; letter-spacing: .03em;
+  color: rgba(226, 232, 240, .42); }
+.bld-htl span { display: block; margin-top: 1px; font-size: 12px; line-height: 1.45;
+  color: rgba(226, 232, 240, .8); }
+.bld-htl.on span { color: #ffd7b8; }
+
+/* ---------- 关键数字 ---------- */
+.bld-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
+.bld-kpis > div { display: flex; flex-direction: column; gap: 3px; padding: 12px 15px;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 12px; }
+.bld-kpis b { font-family: "Songti SC", "STSong", serif; font-size: 20px; font-weight: 700;
+  line-height: 1.25; letter-spacing: .02em; color: var(--ink); }
+.bld-kpis span { font-size: 11.5px; line-height: 1.55; color: var(--ink-3); }
+
+/* ---------- 章节 ---------- */
+.bld-sec { margin-top: 32px; }
+.bld-hd { display: flex; align-items: baseline; gap: 12px; padding-top: 14px; border-top: 1px solid var(--line); }
+.bld-no { flex: none; font-size: 12px; font-weight: 700; letter-spacing: 0; line-height: 1.2; color: var(--brand); }
+.bld-hd h3 { font-family: "Songti SC", "STSong", serif; font-size: 21px; font-weight: 700;
+  line-height: 1.35; letter-spacing: .2px; color: var(--ink); }
+.bld-lead { margin-top: 9px; max-width: 78ch; font-size: 13px; line-height: 1.85; color: var(--ink-3); }
+
+/* ---------- 起点：三个断点 ---------- */
+.bld-probs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 16px; }
+.bld-pb { padding-top: 12px; border-top: 2px solid #dfe4ec; }
+.bld-pb > span { display: block; font-size: 10.5px; font-weight: 800; letter-spacing: .08em; color: var(--ink-4); }
+.bld-pb h4 { margin-top: 5px; font-size: 14px; font-weight: 750; line-height: 1.45; }
+.bld-pb p { margin-top: 5px; font-size: 12.5px; line-height: 1.75; color: var(--ink-3); }
+
+/* ---------- 阶段时间线 ---------- */
+.bld-tl { margin-top: 18px; }
+.bld-tli { display: grid; grid-template-columns: 104px 20px minmax(0, 1fr); gap: 0 14px; padding-bottom: 18px; }
+.bld-tli:last-child { padding-bottom: 0; }
+.bld-tlw { padding-top: 2px; text-align: right; font-size: 12px; font-weight: 800; line-height: 1.4; color: var(--ink-2); }
+.bld-tlw small { display: block; margin-top: 2px; font-size: 10px; font-weight: 600;
+  letter-spacing: .01em; color: var(--ink-4); white-space: nowrap; }
+.bld-tld { position: relative; display: flex; justify-content: center; }
+.bld-tld::before { content: ""; position: absolute; top: 7px; bottom: -18px; width: 1px; background: var(--line); }
+.bld-tli:last-child .bld-tld::before { display: none; }
+.bld-tld i { position: relative; z-index: 1; width: 9px; height: 9px; margin-top: 3px; border-radius: 50%;
+  background: #fff; border: 2px solid var(--brand); box-sizing: border-box; }
+.bld-tli:first-child .bld-tld i { background: var(--brand); }
+.bld-tlb h4 { font-size: 14.5px; font-weight: 750; line-height: 1.45; }
+.bld-tlb p { margin-top: 3px; max-width: 68ch; font-size: 12.5px; line-height: 1.75; color: var(--ink-3); }
+.bld-ev { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.bld-ev span { padding: 2px 9px; font-size: 10.5px; line-height: 1.6; color: var(--ink-3);
+  background: #fff; border: 1px solid var(--line); border-radius: 999px; }
+.bld-foot { margin-top: 14px; font-size: 11px; line-height: 1.7; color: var(--ink-4); }
+
+/* ---------- 引语 ---------- */
+.bld-quote { margin-top: 20px; padding: 15px 22px; border-left: 3px solid var(--brand); border-radius: 0 10px 10px 0;
+  background: linear-gradient(90deg, var(--brand-soft), rgba(255, 243, 234, 0) 88%);
+  font-family: "Songti SC", "STSong", serif; font-size: 18px; line-height: 1.65; color: var(--ink); }
+
+/* ---------- 一天的动线 ---------- */
+.bld-flow { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 16px; }
+.bld-fs { display: flex; flex-direction: column; padding: 13px 14px; background: #fff;
+  border: 1px solid var(--line); border-radius: 12px; }
+.bld-fs > b { font-size: 10px; font-weight: 800; letter-spacing: .07em; color: var(--brand-ink); }
+.bld-fs h4 { margin-top: 4px; font-size: 13.5px; font-weight: 750; line-height: 1.45; }
+.bld-fs p { margin-top: 5px; font-size: 12px; line-height: 1.7; color: var(--ink-3); }
+.bld-fs em { margin-top: auto; padding-top: 9px; font-style: normal; font-size: 11px; line-height: 1.55;
+  color: var(--ink-2); border-top: 1px dashed var(--line); }
+.bld-fs em::before { content: "→ "; color: var(--brand); font-weight: 800; }
+
+/* ---------- 架构一页图 ---------- */
+.bld-arch { margin-top: 16px; }
+.bld-layer { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 16px; align-items: center;
+  padding: 11px 15px; background: #fff; border: 1px solid var(--line); border-radius: 10px; }
+.bld-layer b { display: flex; align-items: center; gap: 7px; font-size: 12.5px; font-weight: 800; }
+.bld-layer b i { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--brand); }
+.bld-layer p { font-size: 12px; line-height: 1.7; color: var(--ink-3); }
+.bld-layer.l1 { border-left: 3px solid #94a3b8; }
+.bld-layer.l2 { border-left: 3px solid var(--brand); }
+.bld-layer.l3 { border-left: 3px solid var(--blue); }
+.bld-layer.l4 { border-left: 3px solid var(--green); }
+.bld-layer.l1 b i { background: #94a3b8; }
+.bld-layer.l3 b i { background: var(--blue); }
+.bld-layer.l4 b i { background: var(--green); }
+.bld-arr { display: grid; place-items: center; height: 14px; color: var(--ink-4); }
+.bld-arr svg { width: 12px; height: 12px; }
+.bld-principles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
+.bld-pr { padding: 10px 12px; background: rgba(255, 255, 255, .62); border: 1px dashed var(--line); border-radius: 10px; }
+.bld-pr b { font-size: 12px; font-weight: 750; }
+.bld-pr span { display: block; margin-top: 2px; font-size: 11.5px; line-height: 1.55; color: var(--ink-3); }
+
+/* ---------- 取舍表 ---------- */
+.bld-tblwrap { margin-top: 16px; overflow: hidden; background: #fff;
+  border: 1px solid var(--line); border-radius: 12px; }
+.bld-tbl { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.bld-tbl th { padding: 9px 14px; text-align: left; font-size: 10.5px; font-weight: 800;
+  letter-spacing: .05em; color: var(--ink-4); background: #fbfcfe; border-bottom: 1px solid var(--line); }
+.bld-tbl th:nth-child(1) { width: 30%; }
+.bld-tbl th:nth-child(2) { width: 30%; }
+.bld-tbl td { padding: 12px 14px; vertical-align: top; font-size: 12.5px; line-height: 1.7;
+  color: var(--ink-3); border-bottom: 1px solid var(--line-2); }
+.bld-tbl tr:last-child td { border-bottom: 0; }
+.bld-tbl td b { display: block; font-size: 13px; font-weight: 750; line-height: 1.45; color: var(--ink); }
+.bld-tbl td.give { color: var(--ink-4); }
+.bld-tbl td.gain { color: var(--ink-2); }
+
+/* ---------- 可迁移经验 ---------- */
+.bld-methods { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 16px; }
+.bld-m { position: relative; overflow: hidden; padding: 14px 16px; background: #fff;
+  border: 1px solid var(--line); border-radius: 12px; }
+.bld-m > b { position: absolute; right: 12px; top: 5px; font-family: "Songti SC", "STSong", serif;
+  font-size: 27px; font-weight: 700; line-height: 1; letter-spacing: .03em; color: #f0f2f7; }
+.bld-m h4 { position: relative; font-size: 13.5px; font-weight: 750; line-height: 1.5; }
+.bld-m p { position: relative; margin-top: 5px; font-size: 12.5px; line-height: 1.75; color: var(--ink-3); }
+
+/* ---------- 边界与下一步 ---------- */
+.bld-lim { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 16px; }
+.bld-lbox { padding: 14px 16px; background: #fff; border: 1px solid var(--line); border-radius: 12px; }
+.bld-lbox h4 { display: flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 750; }
+.bld-lbox h4::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--green); }
+.bld-lbox.no h4::before { background: var(--amber); }
+.bld-lbox ul { display: grid; gap: 6px; margin-top: 9px; list-style: none; }
+.bld-lbox li { position: relative; padding-left: 14px; font-size: 12.5px; line-height: 1.65; color: var(--ink-3); }
+.bld-lbox li::before { content: ""; position: absolute; left: 2px; top: 8px; width: 4px; height: 4px;
+  border-radius: 50%; background: var(--line); }
+.bld-next { margin-top: 12px; padding: 14px 16px; border: 1px solid #ffe0cc; border-radius: 12px;
+  background: linear-gradient(90deg, var(--brand-soft), #fff 80%); }
+.bld-next b { font-size: 10.5px; font-weight: 800; letter-spacing: .08em; color: var(--brand-ink); }
+.bld-next p { margin-top: 4px; font-size: 13px; line-height: 1.75; color: var(--ink-2); }
+
+/* 底部留白：pet / 公众号悬浮件固定在视口右下，页尾文字让出落点 */
+.bld-end { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; margin-top: 30px;
+  padding: 12px 0 92px; border-top: 1px solid var(--line); font-size: 11px; color: var(--ink-4); }
+
+/* ---------- 窄屏 ---------- */
+@media (max-width: 1080px) {
+  .bld-hero { grid-template-columns: minmax(0, 1fr); padding: 28px 26px; }
+  .bld-hero h3 { font-size: 27px; max-width: none; }
+  /* 单列封面下，节奏轴折成一行五段放在文案下方，避免右侧留一大块空黑 */
+  .bld-hero-side { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px;
+    margin-top: 16px; padding: 14px 0 0; border-top: 1px solid rgba(255, 255, 255, .14); }
+  .bld-hero-side::before, .bld-htl::before { display: none; }
+  .bld-htl { padding: 0; }
+  .bld-htl b { font-size: 10px; }
+  .bld-htl span { font-size: 11.5px; }
+  .bld-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .bld-flow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .bld-principles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 860px) { .bld-hero-side { display: none; } }
+@media (max-width: 760px) {
+  .bld-hd h3 { font-size: 19px; }
+  .bld-probs { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .bld-tli { grid-template-columns: 78px 18px minmax(0, 1fr); gap: 0 10px; }
+  .bld-tlw { font-size: 11.5px; }
+  .bld-layer { grid-template-columns: minmax(0, 1fr); gap: 3px; }
+  .bld-methods, .bld-lim { grid-template-columns: minmax(0, 1fr); }
+  .bld-tbl thead { display: none; }
+  .bld-tbl, .bld-tbl tbody, .bld-tbl tr, .bld-tbl td { display: block; width: auto; }
+  .bld-tbl tr { padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .bld-tbl tr:last-child { border-bottom: 0; }
+  .bld-tbl td { padding: 4px 14px; border: 0; }
+  .bld-tbl td::before { content: attr(data-l); display: block; margin-bottom: 1px; font-size: 10px;
+    font-weight: 800; letter-spacing: .06em; color: var(--ink-4); }
+  .bld-quote { font-size: 16.5px; }
+}
+@media (max-width: 560px) {
+  .bld-hero { padding: 24px 20px; }
+  .bld-hero h3 { font-size: 23px; }
+  .bld-kpis, .bld-flow, .bld-principles { grid-template-columns: minmax(0, 1fr); }
+  .bld-kpis > div { flex-direction: row; align-items: baseline; gap: 8px; }
+  .bld-kpis b { font-size: 18px; }
+  /* 元信息换行后不再留行首分隔点，改成一排小标签 */
+  .bld-hero-meta { gap: 6px; margin-top: 15px; }
+  .bld-hero-meta span { padding: 3px 9px; border: 1px solid rgba(255, 255, 255, .13); border-radius: 999px;
+    background: rgba(255, 255, 255, .05); font-size: 10.5px; }
+  .bld-hero-meta span + span::before { display: none; }
+}
+
+/* ---------- 人与 AI 的协作节奏 ---------- */
+.bld-sub { margin-top: 24px; font-size: 14px; font-weight: 750; line-height: 1.6; }
+.bld-sub span { margin-left: 6px; font-size: 12px; font-weight: 500; color: var(--ink-3); }
+.bld-loop { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
+.bld-lp { padding-top: 10px; border-top: 1px solid var(--line); }
+.bld-lp > b { display: block; font-size: 10px; font-weight: 800; letter-spacing: .06em; color: var(--brand-ink); }
+.bld-lp h5 { margin-top: 4px; font-size: 12.5px; font-weight: 750; line-height: 1.5; }
+.bld-lp p { margin-top: 4px; font-size: 11.5px; line-height: 1.65; color: var(--ink-3); }
+@media (max-width: 1080px) {
+  .bld-loop { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 560px) {
+  .bld-sub span { display: block; margin: 3px 0 0; }
+  .bld-loop { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+}

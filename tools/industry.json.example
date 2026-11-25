@@ -1,0 +1,71 @@
+{
+  "_comment": "AI×工业软件页面的人工口径层。复制为 tools/industry.json 并按本人客户与素材填写（该文件不入库）。works.session 填 Qoder 会话短 ID，可把人工标题与自动发现的会话/产物对齐，产物由 transcript 自动发现、无需在此登记；cases 只存摘要与官方来源链接；videos.dirs 是沙龙案例视频的只读挂载目录（独立于案例库），salon.videos[].file 按文件名与之匹配，播放走本地桥 /media/video/<token>。",
+  "discover": {
+    "enabled": true,
+    "roots": ["~/.qoder/projects", "~/.qoderwork/projects"],
+    "excludeSessions": []
+  },
+  "profile": {
+    "name": "你的客户 / 厂商名",
+    "pos": "一句话定位：产品线覆盖范围、在行业中的位置。",
+    "kernel": "底层内核与关键自研组件；没有就留空。",
+    "customers": ["标杆客户 A", "标杆客户 B"],
+    "lines": [
+      { "t": "CAX", "d": "设计 / 仿真 / 制造相关产品线" },
+      { "t": "PLM", "d": "产品数据与工艺相关产品线" }
+    ],
+    "ai": [
+      { "t": "能力名", "d": "这项 AI 能力解决什么工程问题" }
+    ],
+    "entry": [
+      { "t": "01", "d": "AI 进入对方研发流程的第一个切入点" }
+    ]
+  },
+  "works": [
+    {
+      "session": "",
+      "title": "工作标题（人工口径）",
+      "summary": "这件事做了什么、得出什么结论。",
+      "domain": "cad",
+      "kind": "调研",
+      "date": "2026-01-01",
+      "tags": ["标签 A", "标签 B"],
+      "artifacts": []
+    }
+  ],
+  "cases": [
+    {
+      "id": "example-case",
+      "title": "行业案例标题",
+      "domain": "cae",
+      "vendor": "厂商名",
+      "customer": "",
+      "what": "这个案例做了什么。",
+      "metrics": ["指标 1", "指标 2"],
+      "year": "2025",
+      "tags": ["CAE", "仿真"],
+      "links": [{ "label": "来源", "url": "https://example.com/case" }],
+      "note": ""
+    }
+  ],
+  "videos": {
+    "dirs": ["~/Documents/industry-videos"],
+    "exclude": ["demos", "*-poster.*"]
+  },
+  "salon": {
+    "title": "沙龙分享标题",
+    "event": "活动名称",
+    "date": "2026-01-01",
+    "summary": "这次分享讲了什么。",
+    "points": ["观点 1", "观点 2"],
+    "guardrail": "案例视频来自客户现场，对外点名与公开传播需客户书面确认；本页只做本机浏览，演示模式不外放视频。",
+    "videos": [
+      {
+        "file": "your-video.mp4",
+        "title": "视频标题",
+        "desc": "这段视频证明了什么。",
+        "steps": ["步骤 1", "步骤 2"]
+      }
+    ]
+  }
+}

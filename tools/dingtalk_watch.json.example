@@ -1,0 +1,28 @@
+{
+  "$comment": "钉钉办公页个人关注配置模板。复制为 tools/dingtalk_watch.json 后填入你的名单与参数（fetch_dingtalk.js 自动读取）。此文件为个人数据，不入仓库。",
+  "$comment_extraKeywords": "客户池之外的附加关键词。两种形态：字符串＝关键词即客户键；{ alias, cust }＝昵称映射到客户短名，用于品牌名与工商名无字面关系的客户（如「示例现代」→「山东示例客户壬」）。省市前缀别名（示例客户庚→重工）由脚本自动派生，无需在此重复填写。",
+  "btes": [
+    { "name": "商务经理姓名示例A", "note": "BTE · 商务经理" },
+    { "name": "商务经理姓名示例B", "note": "BTE · 商务经理" }
+  ],
+  "bteGroupKeywords": ["BTE"],
+  "extraKeywords": [],
+  "$comment_me": "「我」的身份基准（未回复判定 + @我 识别）。names＝钉钉展示名/真名数组；openDingTalkId 可选（拿到后按 ID 判定更稳）。缺省回退当前激活用户 profile 的 realName/nick；names 命中后会把 senderOpenDingTalkId 自学习进扫描状态（群名片与真名不一致也不失配）。",
+  "me": { "names": ["你的真名", "你的花名"], "openDingTalkId": "" },
+  "$comment_tasks": "「与我有关」任务候选口径（都可选，缺省为代码默认值）：taskMinScore 成候选最低分（3）；maxTasksPerConv 每会话候选上限（20）；maxTasksPublished 每会话发布上限（10）；maxAtMeIds 每会话 @我 去重上限（200）；unrepliedNotifyMin 未回复满 N 分钟推消息中心（30）；maxNotifyPerRun 单轮入队上限（20）；mentionsMaxPages @我 通道翻页上限（4）；taskSummaryLimit 摘要长度上限（200）。",
+  "tasks": {},
+  "windowDays": 7,
+  "maxSearchTargets": 40,
+  "maxMessagePages": 20,
+  "maxMentionPages": 4,
+  "maxTodos": 60,
+  "recentActiveDays": 3,
+  "groupActivityDays": 30,
+  "maxMessagePages": 40,
+  "maxMentionPages": 4,
+  "calendarPastDays": 14,
+  "calendarFutureDays": 14,
+  "reportDays": 20,
+  "maxReportPages": 2,
+  "maxTodoPages": 3
+}

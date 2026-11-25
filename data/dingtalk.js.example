@@ -1,0 +1,3 @@
+// Open Workbench · 钉钉办公快照（模板；真实文件由 tools/fetch_dingtalk.js 生成，供 file:// 双击兜底）
+window.__DINGTALK__ = { "_fetchedAt": "", "status": "pending", "conversations": [], "todos": [], "contextMsgs": [], "stats": {}, "window": {}, "scan": {}, "btes": [], "custSeg": {}, "note": "" };
+window.__DINGTALK_FETCHED_AT__ = 0;

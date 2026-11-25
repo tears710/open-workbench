@@ -1,0 +1,48 @@
+{
+  "_comment": "CRS MaaS 资源报备 inbox（占位模板，复制后由宿主侧产出覆盖）。产出方：Qoder 宿主调 crs_demand_mcp 的 crs-sfm-demand-my-tracked（只读），把 MCP 原始返回落盘后执行 node tools/crs_report_fetch.js --ingest <返回文件> --days 60 —— 该命令按白名单裁剪写本文件并归一出 data/crs_reports.js。本机自持 OAuth token 调 CRS 一律 [403/1008] 禁止访问，故不在刷新进程内直连。rows 为空或缺失 = 未配置 = 页面整块隐藏。",
+  "fetchedAt": "",
+  "scope": "tracked",
+  "window": { "days": 60, "start": "占位 YYYY-MM-DD" },
+  "total": 0,
+  "source": "占位：Qoder 宿主 · crs_demand_mcp crs-sfm-demand-my-tracked",
+  "rows": [
+    {
+      "demandPlanId": 0,
+      "demandId": 0,
+      "deliveryPlanId": "占位 CRSxxxxxxxx",
+      "bpid": "占位商务项目 ID（与 data/ppl.js 的 projectId 同源，可 join）",
+      "cid": "占位客户 CID",
+      "customerName": "占位客户工商全称（页面按 CUST_SHORT 反查短名）",
+      "accountId": "占位阿里云 UID",
+      "demandName": "占位报备单名",
+      "approvalStatus": "draft | approving | passed | rejected | cancelled",
+      "approvalStatusDesc": "占位审批状态中文",
+      "approvalNodeStatus": "占位审批节点中文（草稿 / 审批中 / 交付完成 / 拒绝 / 取消）",
+      "deliveryStatus": "notStarted | delivering | delivered | cancelled",
+      "deliveryStatusDesc": "占位交付状态中文",
+      "gmtCreate": "占位 YYYY-MM-DD HH:mm:ss",
+      "gmtModified": "占位 YYYY-MM-DD HH:mm:ss",
+      "sfmDemandItemList": [
+        {
+          "uid": "占位阿里云 UID",
+          "model": "占位模型名（一单一模型）",
+          "resourceType": "API",
+          "resourceTypeDesc": "占位资源类型中文",
+          "site": { "code": "DOMESTIC", "desc": "国内站" },
+          "region": { "code": "占位地域 code", "desc": "占位地域中文" },
+          "rateLimitType": "FIXED | TIDAL",
+          "rpmRequestValue": null,
+          "tpmRequestValue": null,
+          "concurrencyRequestValue": null,
+          "queueTaskNumRequestValue": null,
+          "estimatedDailyTokens": null,
+          "reasonCategory": "触发限流 | 业务上量 | 占位",
+          "customerScenario": "占位客户场景",
+          "expectedRampUpTime": null,
+          "quotaStartTime": null,
+          "quotaExpireTime": null
+        }
+      ]
+    }
+  ]
+}

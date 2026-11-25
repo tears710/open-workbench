@@ -1,0 +1,87 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nexus-twin.local/schemas/harness-profile.schema.json",
+  "title": "HarnessProfile",
+  "description": "执行后端档案：后端、Agent、模型、工具策略、降级、预算、magpie 切换方式。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "profileId", "name", "backend", "scope", "dataClassCeiling", "toolPolicy", "fallback"],
+  "properties": {
+    "schema": { "const": "nexus.harness-profile/1" },
+    "profileId": { "type": "string", "pattern": "^hpf_[0-9a-f]{24}$" },
+    "name": { "type": "string", "minLength": 1, "maxLength": 64 },
+    "backend": {
+      "type": "string",
+      "enum": ["qodercli", "qca", "qoderwake", "dsh", "codex", "magpie", "custom"]
+    },
+    "agent": { "type": "string", "maxLength": 128 },
+    "model": { "type": "string", "maxLength": 128 },
+    "params": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "reasoningEffort": { "type": "string", "enum": ["low", "medium", "high"] },
+        "maxTurns": { "type": "integer", "minimum": 1, "maximum": 50 },
+        "timeoutSec": { "type": "integer", "minimum": 5, "maximum": 1800 },
+        "maxOutputBytes": { "type": "integer", "minimum": 1000, "maximum": 1000000 },
+        "temperature": { "type": "number", "minimum": 0, "maximum": 2 }
+      }
+    },
+    "scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type"],
+      "properties": {
+        "type": { "type": "string", "enum": ["workspace", "persona", "twin"] },
+        "id": { "type": ["string", "null"], "maxLength": 64 }
+      }
+    },
+    "dataClassCeiling": { "type": "string", "enum": ["public", "internal", "personal"] },
+    "toolPolicy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["allow", "deny"],
+      "properties": {
+        "allow": { "type": "array", "items": { "type": "string", "maxLength": 64 }, "uniqueItems": true },
+        "deny": { "type": "array", "items": { "type": "string", "maxLength": 64 }, "uniqueItems": true }
+      }
+    },
+    "fallback": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["policy", "to"],
+      "properties": {
+        "policy": { "type": "string", "enum": ["none", "same-class", "cloud-first"] },
+        "to": {
+          "type": "array",
+          "items": { "type": "string", "maxLength": 64 },
+          "uniqueItems": true
+        },
+        "budgetSplit": { "type": "number", "minimum": 0, "maximum": 1, "default": 0.6 }
+      }
+    },
+    "cost": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "maxTokensPerRun": { "type": "integer", "minimum": 1 },
+        "maxCostPerDay": { "type": "number", "minimum": 0 },
+        "currency": { "type": "string", "maxLength": 8, "default": "CNY" }
+      }
+    },
+    "magpie": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "agent": { "type": "string", "maxLength": 128 },
+        "switchMode": { "const": "lease" },
+        "reconcile": { "type": "boolean", "default": true },
+        "reconcileSec": { "type": "integer", "minimum": 30, "maximum": 3600, "default": 300 },
+        "profile": { "type": "string", "maxLength": 128 }
+      }
+    },
+    "maxConcurrent": { "type": "integer", "minimum": 1, "maximum": 16, "default": 2 },
+    "createdAt": { "type": "string", "format": "date-time" },
+    "updatedAt": { "type": "string", "format": "date-time" }
+  }
+}

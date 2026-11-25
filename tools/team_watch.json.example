@@ -1,0 +1,10 @@
+{
+  "$comment": "团队周报采集配置（可选；缺失时全部走默认值）。days=回看窗口天（1-20，服务端上限）；maxEntries=拉正文篇数上限；maxSectionChars=单节正文保留字符；aiMaxReports/aiMaxCharsPerReport=AI 判定素材预算；excludeSenders=额外排除的发送人（本人自动排除）；aiTimeoutMs=判定超时",
+  "days": 14,
+  "maxEntries": 80,
+  "maxSectionChars": 1600,
+  "aiMaxReports": 40,
+  "aiMaxCharsPerReport": 500,
+  "excludeSenders": [],
+  "aiTimeoutMs": 240000
+}

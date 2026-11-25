@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>数字员工 · 个人本体工作台</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%237c5cff'/%3E%3Ctext x='32' y='42' text-anchor='middle' font-size='28' fill='white'%3ESA%3C/text%3E%3C/svg%3E" />
+<link rel="stylesheet" href="../assets/css/app.css" />
+<script src="../data/_site.js"></script>
+<script src="../data/_caps.js"></script>
+<script src="../data/health.js" onerror="window.__SA_HEALTH_ERR__=1"></script>
+<script src="../data/data.js" onerror="window.__SA_DATA_ERR__=1"></script>
+<script src="../data/demo_alias.js" onerror="window.__DEMO_ALIAS_ERR__=1"></script>
+<script src="../data/campaign.js"></script>
+<script src="../data/presales.js" onerror="window.__PRESALES_ERR__=1"></script>
+<script src="../data/twins.js" onerror="window.__TWINS_ERR__=1"></script>
+</head>
+<body data-page="agents">
+<div class="app">
+  <aside class="side">
+    <div class="brand">
+      <div class="logo">本</div>
+      <div>
+        <h1>个人本体工作台</h1>
+        <p>Personal Ontology Workbench</p>
+      </div>
+    </div>
+    <nav class="nav" id="nav"></nav>
+    <div class="side-foot sf-tip">
+      <span class="ti" tabindex="0" aria-label="站点说明" data-tip="数据由本地服务自动维护&#10;口径红线：不报价 · DTU 不透卡型 · POC 不对客"></span>
+    </div>
+  </aside>
+
+  <div id="side-mask" aria-hidden="true"></div>
+
+  <main class="main">
+    <div class="topbar">
+      <div style="display:flex;align-items:center;gap:10px;min-width:0">
+        <button class="mbtn" id="mbtn" aria-label="打开导航" aria-expanded="false" title="导航">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h13"/></svg>
+        </button>
+        <h2 id="title">数字员工</h2>
+      </div>
+      <div class="meta">
+        <button class="kbtn" id="kbtn" aria-label="打开命令面板" title="命令面板（⌘K）">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          搜索<kbd>⌘K</kbd>
+        </button>
+        <button class="pill sdot" id="topHealth" title="系统健康明细">检测中</button>
+        <button class="pill sdot" id="topFresh" type="button" data-tip-html="#sa-fresh-tip" aria-label="数据新鲜度明细">数据 · —</button>
+      </div>
+    </div>
+
+    <div class="wrap">
+      <section>
+        <div class="pt-root" id="agRoot">
+        <div class="ptabs" id="agTabs" role="tablist" aria-label="数字员工分区">
+          <button type="button" class="tabbtn pt-tab active" data-tab="console">运行台</button>
+          <button type="button" class="tabbtn pt-tab" data-tab="twins">分身管理</button>
+          <button type="button" class="tabbtn pt-tab" data-tab="groups">群管理</button>
+          <span class="pt-sp"></span>
+          <span class="ti" tabindex="0" aria-label="分身管理说明" data-tip="分身管理 = 上下文能力声明 + 不可变版本 + 群入驻挂载。&#10;P0 只支持内部群、仅 @ 触发、草稿放行；客户群与自动回复需合规与白名单。&#10;问答正文只在内存流转，本地桥重启后待放行草稿需重新生成。"></span>
+        </div>
+        <div class="ppanel fill active" data-panel="console">
+        <div class="ag-bar" id="agBar">
+          <h2 class="ag-title">数字员工<span class="ti" tabindex="0" aria-label="数字员工说明" data-tip="数字员工体系总览：QoderWake 双节点（本地 + ECS，MacMini 预留）＋ Qoder / Harness / Codex 等协同 Agent。"></span></h2>
+          <span class="ag-div" aria-hidden="true"></span>
+          <div class="ag-envs" id="envTabs" role="tablist" aria-label="三端入口"></div>
+          <span class="ti" tabindex="0" aria-label="三端入口说明" data-tip="本地 / ECS / MacMini（预留）三端切换、Console 内嵌（懒加载保活）。&#10;daemon 前端访问门槛若拦截内嵌 Console，其 SPA 会反复跳转登录页——本页会在 ~10s 内自动暂停循环并给出恢复卡（新窗口打开 / 重试），独立窗口不受该门槛影响。"></span>
+          <span class="ag-div" aria-hidden="true"></span>
+          <div class="ag-views" id="viewTabs" role="tablist" aria-label="Console 视图"></div>
+          <span class="ag-extra" id="envExtra"></span>
+          <span class="ag-status" id="agStatus"></span>
+          <button class="fsbtn ag-fs" id="fsBtn" title="进入全屏操作台（Esc 退出）">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="14" height="14"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
+            全屏
+          </button>
+        </div>
+        <div id="consoleZone">
+          <div id="envWrap">
+            <div class="env-pane" id="env-local"></div>
+            <div class="env-pane" id="env-ecs"></div>
+            <div class="env-pane" id="env-macmini"></div>
+          </div>
+        </div>
+        </div>
+        <div class="ppanel" data-panel="twins"><div class="tw-root" id="twinRoot"></div></div>
+        <div class="ppanel" data-panel="groups"><div class="tw-root" id="groupRoot"></div></div>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<!-- 全屏操作台右上角悬浮按钮（body.agfs 时显示） -->
+<div class="fabs" id="fabs">
+  <button class="fab" id="fabExit" title="退出全屏（Esc）">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="14" height="14"><path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3"/></svg>
+    退出全屏
+  </button>
+  <button class="fab fab-home" id="fabHome" title="切回工作台首页">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="14" height="14"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>
+    切回工作台
+  </button>
+</div>
+
+<script src="../assets/models/datasource-model.js"></script>
+<script src="../assets/models/demo-model.js"></script>
+<script src="../assets/components/demo-mode.js"></script>
+<script src="../assets/components/core.js"></script>
+<script src="../assets/pages/twin.js"></script>
+<script src="../assets/pages/agents.js"></script>
+</body>
+</html>

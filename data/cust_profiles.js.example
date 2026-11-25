@@ -1,0 +1,4 @@
+// Open Workbench · 客户画像快照（模板；真实文件由 npm run refresh 编排生成：鲲鹏+企典画像 + devata 客户池）
+window.__CUST_PROFILES__ = {};
+window.__CUST_POOL__ = [];
+window.__CUST_FETCHED_AT__ = 0;

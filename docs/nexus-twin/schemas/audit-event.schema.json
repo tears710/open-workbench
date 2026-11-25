@@ -1,0 +1,108 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nexus-twin.local/schemas/audit-event.schema.json",
+  "title": "AuditEvent",
+  "description": "审计事件。只记元数据与哈希，不记正文；链式 hash 保证不可静默篡改。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "at", "actor", "kind", "result", "dataClass", "hash"],
+  "properties": {
+    "schema": { "const": "nexus.audit/1" },
+    "eventId": { "type": ["string", "null"], "pattern": "^aud_[0-9a-f]{24}$" },
+    "seq": { "type": "integer", "minimum": 1 },
+    "at": { "type": "string", "format": "date-time" },
+    "actor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "id"],
+      "properties": {
+        "type": { "type": "string", "enum": ["user", "agent", "node", "system", "channel"] },
+        "id": { "type": "string", "maxLength": 128 }
+      }
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "context.evidence.add",
+        "context.evidence.revoke",
+        "context.conclusion.publish",
+        "context.conclusion.revoke",
+        "context.pack.create",
+        "context.pack.revoke",
+        "persona.publish",
+        "twin.publish",
+        "twin.rollback",
+        "binding.create",
+        "binding.update",
+        "binding.pause",
+        "binding.revoke",
+        "mount.change",
+        "mount.revoke",
+        "qa.draft",
+        "qa.approve",
+        "qa.reject",
+        "qa.takeover",
+        "qa.release",
+        "qa.sent",
+        "outbox.send",
+        "outbox.retry",
+        "harness.route",
+        "harness.switch",
+        "harness.fallback",
+        "run.start",
+        "run.end",
+        "run.cancel",
+        "template.export",
+        "template.install",
+        "template.revoke",
+        "skill.install",
+        "skill.revoke",
+        "node.enroll",
+        "node.revoke",
+        "node.drain",
+        "secret.access",
+        "policy.deny",
+        "audit.export"
+      ]
+    },
+    "workspaceId": { "type": ["string", "null"], "maxLength": 64 },
+    "boundary": { "type": ["string", "null"], "maxLength": 32 },
+    "twinId": { "type": ["string", "null"], "maxLength": 64 },
+    "bindingId": { "type": ["string", "null"], "maxLength": 64 },
+    "qaId": { "type": ["string", "null"], "maxLength": 64 },
+    "runId": { "type": ["string", "null"], "maxLength": 64 },
+    "nodeId": { "type": ["string", "null"], "maxLength": 64 },
+    "approvalId": { "type": ["string", "null"], "maxLength": 64 },
+    "object": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "id"],
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": ["evidence", "conclusion", "context-pack", "persona", "twin", "binding", "mount", "qa", "outbox", "run", "template", "skill", "node", "secret", "system"]
+        },
+        "id": { "type": "string", "maxLength": 128 },
+        "version": {
+          "anyOf": [{ "type": "string" }, { "type": "integer" }, { "type": "null" }]
+        }
+      }
+    },
+    "result": { "type": "string", "enum": ["ok", "deny", "error"] },
+    "reason": { "type": ["string", "null"], "maxLength": 256 },
+    "dataClass": { "type": "string", "enum": ["public", "internal", "personal", "secret"] },
+    "requestId": { "type": ["string", "null"], "maxLength": 64 },
+    "traceId": { "type": ["string", "null"], "maxLength": 64 },
+    "argsHash": { "type": ["string", "null"], "pattern": "^[0-9a-f]{64}$" },
+    "outputHash": { "type": ["string", "null"], "pattern": "^[0-9a-f]{64}$" },
+    "prevHash": { "type": ["string", "null"], "pattern": "^[0-9a-f]{64}$" },
+    "durationMs": { "type": ["integer", "null"], "minimum": 0 },
+    "errorCode": { "type": ["string", "null"], "maxLength": 64 },
+    "detail": {
+      "type": "object",
+      "additionalProperties": true,
+      "maxProperties": 20
+    },
+    "hash": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+  }
+}

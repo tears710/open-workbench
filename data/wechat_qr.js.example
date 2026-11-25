@@ -1,0 +1,6 @@
+// Open Workbench · 微信公众号二维码树占位
+// url 填你的公众号链接（原二维码的解码内容，任意 http(s) 链接），
+// assets/qr-tree.js 会按月份把季节编码进 ICQR Magic Tree（tree.icqr.com）的分享参数，
+// 以右下角微信图标展示，悬停展开二维码树（点击树就地摊平为可扫平面码）。
+// url 为空 = 未配置 = 不渲染卡片。
+window.__SA_WECHAT_QR__ = {"url":""};

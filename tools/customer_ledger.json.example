@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "title": "客户台账",
+  "node": "https://alidocs.dingtalk.com/i/nodes/<换成你的客户台账表格节点ID>",
+  "teamSheet": "团队台账",
+  "summarySheet": "团队汇总",
+  "people": [
+    { "name": "团队负责人", "sheet": "团队台账", "role": "团队负责人", "isLead": true, "scope": "team" }
+  ],
+  "customerMerge": {
+    "示例客户辛软件": "示例客户辛"
+  },
+  "customers": {
+    "示例客户庚": { "aliases": ["示例客户庚", "示例客户庚集团"], "groupKeys": ["示例客户庚"] },
+    "示例客户甲": { "aliases": ["示例客户甲", "中国示例客户甲", "示例客户甲济南动力"], "groupKeys": ["中国示例客户甲", "示例客户甲济南动力"] },
+    "示例客户丙": { "aliases": ["示例客户丙", "示例客户丙动力"], "groupKeys": ["示例客户丙动力"] },
+    "雷沃": { "aliases": ["雷沃", "示例客户丙雷沃"], "groupKeys": ["示例客户丙雷沃"] },
+    "示例客户辛": { "aliases": ["示例客户辛", "示例软件", "上海示例客户辛创智"], "groupKeys": ["示例软件", "上海示例客户辛创智"] },
+    "示例客户戊": { "aliases": ["示例客户戊", "上海示例客户戊"], "groupKeys": ["上海示例客户戊"] },
+    "集客": { "aliases": ["集客", "集客战记"], "groupKeys": ["集客战记"] },
+    "广州安昂": { "aliases": ["安昂", "广州安昂"], "groupKeys": ["安昂"] },
+    "山东依智": { "aliases": ["依智", "山东依智"], "groupKeys": ["依智科技"] },
+    "山东泊车驿站": { "aliases": ["泊车驿站", "山东泊车驿站"], "groupKeys": ["泊车驿站"] }
+  }
+}

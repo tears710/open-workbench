@@ -1,0 +1,36 @@
+{
+  "_comment": "复制为 tools/campaign.json 并填写。战役口径（述职 / FBI 看板梳理）的人工层：逐户金额与打法、大盘推算、分层与重点项、文案标签。逐户 MaaS/Agent 金额与客户池 GAAP 是不同口径，不可互推；无实时接口，人工更新。未配置时相关区块不展示。",
+  "labels": {
+    "region": "战役区域范围（如：山东区域 44 户）",
+    "fbi": "战役看板标识（如：FBI 1842553）",
+    "footer": "客户抽屉脚注全文（数据来源与口径说明）",
+    "scope": "驾驶舱口径说明首句（此处只列述职池内有数值的客户…）",
+    "nosum": "驾驶舱「不可相加」一句（三套口径分别标注来源）",
+    "basis": "口径红线一句话（引用处标注）",
+    "acts": { "agent": "Agent 泳道 S2 行动句", "maas": "MaaS 泳道 S2 行动句", "nu": "拓新泳道 S2 行动句" }
+  },
+  "base": {
+    "maas": { "total": 0, "basis": "大盘推算依据（按占比反推时必须标注）" },
+    "agent": { "total": 0, "basis": "同上" }
+  },
+  "segDefs": [
+    { "seg": "分层名（对应 meta[].seg）", "label": "短标签", "desc": "分层说明", "cls": "blue|purple|amber|null", "keys": ["客户短名，顺序即渲染顺序"] }
+  ],
+  "focus": [
+    { "keys": ["客户短名"], "cls": "null|blue|purple|amber", "text": "重点项描述", "tag": "角标文字", "tagCls": "tag 样式类", "note": "补充说明" }
+  ],
+  "meta": {
+    "客户短名": {
+      "seg": "分层名（对应 segDefs.seg；生命周期页归类：KA → KA Tab、MaaS 平台类 → MaaS Tab）",
+      "mc": "MC 等级或 null",
+      "maas": "MaaS 显示串（如 17.36 万）", "maasW": 17.36, "maasRk": null, "maasSh": null,
+      "agent": "Agent 显示串", "agentW": null, "agentRk": null, "agentSh": null,
+      "qwen": "true 或省略 —— 千问办公 Agent 客户（生命周期页 Agent Tab）",
+      "qoder": "true 或省略 —— Qoder / QoderCN Agent 客户（生命周期页 Agent Tab）",
+      "tn": "true 或省略 —— 拓新名单（生命周期页拓新 Tab；池外客户可只写本字段）",
+      "nu": "S1 述职拓新注记（说明性文字，不参与页面归类）",
+      "dyn": "合作动态与 S2 打法（多句）",
+      "rel": ["关联客户短名"]
+    }
+  }
+}

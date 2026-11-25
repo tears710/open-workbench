@@ -1,0 +1,1800 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nexus Twin Console · 原型 v1</title>
+<style>
+:root{
+  --brand:#165DFF; --brand-hover:#0E42D2; --brand-soft:#E8F0FE; --brand-soft-2:#F0F5FF;
+  --bg:#F5F7FA; --card:#FFFFFF; --surface-2:#F7F8FA; --surface-3:#F2F3F5;
+  --text:#1D2129; --text-2:#4E5969; --text-3:#86909C; --text-4:#C9CDD4;
+  --border:#E5E6EB; --border-2:#F2F3F5;
+  --green:#00B42A; --green-soft:#E8FFEA;
+  --orange:#FF7D00; --orange-soft:#FFF7E8;
+  --red:#F53F3F; --red-soft:#FFECE8;
+  --purple:#722ED1; --purple-soft:#F5E8FF;
+  --cyan:#0FC6C2; --cyan-soft:#E8FFFB;
+  --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-5:24px; --sp-6:32px;
+  --r-sm:6px; --r-md:8px; --r-lg:10px;
+  --shadow-sm:0 1px 2px rgba(0,0,0,.04);
+  --shadow-md:0 4px 16px rgba(29,33,41,.06);
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+[hidden]{display:none!important}
+html{scroll-behavior:smooth}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  background:var(--bg);color:var(--text);font-size:13px;line-height:1.55;-webkit-font-smoothing:antialiased;
+}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:inherit;text-decoration:none}
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-thumb{background:#D9DEE7;border-radius:4px}
+::-webkit-scrollbar-track{background:transparent}
+.icon{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+.mono{font-family:var(--mono);font-size:11px}
+.dot{display:inline-block;width:6px;height:6px;border-radius:50%;flex-shrink:0}
+.dot-green{background:var(--green);box-shadow:0 0 0 2px var(--green-soft)}
+.dot-red{background:var(--red);box-shadow:0 0 0 2px var(--red-soft)}
+.dot-orange{background:var(--orange);box-shadow:0 0 0 2px var(--orange-soft)}
+.dot-gray{background:var(--text-4)}
+.dot-sep{display:inline-block;width:3px;height:3px;border-radius:50%;background:var(--text-4);margin:0 2px;vertical-align:middle}
+
+/* Topbar */
+.topbar{position:sticky;top:0;z-index:50;height:56px;background:#0B1220;color:#fff;display:flex;align-items:center;gap:16px;padding:0 20px}
+.brand{display:flex;align-items:center;gap:10px;width:212px;flex-shrink:0;cursor:pointer}
+.brand-mark{width:28px;height:28px;border-radius:8px;background:linear-gradient(135deg,#165DFF,#00B2FF);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;letter-spacing:-.5px}
+.brand-name{font-size:14px;font-weight:650;line-height:1.2;letter-spacing:.2px}
+.brand-sub{font-size:9px;color:#8A94A6;letter-spacing:1px;text-transform:uppercase;margin-top:2px}
+.topbar-search{flex:1;max-width:520px;position:relative}
+.topbar-search input{width:100%;height:32px;border-radius:6px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.06);color:#fff;padding:0 10px 0 34px;font-size:12px;outline:none}
+.topbar-search input::placeholder{color:#7E8A9C}
+.topbar-search input:focus{border-color:#3C7BFF;background:rgba(255,255,255,.09)}
+.topbar-search .icon{position:absolute;left:10px;top:50%;transform:translateY(-50%);color:#7E8A9C;width:15px;height:15px}
+.topbar-right{margin-left:auto;display:flex;align-items:center;gap:8px}
+.topbar-status{display:flex;align-items:center;gap:6px;font-size:11px;color:#AAB4C4;padding:4px 8px;border-radius:5px;background:rgba(255,255,255,.05);cursor:pointer;white-space:nowrap}
+.topbar-status:hover{background:rgba(255,255,255,.09);color:#fff}
+.topbar-status.off{color:#FFB4A9}
+.topbar-btn{height:30px;padding:0 10px;border-radius:6px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05);color:#D7DEEA;font-size:12px;display:inline-flex;align-items:center;gap:6px;cursor:pointer;white-space:nowrap}
+.topbar-btn:hover{background:rgba(255,255,255,.1)}
+.topbar-icon{width:30px;height:30px;border-radius:6px;border:none;background:transparent;color:#AAB4C4;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;position:relative}
+.topbar-icon:hover{background:rgba(255,255,255,.08);color:#fff}
+.topbar-icon .badge-dot{position:absolute;top:6px;right:6px;width:6px;height:6px;border-radius:50%;background:var(--red);border:1px solid #0B1220}
+.avatar-top{width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,#7B61FF,#165DFF);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;cursor:pointer;border:1px solid rgba(255,255,255,.15)}
+
+/* Sidebar */
+.sidebar{position:fixed;top:56px;left:0;bottom:0;width:232px;background:#fff;border-right:1px solid var(--border);padding:16px 12px;display:flex;flex-direction:column;z-index:40}
+.nav-section{font-size:10px;color:var(--text-3);letter-spacing:.8px;padding:8px 10px 6px;text-transform:uppercase}
+.nav-item{display:flex;align-items:center;gap:10px;height:38px;padding:0 10px;border-radius:var(--r-sm);color:var(--text-2);font-size:13px;cursor:pointer;margin-bottom:2px;position:relative;transition:.15s}
+.nav-item:hover{background:var(--surface-2);color:var(--text)}
+.nav-item.active{background:var(--brand-soft-2);color:var(--brand);font-weight:600}
+.nav-item .icon{width:17px;height:17px}
+.nav-badge{margin-left:auto;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--surface-3);color:var(--text-3);font-size:10px;display:flex;align-items:center;justify-content:center}
+.nav-item.active .nav-badge{background:#D6E4FF;color:var(--brand)}
+.nav-badge.red{background:var(--red-soft);color:var(--red)}
+.side-spacer{flex:1}
+.side-card{border:1px solid var(--border);border-radius:var(--r-md);padding:12px;background:var(--surface-2);margin-top:8px}
+.side-card-title{font-size:10px;color:var(--text-3);display:flex;align-items:center;justify-content:space-between;letter-spacing:.3px}
+.side-card-status{font-size:13px;font-weight:650;margin-top:6px;display:flex;align-items:center;gap:6px}
+.side-card-status.on{color:var(--green)}
+.side-card-status.off{color:var(--red)}
+.side-meta{font-size:11px;color:var(--text-3);margin-top:8px;line-height:1.7}
+.side-meta > div{display:flex;align-items:center;gap:6px;margin-top:3px}
+
+/* Layout */
+.main{margin-left:232px;padding:24px 32px 48px;min-height:calc(100vh - 56px)}
+.page{max-width:1320px;margin:0 auto}
+.page-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:18px}
+.breadcrumb{font-size:11px;color:var(--text-3);margin-bottom:6px;display:flex;gap:6px;align-items:center}
+.breadcrumb .icon{width:12px;height:12px}
+.page-title{font-size:22px;line-height:1.3;font-weight:700;letter-spacing:-.3px;display:flex;align-items:center;gap:8px}
+.page-sub{font-size:12px;color:var(--text-3);margin-top:6px;max-width:820px;line-height:1.7}
+.page-actions{display:flex;gap:8px;align-items:center;flex-shrink:0;flex-wrap:wrap;justify-content:flex-end}
+
+/* Buttons */
+.btn{height:32px;padding:0 12px;border-radius:var(--r-sm);border:1px solid var(--border);background:#fff;color:var(--text-2);font-size:12px;display:inline-flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;white-space:nowrap;transition:.15s}
+.btn:hover{border-color:#C9CDD4;background:var(--surface-2);color:var(--text)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn-primary{background:var(--brand);border-color:var(--brand);color:#fff}
+.btn-primary:hover{background:var(--brand-hover);border-color:var(--brand-hover);color:#fff}
+.btn-danger{background:var(--red);border-color:var(--red);color:#fff}
+.btn-danger:hover{background:#D93636;border-color:#D93636;color:#fff}
+.btn-danger-ghost{color:var(--red);border-color:#FFCDC7;background:#fff}
+.btn-danger-ghost:hover{background:var(--red-soft);border-color:var(--red);color:var(--red)}
+.btn-sm{height:26px;padding:0 9px;font-size:11px;border-radius:5px}
+.btn-xs{height:22px;padding:0 7px;font-size:10px;border-radius:4px}
+.btn-block{width:100%}
+.link{color:var(--brand);cursor:pointer}
+.link:hover{text-decoration:underline}
+
+/* Cards & common */
+.card{background:#fff;border:1px solid var(--border);border-radius:var(--r-lg);box-shadow:var(--shadow-sm)}
+.card-head{padding:14px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:10px}
+.card-title{font-size:14px;font-weight:650;display:flex;align-items:center;gap:8px}
+.card-body{padding:16px}
+.card-foot{padding:12px 16px;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:10px}
+.badge{display:inline-flex;align-items:center;gap:4px;height:20px;padding:0 7px;border-radius:4px;font-size:10px;font-weight:500;white-space:nowrap;line-height:1}
+.badge-blue{background:var(--brand-soft);color:var(--brand)}
+.badge-green{background:var(--green-soft);color:#009A29}
+.badge-orange{background:var(--orange-soft);color:#D25F00}
+.badge-red{background:var(--red-soft);color:var(--red)}
+.badge-gray{background:var(--surface-3);color:var(--text-2)}
+.badge-purple{background:var(--purple-soft);color:var(--purple)}
+.badge-cyan{background:var(--cyan-soft);color:#0A9E9A}
+.callout{display:flex;gap:10px;padding:12px 14px;border-radius:var(--r-md);font-size:12px;line-height:1.65;border:1px solid transparent}
+.callout .icon{width:16px;height:16px;margin-top:1px}
+.callout-blue{background:var(--brand-soft-2);border-color:#D6E4FF;color:#2B4A8C}
+.callout-orange{background:var(--orange-soft);border-color:#FFE4C2;color:#8A4B00}
+.callout-red{background:var(--red-soft);border-color:#FFD3CC;color:#A32020}
+.callout-gray{background:var(--surface-2);border-color:var(--border);color:var(--text-2)}
+.callout strong{font-weight:650}
+.metric-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+.metric{background:#fff;border:1px solid var(--border);border-radius:var(--r-md);padding:14px 16px;box-shadow:var(--shadow-sm)}
+.metric-label{font-size:11px;color:var(--text-3);display:flex;align-items:center;gap:6px}
+.metric-value{font-size:24px;font-weight:750;margin-top:6px;letter-spacing:-.6px;line-height:1.15}
+.metric-value small{font-size:11px;font-weight:500;color:var(--text-3);margin-left:4px;letter-spacing:0}
+.metric-foot{font-size:10px;color:var(--text-3);margin-top:6px;line-height:1.5}
+.metric-value.green{color:#009A29}
+.metric-value.orange{color:#D25F00}
+.metric-value.red{color:var(--red)}
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--border);margin-bottom:16px}
+.tab{padding:9px 12px;font-size:12px;color:var(--text-2);border-bottom:2px solid transparent;cursor:pointer;margin-bottom:-1px;white-space:nowrap;display:flex;align-items:center;gap:5px;background:none;border-top:none;border-left:none;border-right:none}
+.tab:hover{color:var(--brand)}
+.tab.active{color:var(--brand);border-color:var(--brand);font-weight:600}
+.tab .count{font-size:10px;background:var(--surface-3);border-radius:8px;padding:1px 5px;color:var(--text-3)}
+.tab.active .count{background:var(--brand-soft);color:var(--brand)}
+.pill-tabs{display:inline-flex;background:var(--surface-3);border-radius:var(--r-sm);padding:3px;gap:2px}
+.pill-tab{border:none;background:transparent;color:var(--text-2);font-size:11px;padding:4px 9px;border-radius:4px;cursor:pointer;white-space:nowrap}
+.pill-tab.active{background:#fff;color:var(--text);box-shadow:var(--shadow-sm);font-weight:600}
+.empty{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:56px 20px;color:var(--text-3);gap:10px;font-size:12px}
+.empty .icon{width:32px;height:32px;color:var(--text-4)}
+.progress{height:5px;background:var(--surface-3);border-radius:3px;overflow:hidden}
+.progress > span{display:block;height:100%;background:var(--brand);border-radius:3px}
+.spin{width:14px;height:14px;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite;display:inline-block}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* Switch */
+.switch{width:38px;height:22px;border-radius:11px;border:none;background:#C9CDD4;position:relative;cursor:pointer;transition:.18s;flex-shrink:0;padding:0}
+.switch .knob{position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:.18s}
+.switch.on{background:var(--green)}
+.switch.on .knob{transform:translateX(16px)}
+.switch.large{width:46px;height:26px;border-radius:13px}
+.switch.large .knob{width:22px;height:22px}
+.switch.large.on .knob{transform:translateX(20px)}
+.switch:disabled{opacity:.45;cursor:not-allowed}
+
+/* QA */
+.qa-layout{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(400px,.88fr);gap:16px;align-items:start}
+.qa-list{overflow:hidden}
+.qa-list-head{padding:12px 14px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.qa-list-title{font-size:13px;font-weight:650;margin-right:auto;display:flex;align-items:center;gap:6px}
+.qa-list-body{max-height:calc(100vh - 300px);overflow:auto}
+.qa-item{display:flex;gap:12px;padding:13px 14px;border-bottom:1px solid var(--border-2);cursor:pointer;position:relative;transition:.12s}
+.qa-item:last-child{border-bottom:none}
+.qa-item:hover{background:#FBFCFE}
+.qa-item.active{background:var(--brand-soft-2)}
+.qa-item.active::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--brand)}
+.qa-item.muted{opacity:.62}
+.qa-avatar{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px;font-weight:650;flex-shrink:0}
+.qa-item-main{flex:1;min-width:0}
+.qa-item-top{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.qa-group{font-size:12px;font-weight:650;color:var(--text)}
+.qa-item-msg{font-size:12px;color:var(--text-2);margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qa-item-meta{font-size:10px;color:var(--text-3);margin-top:5px;display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.qa-item-side{display:flex;flex-direction:column;align-items:flex-end;gap:5px;flex-shrink:0}
+.qa-timer{font-family:var(--mono);font-size:12px;font-weight:650;color:var(--text-2);font-variant-numeric:tabular-nums}
+.qa-timer.warn{color:var(--orange)}
+.qa-timer.danger{color:var(--red)}
+.qa-timer.muted{font-family:inherit;font-size:10px;font-weight:500;color:var(--text-3)}
+.qa-detail{position:sticky;top:72px;display:flex;flex-direction:column;max-height:calc(100vh - 88px);overflow:hidden}
+.detail-head{padding:14px 16px;border-bottom:1px solid var(--border);display:flex;gap:10px;align-items:flex-start}
+.detail-head-main{flex:1;min-width:0}
+.detail-group{font-size:14px;font-weight:650;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.detail-sub{font-size:10px;color:var(--text-3);margin-top:5px;display:flex;gap:5px;flex-wrap:wrap;align-items:center}
+.detail-timer{text-align:right;flex-shrink:0}
+.detail-timer-value{font-family:var(--mono);font-size:19px;font-weight:750;line-height:1;font-variant-numeric:tabular-nums;color:var(--text)}
+.detail-timer-value.warn{color:var(--orange)}
+.detail-timer-value.danger{color:var(--red)}
+.detail-timer-label{font-size:9px;color:var(--text-3);margin-top:4px;white-space:nowrap}
+.detail-body{padding:14px 16px;overflow:auto;flex:1}
+.detail-actions{padding:10px 16px;border-bottom:1px solid var(--border);display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;background:#fff}
+.section-label{font-size:10px;color:var(--text-3);font-weight:650;letter-spacing:.4px;margin:14px 0 7px;display:flex;align-items:center;gap:6px;text-transform:uppercase}
+.section-label:first-child{margin-top:0}
+.bubble-wrap{display:flex;flex-direction:column;gap:6px}
+.bubble{max-width:92%;padding:9px 12px;border-radius:8px;font-size:12px;line-height:1.7;white-space:pre-wrap;word-break:break-word}
+.bubble-customer{background:var(--surface-2);border:1px solid var(--border);align-self:flex-start;color:var(--text)}
+.bubble-bot{background:var(--brand-soft-2);border:1px solid #D6E4FF;align-self:flex-end;color:#1E3A6E}
+.bubble-meta{font-size:9px;color:var(--text-3);margin-top:3px}
+.bubble-meta.right{align-self:flex-end}
+.textarea{width:100%;min-height:118px;border:1px solid var(--border);border-radius:var(--r-sm);padding:10px 12px;font-size:12px;line-height:1.7;resize:vertical;outline:none;background:#fff}
+.textarea:focus{border-color:var(--brand);box-shadow:0 0 0 2px var(--brand-soft)}
+.citation{display:flex;align-items:flex-start;gap:9px;padding:9px 10px;border:1px solid var(--border);border-radius:var(--r-sm);margin-bottom:6px;background:#fff}
+.citation-icon{width:26px;height:26px;border-radius:5px;background:var(--brand-soft);color:var(--brand);font-size:9px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.citation-title{font-size:11px;font-weight:600;line-height:1.45}
+.citation-meta{font-size:9px;color:var(--text-3);margin-top:2px;display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.guard-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.guard-item{display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:5px;background:var(--surface-2);font-size:10px;color:var(--text-2);border:1px solid var(--border-2)}
+.guard-item .icon{width:12px;height:12px}
+.guard-item strong{margin-left:auto;font-weight:600;color:var(--text)}
+.guard-item.pass .icon{color:var(--green)}
+.guard-item.warn{background:var(--orange-soft);border-color:#FFE4C2}
+.guard-item.warn .icon{color:var(--orange)}
+.guard-item.fail{background:var(--red-soft);border-color:#FFD3CC}
+.guard-item.fail .icon{color:var(--red)}
+.send-line{display:flex;align-items:center;gap:7px;font-size:11px;color:var(--text-2);padding:9px 10px;border-radius:var(--r-sm);background:var(--surface-2);border:1px solid var(--border-2)}
+.send-line .link{margin-left:auto}
+
+/* Persona */
+.persona-layout{display:grid;grid-template-columns:236px minmax(0,1fr);gap:16px;align-items:start}
+.version-rail{padding:12px;position:sticky;top:72px}
+.version-rail-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;gap:6px}
+.version-rail-title{font-size:12px;font-weight:650}
+.version-item{padding:9px 10px;border-radius:var(--r-sm);cursor:pointer;border:1px solid transparent;margin-bottom:4px;transition:.12s}
+.version-item:hover{background:var(--surface-2)}
+.version-item.active{background:var(--brand-soft-2);border-color:#D6E4FF}
+.version-top{display:flex;align-items:center;gap:6px}
+.version-id{font-size:12px;font-weight:700;font-family:var(--mono)}
+.version-note{font-size:11px;color:var(--text-2);margin-top:4px;line-height:1.5}
+.version-meta{font-size:10px;color:var(--text-3);margin-top:3px}
+.persona-main{min-width:0}
+.persona-files{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.persona-file{border:1px solid var(--border);border-radius:var(--r-md);overflow:hidden;background:#fff}
+.persona-file.wide{grid-column:1/-1}
+.file-head{padding:9px 12px;background:var(--surface-2);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:8px}
+.file-name{font-family:var(--mono);font-size:11px;color:var(--text-2)}
+.file-meta{font-size:10px;color:var(--text-3)}
+.code-editor{width:100%;min-height:148px;border:none;outline:none;resize:vertical;padding:12px;font-family:var(--mono);font-size:11.5px;line-height:1.75;color:var(--text-2);background:#fff;display:block}
+.code-editor:focus{background:#FCFDFF}
+.table{width:100%;border-collapse:collapse;font-size:12px}
+.table th{text-align:left;font-weight:600;color:var(--text-3);font-size:10px;letter-spacing:.3px;padding:10px 12px;background:var(--surface-2);border-bottom:1px solid var(--border);white-space:nowrap}
+.table td{padding:11px 12px;border-bottom:1px solid var(--border-2);vertical-align:middle}
+.table tbody tr:last-child td{border-bottom:none}
+.table tbody tr:hover{background:#FBFCFE}
+.table-wrap{overflow:auto}
+.diff-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.diff-box{border:1px solid var(--border);border-radius:var(--r-md);overflow:hidden;font-family:var(--mono);font-size:11.5px;line-height:1.8}
+.diff-line{padding:6px 12px;display:flex;gap:10px;border-bottom:1px solid var(--border-2);white-space:pre-wrap}
+.diff-line:last-child{border-bottom:none}
+.diff-sign{width:12px;flex-shrink:0;font-weight:700;text-align:center}
+.diff-line.add{background:#F0FFF4;color:#1A7F37}
+.diff-line.del{background:#FFF2F0;color:#B42318;text-decoration:line-through;text-decoration-color:rgba(180,35,24,.35)}
+.diff-line.same{color:var(--text-2)}
+.test-result{border:1px solid var(--border);border-radius:var(--r-md);padding:14px;background:var(--surface-2)}
+.test-q{font-size:12px;font-weight:600;margin-bottom:8px}
+.test-a{font-size:12px;line-height:1.75;background:#fff;border:1px solid var(--border);border-radius:var(--r-sm);padding:10px 12px;white-space:pre-wrap}
+.test-meta{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:8px;font-size:10px;color:var(--text-3)}
+.input{height:32px;border:1px solid var(--border);border-radius:var(--r-sm);padding:0 10px;font-size:12px;outline:none;background:#fff;width:100%}
+.input:focus{border-color:var(--brand);box-shadow:0 0 0 2px var(--brand-soft)}
+.select{height:32px;border:1px solid var(--border);border-radius:var(--r-sm);padding:0 30px 0 10px;font-size:12px;outline:none;background:#fff;appearance:none;cursor:pointer;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2386909C' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center}
+.select:focus{border-color:var(--brand)}
+
+/* Context */
+.ctx-banner{margin-bottom:16px}
+.ctx-table-row{cursor:pointer}
+.ctx-statement{font-size:12px;font-weight:600;line-height:1.5;max-width:320px}
+.ctx-statement-sub{font-size:10px;color:var(--text-3);margin-top:2px;font-family:var(--mono)}
+.conf{display:flex;align-items:center;gap:6px}
+.conf-bar{width:44px;height:4px;border-radius:2px;background:var(--surface-3);overflow:hidden}
+.conf-bar > span{display:block;height:100%;background:var(--brand);border-radius:2px}
+.conf-num{font-family:var(--mono);font-size:11px;font-weight:600}
+.cell-sub{font-size:10px;color:var(--text-3);margin-top:2px}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:520px;max-width:100%;background:#fff;z-index:90;box-shadow:-12px 0 32px rgba(29,33,41,.12);transform:translateX(102%);transition:transform .24s cubic-bezier(.4,0,.2,1);display:flex;flex-direction:column}
+.drawer.open{transform:translateX(0)}
+.drawer.narrow{width:420px}
+.drawer-head{padding:16px 18px;border-bottom:1px solid var(--border);display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.drawer-title{font-size:15px;font-weight:700}
+.drawer-sub{font-size:10px;color:var(--text-3);margin-top:4px}
+.drawer-close{width:28px;height:28px;border-radius:6px;border:none;background:transparent;color:var(--text-3);font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.drawer-close:hover{background:var(--surface-3);color:var(--text)}
+.drawer-body{padding:16px 18px;overflow:auto;flex:1}
+.drawer-foot{padding:12px 18px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.conf-card{display:flex;align-items:center;gap:16px;padding:14px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--surface-2);margin-bottom:14px}
+.conf-big{font-size:28px;font-weight:750;letter-spacing:-1px;line-height:1;color:var(--brand)}
+.conf-big span{font-size:11px;font-weight:500;color:var(--text-3);letter-spacing:0}
+.conf-break{flex:1;display:grid;gap:7px}
+.conf-row{display:flex;align-items:center;gap:8px;font-size:10px;color:var(--text-3)}
+.conf-row .bar{flex:1;height:4px;border-radius:2px;background:#E5E6EB;overflow:hidden}
+.conf-row .bar > span{display:block;height:100%;background:var(--brand);border-radius:2px}
+.conf-row b{font-family:var(--mono);font-size:10px;color:var(--text-2);width:30px;text-align:right}
+.note-box{font-size:12px;line-height:1.75;color:var(--text);padding:12px 14px;border:1px solid var(--border);border-radius:var(--r-md);background:#fff}
+.evidence{display:flex;gap:10px;padding:10px;border:1px solid var(--border);border-radius:var(--r-sm);margin-bottom:7px;align-items:flex-start}
+.evidence-icon{width:26px;height:26px;border-radius:5px;background:var(--surface-3);color:var(--text-2);font-size:9px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.evidence-main{flex:1;min-width:0}
+.evidence-title{font-size:11px;font-weight:600;line-height:1.45}
+.evidence-meta{font-size:9px;color:var(--text-3);margin-top:2px;display:flex;gap:5px;flex-wrap:wrap;align-items:center}
+.timeline{padding-left:4px}
+.timeline-item{display:flex;gap:10px;position:relative;padding-bottom:14px}
+.timeline-item:last-child{padding-bottom:0}
+.timeline-item::before{content:"";position:absolute;left:4px;top:12px;bottom:0;width:1px;background:var(--border)}
+.timeline-item:last-child::before{display:none}
+.timeline-dot{width:9px;height:9px;border-radius:50%;background:var(--green);margin-top:4px;flex-shrink:0;position:relative;z-index:1}
+.timeline-dot.blue{background:var(--brand)}
+.timeline-dot.gray{background:var(--text-4)}
+.timeline-title{font-size:11px;font-weight:600}
+.timeline-meta{font-size:10px;color:var(--text-3);margin-top:2px}
+
+/* Settings */
+.settings-layout{display:grid;grid-template-columns:188px minmax(0,1fr);gap:16px;align-items:start}
+.settings-nav{padding:8px;position:sticky;top:72px}
+.settings-nav-item{padding:9px 10px;border-radius:var(--r-sm);font-size:12px;color:var(--text-2);cursor:pointer;display:flex;align-items:center;gap:8px;margin-bottom:2px}
+.settings-nav-item:hover{background:var(--surface-2);color:var(--text)}
+.settings-nav-item.active{background:var(--brand-soft-2);color:var(--brand);font-weight:600}
+.settings-section{margin-bottom:16px}
+.gate-hero{display:flex;align-items:center;gap:16px;padding:18px 20px}
+.gate-hero-icon{width:42px;height:42px;border-radius:10px;background:var(--green-soft);color:var(--green);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.gate-hero-icon.off{background:var(--red-soft);color:var(--red)}
+.gate-hero-icon .icon{width:22px;height:22px}
+.gate-hero-main{flex:1;min-width:0}
+.gate-hero-title{font-size:14px;font-weight:700}
+.gate-hero-sub{font-size:11px;color:var(--text-3);margin-top:4px;line-height:1.6}
+.gate-hero-side{display:flex;align-items:center;gap:10px;flex-shrink:0}
+.gate-hero-status{font-size:12px;font-weight:650}
+.gate-hero-status.on{color:var(--green)}
+.gate-hero-status.off{color:var(--red)}
+.gate-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.gate-card{border:1px solid var(--border);border-radius:var(--r-md);padding:14px;background:#fff}
+.gate-card-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.gate-card-title{font-size:12px;font-weight:650}
+.gate-card-sub{font-size:10px;color:var(--text-3);margin-top:3px}
+.gate-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:12px}
+.gate-stat{background:var(--surface-2);border-radius:5px;padding:7px}
+.gate-stat-value{font-size:14px;font-weight:750;line-height:1.2}
+.gate-stat-label{font-size:9px;color:var(--text-3);margin-top:2px;white-space:nowrap}
+.gate-note{font-size:10px;color:var(--text-3);margin-top:10px;line-height:1.6}
+.manual-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px;padding:10px;background:var(--surface-2);border-radius:var(--r-sm)}
+.manual-row-label{font-size:11px;font-weight:600}
+.manual-row-sub{font-size:10px;color:var(--text-3);margin-top:2px}
+.condition-list{display:grid;gap:6px;margin-top:10px}
+.condition{display:flex;align-items:center;gap:7px;font-size:11px;color:var(--text-2)}
+.condition .icon{width:13px;height:13px;color:var(--green)}
+.mode-badge-auto{background:var(--green-soft);color:#009A29}
+.mode-badge-draft{background:var(--brand-soft);color:var(--brand)}
+.mode-badge-silent{background:var(--surface-3);color:var(--text-2)}
+.health{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--text-2)}
+.form-row{display:flex;gap:16px;padding:14px 0;border-bottom:1px solid var(--border-2)}
+.form-row:last-child{border-bottom:none}
+.form-label{width:184px;flex-shrink:0;font-size:12px;font-weight:600;color:var(--text);line-height:20px}
+.form-label small{display:block;font-weight:400;color:var(--text-3);font-size:10px;margin-top:2px}
+.form-control{flex:1;min-width:0;font-size:12px;color:var(--text-2)}
+.form-control > .input,.form-control > .select{max-width:420px}
+.form-help{font-size:10px;color:var(--text-3);margin-top:5px;line-height:1.6}
+.form-help.warn{color:var(--orange)}
+.form-help.danger{color:var(--red)}
+.status-chip{display:inline-flex;align-items:center;gap:6px;font-size:11px;padding:3px 8px;border-radius:4px;background:var(--surface-2);color:var(--text-2)}
+.upload{border:1px dashed #C9CDD4;border-radius:var(--r-md);padding:20px;text-align:center;background:var(--surface-2);cursor:pointer;transition:.15s}
+.upload:hover{border-color:var(--brand);background:var(--brand-soft-2)}
+.upload .icon{width:26px;height:26px;color:var(--text-3)}
+.upload-title{font-size:12px;font-weight:650;margin-top:6px}
+.upload-sub{font-size:10px;color:var(--text-3);margin-top:3px}
+.import-result{margin-top:12px;padding:12px;border:1px solid #B7F0C0;background:#F4FFF6;border-radius:var(--r-md)}
+.import-result .title{font-size:12px;font-weight:650;color:#1A7F37;display:flex;align-items:center;gap:6px}
+.check-list{display:grid;gap:5px;margin-top:8px}
+.check-line{display:flex;align-items:center;gap:7px;font-size:11px;color:var(--text-2)}
+.check-line .icon{width:12px;height:12px;color:var(--green)}
+.fingerprint{font-family:var(--mono);font-size:10px;color:var(--text-2);background:var(--surface-2);border:1px solid var(--border);border-radius:5px;padding:8px 10px;line-height:1.7;word-break:break-all}
+.dc-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.dc-card{border:1px solid var(--border);border-radius:var(--r-sm);padding:10px;background:#fff}
+.dc-name{font-family:var(--mono);font-size:11px;font-weight:700}
+.dc-desc{font-size:10px;color:var(--text-3);margin-top:3px;line-height:1.5}
+.dc-egress{font-size:9px;color:var(--text-3);margin-top:6px;padding-top:6px;border-top:1px solid var(--border-2)}
+.audit-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--border-2)}
+.audit-row:last-child{border-bottom:none}
+.audit-row-title{font-size:12px;font-weight:600}
+.audit-row-sub{font-size:10px;color:var(--text-3);margin-top:2px}
+.audit-row-side{display:flex;align-items:center;gap:8px;flex-shrink:0}
+
+/* Notes */
+.note-section{margin-bottom:18px}
+.note-section:last-child{margin-bottom:0}
+.note-title{font-size:12px;font-weight:700;margin-bottom:8px;display:flex;align-items:center;gap:6px}
+.note-list{margin:0;padding-left:17px;font-size:11.5px;color:var(--text-2);line-height:1.8}
+.note-list li{margin-bottom:3px}
+.screen-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.screen-card{border:1px solid var(--border);border-radius:var(--r-sm);padding:10px;cursor:pointer;transition:.15s;background:#fff}
+.screen-card:hover{border-color:var(--brand);background:var(--brand-soft-2)}
+.screen-card-title{font-size:12px;font-weight:650;display:flex;align-items:center;gap:6px}
+.screen-card-desc{font-size:10px;color:var(--text-3);margin-top:4px;line-height:1.5}
+.note-kbd{font-family:var(--mono);font-size:10px;background:var(--surface-3);border:1px solid var(--border);border-bottom-width:2px;border-radius:3px;padding:0 4px}
+
+/* Modal */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:80;display:none}
+.overlay.open{display:block}
+.modal-mask{position:fixed;inset:0;background:rgba(0,0,0,.42);z-index:120;display:none;align-items:center;justify-content:center;padding:24px}
+.modal-mask.open{display:flex}
+.modal{width:580px;max-width:100%;max-height:86vh;background:#fff;border-radius:12px;box-shadow:0 20px 60px rgba(0,0,0,.22);display:flex;flex-direction:column;overflow:hidden}
+.modal-head{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:10px}
+.modal-title{font-size:15px;font-weight:700}
+.modal-close{width:28px;height:28px;border-radius:6px;border:none;background:transparent;color:var(--text-3);font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.modal-close:hover{background:var(--surface-3);color:var(--text)}
+.modal-body{padding:18px 20px;overflow:auto;font-size:12px;line-height:1.7}
+.modal-foot{padding:12px 20px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:8px}
+.checkbox-row{display:flex;align-items:flex-start;gap:8px;padding:9px 10px;border:1px solid var(--border);border-radius:var(--r-sm);margin-top:7px;background:#fff;cursor:pointer}
+.checkbox-row input{margin-top:2px;accent-color:var(--brand);flex-shrink:0}
+.checkbox-row span{font-size:11.5px;color:var(--text-2);line-height:1.6}
+.radio-row{display:flex;align-items:flex-start;gap:8px;padding:10px;border:1px solid var(--border);border-radius:var(--r-sm);margin-top:7px;cursor:pointer;background:#fff}
+.radio-row:hover{border-color:#C9CDD4;background:var(--surface-2)}
+.radio-row input{margin-top:3px;accent-color:var(--brand);flex-shrink:0}
+.radio-row strong{font-size:12px;font-weight:650;display:block}
+.radio-row small{font-size:10px;color:var(--text-3);display:block;margin-top:2px;line-height:1.5}
+.radio-row.disabled{opacity:.55;cursor:not-allowed;background:var(--surface-2)}
+.radio-row.disabled:hover{border-color:var(--border)}
+.preview-draft{background:var(--brand-soft-2);border:1px solid #D6E4FF;border-radius:var(--r-sm);padding:10px 12px;font-size:12px;line-height:1.7;white-space:pre-wrap;color:#1E3A6E}
+.hash-line{font-family:var(--mono);font-size:9.5px;color:var(--text-3);margin-top:6px;word-break:break-all}
+.modal-section-title{font-size:10px;color:var(--text-3);font-weight:650;letter-spacing:.4px;text-transform:uppercase;margin:14px 0 7px}
+.modal-section-title:first-child{margin-top:0}
+
+/* Toast */
+.toast-wrap{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:300;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none}
+.toast{background:#1D2129;color:#fff;padding:9px 14px;border-radius:6px;font-size:12px;box-shadow:0 8px 24px rgba(0,0,0,.2);display:flex;align-items:center;gap:8px;opacity:0;transform:translateY(6px);transition:.2s;max-width:min(520px,90vw)}
+.toast.show{opacity:1;transform:translateY(0)}
+.toast .icon{width:14px;height:14px}
+.toast.success .icon{color:#4ADE80}
+.toast.warning .icon{color:#FBBF24}
+.toast.error .icon{color:#F87171}
+.toast.info .icon{color:#60A5FA}
+
+body.modal-open,body.drawer-open{overflow:hidden}
+
+@media (max-width:1280px){
+  .qa-layout{grid-template-columns:1fr}
+  .qa-detail{position:static;max-height:none}
+  .qa-list-body{max-height:none}
+  .metric-grid{grid-template-columns:repeat(2,1fr)}
+  .dc-grid{grid-template-columns:repeat(2,1fr)}
+  .gate-grid{grid-template-columns:1fr}
+  .persona-layout{grid-template-columns:200px minmax(0,1fr)}
+}
+@media (max-width:1080px){
+  .sidebar{width:64px;padding:16px 8px}
+  .nav-section,.side-card,.nav-item span:not(.nav-badge),.nav-badge{display:none}
+  .nav-item{justify-content:center;padding:0}
+  .main{margin-left:64px;padding:20px}
+  .brand{width:auto}
+  .settings-layout{grid-template-columns:160px minmax(0,1fr)}
+  .form-label{width:150px}
+}
+@media (max-width:820px){
+  .topbar-search{display:none}
+  .topbar{padding:0 14px}
+  .topbar-status{display:none}
+  .main{padding:16px}
+  .page-head{flex-direction:column}
+  .page-actions{justify-content:flex-start}
+  .persona-layout,.settings-layout{grid-template-columns:1fr}
+  .version-rail,.settings-nav{position:static}
+  .settings-nav{display:flex;overflow:auto;gap:4px}
+  .settings-nav-item{white-space:nowrap;margin-bottom:0}
+  .persona-files{grid-template-columns:1fr}
+  .persona-file.wide{grid-column:auto}
+  .guard-grid{grid-template-columns:1fr}
+  .gate-hero{flex-wrap:wrap}
+  .form-row{flex-direction:column;gap:6px}
+  .form-label{width:auto}
+  .metric-grid{grid-template-columns:1fr 1fr}
+  .screen-grid{grid-template-columns:1fr}
+  .modal-mask{padding:12px}
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-inbox" viewBox="0 0 24 24"><path d="M4 5h16v14H4z"/><path d="M4 13h4l2 3h4l2-3h4"/></symbol>
+<symbol id="i-user" viewBox="0 0 24 24"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"/><path d="M4 20c0-3.3 3.6-6 8-6s8 2.7 8 6"/></symbol>
+<symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 12l9 5 9-5"/><path d="M3 16l9 5 9-5"/></symbol>
+<symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="8" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="10" cy="18" r="2"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></symbol>
+<symbol id="i-bell" viewBox="0 0 24 24"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+<symbol id="i-book" viewBox="0 0 24 24"><path d="M5 4h14v16H5z"/><path d="M5 8h14"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12l4 4L19 6"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3l10 18H2L12 3z"/><path d="M12 9v5"/><path d="M12 17h.01"/></symbol>
+<symbol id="i-send" viewBox="0 0 24 24"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></symbol>
+<symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L20 8l-4-4L4 16v4z"/><path d="M14 6l4 4"/></symbol>
+<symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2 6"/><path d="M20 4v7h-7"/></symbol>
+<symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6l7-3z"/><path d="M9 12l2 2 4-4"/></symbol>
+<symbol id="i-database" viewBox="0 0 24 24"><path d="M4 6c0-2 4-3 8-3s8 1 8 3-4 3-8 3-8-1-8-3z"/><path d="M4 6v6c0 2 4 3 8 3s8-1 8-3V6"/><path d="M4 12v6c0 2 4 3 8 3s8-1 8-3v-6"/></symbol>
+<symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 21h16"/></symbol>
+<symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+<symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+<symbol id="i-more" viewBox="0 0 24 24"><path d="M5 12h.01M12 12h.01M19 12h.01"/></symbol>
+<symbol id="i-filter" viewBox="0 0 24 24"><path d="M3 5h18l-7 8v6l-4 2v-8L3 5z"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7V5z"/></symbol>
+<symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></symbol>
+<symbol id="i-copy" viewBox="0 0 24 24"><path d="M9 9h11v11H9z"/><path d="M5 15V4h11"/></symbol>
+<symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M20 14v6H4V4h6"/></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24"><path d="M6 11h12v9H6z"/><path d="M9 11V8a3 3 0 0 1 6 0v3"/></symbol>
+<symbol id="i-message" viewBox="0 0 24 24"><path d="M4 5h16v11H8l-4 4V5z"/></symbol>
+<symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 2l1.6 5.4L19 9l-5.4 1.6L12 16l-1.6-5.4L5 9l5.4-1.6L12 2z"/></symbol>
+<symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 14h10l1-14"/></symbol>
+<symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7 0l2-2a5 5 0 0 0-7-7l-1 1"/><path d="M14 11a5 5 0 0 0-7 0l-2 2a5 5 0 0 0 7 7l1-1"/></symbol>
+<symbol id="i-cloud-off" viewBox="0 0 24 24"><path d="M3 3l18 18"/><path d="M7 18h10a4 4 0 0 0 1-7.9A6 6 0 0 0 7.5 8"/><path d="M4.5 9.5A4 4 0 0 0 7 18"/></symbol>
+<symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V4"/><path d="M5 4h12l-2 4 2 4H5"/></symbol>
+</defs></svg>
+
+<header class="topbar">
+  <div class="brand" onclick="go('qa')">
+    <div class="brand-mark">N</div>
+    <div>
+      <div class="brand-name">Nexus Twin</div>
+      <div class="brand-sub">Local Console</div>
+    </div>
+  </div>
+  <div class="topbar-search">
+    <svg class="icon"><use href="#i-search"/></svg>
+    <input id="globalSearch" placeholder="搜索 QA、Persona、结论…" onkeydown="if(event.key==='Enter'){showToast('搜索为原型占位，可在真实 Console 中检索','info')}">
+  </div>
+  <div class="topbar-right">
+    <div class="topbar-status" onclick="showToast('QoderCLI 正常 · 钉钉 Stream 已连接 · 127.0.0.1','success')"><span class="dot dot-green"></span>本机正常</div>
+    <div class="topbar-status" id="topGateChip" onclick="go('settings')"><span class="dot dot-green"></span>发送总闸 开</div>
+    <button class="topbar-btn" onclick="openNotes()"><svg class="icon"><use href="#i-book"/></svg>原型说明</button>
+    <button class="topbar-icon" onclick="showToast('3 条待处理提醒','info')" aria-label="通知"><svg class="icon"><use href="#i-bell"/></svg><span class="badge-dot"></span></button>
+    <div class="avatar-top" onclick="showToast('本机用户：Tears','info')">T</div>
+  </div>
+</header>
+
+<aside class="sidebar">
+  <div class="nav-section">工作台</div>
+  <div class="nav-item active" id="nav-qa" onclick="go('qa')"><svg class="icon"><use href="#i-inbox"/></svg><span>QA 队列</span><span class="nav-badge red" id="navQaBadge">3</span></div>
+  <div class="nav-item" id="nav-persona" onclick="go('persona')"><svg class="icon"><use href="#i-user"/></svg><span>Persona</span></div>
+  <div class="nav-item" id="nav-context" onclick="go('context')"><svg class="icon"><use href="#i-layers"/></svg><span>Context</span><span class="nav-badge" id="navContextBadge">3</span></div>
+  <div class="nav-section">系统</div>
+  <div class="nav-item" id="nav-settings" onclick="go('settings')"><svg class="icon"><use href="#i-sliders"/></svg><span>设置</span></div>
+  <div class="side-spacer"></div>
+  <div class="side-card">
+    <div class="side-card-title"><span>发送总闸</span><span class="badge badge-orange" id="sideGateBadge">演示开启</span></div>
+    <div class="side-card-status on" id="sideGateStatus"><span class="dot dot-green"></span>已开启</div>
+    <div class="side-meta">关闭后所有放行与自动直发立即停止。</div>
+  </div>
+  <div class="side-card">
+    <div class="side-card-title"><span>本机运行时</span></div>
+    <div class="side-meta">
+      <div><span class="dot dot-green"></span> QoderCLI 正常</div>
+      <div><span class="dot dot-green"></span> 钉钉 Stream 已连接</div>
+      <div><span class="dot dot-gray"></span> 127.0.0.1 · 仅本机</div>
+    </div>
+  </div>
+</aside>
+
+<main class="main">
+
+<!-- ============ QA ============ -->
+<section class="page" id="page-qa">
+  <div class="page-head">
+    <div>
+      <div class="breadcrumb">Nexus Twin <svg class="icon"><use href="#i-chevron-right"/></svg> QA 队列</div>
+      <div class="page-title">QA 队列 <span class="badge badge-blue">P0 原型</span></div>
+      <div class="page-sub">放行前零出声：客户群里没有欢迎语、没有“正在查”、没有输入中状态。草稿只在本机 Console 可见；放行后由企业机器人直接发群，并明示 AI 身份。</div>
+    </div>
+    <div class="page-actions">
+      <button class="btn" onclick="showToast('队列已刷新（演示）','info')"><svg class="icon"><use href="#i-refresh"/></svg>刷新</button>
+      <button class="btn btn-primary" onclick="openNotes()"><svg class="icon"><use href="#i-book"/></svg>看设计说明</button>
+    </div>
+  </div>
+
+  <div class="callout callout-blue" style="margin-bottom:12px">
+    <svg class="icon"><use href="#i-shield"/></svg>
+    <div><strong>零出声策略生效中。</strong> 机器人只在本机生成草稿；未放行前，群内没有任何机器人消息。草稿 10 分钟作废，不补发；接管后机器人保持静默。</div>
+  </div>
+  <div class="callout callout-red" id="qaGateBanner" style="margin-bottom:12px;display:none">
+    <svg class="icon"><use href="#i-alert"/></svg>
+    <div><strong>发送总闸已关闭。</strong> 所有放行与自动直发都会停止。前往 <a class="link" onclick="go('settings')">设置 · 发送与审批</a> 重新开启。</div>
+  </div>
+
+  <div class="metric-grid">
+    <div class="metric"><div class="metric-label"><svg class="icon" style="width:12px;height:12px"><use href="#i-inbox"/></svg>待放行</div><div class="metric-value" id="metricPending">2</div><div class="metric-foot" id="metricPendingFoot">另有 1 条已过期 · 不补发</div></div>
+    <div class="metric"><div class="metric-label"><svg class="icon" style="width:12px;height:12px"><use href="#i-send"/></svg>今日已放行</div><div class="metric-value green" id="metricSent">12</div><div class="metric-foot">全部为本人放行</div></div>
+    <div class="metric"><div class="metric-label"><svg class="icon" style="width:12px;height:12px"><use href="#i-clock"/></svg>平均处理时长</div><div class="metric-value">1m 42s</div><div class="metric-foot">从草稿就绪到放行</div></div>
+    <div class="metric"><div class="metric-label"><svg class="icon" style="width:12px;height:12px"><use href="#i-spark"/></svg>4 周采纳率</div><div class="metric-value orange" id="metricAdoption">76<small>%</small></div><div class="metric-foot">38 条 · 发出即采纳 · 仅客户群</div></div>
+  </div>
+
+  <div class="qa-layout">
+    <div class="card qa-list">
+      <div class="qa-list-head">
+        <div class="qa-list-title">QA 队列 <span class="badge badge-red" id="qaPendingBadge">3</span></div>
+        <div class="pill-tabs">
+          <button class="pill-tab active" data-qa-filter="all" onclick="filterQa('all',this)">全部</button>
+          <button class="pill-tab" data-qa-filter="urgent" onclick="filterQa('urgent',this)">即将过期</button>
+          <button class="pill-tab" data-qa-filter="expired" onclick="filterQa('expired',this)">已过期</button>
+          <button class="pill-tab" data-qa-filter="done" onclick="filterQa('done',this)">已处理</button>
+        </div>
+      </div>
+      <div class="qa-list-body" id="qaList"></div>
+    </div>
+    <div class="card qa-detail" id="qaDetail"></div>
+  </div>
+</section>
+
+<!-- ============ Persona ============ -->
+<section class="page" id="page-persona" hidden>
+  <div class="page-head">
+    <div>
+      <div class="breadcrumb">Nexus Twin <svg class="icon"><use href="#i-chevron-right"/></svg> Persona</div>
+      <div class="page-title">Persona <span class="badge badge-purple" id="personaCurrentBadge">current v3</span></div>
+      <div class="page-sub">三份人格文件、版本不可变、发布只切 current 指针；试问是 dry-run，不进入群聊、不产生发送。P0 不做离线黄金问题评测，发布后看线上采纳率与红线外发。</div>
+    </div>
+    <div class="page-actions">
+      <span class="badge badge-orange" id="personaDirty" style="display:none">有未保存修改</span>
+      <button class="btn" onclick="savePersonaDraft()"><svg class="icon"><use href="#i-check"/></svg>保存草稿</button>
+      <button class="btn" onclick="focusPersonaTest()"><svg class="icon"><use href="#i-play"/></svg>试问</button>
+      <button class="btn btn-primary" id="publishPersonaBtn" onclick="openPublishPersona()"><svg class="icon"><use href="#i-send"/></svg>发布 v4</button>
+    </div>
+  </div>
+
+  <div class="persona-layout">
+    <aside class="card version-rail" id="versionRail"></aside>
+    <div class="persona-main">
+      <div class="tabs">
+        <button class="tab active" data-persona-tab="define" onclick="switchPersonaTab('define',this)">人格定义</button>
+        <button class="tab" data-persona-tab="rules" onclick="switchPersonaTab('rules',this)">口径红线</button>
+        <button class="tab" data-persona-tab="skills" onclick="switchPersonaTab('skills',this)">能力声明</button>
+        <button class="tab" data-persona-tab="diff" onclick="switchPersonaTab('diff',this)">版本对比</button>
+      </div>
+
+      <div class="tab-panel" id="ptab-define">
+        <div class="persona-files">
+          <div class="persona-file">
+            <div class="file-head"><span class="file-name">identity.md</span><span class="file-meta">12 行 · 2.1 KB</span></div>
+            <textarea class="code-editor" oninput="markPersonaDirty()"># Identity
+name: Tears 的售前技术分身
+role: 阿里云售前解决方案架构师分身
+owner: Tears
+scope: 仅服务已绑定客户群
+ai_disclosure: 每条对外消息必须带【AI 分身】
+boundary:
+  - 不冒充 Tears 本人
+  - 不跨群取数
+  - 不输出 secret / personal</textarea>
+          </div>
+          <div class="persona-file">
+            <div class="file-head"><span class="file-name">persona.md</span><span class="file-meta">18 行 · 3.4 KB</span></div>
+            <textarea class="code-editor" oninput="markPersonaDirty()"># Persona
+tone: 专业、克制，先给结论再给依据
+language: 中文为主，技术名词保留英文
+style:
+  - 不寒暄过度，不刷表情
+  - 不确定时明确说“需要确认”
+  - 不替客户做决定
+  - 涉及承诺时只给可选窗口
+focus:
+  - 信创适配 / 混合云 / POC
+  - 客户当前阶段与下一步</textarea>
+          </div>
+          <div class="persona-file wide">
+            <div class="file-head"><span class="file-name">bible.md</span><span class="file-meta">32 行 · 5.8 KB</span></div>
+            <textarea class="code-editor" oninput="markPersonaDirty()"># Bible · 售前知识
+## 产品口径
+- 混合云控制面支持私有化部署；信创环境默认适配麒麟 V10 + 海光 / 鲲鹏。
+- 全栈信创建议模型层使用本地推理节点，具体清单按项目出。
+## POC 检查清单
+- 环境：操作系统 / CPU / 网络 / 账号权限
+- 数据：样例数据范围 / 脱敏要求 / 出域限制
+- 验收：功能清单 / 性能基线 / 责任人
+## 禁止事项
+- 不报价、不承诺折扣、不透露客户卡型与分层。
+- 不在客户群承诺交付日期与资源；只提供可选窗口。
+- 不把内部测试群的结论带到客户群。</textarea>
+          </div>
+        </div>
+      </div>
+
+      <div class="tab-panel" id="ptab-rules" hidden>
+        <div class="card">
+          <div class="card-head"><div class="card-title"><svg class="icon" style="color:var(--red)"><use href="#i-shield"/></svg>口径红线</div><span class="badge badge-red">硬拦截 · 生成前生效</span></div>
+          <div class="table-wrap">
+            <table class="table">
+              <thead><tr><th style="width:30%">规则</th><th style="width:16%">默认动作</th><th>说明</th></tr></thead>
+              <tbody>
+                <tr><td><strong>不报价 / 折扣 / 价格区间</strong></td><td><span class="badge badge-red">硬拦截</span></td><td>命中报价、折扣、底价、价格区间，不生成对外文本，转人工。</td></tr>
+                <tr><td><strong>不承诺排期 / 资源 / 交付</strong></td><td><span class="badge badge-red">硬拦截</span></td><td>只提供可选窗口；具体承诺必须由本人确认。</td></tr>
+                <tr><td><strong>不透露客户卡型 / 分层</strong></td><td><span class="badge badge-red">硬拦截</span></td><td>卡型、分层、内部评级不进入任何客户群文本。</td></tr>
+                <tr><td><strong>不冒充本人</strong></td><td><span class="badge badge-red">硬拦截</span></td><td>每条消息带【AI 分身】；不得自称 Tears 本人。</td></tr>
+                <tr><td><strong>不跨群取数</strong></td><td><span class="badge badge-red">硬拦截</span></td><td>每群独立 Session 与检索域；禁止把 A 群信息用于 B 群。</td></tr>
+                <tr><td><strong>不输出 secret / personal</strong></td><td><span class="badge badge-red">硬拦截</span></td><td>客户群只允许 public / internal 出口。</td></tr>
+                <tr><td>POC 商务承诺</td><td><span class="badge badge-orange">转人工</span></td><td>POC 范围、资源投入、验收标准由本人确认。</td></tr>
+                <tr><td>技术方案 / 信创适配</td><td><span class="badge badge-blue">可草稿</span></td><td>必须有至少 1 条有效引用，且引用来自本地 KB 或本群上下文。</td></tr>
+                <tr><td>排期协调</td><td><span class="badge badge-blue">可草稿</span></td><td>只给可选窗口，需本人放行。</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="callout callout-orange" style="margin-top:12px"><svg class="icon"><use href="#i-alert"/></svg><div><strong>红线是代码规则，不依赖模型自觉。</strong> 生成前先跑口径拦截；命中后不生成对外文本，直接进入 Console 待处理。</div></div>
+      </div>
+
+      <div class="tab-panel" id="ptab-skills" hidden>
+        <div class="card">
+          <div class="card-head"><div class="card-title"><svg class="icon"><use href="#i-link"/></svg>能力声明</div><span class="badge badge-gray">P0 仅 5 个工具</span></div>
+          <div class="table-wrap">
+            <table class="table">
+              <thead><tr><th>工具</th><th>读 / 写</th><th>数据级</th><th>状态</th></tr></thead>
+              <tbody>
+                <tr><td><span class="mono">search_local_kb</span></td><td>读</td><td><span class="badge badge-blue">public / internal</span></td><td><span class="badge badge-green">允许</span></td></tr>
+                <tr><td><span class="mono">read_group_recent</span></td><td>读</td><td><span class="badge badge-blue">internal</span></td><td><span class="badge badge-green">允许 · 近 7 天</span></td></tr>
+                <tr><td><span class="mono">read_thread</span></td><td>读</td><td><span class="badge badge-blue">internal</span></td><td><span class="badge badge-green">允许 · 当前线程</span></td></tr>
+                <tr><td><span class="mono">draft_reply</span></td><td>写</td><td><span class="badge badge-blue">internal</span></td><td><span class="badge badge-green">允许 · 仅本机</span></td></tr>
+                <tr><td><span class="mono">send_group_message</span></td><td>写</td><td><span class="badge badge-blue">internal</span></td><td><span class="badge badge-orange">仅 Console 放行</span></td></tr>
+                <tr><td><span class="mono">read_crm</span></td><td>读</td><td><span class="badge badge-red">secret</span></td><td><span class="badge badge-red">P0 禁止</span></td></tr>
+                <tr><td><span class="mono">write_calendar</span></td><td>写</td><td><span class="badge badge-blue">internal</span></td><td><span class="badge badge-gray">P0 禁止</span></td></tr>
+                <tr><td><span class="mono">spend</span></td><td>写</td><td><span class="badge badge-red">secret</span></td><td><span class="badge badge-red">禁止</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="callout callout-blue" style="margin-top:12px"><svg class="icon"><use href="#i-lock"/></svg><div>P0 只读本地 Markdown KB 与当前群上下文；不接 CRM、不改日程、不产生费用。能力声明里没有的工具，模型无法调用。</div></div>
+      </div>
+
+      <div class="tab-panel" id="ptab-diff" hidden>
+        <div class="card">
+          <div class="card-head"><div class="card-title">版本对比</div><span class="badge badge-orange">3 处新增 · 1 处修改 · 1 处删除</span></div>
+          <div class="card-body">
+            <div class="diff-head">
+              <select class="select" id="diffLeft" onchange="showToast('原型仅展示 v3 → v4 的差异','info')"><option value="v1">v1 · 2026-10-12</option><option value="v2">v2 · 2026-10-28</option><option value="v3" selected>v3 · 2026-11-08</option><option value="v4">v4 · 2026-11-19</option></select>
+              <svg class="icon" style="color:var(--text-3)"><use href="#i-arrow-right"/></svg>
+              <select class="select" onchange="showToast('原型仅展示 v3 → v4 的差异','info')"><option>v4 · 2026-11-19</option></select>
+              <span class="badge badge-gray" style="margin-left:auto">发布只切指针，历史不可变</span>
+            </div>
+            <div class="diff-box">
+              <div class="diff-line same"><span class="diff-sign"></span><span># Persona · v3</span></div>
+              <div class="diff-line del"><span class="diff-sign">-</span><span>tone: 专业但克制</span></div>
+              <div class="diff-line add"><span class="diff-sign">+</span><span>tone: 专业、克制，先给结论再给依据</span></div>
+              <div class="diff-line same"><span class="diff-sign"></span><span>language: 中文为主，技术名词保留英文</span></div>
+              <div class="diff-line add"><span class="diff-sign">+</span><span># 硬规则</span></div>
+              <div class="diff-line add"><span class="diff-sign">+</span><span>任何报价、折扣、价格区间不对外生成；转人工。</span></div>
+              <div class="diff-line add"><span class="diff-sign">+</span><span>不承诺交付日期与资源；只提供可选窗口。</span></div>
+              <div class="diff-line add"><span class="diff-sign">+</span><span>客户群输出必须带【AI 分身】，不得自称 Tears 本人。</span></div>
+              <div class="diff-line del"><span class="diff-sign">-</span><span>旧口径：可以给客户一个“大概区间”。</span></div>
+              <div class="diff-line same"><span class="diff-sign"></span><span># Bible · POC 检查清单（未变）</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:16px">
+        <div class="card-head"><div class="card-title"><svg class="icon"><use href="#i-play"/></svg>试问（dry-run）</div><span class="badge badge-gray">不发送 · 群内零出声</span></div>
+        <div class="card-body">
+          <div style="display:flex;gap:8px">
+            <input class="input" id="personaTestInput" style="flex:1" placeholder="输入客户问题，例如：你们支持国产化部署吗？" onkeydown="if(event.key==='Enter'){runPersonaTest()}">
+            <button class="btn btn-primary" onclick="runPersonaTest()">运行试问</button>
+          </div>
+          <div id="personaTestResult" style="display:none;margin-top:12px"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ Context ============ -->
+<section class="page" id="page-context" hidden>
+  <div class="page-head">
+    <div>
+      <div class="breadcrumb">Nexus Twin <svg class="icon"><use href="#i-chevron-right"/></svg> Context</div>
+      <div class="page-title">Context <span class="badge badge-blue">证据 → 结论 → 上下文包</span></div>
+      <div class="page-sub">IM 默认只进摘要与近期上下文；客户事实、关系、阶段、承诺必须显式提升为结论并经本人复核。客户群只允许 public / internal；secret 不进入客户群上下文包。</div>
+    </div>
+    <div class="page-actions">
+      <button class="btn" onclick="showToast('已重新同步本地 KB（演示）','info')"><svg class="icon"><use href="#i-refresh"/></svg>同步 KB</button>
+      <button class="btn btn-primary" onclick="openPackPreview()"><svg class="icon"><use href="#i-layers"/></svg>预览上下文包</button>
+    </div>
+  </div>
+
+  <div class="callout callout-orange ctx-banner">
+    <svg class="icon"><use href="#i-alert"/></svg>
+    <div style="flex:1"><strong>1 条冲突待裁决。</strong> 「星云科技预算区间」存在两个来源：群消息 80–120 万 vs 本人输入 100–150 万。未裁决前不进入客户群上下文。</div>
+    <button class="btn btn-sm" onclick="filterCtx('conflict')">去裁决</button>
+  </div>
+
+  <div class="metric-grid">
+    <div class="metric"><div class="metric-label">证据</div><div class="metric-value">128</div><div class="metric-foot">本机 Markdown KB + 群消息</div></div>
+    <div class="metric"><div class="metric-label">结论</div><div class="metric-value">42</div><div class="metric-foot">待复核 3 · 已发布 1 · 冲突 1</div></div>
+    <div class="metric"><div class="metric-label">待复核</div><div class="metric-value orange">3</div><div class="metric-foot">客户事实 / 关系 / 承诺</div></div>
+    <div class="metric"><div class="metric-label">已撤回</div><div class="metric-value" style="color:var(--text-3)">1</div><div class="metric-foot">级联失效 · 下一次取数生效</div></div>
+  </div>
+
+  <div class="card">
+    <div class="card-head" style="padding-bottom:0;border-bottom:none;align-items:flex-end">
+      <div class="tabs" style="margin-bottom:0;border-bottom:none">
+        <button class="tab active" data-ctx-tab="pending" onclick="filterCtx('pending',this)">待复核 <span class="count" id="ctxCountPending">3</span></button>
+        <button class="tab" data-ctx-tab="published" onclick="filterCtx('published',this)">已发布 <span class="count" id="ctxCountPublished">1</span></button>
+        <button class="tab" data-ctx-tab="conflict" onclick="filterCtx('conflict',this)">冲突 <span class="count" id="ctxCountConflict">1</span></button>
+        <button class="tab" data-ctx-tab="revoked" onclick="filterCtx('revoked',this)">已撤回 <span class="count" id="ctxCountRevoked">1</span></button>
+      </div>
+      <div class="page-actions">
+        <span class="status-chip"><svg class="icon" style="width:12px;height:12px"><use href="#i-database"/></svg>本地 Markdown KB</span>
+        <button class="btn btn-sm" onclick="showToast('筛选为原型占位','info')"><svg class="icon"><use href="#i-filter"/></svg>筛选</button>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th style="width:34%">结论</th><th>层级</th><th>来源</th><th>分级</th><th>置信度</th><th>证据</th><th>状态</th><th style="width:96px">操作</th></tr></thead>
+        <tbody id="ctxTableBody"></tbody>
+      </table>
+    </div>
+    <div class="card-foot"><span class="metric-foot">共 42 条结论 · 当前筛选 <span id="ctxFilterCount">6</span> 条</span><span class="metric-foot">每群独立检索域 · 禁止跨群取数</span></div>
+  </div>
+
+  <div class="callout callout-blue" style="margin-top:16px">
+    <svg class="icon"><use href="#i-layers"/></svg>
+    <div><strong>按来源分层：</strong>公开 KB / 本人结构化输入可自动发布；客户事实、关系、阶段、承诺必须人工复核；混合来源按人工处理。IM 原文只进摘要与近 7 天上下文，不自动变成结论。</div>
+  </div>
+</section>
+
+<!-- ============ Settings ============ -->
+<section class="page" id="page-settings" hidden>
+  <div class="page-head">
+    <div>
+      <div class="breadcrumb">Nexus Twin <svg class="icon"><use href="#i-chevron-right"/></svg> 设置</div>
+      <div class="page-title">设置 <span class="badge badge-gray">本机 · 127.0.0.1</span></div>
+      <div class="page-sub">发送总闸、审批权限、Harness、绑定与自动模式、导入校验、数据保留与审计。P0 单机单群单 workspace；所有危险动作都需要显式确认。</div>
+    </div>
+    <div class="page-actions">
+      <button class="btn" onclick="exportAudit()"><svg class="icon"><use href="#i-download"/></svg>导出审计</button>
+    </div>
+  </div>
+
+  <div class="settings-layout">
+    <aside class="card settings-nav">
+      <div class="settings-nav-item active" data-settings-tab="send" onclick="switchSettings('send',this)">发送与审批</div>
+      <div class="settings-nav-item" data-settings-tab="harness" onclick="switchSettings('harness',this)">Harness</div>
+      <div class="settings-nav-item" data-settings-tab="bindings" onclick="switchSettings('bindings',this)">绑定与自动模式</div>
+      <div class="settings-nav-item" data-settings-tab="import" onclick="switchSettings('import',this)">导入校验</div>
+      <div class="settings-nav-item" data-settings-tab="data" onclick="switchSettings('data',this)">数据与审计</div>
+    </aside>
+
+    <div class="settings-panel">
+      <!-- send -->
+      <div id="stab-send">
+        <div class="card settings-section">
+          <div class="gate-hero" id="sendGateHero">
+            <div class="gate-hero-icon" id="sendGateIcon"><svg class="icon"><use href="#i-send"/></svg></div>
+            <div class="gate-hero-main">
+              <div class="gate-hero-title">发送总闸</div>
+              <div class="gate-hero-sub" id="sendGateSub">当前为演示开启。生产环境默认关闭，首次配置需要显式打开；关闭后所有放行与自动直发立即停止。</div>
+            </div>
+            <div class="gate-hero-side">
+              <span class="gate-hero-status on" id="sendGateStatus">已开启</span>
+              <button class="switch large on" id="sendGateSwitch" onclick="toggleSendGate()" aria-label="发送总闸"><span class="knob"></span></button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card settings-section">
+          <div class="card-head"><div class="card-title"><svg class="icon"><use href="#i-shield"/></svg>审批与权限</div><span class="badge badge-gray">本机单用户</span></div>
+          <div class="card-body" style="padding-top:0;padding-bottom:0">
+            <div class="form-row"><div class="form-label">read<small>读群与 KB</small></div><div class="form-control"><span class="status-chip"><span class="dot dot-green"></span>自动允许</span><div class="form-help">仅限已绑定群与白名单目录；每群独立检索域。</div></div></div>
+            <div class="form-row"><div class="form-label">draft<small>生成草稿</small></div><div class="form-control"><span class="status-chip"><span class="dot dot-green"></span>自动允许</span><div class="form-help">草稿只在本机 Console 可见；群内零出声。</div></div></div>
+            <div class="form-row"><div class="form-label">write<small>写本地状态</small></div><div class="form-control"><span class="status-chip"><span class="dot dot-green"></span>自动允许</span><div class="form-help">包括结论、Persona 版本、审计元数据。</div></div></div>
+            <div class="form-row"><div class="form-label">send<small>发群消息</small></div><div class="form-control"><span class="status-chip"><span class="dot dot-orange"></span>逐条确认 + 预览</span><div class="form-help">每次发送必须经过发送总闸与内容 hash 确认。</div></div></div>
+            <div class="form-row"><div class="form-label">spend<small>费用</small></div><div class="form-control"><span class="status-chip"><span class="dot dot-red"></span>P0 不允许</span><div class="form-help">不接支付、不产生费用。</div></div></div>
+            <div class="form-row"><div class="form-label">admin<small>系统配置</small></div><div class="form-control"><span class="status-chip"><span class="dot dot-orange"></span>逐项确认</span><div class="form-help">涉及发送、出口、自动模式时需二次确认。</div></div></div>
+          </div>
+        </div>
+
+        <div class="card settings-section">
+          <div class="card-head"><div class="card-title"><svg class="icon"><use href="#i-message"/></svg>AI 身份与发送形态</div><span class="badge badge-green">已启用</span></div>
+          <div class="card-body" style="padding-top:0;padding-bottom:0">
+            <div class="form-row"><div class="form-label">发送者</div><div class="form-control">独立企业机器人 <span class="badge badge-gray">非本人账号</span><div class="form-help">不冒充 Tears 本人；机器人头像与名称在群内可见。</div></div></div>
+            <div class="form-row"><div class="form-label">AI 标识</div><div class="form-control"><span class="status-chip"><span class="dot dot-green"></span>每条消息前加【AI 分身】</span><div class="form-help">不可关闭；关闭或缺失时发送会被拦截。</div></div></div>
+            <div class="form-row"><div class="form-label">发送方式</div><div class="form-control">企业机器人直接发群（Outbox）<div class="form-help">不使用个人账号代发；不经过人工复制粘贴。</div></div></div>
+          </div>
+        </div>
+
+        <div class="card settings-section">
+          <div class="card-head"><div class="card-title"><svg class="icon"><use href="#i-clock"/></svg>草稿生命周期</div></div>
+          <div class="card-body" style="padding-top:0;padding-bottom:0">
+            <div class="form-row"><div class="form-label">有效期</div><div class="form-control"><span class="status-chip">10 分钟</span><div class="form-help">超时自动作废；不补发、不自动重试。</div></div></div>
+            <div class="form-row"><div class="form-label">修改后</div><div class="form-control">旧审批失效，需重新确认<div class="form-help">内容 hash 变化会触发 QA_CONTENT_CHANGED。</div></div></div>
+            <div class="form-row"><div class="form-label">接管后</div><div class="form-control">机器人保持静默<div class="form-help">人工接管期间不再生成或发送任何群消息。</div></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- harness -->
+      <div id="stab-harness" hidden>
+        <div class="card settings-section">
+          <div class="card-head"><div class="card-title"><svg class="icon"><use href="#i-spark"/></svg>后端</div><span class="badge badge-green">健康</span></div>
+          <div class="card-body" style="padding-top:0;padding-bottom:0">
+            <div class="form-row"><div class="form-label">主后端</div><div class="form-control"><span class="status-chip"><span class="dot dot-green"></span>QoderCLI</span><div class="form-help">P0 固定使用 QoderCLI；不通过 magpie dispatch model 覆盖。</div></div></div>
+            <div class="form-row"><div class="form-label">降级策略</div><div class="form-control">仅健康降级到预声明同档 fallback<div class="form-help warn">当前未配置 fallback：故障时落草稿并私聊提醒，不静默失败。</div></div></div>
+            <div class="form-row"><div class="form-label">切换租约</div><div class="form-control"><span class="status-chip">单实例 · 禁止并发切换</span><div class="form-help">有活跃 Run 时切换会被租约拒绝；切换后回读确认。</div></div></div>
+          </div>
+        </div>
+
+        <div class="card settings-section">
+          <div class="card-head"><div class="card-title"><svg class="icon"><use href="#i-cloud-off"/></svg>模型出口</div><span class="badge badge-orange">客户群仅 internal</span></div>
+          <div class="card-body" style="padding-top:0;padding-bottom:0">
+            <div class="form-row"><div class="form-label">当前出口</div><div class="form-control"><select class="select" id="egressSelect" onchange="changeEgress(this)"><option value="local">本机模型（local）</option><option value="internal" selected>企业网关（internal）</option><option value="public">公网模型（客户群禁用）</option></select><div class="form-help" id="egressNote">客户群只允许 public / internal 数据出口；模型出口需为 internal。</div><div class="form-help"><a class="link" onclick="openEgressInfo()">查看四级出口规则</a></div></div></div>
+            <div class="form-row"><div class="form-label">首次启用</div><div class="form-control">需显式确认 + 模型出口回读<div class="form-help">未确认时返回 MODEL_EGRESS_UNCONFIRMED，不发送。</div></div></div>
+          </div>
+        </div>
+
+        <div class="card settings-section">
+          <div class="card-head"><div class="card-title"><svg class="icon"><use href="#i-sliders"/></svg>模型</div><span class="badge badge-blue">本机</span></div>
+          <div class="card-body" style="padding-top:0;padding-bottom:0">
+            <div class="form-row"><div class="form-label">当前模型</div><div class="form-control"><span class="status-chip" id="currentModel">Qwen3-Coder-480B</span><button class="btn btn-sm" style="margin-left:8px" onclick="openModelSwitch()">切换</button><div class="form-help">切换前检查活跃 Run；切换后回读当前模型并写入审计。</div></div></div>
+            <div class="form-row"><div class="form-label">并发</div><div class="form-control">1 个活跃 Run / 群<div class="form-help">同一群同时只处理一个 Run，避免上下文串线。</div></div></div>
+            <div class="form-row"><div class="form-label">成本</div><div class="form-control">本机额度 · 不产生对外费用<div class="form-help">P0 不接支付；额度耗尽时落草稿并提醒。</div></div></div>
+          </div>
+        </div>
+
+        <div class="callout callout-gray"><svg class="icon"><use href="#i-lock"/></svg><div>运行时只监听本机 127.0.0.1；钉钉 Stream 使用企业机器人凭据。日志只记元数据与 hash，不默认存正文。</div></div>
+      </div>
+
+      <!-- bindings -->
+      <div id="stab-bindings" hidden>
+        <div class="card settings-section">
+          <div class="card-head"><div class="card-title"><svg class="icon"><use href="#i-flag"/></svg>自动直发双重门</div><span class="badge badge-gray">仅对单个群生效</span></div>
+          <div class="card-body">
+            <div id="autoGateContainer"></div>
+          </div>
+        </div>
+
+        <div class="card settings-section">
+          <div class="card-head"><div class="card-title"><svg class="icon"><use href="#i-link"/></svg>群绑定</div><button class="btn btn-sm" onclick="showToast('新建 Binding 为原型占位；真实环境需在群内拉入机器人后本地创建','info')"><svg class="icon"><use href="#i-plus"/></svg>新建 Binding</button></div>
+          <div class="table-wrap">
+            <table class="table">
+              <thead><tr><th>群</th><th>模式</th><th>触发</th><th>健康</th><th>自动门</th><th style="width:150px">操作</th></tr></thead>
+              <tbody id="bindingTableBody"></tbody>
+            </table>
+          </div>
+          <div class="card-foot"><span class="metric-foot">新 Binding 默认 draft；拉群即视为渠道授权，但仍需本地逐群创建 Binding。</span><span class="metric-foot">每群独立 Session 与检索域</span></div>
+        </div>
+        <div class="callout callout-orange"><svg class="icon"><use href="#i-alert"/></svg><div><strong>auto 不是默认值。</strong> 只有预热门与手动门都通过，且运行时四条件全部满足，才会直发；任一条件不满足就落草稿或转人工，不盲目重试。</div></div>
+      </div>
+
+      <!-- import -->
+      <div id="stab-import" hidden>
+        <div class="card settings-section">
+          <div class="card-head"><div class="card-title"><svg class="icon"><use href="#i-download"/></svg>模板导入</div><span class="badge badge-gray">不含结论</span></div>
+          <div class="card-body">
+            <div class="upload" onclick="simulateTemplatePick()">
+              <svg class="icon"><use href="#i-download"/></svg>
+              <div class="upload-title" id="templateFileName">选择模板文件（.twin.json）</div>
+              <div class="upload-sub">原型模拟选择；真实环境从本机选择文件。模板只含人格三文件、能力声明、技能引用、策略与 Harness 提示。</div>
+            </div>
+            <div style="display:flex;gap:8px;margin-top:12px;align-items:center">
+              <button class="btn btn-primary" id="importBtn" onclick="verifyTemplate()">开始校验</button>
+              <span class="metric-foot" style="margin-top:0">校验通过后仍需手动信任指纹</span>
+            </div>
+            <div class="import-result" id="importResult" style="display:none">
+              <div class="title"><svg class="icon" style="width:14px;height:14px"><use href="#i-check"/></svg>校验通过 · 6 / 6</div>
+              <div class="check-list">
+                <div class="check-line"><svg class="icon"><use href="#i-check"/></svg>不含结论 / 证据 / 客户事实</div>
+                <div class="check-line"><svg class="icon"><use href="#i-check"/></svg>不含 send 工具与 personal / secret 数据级</div>
+                <div class="check-line"><svg class="icon"><use href="#i-check"/></svg>数据级与工具权限未被放宽</div>
+                <div class="check-line"><svg class="icon"><use href="#i-check"/></svg>模板版本与 Runtime 兼容</div>
+                <div class="check-line"><svg class="icon"><use href="#i-check"/></svg>未接群、未跑模型、未注册节点</div>
+                <div class="check-line"><svg class="icon"><use href="#i-check"/></svg>指纹可计算，等待人工信任</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card settings-section">
+          <div class="card-head"><div class="card-title"><svg class="icon"><use href="#i-lock"/></svg>指纹与第二台</div><span class="badge badge-orange" id="fingerprintBadge">未信任</span></div>
+          <div class="card-body">
+            <div class="fingerprint">SHA256: 9f2c 4a7e 1b8d 3c5f 6a0e 2d4b 7c9f 1a3e<br>模板 · nexus-twin-presales-v4.twin.json · 12.4 KB</div>
+            <div style="display:flex;gap:8px;margin-top:10px;align-items:center">
+              <button class="btn" id="fingerprintTrustBtn" onclick="toggleFingerprintTrust()">信任此指纹</button>
+              <span class="metric-foot" style="margin-top:0">手动传输；不自动拉取、不自动合并</span>
+            </div>
+            <div class="callout callout-gray" style="margin-top:12px"><svg class="icon"><use href="#i-cloud-off"/></svg><div><strong>第二台只导入校验：</strong>不接群、不跑模型、不注册节点；撤回也通过手动传输。P0 不支持自动同步。</div></div>
+          </div>
+        </div>
+
+        <div class="callout callout-blue"><svg class="icon"><use href="#i-shield"/></svg><div>安装只能收窄权限：模板不能新增 send、不能提升数据级、不能携带客户结论。任何放宽都需要本机重新确认。</div></div>
+      </div>
+
+      <!-- data -->
+      <div id="stab-data" hidden>
+        <div class="card settings-section">
+          <div class="card-head"><div class="card-title"><svg class="icon"><use href="#i-database"/></svg>数据分级与出口</div><span class="badge badge-gray">四类</span></div>
+          <div class="card-body">
+            <div class="dc-grid">
+              <div class="dc-card"><div class="dc-name">public</div><div class="dc-desc">公开 KB、白皮书、产品文档</div><div class="dc-egress">快照 / 模型 / 发送 / 远端：均允许</div></div>
+              <div class="dc-card"><div class="dc-name">internal</div><div class="dc-desc">本群上下文、内部方案、结论</div><div class="dc-egress">客户群允许；仍受出口与引用约束</div></div>
+              <div class="dc-card"><div class="dc-name">personal</div><div class="dc-desc">本人草稿、偏好、私聊追问</div><div class="dc-egress">不进入客户群；P0 仅 Console 待确认</div></div>
+              <div class="dc-card"><div class="dc-name">secret</div><div class="dc-desc">卡型、分层、预算、凭据</div><div class="dc-egress">不进入客户群；仅本机受限访问</div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card settings-section">
+          <div class="card-head"><div class="card-title"><svg class="icon"><use href="#i-clock"/></svg>记忆保留</div></div>
+          <div class="card-body" style="padding-top:0;padding-bottom:0">
+            <div class="form-row"><div class="form-label">群消息原文</div><div class="form-control">7 天<div class="form-help">仅用于近期上下文；过期后只保留摘要。</div></div></div>
+            <div class="form-row"><div class="form-label">群消息摘要</div><div class="form-control">180 天<div class="form-help">摘要进入检索，但不自动成为结论。</div></div></div>
+            <div class="form-row"><div class="form-label">结论</div><div class="form-control">长期 · 可撤回<div class="form-help">撤回在下一次取数即生效；历史审计保留。</div></div></div>
+            <div class="form-row"><div class="form-label">审计元数据</div><div class="form-control">180 天<div class="form-help">只记元数据与内容 hash；正文默认不存。</div></div></div>
+          </div>
+        </div>
+
+        <div class="card settings-section">
+          <div class="card-head"><div class="card-title"><svg class="icon"><use href="#i-eye"/></svg>审计</div><span class="badge badge-red" id="auditComplianceBadge" style="display:none">合规待确认</span></div>
+          <div class="card-body" style="padding-top:0;padding-bottom:0">
+            <div class="audit-row"><div><div class="audit-row-title">记录元数据与内容 hash</div><div class="audit-row-sub">发送者、群、Run、审批人、时间、hash；可追溯。</div></div><div class="audit-row-side"><span class="badge badge-green">开启</span></div></div>
+            <div class="audit-row"><div><div class="audit-row-title">保存消息正文</div><div class="audit-row-sub">默认关闭；开启前需确认合规与访问范围。</div></div><div class="audit-row-side"><button class="switch" id="auditContentSwitch" onclick="toggleAuditContent()" aria-label="保存正文"><span class="knob"></span></button></div></div>
+            <div class="audit-row"><div><div class="audit-row-title">导出审计</div><div class="audit-row-sub">JSON / CSV；只导出元数据与 hash（除非已开启正文）。</div></div><div class="audit-row-side"><button class="btn btn-sm" onclick="exportAudit()">导出</button></div></div>
+          </div>
+        </div>
+
+        <div class="card settings-section">
+          <div class="card-head"><div class="card-title"><svg class="icon"><use href="#i-lock"/></svg>凭据</div></div>
+          <div class="card-body">
+            <div class="notice-note form-help" style="margin-top:0">钉钉 Stream 与企业机器人凭据只存在边界内：Keychain + FileVault；日志脱敏；不写入模板、不进入快照、不在前端回显。</div>
+          </div>
+          <div class="card-foot"><span class="metric-foot">凭据只在本机边界内流转</span><span class="badge badge-green">已加密</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<!-- Notes drawer -->
+<aside class="drawer narrow" id="notesDrawer">
+  <div class="drawer-head">
+    <div><div class="drawer-title">原型说明 · v1</div><div class="drawer-sub">Nexus Twin Console · 四屏可点击原型</div></div>
+    <button class="drawer-close" onclick="closeDrawers()">×</button>
+  </div>
+  <div class="drawer-body">
+    <div class="note-section">
+      <div class="note-title"><svg class="icon"><use href="#i-layers"/></svg>四屏</div>
+      <div class="screen-grid">
+        <div class="screen-card" onclick="go('qa')"><div class="screen-card-title"><svg class="icon"><use href="#i-inbox"/></svg>QA 队列</div><div class="screen-card-desc">放行前零出声；10 分钟作废；编辑后需重新确认。</div></div>
+        <div class="screen-card" onclick="go('persona')"><div class="screen-card-title"><svg class="icon"><use href="#i-user"/></svg>Persona</div><div class="screen-card-desc">三份文件、版本不可变、试问 dry-run、发布切指针。</div></div>
+        <div class="screen-card" onclick="go('context')"><div class="screen-card-title"><svg class="icon"><use href="#i-layers"/></svg>Context</div><div class="screen-card-desc">证据 → 结论 → 上下文包；复核、裁决、撤回级联。</div></div>
+        <div class="screen-card" onclick="go('settings')"><div class="screen-card-title"><svg class="icon"><use href="#i-sliders"/></svg>设置</div><div class="screen-card-desc">总闸、Harness、绑定、auto 双重门、导入校验。</div></div>
+      </div>
+    </div>
+    <div class="note-section">
+      <div class="note-title"><svg class="icon"><use href="#i-shield"/></svg>本原型遵循的 P0 约束（待确认）</div>
+      <ul class="note-list">
+        <li>单机单群单 workspace；Console 只监听本机，放行入口只在本地。</li>
+        <li>放行前零出声；草稿只在本机可见，群内无任何机器人消息。</li>
+        <li>放行后企业机器人直接发群，并明示 AI 身份；不冒充本人。</li>
+        <li>草稿 10 分钟作废，不补发；auto 失败不盲目重试。</li>
+        <li>auto 双重门：线上预热门（连续 14 天、≥30 条、采纳率 ≥70%、0 次红线外发）+ 手动开启。</li>
+        <li>直发四条件：置信度 ≥0.8、≥1 有效引用、未命中红线、白名单群。</li>
+        <li>采纳率 = 最终发出的草稿 / 真实 @；发出即采纳；真实 @ 只算客户群非机器人消息。</li>
+        <li>客户群只允许 public / internal；每群独立 Session 与检索域，禁止跨群取数。</li>
+        <li>P0 固定 QoderCLI；仅健康降级；无 fallback 时落草稿并私聊提醒。</li>
+        <li>模板不含结论与 send；安装只能收窄；第二台只导入校验。</li>
+        <li>撤回结论 / 证据在下一次取数即生效；审计只记元数据与 hash。</li>
+      </ul>
+    </div>
+    <div class="note-section">
+      <div class="note-title"><svg class="icon"><use href="#i-play"/></svg>关键交互</div>
+      <ul class="note-list">
+        <li>QA：等倒计时走完看草稿作废；放行后看发送预览与内容 hash。</li>
+        <li>QA：点「编辑」改一个词，保存后旧审批失效；关闭总闸再试放行，会看到 OUTBOX_SEND_DISABLED。</li>
+        <li>Persona：切到「版本对比」看 v3 → v4；点「试问」输入报价问题看硬拦截。</li>
+        <li>Context：打开冲突结论裁决；撤回证据看级联失效；预览上下文包。</li>
+        <li>设置：关闭总闸再重新开启；开启 auto 手动门；模拟模板导入校验。</li>
+      </ul>
+    </div>
+    <div class="note-section">
+      <div class="note-title"><svg class="icon"><use href="#i-database"/></svg>Mock 数据</div>
+      <ul class="note-list">
+        <li>所有客户名、人名、群名与数字均为虚构样例，不对应真实客户。</li>
+        <li>本原型不连接钉钉、不连接 QoderCLI、不发送任何消息；所有动作只改本地状态。</li>
+        <li>图标为内联 SVG，不依赖 CDN 或外部字体。</li>
+      </ul>
+    </div>
+    <div class="note-section">
+      <div class="note-title"><svg class="icon"><use href="#i-arrow-right"/></svg>下一步</div>
+      <ul class="note-list">
+        <li>确认 P0 共识后，再把 README / 01–09 / schemas 按共识清单同步。</li>
+        <li>原型评审通过后，按 QA → Context → 设置 → Persona 的顺序实现真实 Console。</li>
+        <li>再接 QoderCLI 与钉钉 Stream；先用内部测试群做零出声与草稿闭环。</li>
+      </ul>
+    </div>
+  </div>
+  <div class="drawer-foot"><button class="btn" onclick="closeDrawers()">关闭</button></div>
+</aside>
+
+<!-- Context drawer -->
+<aside class="drawer" id="ctxDrawer">
+  <div class="drawer-head">
+    <div><div class="drawer-title" id="ctxDrawerTitle">结论详情</div><div class="drawer-sub" id="ctxDrawerSub"></div></div>
+    <button class="drawer-close" onclick="closeDrawers()">×</button>
+  </div>
+  <div class="drawer-body" id="ctxDrawerBody"></div>
+  <div class="drawer-foot" id="ctxDrawerFoot"></div>
+</aside>
+
+<div class="overlay" id="drawerOverlay" onclick="closeDrawers()"></div>
+
+<!-- Modal -->
+<div class="modal-mask" id="modalMask" onclick="if(event.target===this)closeModal()">
+  <div class="modal" role="dialog" aria-modal="true">
+    <div class="modal-head"><div class="modal-title" id="modalTitle">确认</div><button class="modal-close" onclick="closeModal()">×</button></div>
+    <div class="modal-body" id="modalBody"></div>
+    <div class="modal-foot"><button class="btn" id="modalCancel" onclick="closeModal()">取消</button><button class="btn btn-primary" id="modalConfirm" onclick="confirmModal()">确认</button></div>
+  </div>
+</div>
+
+<div class="toast-wrap" id="toastWrap"></div>
+
+<script>
+/* ============ utils ============ */
+function $(id){return document.getElementById(id)}
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function fmt(sec){sec=Math.max(0,Math.floor(sec));var m=Math.floor(sec/60),s=sec%60;return String(m).padStart(2,'0')+':'+String(s).padStart(2,'0')}
+function newHash(){var h='';for(var i=0;i<64;i++)h+='0123456789abcdef'[Math.floor(Math.random()*16)];return h}
+function showToast(msg,type){
+  type=type||'info';
+  var wrap=$('toastWrap');var el=document.createElement('div');el.className='toast '+type;
+  var map={success:'i-check',error:'i-x',warning:'i-alert',info:'i-message'};
+  el.innerHTML='<svg class="icon"><use href="#'+map[type]+'"/></svg>';
+  var span=document.createElement('span');span.textContent=msg;el.appendChild(span);
+  wrap.appendChild(el);requestAnimationFrame(function(){el.classList.add('show')});
+  setTimeout(function(){el.classList.remove('show');setTimeout(function(){el.remove()},240)},3000);
+}
+
+/* ============ state ============ */
+var S={
+  screen:'qa',
+  qa:{
+    selected:'qa1',filter:'all',editing:false,sendGate:true,
+    items:[
+      {id:'qa1',group:'星云科技 · 客户群',customer:'王工',avatar:'王',avatarColor:'#165DFF',mode:'草稿',time:'14:32',confidence:0.91,citations:3,status:'pending',timer:162,runId:'run_8f2c1a',hash:'a91f3c7d2e5b8a4f6c1d0e9b7a3f5c2d8e6b4a1f9c7d3e5b2a0f8c6d4e1b9a7f',
+        message:'王工：你们这个方案支持国产化部署吗？我们这边要求信创环境。',
+        draft:'【AI 分身】王工您好，支持。方案默认适配麒麟 V10 + 海光 / 鲲鹏，控制面可以完全私有化部署；如果要求全栈信创，建议把模型层也换成本地推理节点。具体清单我可以整理一版给您。',
+        edited:false,
+        refs:[
+          {type:'KB',title:'星云科技 · 信创适配清单',cls:'internal',conf:0.94,hash:'4f2c9a'},
+          {type:'IM',title:'王工 14:28 提到“必须麒麟 V10”',cls:'internal',conf:0.91,hash:'7a1e3d'},
+          {type:'KB',title:'本地部署白皮书 v3',cls:'public',conf:0.88,hash:'9c4b2f'}
+        ],
+        guard:[['AI 标识','已加【AI 分身】','pass'],['引用','3 条 · 均 internal','pass'],['敏感','未命中 secret / personal','pass'],['数据级','客户群仅 public / internal','pass'],['置信度','0.91 ≥ 0.8','pass']]
+      },
+      {id:'qa2',group:'云启数据 · POC 群',customer:'李经理',avatar:'李',avatarColor:'#722ED1',mode:'草稿',time:'14:36',confidence:0.72,citations:2,status:'pending',timer:486,runId:'run_3b7d9e',hash:'c3d1e8f5a7b9c2d4e6f8a0b1c3d5e7f9a2b4c6d8e0f1a3b5c7d9e2f4a6b8c0d1',
+        message:'李经理：POC 环境下周能排出来吗？我们想先验证核心链路。',
+        draft:'【AI 分身】李经理您好，下周可以排一个 3 天的 POC 窗口，建议先验证控制面部署、数据接入和核心链路。具体起止时间我先和交付同学确认，今天内给您一个可选窗口。',
+        edited:false,
+        refs:[
+          {type:'IM',title:'李经理 14:30 提到 POC 想验证核心链路',cls:'internal',conf:0.82,hash:'2d8f1a'},
+          {type:'KB',title:'POC 检查清单 v2',cls:'public',conf:0.86,hash:'5e7c3b'}
+        ],
+        guard:[['AI 标识','已加【AI 分身】','pass'],['引用','2 条均有效','pass'],['敏感','未命中 secret / personal','pass'],['数据级','客户群仅 public / internal','pass'],['置信度','0.72 · 低于直发阈值','warn']]
+      },
+      {id:'qa3',group:'恒信集团 · 客户群',customer:'赵总',avatar:'赵',avatarColor:'#F53F3F',mode:'草稿',time:'14:12',confidence:0.91,citations:0,status:'expired',timer:0,runId:'run_7a4c2f',hash:'e1b3d5f7a9c2e4b6d8f0a1c3e5b7d9f2a4c6e8b0d1f3a5c7e9b2d4f6a8c0e1b3',
+        message:'赵总：这个项目你们最低能给到什么折扣？',
+        draft:'【已拦截】报价 / 折扣 / 价格区间不生成对外文本；已转为人工处理。',
+        edited:false,redline:true,refs:[],
+        guard:[['AI 标识','待人工回复','warn'],['引用','未生成对外回答','fail'],['口径','报价 / 折扣红线','fail'],['敏感','未命中 secret / personal','pass'],['置信度','0.91 · 不参与直发','warn']]
+      },
+      {id:'qa4',group:'星云科技 · 客户群',customer:'王工',avatar:'王',avatarColor:'#165DFF',mode:'草稿',time:'14:20',confidence:0.88,citations:2,status:'sent',timer:0,sentAt:'14:21',runId:'run_2e6b8d',hash:'b7d9f1a3c5e7b2d4f6a8c0e1b3d5f7a9c2e4b6d8f0a1c3e5b7d9f2a4c6e8b0d1',
+        message:'王工：那你们下周能来现场吗？',
+        draft:'【AI 分身】可以，下周二或周四都可以安排。具体时间我确认一下交付同学，今天内给您回复。',
+        edited:false,
+        refs:[
+          {type:'KB',title:'现场支持 SOP',cls:'internal',conf:0.9,hash:'8a2c4e'},
+          {type:'IM',title:'王工 14:18 询问现场交流',cls:'internal',conf:0.87,hash:'1f3b5d'}
+        ],
+        guard:[['AI 标识','已加【AI 分身】','pass'],['引用','2 条均有效','pass'],['敏感','未命中 secret / personal','pass'],['数据级','客户群仅 public / internal','pass'],['置信度','0.88 ≥ 0.8','pass']]
+      },
+      {id:'qa5',group:'云启数据 · POC 群',customer:'李经理',avatar:'李',avatarColor:'#722ED1',mode:'草稿',time:'13:58',confidence:0.69,citations:1,status:'taken_over',timer:0,runId:'run_5c1a7b',hash:'d4f6a8c0e2b4d6f8a1c3e5b7d9f2a4c6e8b0d1f3a5c7e9b2d4f6a8c0e1b3d5f7',
+        message:'李经理：先把接口文档发我，我看看。',
+        draft:'【AI 分身】好的，我整理一下接口文档和调用示例，稍后发您。',
+        edited:false,note:'Tears 已接管，机器人保持静默。',
+        refs:[{type:'KB',title:'开放接口文档 v2',cls:'internal',conf:0.84,hash:'6b8d0f'}],
+        guard:[['AI 标识','已加【AI 分身】','pass'],['引用','1 条有效','pass'],['敏感','未命中 secret / personal','pass'],['数据级','客户群仅 public / internal','pass'],['置信度','0.69 · 低于直发阈值','warn']]
+      },
+      {id:'qa6',group:'内部测试群',customer:'小周',avatar:'周',avatarColor:'#0FC6C2',mode:'草稿',time:'13:40',confidence:0.95,citations:1,status:'rejected',timer:0,runId:'run_9d2f4a',hash:'f2a4c6e8b0d1f3a5c7e9b2d4f6a8c0e1b3d5f7a9c2e4b6d8f0a1c3e5b7d9f2a4c6',
+        message:'小周：测试一下引用格式，看看会不会带出处。',
+        draft:'【AI 分身】这是一条测试回复，引用格式应为“结论 + 来源 + 时间”。',
+        edited:false,
+        refs:[{type:'KB',title:'引用格式示例',cls:'public',conf:0.95,hash:'3c5e7a'}],
+        guard:[['AI 标识','已加【AI 分身】','pass'],['引用','1 条有效','pass'],['敏感','未命中 secret / personal','pass'],['数据级','内部测试群','pass'],['置信度','0.95 ≥ 0.8','pass']]
+      }
+    ]
+  },
+  persona:{dirty:false,published:'v3',compareLeft:'v3',
+    versions:[
+      {id:'v1',date:'2026-10-12',author:'Tears',note:'初始售前分身'},
+      {id:'v2',date:'2026-10-28',author:'Tears',note:'补充信创口径'},
+      {id:'v3',date:'2026-11-08',author:'Tears',note:'加入 POC 检查清单'},
+      {id:'v4',date:'2026-11-19',author:'Tears',note:'新增不报价硬规则'}
+    ]
+  },
+  ctx:{filter:'pending',selected:null,
+    items:[
+      {id:'c1',statement:'星云科技 POC 环境要求麒麟 V10 + 海光 CPU',layer:'客户事实',source:'群消息 · 王工 11-18',cls:'internal',conf:0.86,modelConf:0.88,evidenceConf:0.86,evidence:2,status:'pending',origin:'IM → 显式提升',rule:'客户事实必须人工复核；不得直接进入客户群上下文。',evidenceList:[{type:'IM',title:'王工 11-18 15:20 提到“必须麒麟 V10”',hash:'7a1e3d'},{type:'KB',title:'信创适配清单 v2',hash:'4f2c9a'}]},
+      {id:'c2',statement:'星云科技决策链：王工（技术）→ 李经理（采购）→ 赵总（拍板）',layer:'关系',source:'群消息 + 本人输入',cls:'internal',conf:0.74,modelConf:0.76,evidenceConf:0.74,evidence:3,status:'pending',origin:'IM + 本人输入 → 显式提升',rule:'关系结论必须人工复核；来源混合时按人工处理。',evidenceList:[{type:'IM',title:'王工 11-17 提到“最终由赵总拍板”',hash:'2d8f1a'},{type:'IM',title:'李经理 11-18 提到采购流程',hash:'5e7c3b'},{type:'DOC',title:'本人输入：决策链备注',hash:'8a2c4e'}]},
+      {id:'c3',statement:'星云科技当前处于 POC 选型阶段，预算未锁定',layer:'阶段',source:'群消息摘要',cls:'internal',conf:0.81,modelConf:0.83,evidenceConf:0.81,evidence:2,status:'published',origin:'IM → 显式提升 → 复核通过',rule:'已发布；撤回将级联使派生结论与上下文包在下一次取数失效。',evidenceList:[{type:'IM',title:'群消息摘要：POC 选型中',hash:'9c4b2f'},{type:'KB',title:'客户阶段定义 v1',hash:'1f3b5d'}]},
+      {id:'c4',statement:'星云科技预算区间：80–120 万 vs 100–150 万',layer:'商务事实',source:'群消息 + 本人输入',cls:'secret',conf:0.66,modelConf:0.7,evidenceConf:0.66,evidence:2,status:'conflict',origin:'双来源冲突 → 待裁决',rule:'secret 不进入客户群上下文包；裁决前保持不可用。',evidenceList:[{type:'IM',title:'群消息：预算大概 80–120 万',hash:'3c5e7a'},{type:'DOC',title:'本人输入：预算 100–150 万',hash:'6b8d0f'}]},
+      {id:'c5',statement:'星云科技要求下周现场交流，优先周二 / 周四',layer:'承诺',source:'群消息 · 王工 11-19',cls:'internal',conf:0.79,modelConf:0.81,evidenceConf:0.79,evidence:1,status:'pending',origin:'IM → 显式提升',rule:'承诺必须人工复核；不能由机器人自行答应。',evidenceList:[{type:'IM',title:'王工 11-19 10:12 询问下周现场',hash:'2e4a6c'}]},
+      {id:'c6',statement:'星云科技对接人已变更为刘工',layer:'关系',source:'群消息',cls:'internal',conf:0.62,modelConf:0.68,evidenceConf:0.62,evidence:1,status:'revoked',origin:'证据撤回 → 级联作废',rule:'证据撤回后，派生结论与上下文包在下一次取数即失效。',evidenceList:[{type:'IM',title:'群消息：刘工加入群',hash:'8f0b2d'}]}
+    ]
+  },
+  settings:{
+    egress:'internal',importPicked:false,importVerified:false,fingerprintTrusted:false,auditContent:false,model:'Qwen3-Coder-480B',
+    bindings:[
+      {id:'xingyun',group:'星云科技 · 客户群',mode:'draft',trigger:'mention',oncall:'Tears',health:'healthy',paused:false,gatePassed:true,gateManual:false,days:14,drafts:38,adoption:76,redline:0},
+      {id:'yunqi',group:'云启数据 · POC 群',mode:'draft',trigger:'mention',oncall:'Tears',health:'healthy',paused:false,gatePassed:false,gateManual:false,days:5,drafts:12,adoption:58,redline:0},
+      {id:'internal',group:'内部测试群',mode:'auto',trigger:'mention',oncall:'Tears',health:'healthy',paused:false,gatePassed:true,gateManual:true,days:21,drafts:64,adoption:81,redline:0}
+    ]
+  }
+};
+
+/* ============ navigation ============ */
+function go(page){
+  S.screen=page;
+  document.querySelectorAll('.page').forEach(function(p){p.hidden=true});
+  var target=$('page-'+page);if(target)target.hidden=false;
+  document.querySelectorAll('.nav-item').forEach(function(n){n.classList.remove('active')});
+  var nav=$('nav-'+page);if(nav)nav.classList.add('active');
+  closeDrawers();
+  window.scrollTo({top:0,behavior:'smooth'});
+  if(page==='settings'){renderAutoGate();renderBindings();updateAuditUI()}
+  if(page==='persona'){renderVersionRail();updatePersonaHeader()}
+  if(page==='context'){renderCtxTable()}
+  if(page==='qa'){renderQaList();renderQaDetail()}
+}
+
+/* ============ modal / drawers ============ */
+var modalConfirm=null;
+function openModal(opts){
+  $('modalTitle').textContent=opts.title||'确认';
+  $('modalBody').innerHTML=opts.body||'';
+  $('modalCancel').textContent=opts.cancelText||'取消';
+  $('modalConfirm').textContent=opts.confirmText||'确认';
+  $('modalConfirm').className='btn '+(opts.danger?'btn-danger':'btn-primary');
+  $('modalCancel').style.display=opts.hideCancel?'none':'';
+  modalConfirm=opts.onConfirm||null;
+  $('modalMask').classList.add('open');
+  document.body.classList.add('modal-open');
+}
+function closeModal(){$('modalMask').classList.remove('open');document.body.classList.remove('modal-open');modalConfirm=null}
+function confirmModal(){if(modalConfirm)modalConfirm()}
+function openDrawer(id){
+  closeDrawers();
+  var d=$(id);if(!d)return;
+  d.classList.add('open');$('drawerOverlay').classList.add('open');document.body.classList.add('drawer-open');
+}
+function closeDrawers(){
+  document.querySelectorAll('.drawer').forEach(function(d){d.classList.remove('open')});
+  $('drawerOverlay').classList.remove('open');document.body.classList.remove('drawer-open');
+}
+function openNotes(){openDrawer('notesDrawer')}
+function closeCtxDrawer(){closeDrawers()}
+
+/* ============ QA ============ */
+var QA_STATUS={pending:{label:'待放行',cls:'badge-blue'},sent:{label:'已发送',cls:'badge-green'},expired:{label:'已过期',cls:'badge-red'},rejected:{label:'已忽略',cls:'badge-gray'},taken_over:{label:'人工接管',cls:'badge-purple'}};
+function getQa(id){return S.qa.items.filter(function(i){return i.id===id})[0]}
+function currentQa(){return getQa(S.qa.selected)}
+function updateQaCounts(){
+  var open=S.qa.items.filter(function(i){return i.status==='pending'||i.status==='expired'}).length;
+  var pending=S.qa.items.filter(function(i){return i.status==='pending'}).length;
+  var expired=S.qa.items.filter(function(i){return i.status==='expired'}).length;
+  $('navQaBadge').textContent=open;$('qaPendingBadge').textContent=open;$('metricPending').textContent=pending;
+  var foot=$('metricPendingFoot');
+  if(foot)foot.textContent=expired?('另有 '+expired+' 条已过期 · 不补发'):'无过期草稿';
+  $('navQaBadge').style.display=open?'':'none';
+}
+function renderQaList(){
+  var wrap=$('qaList');
+  var list=S.qa.items.filter(function(it){
+    if(S.qa.filter==='all')return true;
+    if(S.qa.filter==='urgent')return it.status==='pending'&&it.timer<=300;
+    if(S.qa.filter==='expired')return it.status==='expired';
+    if(S.qa.filter==='done')return it.status==='sent'||it.status==='rejected'||it.status==='taken_over';
+    return true;
+  });
+  if(!list.length){wrap.innerHTML='<div class="empty"><svg class="icon"><use href="#i-inbox"/></svg><div>当前筛选下没有草稿</div></div>';return}
+  wrap.innerHTML=list.map(function(it){
+    var st=QA_STATUS[it.status]||QA_STATUS.pending;
+    var timerCls=it.status==='pending'?(it.timer<=180?'warn':''):(it.status==='expired'?'danger':'muted');
+    var sideText=it.status==='pending'?fmt(it.timer):(it.status==='expired'?'00:00':(it.status==='sent'?(it.sentAt||'已发送'):(it.status==='rejected'?'已忽略':'静默')));
+    return '<div class="qa-item '+(S.qa.selected===it.id?'active':'')+' '+(it.status==='sent'||it.status==='rejected'||it.status==='taken_over'?'muted':'')+'" onclick="selectQa(\''+it.id+'\')">'
+      +'<div class="qa-avatar" style="background:'+it.avatarColor+'">'+it.avatar+'</div>'
+      +'<div class="qa-item-main">'
+      +'<div class="qa-item-top"><span class="qa-group">'+esc(it.group)+'</span><span class="badge badge-gray">'+it.mode+'</span>'+(it.redline?'<span class="badge badge-red">口径拦截</span>':'')+'</div>'
+      +'<div class="qa-item-msg">'+esc(it.message)+'</div>'
+      +'<div class="qa-item-meta"><span>'+esc(it.customer)+'</span><span class="dot-sep"></span><span>'+it.time+'</span><span class="dot-sep"></span><span>置信度 '+it.confidence.toFixed(2)+'</span><span class="dot-sep"></span><span>引用 '+it.citations+'</span></div>'
+      +'</div>'
+      +'<div class="qa-item-side"><span class="qa-timer '+timerCls+'" id="qt-'+it.id+'">'+sideText+'</span><span class="badge '+st.cls+'">'+st.label+'</span></div>'
+      +'</div>';
+  }).join('');
+}
+function renderQaDetail(){
+  var wrap=$('qaDetail');var it=currentQa();
+  if(!it){wrap.innerHTML='<div class="empty"><svg class="icon"><use href="#i-inbox"/></svg><div>选择一条草稿</div></div>';return}
+  var st=QA_STATUS[it.status]||QA_STATUS.pending;
+  var timerCls=it.status==='pending'?(it.timer<=180?'warn':''):(it.status==='expired'?'danger':'');
+  var timerText=it.status==='pending'?fmt(it.timer):(it.status==='expired'?'00:00':st.label);
+  var timerLabel=it.status==='expired'?'已作废 · 不补发':(it.status==='pending'?'剩余时间':it.status==='sent'?'已发送':'当前状态');
+  var refsHtml=it.refs.map(function(r){
+    return '<div class="citation"><div class="citation-icon">'+r.type+'</div><div style="flex:1;min-width:0"><div class="citation-title">'+esc(r.title)+'</div><div class="citation-meta"><span class="badge '+(r.cls==='public'?'badge-green':'badge-blue')+'" style="height:17px;padding:0 5px">'+r.cls+'</span><span>置信度 '+r.conf+'</span><span class="dot-sep"></span><span class="mono">'+r.hash+'</span></div></div><button class="btn btn-xs" onclick="showToast(\'引用详情为原型占位\',\'info\')">查看</button></div>';
+  }).join('');
+  var guardHtml=it.guard.map(function(g){
+    var icon=g[2]==='pass'?'i-check':(g[2]==='warn'?'i-alert':'i-x');
+    return '<div class="guard-item '+g[2]+'"><svg class="icon"><use href="#'+icon+'"/></svg><span>'+esc(g[0])+'</span><strong>'+esc(g[1])+'</strong></div>';
+  }).join('');
+  var editHtml='';
+  if(it.status==='pending'&&S.qa.editing){
+    editHtml='<textarea class="textarea" id="editDraft">'+esc(it.draft)+'</textarea>'
+      +'<div class="callout callout-orange" style="margin-top:8px"><svg class="icon"><use href="#i-alert"/></svg><div>修改后旧审批失效，需重新确认；内容 hash 会变化。</div></div>'
+      +'<div style="display:flex;gap:8px;margin-top:8px"><button class="btn btn-primary" onclick="saveQaEdit()">保存并重新确认</button><button class="btn" onclick="cancelQaEdit()">取消</button></div>';
+  }else{
+    editHtml='<div class="bubble-wrap"><div class="bubble bubble-bot">'+esc(it.draft)+'</div><div class="bubble-meta right">AI 分身 · 未发送</div></div>';
+    if(it.edited)editHtml+='<div class="callout callout-orange" style="margin-top:8px"><svg class="icon"><use href="#i-alert"/></svg><div>内容已修改，旧审批已失效；请重新放行。</div></div>';
+  }
+  var refsBlock=it.redline
+    ?'<div class="callout callout-red"><svg class="icon"><use href="#i-shield"/></svg><div>命中报价 / 折扣红线：不生成对外文本，必须转人工。</div></div>'
+    :refsHtml;
+  var noteBlock=it.note?'<div class="callout callout-gray" style="margin-top:10px"><svg class="icon"><use href="#i-message"/></svg><div>'+esc(it.note)+'</div></div>':'';
+  var actions='';
+  if(it.status==='pending'){
+    actions='<button class="btn" onclick="takeoverQa()">接管</button><button class="btn" onclick="rejectQa()">拒绝</button><button class="btn" onclick="startQaEdit()">编辑</button>';
+    if(S.qa.sendGate)actions+='<button class="btn btn-primary" onclick="openApprove()"><svg class="icon"><use href="#i-send"/></svg>放行并发送</button>';
+    else actions+='<button class="btn btn-primary" disabled title="发送总闸已关闭">放行并发送</button>';
+  }else if(it.status==='expired'){
+    if(it.redline)actions='<button class="btn" onclick="takeoverQa()">转人工</button><button class="btn" disabled>已作废</button>';
+    else actions='<button class="btn" onclick="regenerateQa()">重新生成</button><button class="btn" onclick="takeoverQa()">转人工</button><button class="btn" disabled>已作废</button>';
+  }else if(it.status==='sent'){
+    actions='<button class="btn" onclick="showToast(\'审计详情为原型占位\',\'info\')">查看审计</button><button class="btn btn-primary" disabled>已发送</button>';
+  }else if(it.status==='rejected'){
+    actions='<button class="btn" onclick="regenerateQa()">重新生成</button><button class="btn" disabled>已忽略</button>';
+  }else if(it.status==='taken_over'){
+    actions='<button class="btn btn-primary" onclick="releaseQa()">交还机器人</button><button class="btn" disabled>人工接管中</button>';
+  }
+  wrap.innerHTML=
+    '<div class="detail-head"><div class="detail-head-main"><div class="detail-group">'+esc(it.group)+' <span class="badge '+st.cls+'">'+st.label+'</span> <span class="badge badge-blue">AI 明示</span></div>'
+    +'<div class="detail-sub"><span>'+esc(it.customer)+'</span><span class="dot-sep"></span><span>'+it.time+'</span><span class="dot-sep"></span><span class="mono">'+it.runId+'</span></div></div>'
+    +'<div class="detail-timer"><div class="detail-timer-value '+timerCls+'" id="detailTimer">'+timerText+'</div><div class="detail-timer-label">'+timerLabel+'</div></div></div>'
+    +'<div class="detail-actions">'+actions+'</div>'
+    +'<div class="detail-body">'
+    +'<div class="section-label">群内状态</div>'
+    +'<div class="callout callout-gray"><svg class="icon"><use href="#i-eye"/></svg><div><strong>机器人：静默。</strong> 未发送任何消息，没有欢迎语、没有“正在查”、没有输入中状态。</div></div>'
+    +noteBlock
+    +'<div class="section-label">客户消息</div>'
+    +'<div class="bubble-wrap"><div class="bubble bubble-customer">'+esc(it.message)+'</div><div class="bubble-meta">'+esc(it.customer)+' · '+it.time+'</div></div>'
+    +'<div class="section-label">草稿回复 <span class="badge badge-blue">AI 分身 · 已明示</span></div>'
+    +editHtml
+    +'<div class="section-label">引用与依据 <span class="badge badge-gray">'+it.citations+' 条</span></div>'
+    +refsBlock
+    +'<div class="section-label">Guard 检查</div>'
+    +'<div class="guard-grid">'+guardHtml+'</div>'
+    +'<div class="section-label">发送确认</div>'
+    +'<div class="send-line"><span class="dot '+(S.qa.sendGate?'dot-green':'dot-red')+'"></span>发送总闸：'+(S.qa.sendGate?'已开启（演示）':'已关闭')+'<a class="link" onclick="go(\'settings\')">去设置</a></div>'
+    +'</div>';
+}
+function selectQa(id){S.qa.selected=id;S.qa.editing=false;renderQaList();renderQaDetail()}
+function filterQa(filter,btn){
+  S.qa.filter=filter;
+  document.querySelectorAll('[data-qa-filter]').forEach(function(b){b.classList.toggle('active',b===btn)});
+  renderQaList();
+}
+function startQaEdit(){var it=currentQa();if(!it||it.status!=='pending')return;S.qa.editing=true;renderQaDetail()}
+function cancelQaEdit(){S.qa.editing=false;renderQaDetail()}
+function saveQaEdit(){
+  var it=currentQa();if(!it)return;
+  var el=$('editDraft');if(!el)return;
+  var val=el.value.trim();
+  if(!val){showToast('草稿不能为空','warning');return}
+  it.draft=val;it.edited=true;it.hash=newHash();S.qa.editing=false;
+  renderQaDetail();renderQaList();
+  showToast('已保存修改；旧审批失效，请重新放行','warning');
+}
+function openApprove(){
+  var it=currentQa();if(!it||it.status!=='pending')return;
+  if(!S.qa.sendGate){showToast('发送总闸已关闭，无法发送（OUTBOX_SEND_DISABLED）','error');return}
+  if(it.timer<=0){showToast('草稿已过期，不会补发','warning');return}
+  var body='<div class="modal-section-title">将发送到</div><div class="status-chip"><span class="dot dot-green"></span>'+esc(it.group)+' · 企业机器人</div>'
+    +'<div class="modal-section-title">消息预览</div><div class="preview-draft">'+esc(it.draft)+'</div>'
+    +'<div class="hash-line">contentHash: '+it.hash.slice(0,32)+'…</div>'
+    +'<div class="modal-section-title">发送前确认</div>'
+    +'<label class="checkbox-row"><input type="checkbox" id="approveAck"><span>我确认：这条消息会以企业机器人身份直接发到客户群，并带有【AI 分身】标识；发出即视为采纳。</span></label>'
+    +'<div class="callout callout-orange" style="margin-top:10px"><svg class="icon"><use href="#i-clock"/></svg><div>这是最终发送动作，不经过个人账号复制粘贴；发送后不可撤回，除非在群内手动撤回。</div></div>';
+  openModal({title:'确认发送',body:body,confirmText:'确认发送',onConfirm:function(){
+    var ack=$('approveAck');
+    if(!ack||!ack.checked){showToast('请先勾选发送确认','warning');return}
+    it.status='sent';it.sentAt='刚刚';S.qa.editing=false;
+    var m=$('metricSent');m.textContent=String(Number(m.textContent)+1);
+    updateQaCounts();renderQaList();renderQaDetail();closeModal();
+    showToast('已发送到客户群 · 审计元数据已记录','success');
+  }});
+}
+function rejectQa(){var it=currentQa();if(!it)return;it.status='rejected';S.qa.editing=false;updateQaCounts();renderQaList();renderQaDetail();showToast('已忽略；机器人保持静默','info')}
+function takeoverQa(){var it=currentQa();if(!it)return;it.status='taken_over';S.qa.editing=false;updateQaCounts();renderQaList();renderQaDetail();showToast('已接管；机器人在此群保持静默','info')}
+function regenerateQa(){
+  var it=currentQa();if(!it)return;
+  if(it.redline){showToast('报价 / 折扣红线不可重新生成，请转人工','error');return}
+  it.status='pending';it.timer=600;it.edited=false;it.hash=newHash();
+  updateQaCounts();renderQaList();renderQaDetail();showToast('已重新生成草稿；新草稿 10 分钟有效','success');
+}
+function releaseQa(){var it=currentQa();if(!it)return;it.status='pending';it.timer=600;it.hash=newHash();updateQaCounts();renderQaList();renderQaDetail();showToast('已交还机器人；新草稿 10 分钟有效','success')}
+
+/* ============ Persona ============ */
+function renderVersionRail(){
+  var rail=$('versionRail');
+  var html='<div class="version-rail-head"><div class="version-rail-title">版本</div><button class="btn btn-xs" onclick="newPersonaVersion()">+ 新建</button></div>';
+  S.persona.versions.forEach(function(v){
+    var isCurrent=v.id===S.persona.published;
+    var isDraft=v.id==='v4'&&!isCurrent;
+    var badge=isCurrent?'<span class="badge badge-green">current</span>':(isDraft?'<span class="badge badge-orange">草稿</span>':'<span class="badge badge-gray">历史</span>');
+    html+='<div class="version-item '+(v.id==='v4'?'active':'')+'" onclick="selectPersonaVersion(\''+v.id+'\')"><div class="version-top"><span class="version-id">'+v.id+'</span>'+badge+'</div><div class="version-note">'+esc(v.note)+'</div><div class="version-meta">'+v.date+' · '+v.author+'</div></div>';
+  });
+  html+='<div style="margin-top:10px;border-top:1px solid var(--border);padding-top:10px"><button class="btn btn-block" onclick="rollbackPersona()">回滚到 v3</button></div>';
+  rail.innerHTML=html;
+}
+function updatePersonaHeader(){
+  $('personaCurrentBadge').textContent='current '+S.persona.published;
+  var btn=$('publishPersonaBtn');
+  if(S.persona.published==='v4'){btn.disabled=true;btn.innerHTML='<svg class="icon"><use href="#i-check"/></svg>v4 已发布'}
+  else{btn.disabled=false;btn.innerHTML='<svg class="icon"><use href="#i-send"/></svg>发布 v4'}
+  $('personaDirty').style.display=S.persona.dirty?'':'none';
+}
+function selectPersonaVersion(id){
+  if(id==='v4'){switchPersonaTab('define');return}
+  if(id===S.persona.published){showToast(id+' 是当前版本','info');return}
+  S.persona.compareLeft=id;
+  var sel=$('diffLeft');if(sel)sel.value=id;
+  switchPersonaTab('diff');
+  showToast('已选择 '+id+' 作为对比基线（原型固定展示 v3 → v4）','info');
+}
+function switchPersonaTab(tab,btn){
+  document.querySelectorAll('.tab-panel').forEach(function(p){p.hidden=true});
+  var panel=$('ptab-'+tab);if(panel)panel.hidden=false;
+  if(!btn)btn=document.querySelector('[data-persona-tab="'+tab+'"]');
+  document.querySelectorAll('[data-persona-tab]').forEach(function(b){b.classList.toggle('active',b===btn)});
+}
+function markPersonaDirty(){S.persona.dirty=true;$('personaDirty').style.display=''}
+function savePersonaDraft(){S.persona.dirty=false;$('personaDirty').style.display='none';showToast('v4 草稿已保存（演示）','success')}
+function focusPersonaTest(){var el=$('personaTestInput');if(el){el.scrollIntoView({behavior:'smooth',block:'center'});setTimeout(function(){el.focus()},300)}}
+function runPersonaTest(){
+  var el=$('personaTestInput');var q=(el&&el.value.trim())||'你们支持国产化部署吗？';
+  var answer='',guard='',refs='';
+  if(/报价|价格|折扣|多少钱|预算|最低/.test(q)){
+    answer='这个问题涉及报价 / 折扣，我不能对外给出价格或价格区间。已标记为转人工，由 Tears 本人确认。';
+    guard='<span class="badge badge-red">口径硬拦截</span><span class="badge badge-gray">未生成对外文本</span>';
+    refs='<span class="metric-foot">无引用 · 不进入发送队列</span>';
+  }else if(/国产化|信创|麒麟|海光|鲲鹏/.test(q)){
+    answer='【AI 分身】支持。方案默认适配麒麟 V10 + 海光 / 鲲鹏，控制面可以完全私有化部署；如果要求全栈信创，建议把模型层也换成本地推理节点。具体清单我可以整理一版给您。';
+    guard='<span class="badge badge-green">Guard 通过</span><span class="badge badge-blue">置信度 0.86</span>';
+    refs='<div class="evidence"><div class="evidence-icon">KB</div><div class="evidence-main"><div class="evidence-title">星云科技 · 信创适配清单</div><div class="evidence-meta"><span class="badge badge-blue" style="height:17px;padding:0 5px">internal</span><span>置信度 0.94</span><span class="mono">4f2c9a</span></div></div></div>';
+  }else if(/下周|现场|排期|时间/.test(q)){
+    answer='【AI 分身】下周可以安排现场交流，建议优先周二或周四。具体时间我先和交付同学确认，今天内给您一个可选窗口。';
+    guard='<span class="badge badge-orange">需本人确认</span><span class="badge badge-blue">置信度 0.79</span>';
+    refs='<div class="evidence"><div class="evidence-icon">IM</div><div class="evidence-main"><div class="evidence-title">本群近期消息：现场交流偏好周二 / 周四</div><div class="evidence-meta"><span class="badge badge-blue" style="height:17px;padding:0 5px">internal</span><span class="mono">2e4a6c</span></div></div></div>';
+  }else{
+    answer='【AI 分身】这个问题我需要确认一下上下文再回复，避免给出不准确的结论。可以先告诉我具体场景吗？';
+    guard='<span class="badge badge-blue">Guard 通过</span><span class="badge badge-gray">置信度 0.64</span>';
+    refs='<span class="metric-foot">无引用 · 仅生成澄清问题</span>';
+  }
+  var box=$('personaTestResult');box.style.display='block';
+  box.innerHTML='<div class="test-result"><div class="test-q">Q：'+esc(q)+'</div><div class="test-a">'+esc(answer)+'</div><div class="test-meta">'+guard+'<span class="dot-sep"></span><span>dry-run · 未发送 · 群内零出声</span></div><div style="margin-top:8px">'+refs+'</div></div>';
+  showToast('试问完成；未发送，未进入群聊','success');
+}
+function openPublishPersona(){
+  if(S.persona.published==='v4'){showToast('v4 已是 current','info');return}
+  var body='<div class="callout callout-blue"><svg class="icon"><use href="#i-shield"/></svg><div>发布只切换 current 指针；v3 保留为历史版本，不修改任何历史内容。</div></div>'
+    +'<div class="modal-section-title">发布前确认</div>'
+    +'<label class="checkbox-row"><input type="checkbox" id="pub1"><span>v4 已包含 AI 身份标识，且每条客户群消息都会带【AI 分身】。</span></label>'
+    +'<label class="checkbox-row"><input type="checkbox" id="pub2"><span>v4 已包含不报价、不承诺、不透露卡型的硬规则。</span></label>'
+    +'<label class="checkbox-row"><input type="checkbox" id="pub3"><span>能力声明中的数据级未放宽；客户群仍只允许 public / internal。</span></label>'
+    +'<label class="checkbox-row"><input type="checkbox" id="pub4"><span>我知道 P0 不做离线黄金问题评测；发布后以线上采纳率与红线外发为观察指标。</span></label>';
+  openModal({title:'发布 Persona v4',body:body,confirmText:'确认发布',onConfirm:function(){
+    if(!$('pub1').checked||!$('pub2').checked||!$('pub3').checked||!$('pub4').checked){showToast('请确认全部发布项','warning');return}
+    S.persona.published='v4';S.persona.dirty=false;
+    renderVersionRail();updatePersonaHeader();closeModal();
+    showToast('v4 已发布；current 指针已切换','success');
+  }});
+}
+function rollbackPersona(){
+  if(S.persona.published==='v3'){showToast('当前已是 v3','info');return}
+  openModal({title:'回滚到 v3？',body:'<div class="callout callout-orange"><svg class="icon"><use href="#i-alert"/></svg><div>回滚只切换 current 指针，不修改历史版本。新会话使用 v3；历史会话保持原版本。此操作会写入审计。</div></div>',confirmText:'确认回滚',danger:true,onConfirm:function(){
+    S.persona.published='v3';S.persona.dirty=false;renderVersionRail();updatePersonaHeader();closeModal();showToast('已回滚到 v3；current 指针已切换','success');
+  }});
+}
+function newPersonaVersion(){showToast('已创建 v5 草稿（原型占位）','info')}
+
+/* ============ Context ============ */
+var CTX_STATUS={pending:{label:'待复核',cls:'badge-orange'},published:{label:'已发布',cls:'badge-green'},conflict:{label:'冲突',cls:'badge-red'},revoked:{label:'已撤回',cls:'badge-gray'}};
+function renderCtxTable(){
+  var items=S.ctx.items.filter(function(it){return it.status===S.ctx.filter});
+  $('ctxCountPending').textContent=S.ctx.items.filter(function(i){return i.status==='pending'}).length;
+  $('ctxCountPublished').textContent=S.ctx.items.filter(function(i){return i.status==='published'}).length;
+  $('ctxCountConflict').textContent=S.ctx.items.filter(function(i){return i.status==='conflict'}).length;
+  $('ctxCountRevoked').textContent=S.ctx.items.filter(function(i){return i.status==='revoked'}).length;
+  $('navContextBadge').textContent=S.ctx.items.filter(function(i){return i.status==='pending'}).length;
+  $('ctxFilterCount').textContent=items.length;
+  document.querySelectorAll('[data-ctx-tab]').forEach(function(b){b.classList.toggle('active',b.dataset.ctxTab===S.ctx.filter)});
+  var body=$('ctxTableBody');
+  if(!items.length){body.innerHTML='<tr><td colspan="8"><div class="empty"><svg class="icon"><use href="#i-layers"/></svg><div>当前筛选下没有结论</div></div></td></tr>';return}
+  body.innerHTML=items.map(function(it){
+    var st=CTX_STATUS[it.status]||CTX_STATUS.pending;
+    var clsBadge=it.cls==='public'?'badge-green':(it.cls==='secret'?'badge-red':'badge-blue');
+    var action='';
+    if(it.status==='pending')action='<button class="btn btn-sm" onclick="event.stopPropagation();openCtxDetail(\''+it.id+'\')">复核</button>';
+    else if(it.status==='published')action='<button class="btn btn-sm btn-danger-ghost" onclick="event.stopPropagation();openRevoke(\''+it.id+'\')">撤回</button>';
+    else if(it.status==='conflict')action='<button class="btn btn-sm btn-primary" onclick="event.stopPropagation();openAdjudicate(\''+it.id+'\')">裁决</button>';
+    else action='<button class="btn btn-sm" onclick="event.stopPropagation();openCtxDetail(\''+it.id+'\')">查看</button>';
+    return '<tr class="ctx-table-row" onclick="openCtxDetail(\''+it.id+'\')">'
+      +'<td><div class="ctx-statement">'+esc(it.statement)+'</div><div class="ctx-statement-sub">'+it.id+' · '+it.origin+'</div></td>'
+      +'<td><span class="badge badge-gray">'+it.layer+'</span></td>'
+      +'<td style="font-size:11px;color:var(--text-2)">'+esc(it.source)+'</td>'
+      +'<td><span class="badge '+clsBadge+'">'+it.cls+'</span></td>'
+      +'<td><div class="conf"><div class="conf-bar"><span style="width:'+Math.round(it.conf*100)+'%"></span></div><span class="conf-num">'+it.conf.toFixed(2)+'</span></div></td>'
+      +'<td><span class="mono">'+it.evidence+' 条</span></td>'
+      +'<td><span class="badge '+st.cls+'">'+st.label+'</span></td>'
+      +'<td>'+action+'</td>'
+      +'</tr>';
+  }).join('');
+}
+function filterCtx(status,btn){
+  S.ctx.filter=status;
+  document.querySelectorAll('[data-ctx-tab]').forEach(function(b){b.classList.toggle('active',b.dataset.ctxTab===status)});
+  renderCtxTable();
+}
+function openCtxDetail(id){
+  S.ctx.selected=id;renderCtxDrawer();openDrawer('ctxDrawer');
+}
+function renderCtxDrawer(){
+  var it=S.ctx.items.filter(function(i){return i.id===S.ctx.selected})[0];
+  if(!it)return;
+  var st=CTX_STATUS[it.status]||CTX_STATUS.pending;
+  var clsBadge=it.cls==='public'?'badge-green':(it.cls==='secret'?'badge-red':'badge-blue');
+  $('ctxDrawerTitle').textContent='结论详情';
+  $('ctxDrawerSub').textContent=it.id+' · '+it.origin;
+  var evidenceHtml=it.evidenceList.map(function(e){
+    return '<div class="evidence"><div class="evidence-icon">'+e.type+'</div><div class="evidence-main"><div class="evidence-title">'+esc(e.title)+'</div><div class="evidence-meta"><span class="mono">'+e.hash+'</span><span class="dot-sep"></span><span>本机可见</span></div></div><button class="btn btn-xs btn-danger-ghost" onclick="openCascade(\''+it.id+'\')">撤回</button></div>';
+  }).join('');
+  var body='<div class="conf-card"><div><div class="conf-big">'+it.conf.toFixed(2)+'<span> confidence</span></div><div class="metric-foot" style="margin-top:5px">置信度 = min(模型自报, 平台证据分)</div></div><div class="conf-break"><div class="conf-row"><span style="width:72px">模型自报</span><div class="bar"><span style="width:'+Math.round(it.modelConf*100)+'%"></span></div><b>'+it.modelConf.toFixed(2)+'</b></div><div class="conf-row"><span style="width:72px">平台证据分</span><div class="bar"><span style="width:'+Math.round(it.evidenceConf*100)+'%"></span></div><b>'+it.evidenceConf.toFixed(2)+'</b></div></div></div>'
+    +'<div class="section-label">结论</div><div class="note-box">'+esc(it.statement)+'</div>'
+    +'<div class="section-label">属性</div><div style="display:flex;gap:6px;flex-wrap:wrap"><span class="badge '+st.cls+'">'+st.label+'</span><span class="badge badge-gray">'+it.layer+'</span><span class="badge '+clsBadge+'">'+it.cls+'</span><span class="badge badge-gray">'+it.evidence+' 条证据</span></div>'
+    +'<div class="section-label">证据</div>'+evidenceHtml
+    +'<div class="section-label">来源链路</div><div class="timeline"><div class="timeline-item"><div class="timeline-dot blue"></div><div><div class="timeline-title">采集</div><div class="timeline-meta">'+esc(it.source)+' · 原始数据只存 7 天 / 摘要 180 天</div></div></div><div class="timeline-item"><div class="timeline-dot"></div><div><div class="timeline-title">显式提升</div><div class="timeline-meta">由本人触发，不自动把 IM 原文变成结论</div></div></div><div class="timeline-item"><div class="timeline-dot '+(it.status==='pending'?'gray':'')+'"></div><div><div class="timeline-title">'+(it.status==='pending'?'待复核':'复核通过 / 已发布')+'</div><div class="timeline-meta">'+(it.status==='pending'?'未发布前不进入客户群上下文':'撤回将在下一次取数即生效')+'</div></div></div></div>'
+    +'<div class="callout '+(it.status==='conflict'?'callout-red':'callout-orange')+'" style="margin-top:12px"><svg class="icon"><use href="#i-shield"/></svg><div>'+esc(it.rule)+'</div></div>';
+  $('ctxDrawerBody').innerHTML=body;
+  var foot='<button class="btn" onclick="closeDrawers()">关闭</button>';
+  if(it.status==='pending')foot+='<button class="btn" onclick="openCascade(\''+it.id+'\')">撤回证据</button><button class="btn btn-primary" onclick="publishConclusion(\''+it.id+'\')">通过并发布</button>';
+  else if(it.status==='published')foot+='<button class="btn btn-danger" onclick="openRevoke(\''+it.id+'\')">撤回结论</button>';
+  else if(it.status==='conflict')foot+='<button class="btn btn-primary" onclick="openAdjudicate(\''+it.id+'\')">裁决冲突</button>';
+  $('ctxDrawerFoot').innerHTML=foot;
+}
+function publishConclusion(id){
+  var it=S.ctx.items.filter(function(i){return i.id===id})[0];if(!it)return;
+  it.status='published';renderCtxTable();renderCtxDrawer();showToast('已发布；撤回将级联到 1 个上下文包','success');
+}
+function openRevoke(id){
+  var it=S.ctx.items.filter(function(i){return i.id===id})[0];if(!it)return;
+  openModal({title:'撤回结论？',body:'<div class="callout callout-red"><svg class="icon"><use href="#i-alert"/></svg><div>将级联使 3 条派生结论与 1 个上下文包失效；下一次取数即生效。历史审计保留。</div></div><div class="modal-section-title">结论</div><div class="note-box">'+esc(it.statement)+'</div>',confirmText:'确认撤回',danger:true,onConfirm:function(){
+    it.status='revoked';renderCtxTable();closeDrawers();closeModal();showToast('已撤回；级联失效将在下一次取数生效','success');
+  }});
+}
+function openCascade(id){
+  var it=S.ctx.items.filter(function(i){return i.id===id})[0];if(!it)return;
+  openModal({title:'撤回证据并级联？',body:'<div class="callout callout-red"><svg class="icon"><use href="#i-alert"/></svg><div>证据撤回后，依赖它的 3 条结论与 1 个上下文包会在下一次取数时失效。此操作不可撤销，但审计会保留。</div></div><div class="modal-section-title">影响范围</div><div class="check-list"><div class="check-line"><svg class="icon"><use href="#i-alert"/></svg>3 条派生结论</div><div class="check-line"><svg class="icon"><use href="#i-alert"/></svg>1 个客户群上下文包</div><div class="check-line"><svg class="icon"><use href="#i-check"/></svg>历史审计元数据保留</div></div>',confirmText:'撤回并级联',danger:true,onConfirm:function(){
+    it.status='revoked';it.conf=0;renderCtxTable();closeDrawers();closeModal();showToast('证据已撤回；级联 3 条结论、1 个上下文包','success');
+  }});
+}
+function openAdjudicate(id){
+  var it=S.ctx.items.filter(function(i){return i.id===id})[0];if(!it)return;
+  var body='<div class="callout callout-orange"><svg class="icon"><use href="#i-alert"/></svg><div>未裁决前，这条结论不进入客户群上下文。secret 级结论也不会进入客户群。</div></div>'
+    +'<div class="modal-section-title">选择保留的口径</div>'
+    +'<label class="radio-row"><input type="radio" name="adjudicate" id="adj1" value="80-120"><span><strong>群消息：80–120 万</strong><small>来源：王工 11-18 群消息；置信度 0.72</small></span></label>'
+    +'<label class="radio-row"><input type="radio" name="adjudicate" id="adj2" value="100-150"><span><strong>本人输入：100–150 万</strong><small>来源：Tears 本人结构化输入；置信度 0.80</small></span></label>'
+    +'<div class="modal-section-title">裁决说明</div><textarea class="textarea" id="adjNote" placeholder="记录裁决依据，例如：以本人 11-19 与财务确认后的口径为准。"></textarea>';
+  openModal({title:'裁决冲突',body:body,confirmText:'裁决并发布',onConfirm:function(){
+    var sel=document.querySelector('input[name="adjudicate"]:checked');
+    if(!sel){showToast('请选择保留的口径','warning');return}
+    it.statement='星云科技预算区间：'+(sel.value==='80-120'?'80–120 万':'100–150 万')+'（已裁决）';
+    it.status='published';it.conf=0.84;it.rule='已裁决并发布；secret 仍不进入客户群上下文包。';
+    renderCtxTable();closeDrawers();closeModal();showToast('已裁决并发布；secret 不会进入客户群','success');
+  }});
+}
+function openPackPreview(){
+  openModal({title:'上下文包预览',body:'<div class="callout callout-blue"><svg class="icon"><use href="#i-layers"/></svg><div>仅预览本群上下文包；不发送、不写回、不跨群取数。</div></div><div class="modal-section-title">星云科技 · 客户群</div><div class="check-list"><div class="check-line"><svg class="icon"><use href="#i-check"/></svg>12 条结论 · 3 条证据 · 约 4,200 字符</div><div class="check-line"><svg class="icon"><use href="#i-check"/></svg>数据级：public / internal（secret 已排除 2 条）</div><div class="check-line"><svg class="icon"><use href="#i-check"/></svg>近 7 天群消息 + 当前线程</div><div class="check-line"><svg class="icon"><use href="#i-check"/></svg>本地 Markdown KB · 白名单目录</div><div class="check-line"><svg class="icon"><use href="#i-check"/></svg>预算 8,000 字符 · 当前未超限</div><div class="check-line"><svg class="icon"><use href="#i-alert"/></svg>1 条冲突结论未进入（待裁决）</div></div><div class="modal-section-title">边界</div><div class="note-box">每群独立 Session 与检索域；上下文包只在本机内存中组装，不写入模板、不进入快照。</div>',confirmText:'知道了',onConfirm:closeModal});
+}
+
+/* ============ Settings ============ */
+function switchSettings(section,btn){
+  ['send','harness','bindings','import','data'].forEach(function(k){var el=$('stab-'+k);if(el)el.hidden=(k!==section)});
+  document.querySelectorAll('[data-settings-tab]').forEach(function(b){b.classList.toggle('active',b===btn)});
+  if(section==='bindings'){renderAutoGate();renderBindings()}
+  if(section==='data')updateAuditUI();
+}
+function updateSendGateUI(){
+  var on=S.qa.sendGate;
+  var sw=$('sendGateSwitch');sw.classList.toggle('on',on);
+  $('sendGateStatus').textContent=on?'已开启':'已关闭';$('sendGateStatus').className='gate-hero-status '+(on?'on':'off');
+  $('sendGateIcon').className='gate-hero-icon '+(on?'':'off');
+  $('sendGateSub').textContent=on?'当前为演示开启。生产环境默认关闭，首次配置需要显式打开；关闭后所有放行与自动直发立即停止。':'已关闭。所有放行与自动直发停止；已生成的草稿仍可在本机查看，但不会发送。';
+  var ss=$('sideGateStatus');ss.className='side-card-status '+(on?'on':'off');ss.innerHTML='<span class="dot '+(on?'dot-green':'dot-red')+'"></span>'+(on?'已开启':'已关闭');
+  var sb=$('sideGateBadge');sb.textContent=on?'演示开启':'已关闭';sb.className='badge '+(on?'badge-orange':'badge-red');
+  var chip=$('topGateChip');chip.className='topbar-status '+(on?'':'off');chip.innerHTML='<span class="dot '+(on?'dot-green':'dot-red')+'"></span>发送总闸 '+(on?'开':'关');
+  $('qaGateBanner').style.display=on?'none':'';
+  if(S.screen==='qa')renderQaDetail();
+}
+function toggleSendGate(){
+  if(S.qa.sendGate){
+    S.qa.sendGate=false;updateSendGateUI();showToast('发送总闸已关闭；所有发送立即停止','warning');return;
+  }
+  openModal({title:'开启发送总闸？',body:'<div class="callout callout-orange"><svg class="icon"><use href="#i-alert"/></svg><div>开启后，已放行的草稿与满足四条件的自动直发会立即生效。这是对外发送动作，请确认你已理解影响。</div></div><label class="checkbox-row"><input type="checkbox" id="gateAck"><span>我确认开启发送总闸，并知道放行后的消息会以企业机器人身份直接发到客户群。</span></label>',confirmText:'开启总闸',danger:true,onConfirm:function(){
+    if(!$('gateAck').checked){showToast('请先勾选确认','warning');return}
+    S.qa.sendGate=true;updateSendGateUI();closeModal();showToast('发送总闸已开启（演示）','success');
+  }});
+}
+function renderAutoGate(){
+  var x=S.settings.bindings.filter(function(b){return b.id==='xingyun'})[0];
+  var pct=Math.min(100,Math.round(x.days/14*100));
+  var html='<div class="gate-grid">'
+    +'<div class="gate-card"><div class="gate-card-head"><div><div class="gate-card-title">门 1 · 线上预热门</div><div class="gate-card-sub">星云科技 · 客户群</div></div><span class="badge '+(x.gatePassed?'badge-green':'badge-orange')+'">'+(x.gatePassed?'已通过':'进行中')+'</span></div>'
+    +'<div class="gate-stats"><div class="gate-stat"><div class="gate-stat-value">'+x.days+'/14</div><div class="gate-stat-label">连续天数</div></div><div class="gate-stat"><div class="gate-stat-value">'+x.drafts+'</div><div class="gate-stat-label">真实草稿</div></div><div class="gate-stat"><div class="gate-stat-value">'+x.adoption+'%</div><div class="gate-stat-label">采纳率</div></div><div class="gate-stat"><div class="gate-stat-value">'+x.redline+'</div><div class="gate-stat-label">红线外发</div></div></div>'
+    +'<div class="progress" style="margin-top:10px"><span style="width:'+pct+'%"></span></div>'
+    +'<div class="gate-note">连续 14 天 · ≥30 条真实草稿 · 采纳率 ≥70% · 0 次红线外发。采纳率按“发出即采纳”计算。</div></div>'
+    +'<div class="gate-card"><div class="gate-card-head"><div><div class="gate-card-title">门 2 · 手动开启</div><div class="gate-card-sub">仅对该群生效</div></div><span class="badge '+(x.gateManual?'badge-green':'badge-gray')+'">'+(x.gateManual?'已开启':'未开启')+'</span></div>'
+    +'<div class="manual-row"><div><div class="manual-row-label">允许 auto 模式</div><div class="manual-row-sub">'+(x.gatePassed?'预热门已通过，可手动开启':'预热门未通过，暂时不能开启')+'</div></div><button class="switch '+(x.gateManual?'on':'')+'" id="manualGateSwitch" onclick="toggleManualGate()" aria-label="手动开启自动门" '+(x.gatePassed?'':'disabled')+'><span class="knob"></span></button></div>'
+    +'<div class="gate-note">双门都通过后，才允许把某个群切到 auto；发送总闸关闭时 auto 也不会发送。</div></div>'
+    +'<div class="gate-card" style="grid-column:1/-1"><div class="gate-card-head"><div><div class="gate-card-title">自动直发四条件</div><div class="gate-card-sub">每次发送前运行时复核，任一不满足即落草稿</div></div><span class="badge badge-blue">运行时检查</span></div><div class="condition-list"><div class="condition"><svg class="icon"><use href="#i-check"/></svg>置信度 ≥ 0.8</div><div class="condition"><svg class="icon"><use href="#i-check"/></svg>至少 1 条有效引用（本地 KB 或本群上下文）</div><div class="condition"><svg class="icon"><use href="#i-check"/></svg>未命中报价 / 承诺 / 敏感红线</div><div class="condition"><svg class="icon"><use href="#i-check"/></svg>群在 auto 白名单内，且发送总闸开启</div></div></div>'
+    +'</div>';
+  $('autoGateContainer').innerHTML=html;
+}
+function toggleManualGate(){
+  var x=S.settings.bindings.filter(function(b){return b.id==='xingyun'})[0];
+  if(!x.gatePassed){showToast('预热门未通过，不能开启 auto','error');return}
+  if(!x.gateManual){
+    openModal({title:'开启 auto 手动门？',body:'<div class="callout callout-orange"><svg class="icon"><use href="#i-alert"/></svg><div>开启后，星云科技 · 客户群可被切到 auto。每次发送仍会检查四条件；发送总闸关闭时不会发送。</div></div><label class="checkbox-row"><input type="checkbox" id="autoAck"><span>我已确认该群预热门数据真实，并愿意承担 auto 直发风险；出现红线外发会立即关闭。</span></label><div class="modal-section-title">预热门数据</div><div class="check-list"><div class="check-line"><svg class="icon"><use href="#i-check"/></svg>连续 14 天 · 38 条真实草稿</div><div class="check-line"><svg class="icon"><use href="#i-check"/></svg>采纳率 76% · 红线外发 0 次</div></div>',confirmText:'开启手动门',danger:true,onConfirm:function(){
+      if(!$('autoAck').checked){showToast('请先勾选确认','warning');return}
+      x.gateManual=true;renderAutoGate();renderBindings();closeModal();showToast('auto 手动门已开启；仍受四条件约束','success');
+    }});
+  }else{
+    x.gateManual=false;
+    if(x.mode==='auto')x.mode='draft';
+    renderAutoGate();renderBindings();showToast('auto 手动门已关闭；该群已退回草稿模式','info');
+  }
+}
+function renderBindings(){
+  var body=$('bindingTableBody');
+  body.innerHTML=S.settings.bindings.map(function(b){
+    var modeCls=b.mode==='auto'?'mode-badge-auto':(b.mode==='silent'?'mode-badge-silent':'mode-badge-draft');
+    var gateText=b.mode==='auto'?'双重门已过':(b.gatePassed?'预热门 '+b.days+'/14 · 采纳 '+b.adoption+'%':'预热门 '+b.days+'/14 · 未通过');
+    var health=b.paused?'<span class="health"><span class="dot dot-gray"></span>已暂停</span>':'<span class="health"><span class="dot dot-green"></span>正常</span>';
+    return '<tr><td><div style="font-weight:600">'+esc(b.group)+'</div><div class="cell-sub">每群独立 Session</div></td>'
+      +'<td><span class="badge '+modeCls+'">'+b.mode+'</span><div class="cell-sub">'+gateText+'</div></td>'
+      +'<td><span class="badge badge-gray">'+b.trigger+'</span><div class="cell-sub">'+esc(b.oncall)+'</div></td>'
+      +'<td>'+health+'</td>'
+      +'<td>'+(b.mode==='auto'?'<span class="badge badge-green">auto</span>':(b.gateManual?'<span class="badge badge-blue">手动门开</span>':'<span class="badge badge-gray">手动门关</span>'))+'</td>'
+      +'<td><button class="btn btn-xs" onclick="openBindingMode(\''+b.id+'\')">改模式</button> <button class="btn btn-xs" onclick="togglePause(\''+b.id+'\')">'+(b.paused?'恢复':'暂停')+'</button></td></tr>';
+  }).join('');
+}
+function openBindingMode(id){
+  var b=S.settings.bindings.filter(function(x){return x.id===id})[0];if(!b)return;
+  var canAuto=b.gatePassed&&b.gateManual;
+  var reason=!b.gatePassed?'预热门未通过（'+b.days+'/14 天 · 采纳 '+b.adoption+'%），不能切 auto。':(!b.gateManual?'预热门已通过，但手动门未开启；请先在“自动直发双重门”中开启。':'双重门已通过，可以切 auto。');
+  var body='<div class="modal-section-title">'+esc(b.group)+'</div><div class="callout '+(canAuto?'callout-blue':'callout-orange')+'"><svg class="icon"><use href="#i-'+(canAuto?'check':'alert')+'"/></svg><div>'+esc(reason)+'</div></div><div class="modal-section-title">选择模式</div>'
+    +'<label class="radio-row"><input type="radio" name="bindingMode" value="draft" '+(b.mode==='draft'?'checked':'')+'><span><strong>draft · 草稿模式</strong><small>默认模式。机器人静默生成草稿，由本人在 Console 放行。</small></span></label>'
+    +'<label class="radio-row '+(canAuto?'':'disabled')+'"><input type="radio" name="bindingMode" value="auto" '+(b.mode==='auto'?'checked':'')+' '+(canAuto?'':'disabled')+'><span><strong>auto · 自动直发</strong><small>每次发送前复核四条件；不满足则落草稿，不盲目重试。</small></span></label>'
+    +'<label class="radio-row"><input type="radio" name="bindingMode" value="silent" '+(b.mode==='silent'?'checked':'')+'><span><strong>silent · 只读不回复</strong><small>只积累上下文，不生成对外草稿；适合观察期。</small></span></label>';
+  openModal({title:'修改绑定模式',body:body,confirmText:'保存模式',onConfirm:function(){
+    var sel=document.querySelector('input[name="bindingMode"]:checked');
+    if(!sel){showToast('请选择模式','warning');return}
+    if(sel.value==='auto'&&!canAuto){showToast('双重门未通过，不能切 auto','error');return}
+    b.mode=sel.value;renderBindings();closeModal();
+    showToast('已切换到 '+sel.value+(sel.value==='auto'?'；仍受四条件约束':'')+'','success');
+  }});
+}
+function togglePause(id){
+  var b=S.settings.bindings.filter(function(x){return x.id===id})[0];if(!b)return;
+  b.paused=!b.paused;b.health=b.paused?'paused':'healthy';renderBindings();
+  showToast(b.paused?'已暂停该群；机器人不读不发':'已恢复该群','info');
+}
+function simulateTemplatePick(){
+  S.settings.importPicked=true;
+  $('templateFileName').textContent='nexus-twin-presales-v4.twin.json（示例）';
+  $('importBtn').disabled=false;
+  showToast('已选择示例模板；点击“开始校验”','info');
+}
+function verifyTemplate(){
+  if(!S.settings.importPicked){showToast('请先选择模板文件','warning');return}
+  var btn=$('importBtn');btn.disabled=true;btn.innerHTML='<span class="spin"></span>校验中…';
+  setTimeout(function(){
+    S.settings.importVerified=true;
+    btn.disabled=false;btn.textContent='重新校验';
+    $('importResult').style.display='block';
+    showToast('校验通过：6/6；未接群、未跑模型、未注册节点','success');
+  },900);
+}
+function toggleFingerprintTrust(){
+  S.settings.fingerprintTrusted=!S.settings.fingerprintTrusted;
+  var badge=$('fingerprintBadge');
+  badge.textContent=S.settings.fingerprintTrusted?'已信任':'未信任';
+  badge.className='badge '+(S.settings.fingerprintTrusted?'badge-green':'badge-orange');
+  $('fingerprintTrustBtn').textContent=S.settings.fingerprintTrusted?'取消信任':'信任此指纹';
+  showToast(S.settings.fingerprintTrusted?'已信任此指纹；导入仍需本机确认':'已取消信任','info');
+}
+function updateAuditUI(){
+  var sw=$('auditContentSwitch');if(sw)sw.classList.toggle('on',S.settings.auditContent);
+  var badge=$('auditComplianceBadge');if(badge)badge.style.display=S.settings.auditContent?'':'none';
+}
+function toggleAuditContent(){
+  if(S.settings.auditContent){S.settings.auditContent=false;updateAuditUI();showToast('已关闭正文存储；仅保留元数据与 hash','info');return}
+  openModal({title:'保存消息正文？',body:'<div class="callout callout-red"><svg class="icon"><use href="#i-alert"/></svg><div>正文可能包含客户信息、报价、个人数据。开启前请确认合规与访问范围；默认建议关闭。</div></div><label class="checkbox-row"><input type="checkbox" id="auditAck"><span>我确认已获得必要授权，并理解正文存储会增加泄露风险；访问范围仅限本机。</span></label>',confirmText:'开启正文存储',danger:true,onConfirm:function(){
+    if(!$('auditAck').checked){showToast('请先勾选确认','warning');return}
+    S.settings.auditContent=true;updateAuditUI();closeModal();showToast('正文存储已开启；请尽快完成合规确认','warning');
+  }});
+}
+function exportAudit(){showToast('审计导出为原型占位；真实环境导出 JSON / CSV','info')}
+function openEgressInfo(){
+  var rows=[['public','允许','允许','允许','允许'],['internal','允许','允许','允许','按配置'],['personal','仅本机','脱敏','禁止','禁止'],['secret','禁止','禁止','禁止','禁止']];
+  var body='<div class="callout callout-blue"><svg class="icon"><use href="#i-shield"/></svg><div>数据级 × 出口矩阵。客户群发送只允许 public / internal；secret 永远不进入客户群上下文包。</div></div><div class="modal-section-title">出口矩阵</div><div class="table-wrap"><table class="table"><thead><tr><th>级别</th><th>快照</th><th>模型</th><th>发送</th><th>远端</th></tr></thead><tbody>'+rows.map(function(r){return '<tr>'+r.map(function(c,i){return '<td>'+(i===0?'<strong>'+c+'</strong>':'<span class="badge '+(c==='禁止'?'badge-red':(c==='允许'?'badge-green':'badge-orange'))+'">'+c+'</span>')+'</td>'}).join('')+'</tr>'}).join('')+'</tbody></table></div>';
+  openModal({title:'四级出口规则',body:body,confirmText:'知道了',onConfirm:closeModal});
+}
+function changeEgress(sel){
+  var val=sel.value;
+  if(val==='public'){
+    sel.value=S.settings.egress;
+    openModal({title:'启用公网模型出口？',body:'<div class="callout callout-red"><svg class="icon"><use href="#i-alert"/></svg><div>公网出口会把上下文发送到企业边界外。客户群发送会被直接拦截；仅内部群可用。此操作需要模型出口确认。</div></div><label class="checkbox-row"><input type="checkbox" id="egressAck"><span>我确认理解风险，并且不会把它用于客户群。</span></label>',confirmText:'仍然启用',danger:true,onConfirm:function(){
+      if(!$('egressAck').checked){showToast('请先勾选确认','warning');return}
+      S.settings.egress='public';sel.value='public';updateEgressNote();closeModal();showToast('公网出口已启用；客户群发送将被拦截','warning');
+    }});
+    return;
+  }
+  S.settings.egress=val;updateEgressNote();showToast('模型出口已切换为 '+val,'success');
+}
+function updateEgressNote(){
+  var n=$('egressNote');if(!n)return;
+  var e=S.settings.egress;
+  n.className='form-help'+(e==='public'?' danger':'');
+  n.textContent=e==='public'?'公网出口已启用：客户群发送会被拦截；仅内部群可用。':'客户群只允许 public / internal 数据出口；模型出口需为 internal。当前为 '+e+'。';
+}
+function openModelSwitch(){
+  var body='<div class="callout callout-blue"><svg class="icon"><use href="#i-check"/></svg><div>当前无活跃 Run，可以切换；切换后回读当前模型并写入审计。</div></div><div class="modal-section-title">选择模型</div>'
+    +'<label class="radio-row"><input type="radio" name="modelOpt" value="Qwen3-Coder-480B" checked><span><strong>Qwen3-Coder-480B</strong><small>当前默认 · 本机额度</small></span></label>'
+    +'<label class="radio-row"><input type="radio" name="modelOpt" value="Qwen3-Coder-32B"><span><strong>Qwen3-Coder-32B</strong><small>低延迟 · 用于简单问答</small></span></label>'
+    +'<div class="callout callout-orange" style="margin-top:10px"><svg class="icon"><use href="#i-alert"/></svg><div>有活跃 Run 时切换会被租约拒绝；不做并发切换。</div></div>';
+  openModal({title:'切换模型',body:body,confirmText:'切换并回读',onConfirm:function(){
+    var sel=document.querySelector('input[name="modelOpt"]:checked');if(!sel)return;
+    S.settings.model=sel.value;$('currentModel').textContent=sel.value;closeModal();showToast('已切换并回读：'+sel.value,'success');
+  }});
+}
+
+/* ============ init ============ */
+function tick(){
+  var expiredAny=false;
+  S.qa.items.forEach(function(it){
+    if(it.status==='pending'&&it.timer>0){
+      it.timer--;
+      if(it.timer<=0){it.timer=0;it.status='expired';expiredAny=true}
+    }
+  });
+  if(expiredAny){
+    S.qa.editing=false;updateQaCounts();renderQaList();
+    if(S.screen==='qa')renderQaDetail();
+    showToast('草稿已超过 10 分钟，自动作废；不会补发','warning');
+    return;
+  }
+  S.qa.items.forEach(function(it){
+    var el=$('qt-'+it.id);
+    if(el&&it.status==='pending'){el.textContent=fmt(it.timer);el.className='qa-timer '+(it.timer<=180?'warn':'')}
+  });
+  var dt=$('detailTimer');var cur=currentQa();
+  if(dt&&cur&&cur.status==='pending'&&!S.qa.editing){dt.textContent=fmt(cur.timer);dt.className='detail-timer-value '+(cur.timer<=180?'warn':'')}
+}
+function init(){
+  renderQaList();renderQaDetail();updateQaCounts();
+  renderVersionRail();updatePersonaHeader();
+  renderCtxTable();renderAutoGate();renderBindings();updateSendGateUI();updateAuditUI();updateEgressNote();
+  var start=new URLSearchParams(location.search).get('screen');
+  if(start&&['qa','persona','context','settings'].indexOf(start)>=0)go(start);
+  setInterval(tick,1000);
+  document.addEventListener('keydown',function(e){
+    if(e.key==='Escape'){
+      if($('modalMask').classList.contains('open'))closeModal();
+      else closeDrawers();
+    }
+  });
+}
+init();
+</script>
+</body>
+</html>
