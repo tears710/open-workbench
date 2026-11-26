@@ -962,7 +962,11 @@
     }
     return '未知来源';
   }
-  function photoUrl(empId) { return empId ? 'https://work.example.com/photo/' + encodeURIComponent(empId) + '.220x220.jpg' : ''; }
+  /* 头像模板来自 config.login.avatarTemplate（物化为 __SA_SITE__.identity）；空 = 不请求 */
+  function photoUrl(empId) {
+    const tpl = SITE.identity && SITE.identity.avatarTemplate;
+    return empId && tpl ? String(tpl).replace(/\{id\}/g, encodeURIComponent(empId)) : '';
+  }
   /* 头像 HTML：img（avatar）→ onerror 换 avatarAlt → 再失败换花名首字（document 捕获阶段统一处理） */
   function avatarHtml(u, size, dot) {
     const s = size || 32;

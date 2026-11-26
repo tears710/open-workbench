@@ -15,6 +15,8 @@
 - `npm run demo`（或 `open-workbench demo`）：内置合成数据的只读演示，不写 `data/`、不连本地桥、不读取 `~/.open-workbench/`；
   5 分钟走完驾驶舱 / 待办 / 客户全生命周期 / 案例库 / 团队周报，页面标注「演示数据」。
 - 演示模式与只读演示叠加时不再探测 8765–8769 或阻塞登录校验，首屏直接渲染。
+- 身份 Provider：个人中心新增「身份类型（自动 / OA / 通用 SSO）」、身份接口与头像模板；通用客户不再依赖
+  阿里 OA 地址与头像服务，`generic` 模式直接请求自有 SSO 或身份 JSON 接口。
 - 团队空间 v1（只读）：`npm run share -- passwd|acl|serve --users <users.json>` 在只读快照上加账号登录、
   按文件 ACL 与登录限流（scrypt 口令、HttpOnly 会话、同源校验）；令牌仍可作管理员应急入口。
 - 界面语言（壳与导航）：`?lang=en-US` 或头像菜单切换英文，产品域名 / 页面标题 / 导航 Tab / 命令面板

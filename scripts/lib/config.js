@@ -31,6 +31,9 @@ const ENV_MAP = {
   'browser.profileDir': 'OW_CDP_PROFILE',
   'browser.chromePath': 'OW_CDP_CHROME',
   'login.oaUrl': 'OW_OA_URL',
+  'login.provider': 'OW_IDENTITY_PROVIDER',
+  'login.identityUrl': 'OW_IDENTITY_URL',
+  'login.avatarTemplate': 'OW_AVATAR_TEMPLATE',
   'magpie.gateway': 'OW_MAGPIE_GATEWAY'
 };
 
@@ -68,9 +71,11 @@ function defaults() {
       cdp: 'http://127.0.0.1:9222/json/list', chromeProfile: 'Default', browser: 'chrome',
       debugPort: 9333, profileDir: '', chromePath: ''
     },
-    /* OA 登录默认值（每用户可在个人中心覆盖）：oaUrl 留空时沿用阿里 CRD；
-     * domains 为该 OA 会话 Cookie 的生效后缀（留空按 oaUrl 自动推导） */
-    login: { oaUrl: '', oaName: '', domains: [], checkUrl: '' },
+    /* 身份 / 登录默认值（每用户可在个人中心覆盖）：oaUrl 留空时沿用阿里 CRD；
+     * domains 为会话 Cookie 的生效后缀（留空按 oaUrl 自动推导）。
+     * provider/identityUrl/avatarTemplate 见 scripts/lib/identity.js：
+     * 通用客户把 provider 设为 generic 并填自己的 SSO 入口即可，不再依赖阿里预设。 */
+    login: { oaUrl: '', oaName: '', domains: [], checkUrl: '', provider: 'auto', identityUrl: '', avatarTemplate: '' },
     refresh: { groups, timeoutSec: {} },
     security: { cookieDomains: ['example.com', 'example.com'] },
     /* MCP 连接器（scripts/lib/mcp.js）：live = none|effective|all（refresh 时握手范围）；
@@ -519,11 +524,28 @@ function sanitize(patch) {
     if (str(b.browser, 20) && /^[a-z][a-z0-9-]*$/.test(b.browser)) out.browser.browser = b.browser.trim();
   }
   if (patch && patch.login && typeof patch.login === 'object') {
-    const l = patch.login, o = {};
+    const l = patch.login, o = {}, identity = require('./identity');
     if (str(l.oaUrl, 500) && /^https?:\/\/[^\s]+$/.test(l.oaUrl)) o.oaUrl = l.oaUrl.trim();
     if (typeof l.oaUrl === 'string' && !l.oaUrl.trim()) o.oaUrl = '';
     if (str(l.oaName, 60)) o.oaName = l.oaName.trim();
     if (str(l.checkUrl, 500) && /^https?:\/\/[^\s]+$/.test(l.checkUrl)) o.checkUrl = l.checkUrl.trim();
+    if (typeof l.provider === 'string' && identity.PROVIDERS.indexOf(l.provider.trim().toLowerCase()) >= 0) {
+      o.provider = l.provider.trim().toLowerCase();
+    }
+    if (typeof l.identityUrl === 'string') {
+      if (!l.identityUrl.trim()) o.identityUrl = '';
+      else {
+        const u = identity.httpUrl(l.identityUrl);
+        if (u) o.identityUrl = u;
+      }
+    }
+    if (typeof l.avatarTemplate === 'string') {
+      if (!l.avatarTemplate.trim()) o.avatarTemplate = '';
+      else {
+        const t = identity.avatarTemplate(l.avatarTemplate);
+        if (t) o.avatarTemplate = t;
+      }
+    }
     if (Array.isArray(l.domains)) {
       const list = l.domains.map(s => String(s || '').trim().toLowerCase().replace(/^\.+/, ''))
         .filter(s => /^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(s) && s.length <= 120);

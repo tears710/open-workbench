@@ -9,7 +9,7 @@
   'use strict';
   const S = window.SA, esc = S.esc;
   const root = document.getElementById('pfRoot');
-  const ST = { on: false, status: null, prof: null, chrome: null, owner: null, busy: '', out: '', outTag: '', ps: null, psEdit: null, psPrev: null, busyDetect: false, cdp: null, busyCdp: false, lg: { mode: 'chrome', oaUrl: '', oaName: '', domains: '', empId: '', nick: '', realName: '', browser: '', chromeProfile: '', err: '', ok: null, detected: [], detectNote: '', detectPerms: false } };
+  const ST = { on: false, status: null, prof: null, chrome: null, owner: null, busy: '', out: '', outTag: '', ps: null, psEdit: null, psPrev: null, busyDetect: false, cdp: null, busyCdp: false, lg: { mode: 'chrome', oaUrl: '', oaName: '', domains: '', provider: 'auto', identityUrl: '', avatarTemplate: '', empId: '', nick: '', realName: '', browser: '', chromeProfile: '', err: '', ok: null, detected: [], detectNote: '', detectPerms: false } };
   let TABS = null;
 
   /* 多分区折入页级 Tab；hash 深链（#cookies 等）由 afterRender 映射到对应 Tab */
@@ -84,6 +84,17 @@
       return '<option value="' + esc(b.id) + '"' + (b.id === cur ? ' selected' : '') + (b.installed ? '' : ' disabled') + '>' + esc(BNAME[b.id] || b.name) + (b.installed ? '' : ' · 未安装') + '</option>';
     }).join('') || '<option value="chrome">Chrome</option>';
   }
+  const PROVIDERS = [
+    { k: 'auto', t: '自动（按入口域名判断）' },
+    { k: 'oa', t: 'OA 模式（USER_INFO / 身份接口）' },
+    { k: 'generic', t: '通用 SSO / 身份接口' }
+  ];
+  function providerOpts(sel) {
+    const cur = sel || 'auto';
+    return PROVIDERS.map(function (p) {
+      return '<option value="' + p.k + '"' + (p.k === cur ? ' selected' : '') + '>' + esc(p.t) + '</option>';
+    }).join('');
+  }
   function chromeOpts(sel) {
     const list = (ST.chrome && ST.chrome.profiles) || [];
     if (!list.length) return '<option value="Default">Default</option>';
@@ -95,9 +106,9 @@
     const L = ST.lg, cur = S.user();
     const modeD = MODES.filter(function (x) { return x.m === L.mode; })[0];
     let h = '<div class="card login-card pf-sec" id="login">'
-      + '<h3>使用 OA 登录态登录</h3>'
-      + '<p class="lead" style="font-size:var(--fs-body);color:var(--ink-3)">工作台不收集密码：填写你所在公司的 OA 系统链接，用浏览器登录态或粘贴 Cookie 校验身份。'
-      + '阿里 CRD 等页面可自动解析工号；其它 OA 若只校验可达，请在下方填写工号。</p>';
+      + '<h3>使用登录态登录（OA / SSO）</h3>'
+      + '<p class="lead" style="font-size:var(--fs-body);color:var(--ink-3)">工作台不收集密码：填写你所在公司的登录入口，用浏览器登录态或粘贴 Cookie 校验身份。'
+      + '阿里 CRD 等页面可自动解析工号；通用 SSO 可填身份接口，解析不到时用下方工号兜底。</p>';
     /* 从功能页提示 / 头像菜单进入：说明来因，并预告登录后跳回 */
     let backFile = '';
     try { backFile = sessionStorage.getItem('sa.loginFrom') || ''; } catch (e) { /* 隐私模式忽略 */ }
@@ -114,6 +125,12 @@
       + '<div class="pf-note" style="margin-top:-6px">' + esc(L.detectNote || '点「从浏览器识别」：按本机历史与 Cookie 域名自动填入，不用手抄链接。')
       + (L.detectPerms ? '<br/><a class="btn sm" style="margin-top:6px;display:inline-block" href="x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles" target="_blank" rel="noopener">打开「完全磁盘访问权限」设置</a> 打开 python3.12 后回来点「从浏览器识别」' : '')
       + '</div>'
+      + '<div class="pf-row" style="gap:10px"><label class="fld" style="min-width:200px"><span>身份类型</span><select id="lgProvider">' + providerOpts(L.provider) + '</select>'
+      + '<small>通用客户选「通用 SSO」，不再依赖阿里预设</small></label>'
+      + '<label class="fld" style="flex:1;min-width:220px"><span>身份接口 · 可选</span><input id="lgIdentityUrl" type="url" spellcheck="false" autocomplete="off" value="' + esc(L.identityUrl || '') + '" placeholder="https://sso.example.com/api/me">'
+      + '<small>返回含工号 / 姓名的 JSON；留空直接请求登录入口本身</small></label></div>'
+      + '<label class="fld"><span>头像模板 · 可选</span><input id="lgAvatar" type="url" spellcheck="false" autocomplete="off" value="' + esc(L.avatarTemplate || '') + '" placeholder="https://portal.example.com/avatar/{id}">'
+      + '<small>必须含 {id}；留空按身份来源使用内置预设</small></label>'
       + '<div class="pf-row" style="gap:10px"><label class="fld" style="flex:1;min-width:200px"><span>OA 名称 · 可选</span><input id="lgOaName" type="text" maxlength="60" value="' + esc(L.oaName || '') + '" placeholder="如：公司门户 / CRD"></label>'
       + '<label class="fld" style="flex:1;min-width:200px"><span>Cookie 域名后缀 · 可选</span><input id="lgDomains" type="text" spellcheck="false" value="' + esc(L.domains || '') + '" placeholder="留空按 OA 链接推导，逗号分隔"></label></div>'
       + '<div class="pf-row" style="gap:10px"><label class="fld" style="flex:1;min-width:160px"><span>工号 / 标识 · 自动识别失败时必填</span><input id="lgEmp" type="text" maxlength="32" value="' + esc(L.empId || '') + '" placeholder="如 123456"></label>'
@@ -242,9 +259,11 @@
     const sel = document.getElementById('lgProfile'), bs = document.getElementById('lgBrowser'), ta = document.getElementById('lgCookie');
     const body = {
       mode: L.mode, oaUrl: val('lgOa'), oaName: val('lgOaName'), domains: val('lgDomains'),
+      provider: val('lgProvider') || 'auto', identityUrl: val('lgIdentityUrl'), avatarTemplate: val('lgAvatar'),
       empId: val('lgEmp'), nick: val('lgNick')
     };
     L.oaUrl = body.oaUrl; L.oaName = body.oaName; L.domains = body.domains;
+    L.provider = body.provider; L.identityUrl = body.identityUrl; L.avatarTemplate = body.avatarTemplate;
     L.empId = body.empId; L.nick = body.nick;
     if (bs) body.browser = L.browser = bs.value;
     if (sel) body.chromeProfile = L.chromeProfile = sel.value;
@@ -591,6 +610,9 @@
           ST.lg.oaUrl = ST.status.login.oaUrl || '';
           ST.lg.oaName = ST.status.login.oaName || '';
           ST.lg.domains = (ST.status.login.domains || []).join(', ');
+          ST.lg.provider = ST.status.login.provider || 'auto';
+          ST.lg.identityUrl = ST.status.login.identityUrl || '';
+          ST.lg.avatarTemplate = ST.status.login.avatarTemplate || '';
         }
         const src = (ST.status && ST.status.source) || {};
         if (!ST.lg.browser) ST.lg.browser = src.browser || '';

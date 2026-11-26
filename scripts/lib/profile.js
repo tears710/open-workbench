@@ -12,6 +12,7 @@
 const fs = require('fs');
 const path = require('path');
 const config = require('./config');
+const identity = require('./identity');
 
 const EMP_RE = /^[A-Za-z0-9_-]{1,32}$/;
 const DOMAIN_RE = /^[a-z0-9.-]+$/;
@@ -19,7 +20,7 @@ const MAX_COOKIE = 16 * 1024;
 /* cdp = 工作台专用浏览器（scripts/lib/cdp.js）：经调试端口取会话，免系统权限 */
 const MODES = ['chrome', 'manual', 'auto', 'cdp'];
 const BROWSERS = ['chrome', 'chromium', 'edge', 'brave', 'vivaldi'];
-const OA_DEFAULT = 'https://crd.example.com';
+const OA_DEFAULT = identity.DEFAULT_LOGIN;
 const USER_KEYS = ['empId', 'nick', 'realName', 'avatar', 'avatarAlt', 'dept', 'deptShort', 'deptNo', 'bu', 'email', 'job',
   'isManager', 'crdUserId', 'loginAt', 'verifiedAt'];
 
@@ -115,20 +116,26 @@ function domainsForUrl(url) {
   }
   return Array.from(new Set(out));
 }
-function isAliyunHost(url) {
-  let host = '';
-  try { host = new URL(String(url)).hostname.toLowerCase(); } catch (e) { return false; }
-  return host === 'example.com' || host === 'example.com' ||
-    host.endsWith('.example.com') || host.endsWith('.example.com');
-}
+function isAliyunHost(url) { return identity.isAliyunHost(url); }
 function loginView(prof) {
   const cfg = config.load();
   const l = prof.login || {};
+  const c = cfg.login || {};
+  const r = identity.resolve({
+    provider: l.provider || c.provider,
+    oaUrl: l.oaUrl || c.oaUrl || '',
+    oaName: l.oaName || c.oaName,
+    identityUrl: l.identityUrl != null ? l.identityUrl : c.identityUrl,
+    avatarTemplate: l.avatarTemplate != null ? l.avatarTemplate : c.avatarTemplate
+  });
   return {
-    oaUrl: l.oaUrl || cfg.login.oaUrl || OA_DEFAULT,
-    oaName: l.oaName || cfg.login.oaName || '',
-    domains: l.domains && l.domains.length ? l.domains : (cfg.login.domains || []),
-    checkUrl: l.checkUrl || cfg.login.checkUrl || ''
+    oaUrl: r.loginUrl,
+    oaName: r.displayName,
+    domains: l.domains && l.domains.length ? l.domains : (c.domains || []),
+    checkUrl: l.checkUrl || c.checkUrl || '',
+    provider: r.configured,
+    identityUrl: r.identityUrl,
+    avatarTemplate: l.avatarTemplate != null ? l.avatarTemplate : (c.avatarTemplate || '')
   };
 }
 /* 三种粘贴格式：「Cookie: a=b; c=d」请求头 / 「a=b; c=d」/ DevTools 导出 JSON 数组 [{name,value,domain}] */
@@ -205,7 +212,10 @@ function publicView(prof) {
   return {
     user: pickUser(prof.user),
     source: { mode: prof.source.mode, browser: prof.source.browser || 'chrome', chromeProfile: prof.source.chromeProfile || 'Default' },
-    login: { oaUrl: login.oaUrl, oaName: login.oaName, domains: doms, checkUrl: login.checkUrl },
+    login: {
+      oaUrl: login.oaUrl, oaName: login.oaName, domains: doms, checkUrl: login.checkUrl,
+      provider: login.provider, identityUrl: login.identityUrl, avatarTemplate: login.avatarTemplate
+    },
     session: {
       set: !!s.value, masked: s.value ? mask(s.value) : '', count: s.value ? cookieNames(s.value).length : 0,
       domains: doms,
@@ -224,11 +234,15 @@ function userEnv() {
   const p = load(a.empId);
   if (!p) return {};
   const src = p.source || {};
+  const idn = identity.resolve(Object.assign({}, config.load().login || {}, p.login || {}));
   return {
     OW_PROFILE_FILE: profileFile(a.empId),
     OW_USER_ID: a.empId,
     OW_BROWSER: src.browser || config.load().browser.browser || 'chrome',
-    CHROME_PROFILE: src.chromeProfile || config.load().browser.chromeProfile || 'Default'
+    CHROME_PROFILE: src.chromeProfile || config.load().browser.chromeProfile || 'Default',
+    OW_IDENTITY_PROVIDER: idn.provider,
+    OW_IDENTITY_URL: idn.identityUrl,
+    OW_AVATAR_TEMPLATE: idn.avatarTemplate
   };
 }
 

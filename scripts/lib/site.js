@@ -15,6 +15,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const config = require('./config');
+const identity = require('./identity');
 
 /* 与 bridge.js ROOT_DIR 同款约定：OW_ROOT 允许测试/分发副本把物化落点指到自己的 data/，
  * 否则测试桥 PUT /config 会把默认站点快照写进真实仓库。 */
@@ -33,6 +34,8 @@ function doc() {
     generatedAt: new Date().toISOString(),
     rootHash: rootHash(),
     brand: { title: b.title || '个人本体工作台', subtitle: b.subtitle || 'Personal Ontology Workbench', logo: b.logo || '' },
+    /* 身份展示最小集：页面头像与「登录入口」文案不再写死阿里域名 */
+    identity: identity.publicView(identity.resolve(config.load().login || {})),
     entries: Array.isArray(c.entries) ? c.entries : [],
     syshost: Array.isArray(c.syshost) ? c.syshost : []
   };

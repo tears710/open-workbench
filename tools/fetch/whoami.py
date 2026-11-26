@@ -27,7 +27,7 @@ import urllib.request
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
-PHOTO = "https://work.example.com/photo/{}.220x220.jpg"
+PHOTO = "https://work.example.com/photo/{id}.220x220.jpg"
 DEFAULT_OA = "https://crd.example.com"
 DEFAULT_IDENTITY_PATH = "/sso/login/user/info"
 UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36"
@@ -54,16 +54,22 @@ def split_name(name, nick_cn=None):
     return real, nick or real
 
 
-def photo_url(emp_id):
-    return PHOTO.format(emp_id) if emp_id else ""
+def photo_url(emp_id, template=None):
+    """template=None 走阿里预设；空串或缺少 {id} 表示不使用头像模板。"""
+    if not emp_id:
+        return ""
+    t = (PHOTO if template is None else str(template or "")).strip()
+    if not t or "{id}" not in t:
+        return ""
+    return t.replace("{id}", urllib.parse.quote(str(emp_id)))
 
 
-def parse_identity(ui):
+def parse_identity(ui, avatar_template=None):
     """USER_INFO 白名单标量 → 工作台 user 字段。"""
     emp = str(ui.get("openId") or ui.get("empId") or "").strip()
     real, nick = split_name(ui.get("name"), ui.get("nickNameCn"))
     user = {
-        "empId": emp, "nick": nick, "realName": real, "avatar": photo_url(emp),
+        "empId": emp, "nick": nick, "realName": real, "avatar": photo_url(emp, avatar_template),
         "email": ui.get("email") or "", "dept": ui.get("deptName") or "", "deptNo": str(ui.get("deptNo") or ""),
         "job": ui.get("jobName") or "", "isManager": bool(ui.get("isManager")),
         "crdUserId": str(ui.get("id") or ui.get("userId") or ui.get("_id") or ""),
@@ -88,7 +94,7 @@ def _pick_first(obj, keys):
     return ""
 
 
-def parse_json_identity(obj, host=""):
+def parse_json_identity(obj, host="", avatar_template=None):
     """通用 JSON → user 字段；支持 {user|data|result:{...}} 一至两层包裹。识别不到工号返回 None。"""
     if not isinstance(obj, dict):
         return None
@@ -109,7 +115,10 @@ def parse_json_identity(obj, host=""):
         if not real and nick:
             real, nick2 = split_name(nick)
             nick = nick2
-        avatar = photo_url(emp) if host.endswith(("example.com", "example.com")) else ""
+        if avatar_template is None:
+            avatar = photo_url(emp) if host.endswith(("example.com", "example.com")) else ""
+        else:
+            avatar = photo_url(emp, avatar_template)
         user = {
             "empId": emp, "nick": nick or real or emp, "realName": real or nick or emp,
             "avatar": avatar, "email": _pick_first(node, ("email", "mail")),
@@ -144,11 +153,11 @@ def _default_check_url(oa):
     return oa
 
 
-def identify(body, host=""):
+def identify(body, host="", avatar_template=None):
     """页面正文 → (user, 来源)。先认身份再判登录壳：应用页里出现 login.* 字样不算失效。"""
     ui = parse_html(body)
     if ui:
-        user = parse_identity(ui)
+        user = parse_identity(ui, avatar_template)
         if user.get("empId"):
             return user, "user_info"
     if (body or "").lstrip()[:1] in ("{", "["):
@@ -156,7 +165,7 @@ def identify(body, host=""):
             obj = json.loads(body)
         except ValueError:
             return None, ""
-        user = parse_json_identity(obj, host)
+        user = parse_json_identity(obj, host, avatar_template)
         if user:
             return user, "json"
     return None, ""
@@ -188,10 +197,27 @@ def whoami(store=None, oa_url=None):
     oa = oa_url or os.environ.get("OW_OA_URL") or login.get("oaUrl") or DEFAULT_OA
     if not _valid_url(oa):
         return {"ok": False, "code": "bad_oa", "note": "OA 系统链接不合法（需 http/https）：" + str(oa)[:120]}
-    check = os.environ.get("OW_OA_CHECK_URL") or login.get("checkUrl") or _default_check_url(oa)
-    st = store or cookie_store(profile)
-    ck = st.cookie_header(oa)
+    provider = (os.environ.get("OW_IDENTITY_PROVIDER") or "auto").strip().lower()
+    if provider not in ("auto", "oa", "generic"):
+        provider = "auto"
+    identity_url = (os.environ.get("OW_IDENTITY_URL") or "").strip()
+    if identity_url and not _valid_url(identity_url):
+        identity_url = ""
+    if identity_url:
+        check = identity_url
+    elif provider == "generic":
+        check = oa
+    else:
+        check = os.environ.get("OW_OA_CHECK_URL") or login.get("checkUrl") or _default_check_url(oa)
     host = urllib.parse.urlparse(oa).hostname or oa
+    tpl_env = os.environ.get("OW_AVATAR_TEMPLATE")
+    if tpl_env is None:
+        internal = host.endswith(("example.com", "example.com"))
+        avatar_template = None if internal and provider != "generic" else ""
+    else:
+        avatar_template = tpl_env.strip()
+    st = store or cookie_store(profile)
+    ck = st.cookie_header(check) or st.cookie_header(oa)
     if not ck:
         return {"ok": False, "code": "no_cookie",
                 "note": "未取到 %s 的 Cookie：在所选浏览器登录该 OA，或粘贴登录后的会话 Cookie" % host}
@@ -218,7 +244,7 @@ def whoami(store=None, oa_url=None):
             last = f"{type(e).__name__}: {str(e)[:120]}"
             time.sleep(1)
             continue
-        user, how = identify(body, host)
+        user, how = identify(body, host, avatar_template)
         if user:
             return {"ok": True, "user": user, "verified": how, "oa": oa}
         if _login_redirect(check, final, body):
@@ -238,7 +264,8 @@ def main(argv):
         fp = argv[argv.index("--parse") + 1]
         with open(fp, encoding="utf-8") as f:
             ui = parse_html(f.read())
-        emit({"ok": bool(ui), "user": parse_identity(ui) if ui else None})
+        tpl_env = os.environ.get("OW_AVATAR_TEMPLATE")
+        emit({"ok": bool(ui), "user": parse_identity(ui, tpl_env.strip() if tpl_env is not None else None) if ui else None})
         return
     oa = None
     if "--oa" in argv:

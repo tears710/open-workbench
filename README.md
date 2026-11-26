@@ -150,7 +150,13 @@ node tools/sync/aitable_business_sync.js --collect-ppl --confirm  # 本地只采
 手动补刷结束后浏览器刷新页面即可看到新数据；常驻服务在跑时则由监督器按 TTL 自动补，无需人工触发
 （旧的 Qoder schedule 定时任务已废弃，由 launchd 常驻 + 桥内监督器取代）。
 
-### 账号与凭据（单用户 · OA 登录态）
+### 账号与凭据（单用户 · 可插拔身份）
+
+- **身份 Provider**：`config.login.provider` 取 `auto`（默认，按入口域名推断）/ `oa` / `generic`。
+  `oa` 走阿里 OA 流程（`/sso/login/user/info` + `window.USER_INFO`）；`generic` 请求 `oaUrl` 本身，
+  或配置 `login.identityUrl` 指向返回身份 JSON 的接口。头像由 `login.avatarTemplate`（必须含 `{id}`）决定，
+  留空时仅阿里域回落内置 photo 模板。通用客户在个人中心把「身份类型」切到「通用 SSO」并填自己的入口即可，
+  不再依赖任何阿里地址；也可用 `node scripts/setup.js set login.provider generic` 等命令预置。
 
 ```bash
 npm run bridge     # 启动本地桥后打开 profile.html#login（右上角「登录」）
@@ -161,7 +167,8 @@ npm run bridge     # 启动本地桥后打开 profile.html#login（右上角「�
   （**工作台浏览器＝一键拉起独立 Chrome，在里面登录一次 OA 即可**（免系统权限、不动日常配置；新版 Chrome 锁数据目录时首选）/
   浏览器登录态（Chrome / Chromium / Edge / Brave / Vivaldi 可切换）/ 手工粘贴 OA 会话 Cookie / 自动＝手工优先、缺失回落浏览器）
   → bridge 调 `tools/fetch/whoami.py` 请求 OA 身份接口：能解析 `USER_INFO` 或 JSON（`user/data/result` 包裹）就自动取工号与花名，
-  解析不了则用手填的工号/显示名兜底。头像 `https://work.example.com/photo/<工号>.220x220.jpg`（由你浏览器的内网会话加载）。
+  解析不了则用手填的工号/显示名兜底。头像按 `login.avatarTemplate` 拼接（默认阿里域回落
+  `https://work.example.com/photo/<工号>.220x220.jpg`，由你浏览器的内网会话加载；通用客户可改成自己的头像服务）。
   页面 localStorage `sa.user` 只存身份，不含凭据。
 - **未配置 OA 不阻塞**：未登录时功能页仍按本地快照只读展示（右下角提示登录），只有刷新 / 保存 / 切换归属等写操作需要登录。
 - **按用户取数**：bridge 触发的 refresh 给子进程注入 `OW_PROFILE_FILE / OW_USER_ID / CHROME_PROFILE / OW_BROWSER`，各 Python 脚本经

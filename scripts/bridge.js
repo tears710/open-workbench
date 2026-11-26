@@ -133,6 +133,7 @@ const config = require('./lib/config');
 const platform = require('./lib/platform');
 const util = require('./lib/util');
 const profile = require('./lib/profile');
+const identity = require('./lib/identity');
 const cdp = require('./lib/cdp');
 const userspace = require('./lib/userspace');
 const persona = require('./lib/persona');
@@ -618,18 +619,35 @@ function oaDomains(oaUrl, explicit) {
   return profile.isAliyunHost(oaUrl) ? profile.cookieDomains() : profile.domainsForUrl(oaUrl);
 }
 function oaLogin(input, prev) {
-  const raw = input && input.oaUrl != null ? String(input.oaUrl).trim() : '';
   const base = prev || {};
-  const oaUrl = raw || base.oaUrl || config.load().login.oaUrl || profile.OA_DEFAULT;
+  const cfgLogin = config.load().login || {};
+  const pick = (k) => {
+    if (input && input[k] != null) return input[k];
+    if (base[k] != null) return base[k];
+    return cfgLogin[k];
+  };
+  const r = identity.resolve({
+    provider: pick('provider'),
+    oaUrl: typeof pick('oaUrl') === 'string' ? String(pick('oaUrl')).trim() : '',
+    oaName: pick('oaName'),
+    identityUrl: pick('identityUrl'),
+    avatarTemplate: pick('avatarTemplate')
+  });
+  const oaUrl = r.loginUrl;
   let ok = false;
   try {
     const u = new URL(oaUrl);
     ok = /^https?:$/.test(u.protocol) && !!u.hostname && !u.username && !u.password;
   } catch (e) { ok = false; }
-  if (!ok) return { err: 'OA 系统链接需为 http(s) 地址' };
-  const oaName = input && typeof input.oaName === 'string' ? input.oaName.trim().slice(0, 60) : (base.oaName || '');
+  if (!ok) return { err: r.provider === 'generic' ? '通用身份需填写 SSO / OA 登录入口（http/https）' : 'OA 系统链接需为 http(s) 地址' };
   const domains = oaDomains(oaUrl, input && input.domains != null ? input.domains : base.domains);
-  return { login: { oaUrl, oaName, domains, checkUrl: base.checkUrl || '' }, domains };
+  return {
+    login: {
+      oaUrl, oaName: r.displayName, domains, checkUrl: base.checkUrl || '',
+      provider: r.configured, identityUrl: r.identityUrl, avatarTemplate: r.avatarTemplate
+    },
+    domains
+  };
 }
 /* whoami：临时 profile（0600）→ tools/fetch/whoami.py → 解析 {ok,user}；临时文件 finally 删除 */
 async function runWhoami(source, session, login, fallback) {
@@ -638,10 +656,14 @@ async function runWhoami(source, session, login, fallback) {
   if (login) prof.login = Object.assign({}, login, fallback ? { fallback } : {});
   config.secureWrite(tmp, JSON.stringify(prof));
   try {
+    const idn = identity.resolve(Object.assign({}, config.load().login || {}, login || {}));
     const env = config.childEnv({
       OW_PROFILE_FILE: tmp,
       OW_BROWSER: source.browser || 'chrome',
-      CHROME_PROFILE: source.chromeProfile || 'Default'
+      CHROME_PROFILE: source.chromeProfile || 'Default',
+      OW_IDENTITY_PROVIDER: idn.provider,
+      OW_IDENTITY_URL: idn.identityUrl,
+      OW_AVATAR_TEMPLATE: idn.avatarTemplate
     });
     const r = await run(pyBin(), [path.join(ROOT, 'tools', 'fetch', 'whoami.py')], 90000, 'whoami', env);
     const extra = session ? profile.parseCookieInput(session.value).pairs.map(p => p[1]).filter(v => v.length >= 6) : [];
@@ -660,7 +682,7 @@ function cdpOpts() {
     port: Number(b.debugPort) || cdp.DEFAULT_PORT,
     userDataDir: config.expand(b.profileDir) || cdp.userDataDir(config.paths().home),
     chromePath: config.expand(b.chromePath) || '',
-    oaUrl: lgn.oaUrl || profile.OA_DEFAULT
+    oaUrl: identity.resolve(lgn).loginUrl
   };
 }
 function httpUrl(v) {
@@ -849,7 +871,7 @@ async function actTest() {
   /* 工作台浏览器：校验前先按当前窗口同步一次会话（浏览器没开则沿用上次快照） */
   if (((a.profile.source || {}).mode) === 'cdp') {
     try {
-      const oa = oaLogin({ oaUrl: (a.profile.login || {}).oaUrl }, null);
+      const oa = oaLogin(a.profile.login || {}, null);
       if (!oa.err) {
         const s = normSession((await cdpSession(oa)).header, oa.domains);
         if (s) {

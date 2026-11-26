@@ -32,6 +32,26 @@ class Identity(unittest.TestCase):
         self.assertEqual(whoami.photo_url("123456"), "https://work.example.com/photo/123456.220x220.jpg")
         self.assertEqual(whoami.photo_url(""), "")
 
+    def test_photo_url_template(self):
+        self.assertEqual(whoami.photo_url("E 1", "https://portal.example.com/a/{id}.png"),
+                         "https://portal.example.com/a/E%201.png")
+        self.assertEqual(whoami.photo_url("123456", ""), "")
+        self.assertEqual(whoami.photo_url("123456", "https://portal.example.com/a.png"), "")
+
+    def test_parse_identity_custom_template(self):
+        u = whoami.parse_identity({"openId": "E9", "name": "张三(三少)"},
+                                  "https://portal.example.com/a/{id}.png")
+        self.assertEqual(u["avatar"], "https://portal.example.com/a/E9.png")
+
+    def test_parse_json_identity_generic_no_avatar(self):
+        u = whoami.parse_json_identity({"data": {"employeeNo": "E9", "displayName": "张三"}},
+                                       "sso.corp.example.com")
+        self.assertEqual(u["empId"], "E9")
+        self.assertNotIn("avatar", u)
+        u2 = whoami.parse_json_identity({"employeeNo": "E9"}, "sso.corp.example.com",
+                                        "https://portal.example.com/a/{id}.png")
+        self.assertEqual(u2["avatar"], "https://portal.example.com/a/E9.png")
+
     def test_parse_identity(self):
         u = whoami.parse_identity({"openId": "123456", "name": "示例用户(示例昵称)", "email": "a@b.com",
                                    "deptName": "解决方案架构部", "isManager": False})
