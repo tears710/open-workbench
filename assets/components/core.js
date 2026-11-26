@@ -210,6 +210,35 @@
   ];
   const MODULE_T = {};      /* 域 id → 域标题 */
   const MODULE_NAMES = {};  /* 域标题集合（cmdk 默认视图判定） */
+  /* ---------------- 界面语言（壳与导航） ----------------
+   * 词典在 assets/i18n.js（window.OW_I18N）；缺词回落中文原文。
+   * 语言优先级：?lang= 参数（会记住）> localStorage > 默认中文。 */
+  const I18N = (typeof window !== 'undefined' && window.OW_I18N) || {};
+  function currentLang() {
+    try {
+      const q = new URLSearchParams(location.search).get('lang');
+      if (q === 'en-US' || q === 'zh-CN') {
+        try { localStorage.setItem('ow-lang', q); } catch (e) { /* file:// 或隐私模式 */ }
+        return q;
+      }
+    } catch (e) { /* 非浏览器环境 */ }
+    try { return localStorage.getItem('ow-lang') === 'en-US' ? 'en-US' : 'zh-CN'; } catch (e) { return 'zh-CN'; }
+  }
+  function tr(section, key, fallback) {
+    const l = I18N[currentLang()];
+    return (l && l[section] && l[section][key]) || fallback;
+  }
+  function langHref() {
+    const next = currentLang() === 'en-US' ? 'zh-CN' : 'en-US';
+    try { return location.pathname.replace(/^.*\//, '') + '?lang=' + encodeURIComponent(next) + (location.hash || ''); }
+    catch (e) { return '?lang=' + encodeURIComponent(next); }
+  }
+  function localizeTitles(list, section) {
+    const l = I18N[currentLang()];
+    if (!l || !l[section]) return;
+    list.forEach(function (x) { if (l[section][x.id]) x.t = l[section][x.id]; });
+  }
+  localizeTitles(MODULES, 'modules');
   MODULES.forEach(function (m) { MODULE_T[m.id] = m.t; MODULE_NAMES[m.t] = 1; });
   const PAGES = [
     { id: 'index', file: 'index.html', t: '驾驶舱', ico: '◎', grp: 'cockpit' },
@@ -251,6 +280,7 @@
     { id: 'settings', file: 'settings.html', t: '系统设置', ico: '⚙', tab: false, grp: 'system' },
     { id: 'access', file: 'access.html', t: '访问与设备', ico: '🛡', tab: false, grp: 'system' }
   ];
+  localizeTitles(PAGES, 'pages');
   const PAGE_BY_ID = {};
   PAGES.forEach(function (p) { PAGE_BY_ID[p.id] = p; });
   function pageOf(id) { return PAGE_BY_ID[id] || null; }
@@ -401,7 +431,7 @@
     const nav = document.getElementById('nav');
     if (!nav) return;
     const cur = document.body.dataset.page || 'index';
-    let html = '<div class="nav-grp">工作域</div>';
+    let html = '<div class="nav-grp">' + tr('ui', 'workGroups', '工作域') + '</div>';
     MODULES.forEach(function (m) {
       if (m.hidden) return;
       const items = modulePages(m);
@@ -418,7 +448,7 @@
       return p.tab !== false && pageVisible(p.id) && !moduleOf(p.id);
     });
     if (orphan.length) {
-      html += '<div class="nav-grp">未归类</div>' + orphan.map(function (p) {
+      html += '<div class="nav-grp">' + tr('ui', 'ungrouped', '未归类') + '</div>' + orphan.map(function (p) {
         return '<a href="' + p.file + '" title="' + esc(p.t) + '"' + (p.id === cur ? ' class="active"' : '') + '><span class="ico">' + p.ico + '</span><span class="nv-t">' + p.t + '</span></a>';
       }).join('');
     }
@@ -439,7 +469,7 @@
     if (!main || !topbar) return;
     const bar = document.createElement('nav');
     bar.className = 'modtabs';
-    bar.setAttribute('aria-label', m.t + ' · 域内导航');
+    bar.setAttribute('aria-label', m.t + ' · ' + tr('ui', 'inDomain', '域内导航'));
     bar.innerHTML = '<div class="modtabs-in">'
       + (m.hidden ? '<span class="modtabs-tag" aria-hidden="true">' + esc(m.t) + '</span>' : '')
       + tabs.map(function (p) {
@@ -458,7 +488,7 @@
     if (!kids.length || !host) return;
     const sub = document.createElement('nav');
     sub.className = 'modtabs sub';
-    sub.setAttribute('aria-label', host.t + ' · 库切换');
+    sub.setAttribute('aria-label', host.t + ' · ' + tr('ui', 'shelf', '库切换'));
     sub.innerHTML = '<div class="modtabs-in">'
       + [host].concat(kids).map(function (p) {
         return '<a class="modtab" data-page="' + esc(p.id) + '" href="' + esc(safeUrl(p.file)) + '">'
@@ -1049,6 +1079,7 @@
       + item('a', 'href="datasource.html"', 'database', '数据源')
       + item('a', 'href="health.html"', 'shield', '系统健康', TOP_SUM.text ? '<span class="um-r ' + TOP_SUM.cls + '"><i class="bd"></i>' + esc(TOP_SUM.text) + '</span>' : '')
       + item('a', 'href="settings.html"', 'wrench', '系统设置')
+      + item('a', 'href="' + esc(safeUrl(langHref())) + '"', 'globe', currentLang() === 'en-US' ? '中文' : 'English')
       + (setupDone ? '' : item('a', 'href="setup.html"', 'compass', '接入向导'))
       + '</div>';
     if (u || au) {
@@ -2052,7 +2083,7 @@
     frag.innerHTML =
       '<div id="cmdk-mask"></div>' +
       '<div id="cmdk" role="dialog" aria-modal="true" aria-label="命令面板" aria-hidden="true">' +
-        '<div class="ck-head">' + svgIcon('search') + '<input id="ck-q" type="text" aria-label="搜索页面、客户、入口、仓库" placeholder="搜索页面、客户、入口、仓库…" autocomplete="off" spellcheck="false"/><span class="kb">ESC</span></div>' +
+        '<div class="ck-head">' + svgIcon('search') + '<input id="ck-q" type="text" aria-label="' + esc(tr('ui', 'palette', '搜索页面、客户、入口、仓库')) + '" placeholder="' + esc(tr('ui', 'palette', '搜索页面、客户、入口、仓库')) + '…" autocomplete="off" spellcheck="false"/><span class="kb">ESC</span></div>' +
         '<div class="ck-list" id="ck-list" role="listbox" aria-label="搜索结果"></div>' +
         '<div class="ck-foot"><span><b>↑↓</b> 选择</span><span><b>↵</b> 打开</span><span><b>⌘K</b> 呼出/关闭</span></div>' +
       '</div>';
@@ -2407,6 +2438,7 @@
     bridge: bridge, bridgeRemote: REMOTE, access: ACCESS, user: getUser, setUser: setUser, onUser: onUser, userKey: userKey,
     avatarHtml: avatarHtml, photoUrl: photoUrl, srcLabel: srcLabel, snapOwner: snapOwner, ownerMismatch: ownerMismatch,
     refreshMine: refreshMine, toggleSideMin: toggleSideMin, relAgeMs: relAgeMs, gotoLogin: gotoLogin, setSessionState: setSessionState,
+    lang: currentLang, tr: tr,
     demo: DM.set, demoOn: DM.on, demoLearn: DM.learn, demoText: DM.text
   };
 })();

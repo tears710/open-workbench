@@ -82,7 +82,7 @@ test('案例库家族：三个库同页，子库 file 指向 cases.html 的库 h
   }
   assert.ok(!fs.existsSync(path.join(root, 'pages', 'qwc.html')), 'qwc.html 应已并入 cases.html');
   assert.ok(!fs.existsSync(path.join(root, 'pages', 'industry.html')), 'industry.html 应已并入 cases.html');
-  assert.match(core, /sub\.setAttribute\('aria-label', host\.t \+ ' · 库切换'\)/, '子库条即库切换器');
+  assert.match(core, /sub\.setAttribute\('aria-label', host\.t \+ ' · ' \+ tr\('ui', 'shelf', '库切换'\)\)/, '子库条即库切换器');
   assert.match(core, /\[host\]\.concat\(kids\)\.map/, '父库自己也是可点项（否则从子库回不到案例库）');
   assert.match(core, /function syncSubNav\(\)/, '切换器选中态跟 hash 同步');
 });

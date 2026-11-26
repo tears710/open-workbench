@@ -33,6 +33,8 @@
   node bin/open-workbench.js doctor --json   # 统一 CLI：serve/bridge/demo/refresh/init/doctor/update/release/skill
   ```
 
+- **界面语言**：`?lang=en-US` 或头像菜单切换英文（壳与导航），偏好本地记住，缺词回落中文；
+  页面正文暂为中文，范围与扩展方法见 [界面语言](docs/i18n.md)。
 - **桌面安装包**：每次 Release 提供 macOS dmg/zip（arm64 / x64）、Windows NSIS 安装器与便携版、Linux AppImage/deb。
   安装包内置 Node 运行时与本地桥，双击即用、无需安装环境；配置与用户空间仍在 `~/.open-workbench/`，
   页面快照随 payload 存放在应用数据目录，安装包升级只覆盖模板、平台内升级与安装包层互不影响。
