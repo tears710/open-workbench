@@ -167,7 +167,8 @@ async function enrich(cfg, q, hits) {
   }));
 }
 
-/* 路由：命中返回 true。ctx = { m, url, u, body, send(code, obj), redact(text) } */
+/* 路由：命中返回 true。ctx = { m, url, u, body, send(code, obj), redact(text), onSaved() }
+ * onSaved：配置落盘后由桥重物化 data/_caps.js（新增源后页面可见性立即生效，无需手动 refresh） */
 async function handle(ctx) {
   const { m, url, u, body, send } = ctx;
   if (!url.startsWith('/kb/')) return false;
@@ -177,8 +178,11 @@ async function handle(ctx) {
     switch (m + ' ' + url) {
       case 'GET /kb/config':
         send(200, { ok: true, kb: load(), types: Object.values(ADAPTERS).map(a => ({ type: a.type, label: a.label })) }); return true;
-      case 'PUT /kb/config':
-        send(200, { ok: true, kb: save(body.kb) }); return true;
+      case 'PUT /kb/config': {
+        const saved = save(body.kb);
+        if (typeof ctx.onSaved === 'function') { try { ctx.onSaved(saved); } catch { /* 快照物化失败不阻塞保存 */ } }
+        send(200, { ok: true, kb: saved }); return true;
+      }
       case 'GET /kb/discover': {
         const type = qp('type');
         if (type === 'obsidian') { send(200, { ok: true, items: ADAPTERS.obsidian.discover() }); return true; }

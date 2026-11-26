@@ -2326,7 +2326,7 @@ async function handle(req, res) {
   const key = m + ' ' + url;
   if (await askSvc.handle({ m, url, u, body, redact, send: (code, obj) => sendJson(req, res, code, obj) })) return;
   if (await petSvc.handle({ m, url, u, body, redact, send: (code, obj) => sendJson(req, res, code, obj) })) return;
-  if (await kb.handle({ m, url, u, body, redact, root: ROOT_DIR, send: (code, obj) => sendJson(req, res, code, obj) })) return;
+  if (await kb.handle({ m, url, u, body, redact, root: ROOT_DIR, onSaved: rematerializeCaps, send: (code, obj) => sendJson(req, res, code, obj) })) return;
   if (await report.handle({ m, url, u, body, redact, send: (code, obj) => sendJson(req, res, code, obj) })) return;
   if (await notify.handle({ m, url, u, body, redact, send: (code, obj) => sendJson(req, res, code, obj) })) return;
   /* 分身配置与审计按 owner / 值班人收口；未登录的本机回环请求沿用桥的本地信任模型 */

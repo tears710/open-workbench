@@ -378,3 +378,22 @@ test('dingtalk: list/search/read 映射原始节点字段并守准入', async ()
   await assert.rejects(dingtalk.read(src, '../etc'), /非法节点 ID/);
   dingtalk._useRunner(null);
 });
+
+test('handle: PUT /kb/config 落盘后回调 onSaved（桥据此重物化 _caps.js）', async () => {
+  let sent = null, saved = null;
+  const ctx = (m) => ({
+    m, url: '/kb/config', u: new URL('http://x/kb/config'),
+    body: { kb: { sources: [{ id: 'f1', type: 'folder', name: '笔记', enabled: true, dir: '/tmp/sa-kb-folder' }] } },
+    send: (code, obj) => { sent = { code, obj }; },
+    redact: (s) => s,
+    onSaved: (k) => { saved = k; }
+  });
+  assert.equal(await kb.handle(ctx('PUT')), true);
+  assert.equal(sent.code, 200);
+  assert.equal(sent.obj.ok, true);
+  assert.deepEqual(sent.obj.kb.sources.map(s => s.id), ['f1']);
+  assert.deepEqual(saved.sources.map(s => s.id), ['f1'], '回调收到脱敏后的配置');
+  saved = null;
+  assert.equal(await kb.handle(ctx('GET')), true);
+  assert.equal(saved, null, 'GET 不触发物化');
+});
