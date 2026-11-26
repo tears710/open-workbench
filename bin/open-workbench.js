@@ -17,6 +17,7 @@ const COMMANDS = {
   serve: ['scripts/serve.js', '对外服务（登录页 / 页面 / 快照同步）'],
   bridge: ['scripts/bridge.js', '本地桥（数据刷新 / 消息中心 / 升级）'],
   demo: ['scripts/demo.js', '只读演示（内置合成数据，不写 data/）'],
+  connect: ['scripts/connect.js', 'CSV/JSON 连接器（add/run/list/remove）'],
   refresh: ['scripts/refresh.js', '手动补刷数据'],
   init: ['scripts/init.js', '从 *.example 生成缺失的数据占位'],
   doctor: ['scripts/doctor.js', '环境体检（caps JSON）'],

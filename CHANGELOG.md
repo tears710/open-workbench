@@ -31,6 +31,9 @@
   连接仅放行本机桥；iframe 与媒体仍可走 https），`test/csp.test.js` 作为回归门禁。
 - 桥路由表拆分：只读运维组 `GET /metrics`、`/health/state`、`/logs/audit` 移到 `scripts/lib/routes/ops.js`，
   依赖由桥注入，行为不变；新增 `test/routes_ops.test.js` 直接验证响应形状。
+- 通用 CSV/JSON 连接器：`npm run connect -- add|run|list|remove` 把本机 CSV/TSV/JSON 物化为
+  `data/conn_*` 只读快照；字段 `--redact` / `--drop`、大小与行列上限、覆盖 marker 保护、登记文件 0600，
+  见 [连接器](docs/connectors.md)。
 - 社区与治理：ISSUE/PR 模板、行为准则、治理规则、[路线图](docs/roadmap.md)、OpenSSF Scorecard 工作流。
 - 供应链：`npm run sbom` 生成 CycloneDX 1.5（零运行时依赖时组件为空，出现依赖即失败）。
 

@@ -27,6 +27,8 @@
   npm test              # 全量单元测试（跨平台 node --test test/）
   npm start             # 启动本地桥并打开页面；也可直接双击 pages/index.html
   npm run demo          # 只读演示：内置合成数据，不写 data/、不连本地桥
+  npm run connect -- add --name leads --file ~/Downloads/leads.csv --redact 手机号,邮箱
+                        # 本机 CSV/TSV/JSON → data/conn_* 只读快照（见 docs/connectors.md）
   node bin/open-workbench.js doctor --json   # 统一 CLI：serve/bridge/demo/refresh/init/doctor/update/release/skill
   ```
 

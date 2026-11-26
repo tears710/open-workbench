@@ -19,6 +19,7 @@
     "okr-sync": "node scripts/okr_sync.js",
     "bridge": "node scripts/bridge.js",
     "demo": "node scripts/demo.js",
+    "connect": "node scripts/connect.js",
     "start": "node scripts/bridge.js --open",
     "serve": "node scripts/serve.js",
     "serve:init": "node scripts/serve.js --init",

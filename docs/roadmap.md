@@ -37,7 +37,7 @@
 | 社区与治理文件 | ✅ | ISSUE/PR 模板、行为准则、治理、本路线图 |
 | OpenSSF Scorecard | ✅ | `.github/workflows/scorecard.yml`（分支保护与远端仓库就绪后生效） |
 | SBOM | ✅ | `npm run sbom` 生成 CycloneDX（零依赖实现） |
-| 通用 CSV/JSON 连接器 | ⏳ | 本机文件 → 快照，需先补契约与脱敏策略 |
+| 通用 CSV/JSON 连接器 | ✅ | `npm run connect`：本机 CSV/TSV/JSON → `data/conn_*` 只读快照；字段脱敏/丢弃、大小上限、覆盖保护，见 [连接器](connectors.md) |
 | 团队空间 / 只读分享 | ⏳ | 快照导出 + 访问控制，先解决多用户数据隔离 |
 | 多语言（en-US） | ⏳ | 页面文案抽词与词典，先做壳与导航 |
 | CSP 收紧 | ✅ | 34 个静态壳统一 CSP meta：禁远程脚本 / object / base / 表单外发；`test/csp.test.js` 守住，运行时 CDP 扫描无违规 |
