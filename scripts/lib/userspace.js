@@ -63,8 +63,8 @@ const SNAPSHOT_FILES = [
   /* 数字分身脱敏元数据快照（桥内每次变更后生成；不含问答正文/挂载明细/群名/凭据） */
   [path.join('data', 'twins.js'), path.join('data', 'twins.js.example')]
 ];
-/* tools/ 个人配置模板：init 不铺（缺失 = 未配置 = 对应页面隐藏，doctor/init 只提示复制 .example 填写）；
- * 切换用户时归档 / 恢复，无归档则移除（上一用户的配置不得泄漏） */
+/* 个人配置 / 导入型数据模板：init 不铺（缺失 = 未配置 = 对应页面隐藏，doctor/init 只提示复制 .example 填写）；
+ * 切换用户时归档 / 恢复，无归档则移除（上一用户的配置与导入数据不得泄漏） */
 const CONFIG_TEMPLATES = [
   [path.join('tools', 'cust_map.json'), path.join('tools', 'cust_map.json.example')],
   [path.join('tools', 'okr_mount.json'), path.join('tools', 'okr_mount.json.example')],
@@ -81,7 +81,9 @@ const CONFIG_TEMPLATES = [
   [path.join('tools', 'daily_report.json'), path.join('tools', 'daily_report.json.example')],
   [path.join('tools', 'inbox', 'crs_reports.json'), path.join('tools', 'crs_reports.json.example')],
   [path.join('tools', 'worklog_live.json'), path.join('tools', 'worklog_live.json.example')],
-  [path.join('tools', 'wechat_groups.json'), path.join('tools', 'wechat_groups.json.example')]
+  [path.join('tools', 'wechat_groups.json'), path.join('tools', 'wechat_groups.json.example')],
+  /* 导入型 IM 快照：用户自行导出 / 粘贴，不自动铺设示例（否则待办页会显示示例任务） */
+  [path.join('data', 'feishu.json'), path.join('data', 'feishu.json.example')]
 ];
 /* 无模板的个人产物（切换时归档 / 恢复 / 移除，不铺占位）
  * campaign 快照与 tools 拉取中间产物（pool_records / profiles / ppl_records，refresh 重新生成）：

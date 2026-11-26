@@ -17,8 +17,12 @@
 - 演示模式与只读演示叠加时不再探测 8765–8769 或阻塞登录校验，首屏直接渲染。
 - 身份 Provider：个人中心新增「身份类型（自动 / OA / 通用 SSO）」、身份接口与头像模板；通用客户不再依赖
   阿里 OA 地址与头像服务，`generic` 模式直接请求自有 SSO 或身份 JSON 接口。
+- 接入向导新增「数据接入」步骤：先盘点 `data/` 下待办 / IM / 连接器 / 钉钉快照是否就位，给出
+  `npm run demo`、`refresh --only todo`、`connect` 与飞书导入的一行命令；Cookie 与 CLI 步骤标注为可选，
+  通用客户不再需要内网平台也能先看到数据。
 - 飞书待办只读接入：放入 `data/feishu.json`（标准条目或开放平台 Task v2 响应）后，待办清单增加
   「飞书待办」来源与筛选；IM 适配器契约在 `scripts/lib/im`，新增 IM 只需注册适配器与快照文件。
+  `data/feishu.json` 按个人配置归档：切换登录用户时随其他导入数据一起归档 / 移除。
 - MCP 任务面：新增 `task` scope 与 4 个工具（`sa_task_submit/get/cancel/list`），外部 Agent 可提交 /
   查询 / 取消 `reply.triage.run`、`crs.scan`、`report.weekly` 三类长任务；同 kind + ref 去重、
   资源由类型推导，本机任务不外露，其余写操作仍不开放。

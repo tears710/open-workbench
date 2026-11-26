@@ -7,17 +7,25 @@
 (function () {
   'use strict';
   const S = window.SA, esc = S.esc;
-  const ST = { on: false, cfg: null, health: null, auth: null, cur: 'welcome', busy: '' };
+  const ST = { on: false, cfg: null, health: null, auth: null, data: null, cur: 'welcome', busy: '' };
 
   const WSTEPS = [
     { id: 'welcome', t: '欢迎', ico: '👋' },
     { id: 'env', t: '基础环境', ico: '🩺' },
-    { id: 'cookie', t: 'Cookie 接入', ico: '🔑' },
-    { id: 'cli', t: 'CLI 接入', ico: '⌨️' },
+    { id: 'data', t: '数据接入', ico: '🗂' },
+    { id: 'cookie', t: 'Cookie 接入', ico: '🔑', optional: true },
+    { id: 'cli', t: 'CLI 接入', ico: '⌨️', optional: true },
     { id: 'agent', t: 'Agent 接入', ico: '🤖' },
     { id: 'aitable', t: 'AI 表格存储', ico: '◱', optional: true },
     { id: 'ontology', t: '个人本体', ico: '◎', optional: true, cap: 'ontology' },
     { id: 'done', t: '完成', ico: '✓' }
+  ];
+  /* 数据接入盘点：页面只读 data/ 快照，任一路径先就位即可开箱（不联网、不猜地址） */
+  const DATA_PROBES = [
+    { id: 'todo', t: '待办快照', file: 'data/todo.json', how: 'npm run refresh -- --only todo' },
+    { id: 'im', t: 'IM 待办（飞书）', file: 'data/feishu.json', how: '复制 data/feishu.json.example → data/feishu.json 后 refresh --only todo' },
+    { id: 'conn', t: 'CSV / JSON 连接器', file: 'data/connectors.json', how: 'npm run connect -- add --name leads --file <路径>' },
+    { id: 'dingtalk', t: '钉钉快照', file: 'data/dingtalk.json', how: 'npm run refresh -- --only dingtalk' }
   ];
   function steps() {
     const hasOnt = !!(window.OW_DATASOURCE && window.OW_DATASOURCE.capOf && window.OW_DATASOURCE.capOf('ontology'));
@@ -29,9 +37,11 @@
   function cliItems() { return (ST.health && ST.health.cli) || []; }
   function agentItems() { return ((ST.health && ST.health.scan) || {}).agents || []; }
   function cookieOk() { return !!(ST.auth && (ST.auth.user || ST.auth.authenticated === true)); }
+  function dataReady() { return !!(ST.data && DATA_PROBES.some(function (p) { return ST.data[p.id] === true; })); }
   function autoState(id) {
     if (id === 'welcome' || id === 'done') return '';
     if (id === 'env') return ST.on ? 'done' : '';
+    if (id === 'data') return dataReady() ? 'done' : '';
     if (id === 'cookie') return cookieOk() ? 'done' : '';
     if (id === 'cli') { const its = cliItems(); return its.length && its.every(function (i) { return i.status === 'ok'; }) ? 'done' : ''; }
     if (id === 'agent') { return agentItems().some(function (a) { return a.enabled; }) ? 'done' : ''; }
@@ -58,7 +68,7 @@
     const b = (ST.cfg && ST.cfg.brand) || {};
     return '<div class="card pad"><h3>👋 欢迎使用 ' + esc(b.title || '个人本体工作台') + '</h3>'
       + '<div class="sub" style="margin-top:8px;line-height:1.8">这是一个把「数据源 → 本地数据 → 静态页面」串起来的个人工作台。本向导带你按顺序完成本地化适配：<br/>'
-      + '① 基础环境检测（本地桥）→ ② Cookie 接入（内网平台取数）→ ③ CLI 接入（钉钉 / Aone / OSS）→ ④ Agent 接入（本机智能体）→ ⑤ 可选：AI 表格存储与个人本体。<br/>'
+      + '① 基础环境检测（本地桥）→ ② 数据接入（演示数据 / 本地快照 / CSV-JSON，任选其一先跑起来）→ ③ 可选：Cookie 与 CLI 接入（内网平台取数 / 命令行登录态）→ ④ Agent 接入（本机智能体）→ ⑤ 可选：AI 表格存储与个人本体。<br/>'
       + '每一步都可跳过，之后随时从「系统设置 → 插件中心 / 能力」或本页（setup.html）回来补接。</div>'
       + '<div style="margin-top:14px;display:flex;gap:8px">' + nextBtn('welcome') + '</div></div>';
   }
@@ -75,6 +85,26 @@
     return '<div class="card pad"><h3>🩺 基础环境</h3>' + inner
       + '<div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap">'
       + (ST.on ? btn('recheck', '现场重检') : '') + nextBtn('env') + '</div></div>';
+  }
+  function dataPanel() {
+    const rows = DATA_PROBES.map(function (p) {
+      const ok = ST.data ? ST.data[p.id] === true : null;
+      return '<tr><td><b>' + esc(p.t) + '</b></td>'
+        + '<td>' + (ok === true ? '<span class="tag green">已就位</span>' : ok === false ? '<span class="tag tbd">未接入</span>' : '<span class="rs">—</span>') + '</td>'
+        + '<td class="rs"><code>' + esc(p.how) + '</code></td></tr>';
+    }).join('');
+    return '<div class="card pad"><h3>🗂 数据接入</h3>'
+      + '<div class="rs" style="line-height:1.9">工作台页面只读本地 <code>data/</code> 快照，不直连业务系统。三条路径任选：'
+      + '<b>演示数据</b>（一条命令看全貌，不写 <code>data/</code>）、<b>放入 / 导入快照</b>（待办、IM 导出、CSV / JSON 连接器）、'
+      + '<b>登录后自动采集</b>（Cookie / CLI，见后续步骤）。接入契约与字段说明见仓库 <code>docs/connectors.md</code>。</div>'
+      + '<div class="rs" style="margin-top:10px">先看效果：<code>npm run demo</code>（内置合成数据，<code>http://127.0.0.1:8899</code>，不连本地桥）</div>'
+      + (!ST.on ? '<div class="rs" style="margin-top:8px">本地服务未运行：快照盘点需要本地桥；服务恢复后点「重新检测」。</div>'
+        : '<table class="st-users" style="margin-top:8px"><tbody>' + rows + '</tbody></table>')
+      + '<div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap">'
+      + (ST.on ? btn('checkData', '重新盘点') : btn('reping', '重新检测'))
+      + '<a class="btn sm" href="datasource.html">数据源管理 →</a>'
+      + '<a class="btn sm" href="todo.html">待办页 →</a>'
+      + skipBtn('data') + nextBtn('data') + '</div></div>';
   }
   function cookiePanel() {
     return '<div class="card pad"><h3>🔑 Cookie 接入（内网平台取数）</h3>'
@@ -135,7 +165,7 @@
       + '<div class="rs" style="margin-top:10px">完成后不再显示首启横幅；随时可回 setup.html 重跑或进「插件中心」开关页面。</div>'
       + '<div style="margin-top:14px;display:flex;gap:8px">' + btn('finish', '完成并进入驾驶舱', 'primary') + '</div></div>';
   }
-  const PANELS = { welcome: welcomePanel, env: envPanel, cookie: cookiePanel, cli: cliPanel, agent: agentPanel, aitable: aitablePanel, ontology: ontologyPanel, done: donePanel };
+  const PANELS = { welcome: welcomePanel, env: envPanel, data: dataPanel, cookie: cookiePanel, cli: cliPanel, agent: agentPanel, aitable: aitablePanel, ontology: ontologyPanel, done: donePanel };
 
   function render() {
     const root = document.getElementById('setupRoot');
@@ -169,6 +199,7 @@
       return;
     }
     if (cmd === 'reping') { bootLoad(); return; }
+    if (cmd === 'checkData') { probeData().then(render); return; }
     if (cmd === 'recheck') { ST.busy = '1'; render(); S.bridge.post('/health/check', {}, 120000).then(loadHealth).finally(function () { ST.busy = ''; render(); }); return; }
     if (cmd === 'recheckCli') { ST.busy = '1'; render(); S.bridge.post('/health/check', { group: 'cli' }, 120000).then(loadHealth).finally(function () { ST.busy = ''; render(); }); return; }
     if (cmd === 'recheckAuth') { loadAuth().then(render); return; }
@@ -184,14 +215,26 @@
 
   function loadHealth() { return S.bridge.get('/health/state').then(function (j) { if (j && j.ok && j.snapshot) ST.health = j.snapshot; }); }
   function loadAuth() { return S.bridge.get('/auth/status').then(function (j) { ST.auth = j && j.ok ? j : null; }); }
+  /* 快照盘点：同源 HEAD 探 data/*，只关心存在性；file:// 或桥离线时保持“未知” */
+  function probeData() {
+    ST.data = null;
+    if (!ST.on) return Promise.resolve();
+    return Promise.all(DATA_PROBES.map(function (p) {
+      return fetch('../' + p.file, { method: 'HEAD', cache: 'no-store' }).then(function (r) { return !!r.ok; }).catch(function () { return false; });
+    })).then(function (rows) {
+      const out = {};
+      DATA_PROBES.forEach(function (p, i) { out[p.id] = rows[i]; });
+      ST.data = out;
+    });
+  }
   function bootLoad() {
     S.bridge.ping(true).then(function (on) {
       ST.on = !!on;
       if (!on) { render(); return; }
       Promise.all([S.bridge.get('/config'), loadHealth(), loadAuth()]).then(function (r) {
         ST.cfg = r[0] && r[0].ok ? r[0] : null;
-        render();
-      });
+        return probeData();
+      }).then(render);
     });
   }
 
