@@ -36,7 +36,11 @@ function doc(results, pagesArr) {
     const vis = pluginLib.visibility(reg, results || {});
     d.registry = reg;
     if (!d.plugins) d.plugins = {};
-    for (const id of Object.keys(vis.pages)) d.plugins[id] = vis.pages[id];
+    for (const id of Object.keys(vis.pages)) {
+      /* 页级开关 off 优先于包依赖判定：关掉的页面即使依赖就绪也不出导航 */
+      const prev = d.plugins[id];
+      d.plugins[id] = Object.assign({}, vis.pages[id], { visible: vis.pages[id].visible && !(prev && prev.mode === 'off') });
+    }
   } catch (e) { d.registry = { packs: [], modules: [], pages: [] }; }
   return d;
 }

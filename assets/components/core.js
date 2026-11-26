@@ -205,7 +205,6 @@
     { id: 'work', t: '汇报复盘', ico: '❒', d: '做了什么、怎么汇报：工作台账、日周报与团队周报', pages: ['workflow', 'report', 'team'] },
     { id: 'knowledge', t: '知识资产', ico: '▤', d: '找答案、找弹药：问答、知识库、本体图谱与案例库（下设工业软件 / 千问办公 / 案例索引）；IPD 等专题认知由插件市场按需安装', pages: ['ask', 'kb', 'ontology', 'cases', 'industry', 'qwc', 'intel', 'pet'] },
     { id: 'goal', t: '目标战略', ico: '⊙', d: '方向与目标对齐：OKR、战略方向与我的学习', pages: ['okr', 'strategy', 'learn'] },
-    { id: 'agent', t: '数字员工', ico: '⬡', d: '让 Agent 干活：调度、宿主与运行观测', pages: ['dispatch', 'agents', 'agentloop'] },
     { id: 'system', t: '系统', ico: '⚙', d: '环境入口 / 数据源 / 健康 / 日志合并为一个系统工作台（头像菜单 / ⌘K 可达）', pages: ['env', 'datasource', 'arch', 'health', 'logs', 'setup', 'profile', 'settings', 'access'], hidden: true }
   ];
   const MODULE_T = {};      /* 域 id → 域标题 */
@@ -267,9 +266,6 @@
     { id: 'okr', file: 'okr.html', t: 'OKR 目标', ico: '⊙', cap: 'okr', grp: 'goal' },
     { id: 'strategy', file: 'strategy.html', t: '战略方向', ico: '✦', grp: 'goal' },
     { id: 'learn', file: 'learn.html', t: '我的学习', ico: '✎', grp: 'goal' },
-    { id: 'dispatch', file: 'dispatch.html', t: 'Agent 调度', ico: '⇄', grp: 'agent' },
-    { id: 'agents', file: 'agents.html', t: '数字员工', ico: '⬡', cap: 'wake', grp: 'agent' },
-    { id: 'agentloop', file: 'agentloop.html', t: 'AgentLoop', ico: '⟳', cap: 'agentloop', grp: 'agent' },
     { id: 'env', file: 'env.html', t: '环境入口', ico: '⌂', grp: 'system' },
     { id: 'datasource', file: 'datasource.html', t: '数据源', ico: '⊞', grp: 'system' },
     { id: 'arch', file: 'arch.html', t: '数据流架构', ico: '⤳', tab: false, grp: 'system' },
@@ -2225,6 +2221,21 @@
   }
   /* 品牌注入：侧栏 brand 区文本与 Logo 由 __SA_SITE__.brand 覆盖（html 静态文本为未配置默认值）；
    * logo 为图片地址时作背景图，否则当文本/emoji（≤8 字符）写入 Logo 块，空串保持壳默认。 */
+  /* 顶栏常驻插件市场入口：右上角注入，所有页面零 HTML 改动；深链到设置页市场 Tab */
+  function injectMarketBtn() {
+    const meta = document.querySelector('.topbar .meta');
+    if (!meta || document.getElementById('marketBtn')) return;
+    const a = document.createElement('a');
+    a.id = 'marketBtn';
+    a.className = 'kbtn';
+    a.href = 'settings.html#market';
+    a.title = tr('actions', 'market', '插件市场') + '：安装 / 更新 / 启停插件包';
+    a.setAttribute('aria-label', tr('actions', 'market', '插件市场'));
+    a.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M17.5 14v7M14 17.5h7"/></svg>'
+      + '<span class="mk-t">' + esc(tr('actions', 'market', '插件市场')) + '</span>';
+    meta.appendChild(a);
+  }
+
   function injectBrand() {
     const el = document.querySelector('.brand');
     if (!el) return;
@@ -2318,6 +2329,7 @@
       initCmdk();
       initTip();
       renderTop();
+      injectMarketBtn();
       initUserMenu();
       initNewDataBanner();
       DM.init();

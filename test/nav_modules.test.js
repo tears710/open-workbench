@@ -1,6 +1,6 @@
 'use strict';
 
-/* 7 个产品域导航的静态契约：
+/* 核心产品域导航的静态契约（数字员工等专题域由插件包声明、运行时并入）：
  * - 左侧只渲染 MODULES（产品域），域内页面由顶部 Tab 条承载；
  * - 每个 PAGES 页面必须且只能归属一个域，域内页面必须真实存在；
  * - system 域不进侧栏，运维四页（env / datasource / health / logs）合并为域内 Tab，
@@ -45,10 +45,11 @@ const modules = parseModules();
 const pages = parsePages();
 const pageById = Object.fromEntries(pages.map(p => [p.id, p]));
 
-test('产品域：7 个可见域 + 1 个系统域，标题与 id 唯一', () => {
-  assert.equal(modules.length, 8, '应为 7 个产品域 + system');
+test('产品域：6 个核心可见域 + 1 个系统域，标题与 id 唯一（插件域运行期并入）', () => {
+  assert.equal(modules.length, 7, '核心应为 6 个产品域 + system');
   const visible = modules.filter(m => !m.hidden);
-  assert.deepEqual(visible.map(m => m.t), ['驾驶舱', '客户经营', '沟通协作', '汇报复盘', '知识资产', '目标战略', '数字员工']);
+  assert.deepEqual(visible.map(m => m.t), ['驾驶舱', '客户经营', '沟通协作', '汇报复盘', '知识资产', '目标战略']);
+  assert.ok(!modules.some(m => m.id === 'agent'), '数字员工域应迁出核心，由插件包声明');
   assert.equal(new Set(modules.map(m => m.id)).size, modules.length, '域 id 不可重复');
   assert.equal(new Set(modules.map(m => m.t)).size, modules.length, '域标题不可重复');
   for (const m of modules) {

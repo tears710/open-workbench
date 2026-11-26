@@ -17,7 +17,6 @@
         work: 'Reporting & Review',
         knowledge: 'Knowledge',
         goal: 'Goals & Strategy',
-        agent: 'Digital Workforce',
         system: 'System'
       },
       pages: {
@@ -45,9 +44,6 @@
         okr: 'OKRs',
         strategy: 'Strategy',
         learn: 'Learning',
-        dispatch: 'Agent Dispatch',
-        agents: 'Digital Workforce',
-        agentloop: 'AgentLoop',
         env: 'Environments',
         datasource: 'Data Sources',
         arch: 'Data Flow',
@@ -64,7 +60,8 @@
         inDomain: 'in-domain navigation',
         shelf: 'library switch',
         palette: 'Search pages, customers, entries, repos'
-      }
+      },
+      actions: { market: 'Plugin Market' }
     }
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = DICT;

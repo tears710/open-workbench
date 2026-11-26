@@ -1,8 +1,8 @@
 # Open Workbench（Solution Architect Workbench）
 
-纯静态多页站：**零依赖、零构建**。左栏按 7 个产品域组织（驾驶舱 / 客户经营 / 沟通协作 / 汇报复盘 / 知识资产 / 目标战略 / 数字员工），
-域内页面以 Tab 切换；手写 HTML 页面覆盖驾驶舱、SA 工作流蓝图、客户全生命周期、OKR、客户、钉钉办公、
-微信办公、数字员工、数据源与系统健康。页面经 `<script src="data/*.js">` 读本地数据产物，file:// 双击即开，无查询无等待。
+纯静态多页站：**零依赖、零构建**。左栏按核心产品域组织（驾驶舱 / 客户经营 / 沟通协作 / 汇报复盘 / 知识资产 / 目标战略），
+域内页面以 Tab 切换；数字员工等专题域由插件包声明（安装后并入左栏）。手写 HTML 页面覆盖驾驶舱、SA 工作流蓝图、客户全生命周期、OKR、客户、钉钉办公、
+微信办公、数据源与系统健康。页面经 `<script src="data/*.js">` 读本地数据产物，file:// 双击即开，无查询无等待。
 
 数据**由本地常驻服务自动维护**：`scripts/bridge.js` 以 launchd LaunchAgent 常驻，桥内过期监督器按各组 TTL 巡检，
 发现过期自动补刷（`scripts/lib/live/stale.js`），页面侧不再出现「快照 / 待刷新」这类词，也不需要人工干预；
@@ -52,6 +52,8 @@
   卸载移入回收目录；页面经桥以 `/<id>.html` 托管、包内资源走 `/plugin-asset/<id>/`（白名单 + 穿越护栏），
   静态数据经清单 `data[]` 声明后走 `/plugin-data/<id>/<name>`（未声明一律 404，单文件 ≤ 1MB）。
   系统设置 → 插件市场可安装 / 升级 / 启停 / 卸载（无界面时用 `npm run plugins -- list|install|disable|uninstall`），详见 [外置插件包](docs/plugins.md)。
+  顶栏右上角常驻「插件市场」按钮，任意页面一键直达市场。仓库随附两个示例包：`plugins/ipd`（AI×IPD 认知库）
+  与 `plugins/agentops`（数字员工与 AgentLoop，依赖本机 QoderWake daemon / SLS 日志）。
 - **Skill 分发**：`skill/` 可作为独立产物装进 Agent 技能目录，安装后记录版本与内容摘要，重复安装幂等、
   改过的文件默认拒绝覆盖（`--force` 放行）、卸载移入回收目录。`npm run skill:status|install|update|uninstall`，
   详见 [Skill 分发](docs/skill-distribution.md)。
@@ -75,7 +77,7 @@ Finder 双击 `pages/index.html`（或 pages/ 下任意页面）即可——不�
 词典由 `npm run refresh` 在末尾生成到 `data/demo_alias.js`（全站统一，含真实客户名故不入库），缺失时退回按本页已加载快照现收。实现与已知边界见[架构文档](docs/architecture.md)。
 
 页面：`index.html`（驾驶舱 · 今日行动队列）· `todo.html`（待办清单：钉钉 @我 / 待回复 / 聊天任务 / 钉钉待办 / Devata 审批与任务汇成一条清单，含日历视图）· `workflow.html`（四阶段九环节 + 历史工作分类）· `strategy.html`（战略方向：人工维护的内部会议提炼，data/strategy.js 不入 git，未配置时空态指引）· `lifecycle.html`（拓新→客户→PPL→售前；C/D 阶段低频板收进子 Tab，D 持续经营下设客户盘面 / 客户经营卡 / 客户台账 / 云资源用量 / 资源台账 / MaaS 资源报备）· `okr.html`（OKR）·
-`dingtalk.html`（钉钉会话与聊天待办 · 关系全景星图子 Tab）· `agents.html`（数字员工：本地 / ECS / MacMini 三端 Tab 内嵌 QoderWake Console，桥在线时整页经 http 同站打开以持久登录态，ECS 经根挂载反代免 Basic Auth）· `agentloop.html`（AgentLoop 观测：SLS CreateTicket 免登嵌入 Pilot 上报的事件日志 / Trace 检索，嵌入区满高 + 全屏操作台，AKSK 经「⚙ 凭据」加密托管，需本地桥）· `env.html`（环境入口：内网 / 公网 / ECS / 本地 / 多账号五组环境目录一屏总控，平台行与入口链接合并，窄矮窗自动收紧）·
+`dingtalk.html`（钉钉会话与聊天待办 · 关系全景星图子 Tab）· 数字员工三页（`agents.html` 本地 / ECS / MacMini 三端 Tab 内嵌 QoderWake Console，桥在线时整页经 http 同站打开以持久登录态，ECS 经根挂载反代免 Basic Auth；`agentloop.html` SLS CreateTicket 免登嵌入 Pilot 事件日志 / Trace 检索；`dispatch.html` Agent 调度）随 `plugins/agentops` 包分发）· `env.html`（环境入口：内网 / 公网 / ECS / 本地 / 多账号五组环境目录一屏总控，平台行与入口链接合并，窄矮窗自动收紧）·
 `logs.html`（日志审计：本地桥日志异常聚合 / 趋势 / 自动原因归因，含日志流与日志源上下文，桥在线实时读取、离线读快照）·
 `cases.html`（案例库：三个案例库同页——topbar 下的库切换条（`.modtabs.sub`）直接切「案例库 / AI×工业软件 / 千问办公」，切库只改 hash（`#/cases` · `#/industry` · `#/qwc`）不重载，各库筛选态与页签原地保留，价值头与顶栏标题跟着换；能力关闭的库整块不出。① 解决方案案例库：Code 平台 Aone Pages + OSS 发布桶的 HTML-PPT / 方案页，按平台 / 类型 / 客户 / 可见范围筛选；案例卡照千问办公的字段版式直出——客户 / 类型 / 渠道丸、目录内页面清单与访问渠道链接都可点，不必先进详情抽屉，抽屉里是全量页面与按需预览；「视频案例」tab 挂载本地视频目录，经桥 Range 流式播放、OSS 同前缀出对外链接；`local.dirs` 把 `pages/` 下的本地产物（如架构图归档）直接挂成案例卡，链接相对 `pages/`、不产生对外分享链接；「构建历程」tab 为工作台自身的对外案例页——静态内容、不依赖案例快照，口径面向客户 / 高管：结论先行、阶段时间线、人与 AI 的协作节奏、架构一页图、四个取舍、可迁移经验与边界。② AI×工业软件（`#/industry`）：8 个方向的历史工作沉淀（Qoder 会话头尾片段自动发现，人工口径以 `tools/industry.json` 为准）、行业案例、沙龙现场视频（独立挂载、桥内 Range 播放，演示模式不外放）；每段工作的会话产物（md / html / pdf / 图片）在详情内直接预览——真身走桥 `/artifact/<token>`，HTML 进 CSP sandbox，Office 走下载，绝对路径只在本机 `data/artifacts.index.json`；演示模式隐藏产物。③ 千问办公（`#/qwc`）：官方案例弹药库 Excel 的两份表＋同层素材树的本地镜像——场景实践带提示词 / 还原产物 / 效果 GIF / 操作视频，最佳实践带 PPT / 案例卡 / 逐字稿，素材统一走桥 `/artifact/<token>`，同组多图可在弹层内前后翻看；Excel 之外的本地案例（企业案例合集 PDF、客户汇报 PPT、Demo 包）按 `tools/qwc-extras.json` 登记为「本机补充」条目并入同一个库，PDF 用 `#page` 定位到案例页，卡片带「本机补充」标记；演示模式不展示、不播放。②③ 未配置时给接入指引，插件关闭时整块隐藏。视图脚本在 `assets/components/industry-view.js` / `qwc-view.js`，由 `assets/pages/cases.js` 这个切换壳 init——一页只 boot 一次）· `ontology.html`（本体管理：个人本体工作台，钉钉 / 微信语义网的人物·群组·未消解实体治理，数据由 `scripts/lib/ontology` 物化到 `data/ontology.js`）· `wechat.html`（微信办公：微信侧办公数据视图）· `setup.html`（接入向导：首次配置分步引导）。
 `env.html`（环境入口）、`datasource.html`（数据源管理）、`health.html`（系统健康）、`logs.html`（日志审计）、`setup.html`（接入向导）、`profile.html`（个人中心 / 登录 / OA 会话凭据）与 `settings.html`（系统设置）为系统类页面，不进侧栏。头像菜单只留日常高频项：个人中心（含会话凭据失效红标）/ 环境入口 / 数据源 / 系统健康 / 系统设置；低频的日志审计、访问与设备与接入向导收进系统设置的「系统工具」页签（⌘K 也可达），接入向导在配置完成前额外出现在头像菜单；首启场景由接入向导横幅兜底。
@@ -253,8 +255,9 @@ printf '%s' '{"password":"YOUR_API_KEY"}' | node tools/credctl.js set llm-api-ke
 ## 目录结构
 
 ```
-pages/                  33 个页面入口（双击 pages/index.html file:// 直开；页名 ↔ assets/pages/<页名>.js 渲染逻辑一一对应；showcase/personal-agent 两页含个人数据，gitignore 不入库）
-侧栏 7 个产品域（file:// 直开；域定义在 core.js `MODULES` 单点定义，未就绪能力对应页面与域入口自动隐藏；
+pages/                  30 个核心页面入口（双击 pages/index.html file:// 直开；页名 ↔ assets/pages/<页名>.js 渲染逻辑一一对应；showcase/personal-agent 两页含个人数据，gitignore 不入库）
+侧栏核心产品域（file:// 直开；域定义在 core.js `MODULES` 单点定义，未就绪能力对应页面与域入口自动隐藏；
+  插件包可声明新域（如数字员工），安装后由桥物化的注册表并入；
   域内页面在 topbar 下以 Tab 条切换，单页域不显示 Tab 条）：
   驾驶舱         index 驾驶舱
   客户经营       lifecycle 客户全生命周期（含客户盘面） / leads 拓新雷达 / ainews AI 资讯
@@ -262,7 +265,6 @@ pages/                  33 个页面入口（双击 pages/index.html file:// 直
   汇报复盘       workflow 工作流蓝图 / report 日周报 / team 团队管理
   知识资产       ask 工作台问答 / kb 知识库 / ontology 本体管理 / cases 案例库（下设 industry AI×工业软件 / qwc 千问办公，二级 Tab）
   目标战略       okr OKR 目标 / strategy 战略方向
-  数字员工       dispatch Agent 调度 / agents 数字员工 / agentloop AgentLoop
 系统入口（不进侧栏，头像菜单 / ⌘K 可达）：env 环境入口 / datasource 数据源 / health 系统健康 / logs 日志审计
   四页归入隐藏的 system 域，域内以「系统」标签 Tab 切换；setup 接入向导 / profile 个人中心 / settings 系统设置
   仍为独立单页（一次性状态机与配置面板，不需要常驻工作台）
@@ -286,7 +288,7 @@ scripts/init.js         example 铺设 + 凭据库初始化
 docs/architecture.md    架构与数据契约
 docs/ia-refactor.md     信息架构重构：7 产品域 / 系统 Tab 工作台 / 原子能力层 / 域→能力两级开关
 docs/plugins.md         外置插件包：清单契约 / 安装升级启停卸载 / 页面托管与护栏
-plugins/<id>/           外置插件包市场目录（plugin.json + pages/ + assets/），示例 plugins/ipd
+plugins/<id>/           外置插件包市场目录（plugin.json + pages/ + assets/），示例 plugins/ipd、plugins/agentops
 docs/archive/            一次性 spec 归档（历史方案快照，现状以 architecture.md 为准）
 ```
 

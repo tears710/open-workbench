@@ -760,6 +760,8 @@ a.lchip:hover{border-color:var(--brand);color:var(--brand-ink);background:var(--
 .pill.sdot.amber::before{background:var(--amber)}
 .pill.sdot.red::before{background:#e11d48}
 #topFresh{white-space:nowrap;flex:none}
+#marketBtn{text-decoration:none}
+@media (max-width:720px){#marketBtn .mk-t{display:none}#marketBtn{padding:6px 9px}}
 .mbtn{display:none;align-items:center;justify-content:center;width:34px;height:34px;border:1px solid var(--line);
       background:var(--panel);border-radius:9px;cursor:pointer;color:var(--ink-2);flex:none}
 .mbtn:hover{border-color:#d3d8e2;color:var(--ink)}

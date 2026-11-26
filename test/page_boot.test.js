@@ -12,22 +12,52 @@ const path = require('node:path');
 const root = path.join(__dirname, '..');
 const pagesDir = path.join(root, 'pages');
 
+/* 页面脚本可能来自核心（../assets/pages）或插件包（/plugin-asset/<id>/assets/pages） */
 function pageScripts(html) {
-  return Array.from(html.matchAll(/\.\.\/(assets\/pages\/[\w.-]+\.js)/g)).map(m => m[1]);
+  /* 页面 URL 恒在站点根（/x.html 或桥托管的 /<id>.html），相对 ../ 也回到根 */
+  const out = [];
+  for (const m of html.matchAll(/src="([^"]*assets\/pages\/[\w.-]+\.js)"/g)) {
+    const src = m[1];
+    const pm = /^\/plugin-asset\/([a-z0-9][a-z0-9_-]*)\/(.+)$/.exec(src);
+    if (pm) out.push(path.join(root, 'plugins', pm[1], pm[2]));
+    else out.push(path.join(root, src.replace(/^(\.\.\/)+/, '')));
+  }
+  return out;
 }
 
-test('页面骨架接线：每个页面至少一个脚本走 S.boot', () => {
+/* 静态壳清单：核心 pages/ + 市场目录里的插件页 */
+function allPages() {
+  const out = fs.readdirSync(pagesDir).filter(x => x.endsWith('.html')).map(f => ({ rel: 'pages/' + f, abs: path.join(pagesDir, f) }));
+  const pdir = path.join(root, 'plugins');
+  for (const d of fs.readdirSync(pdir)) {
+    const dir = path.join(pdir, d, 'pages');
+    if (!fs.existsSync(dir)) continue;
+    for (const f of fs.readdirSync(dir)) if (f.endsWith('.html')) out.push({ rel: 'plugins/' + d + '/pages/' + f, abs: path.join(dir, f) });
+  }
+  return out;
+}
+
+test('页面骨架接线：每个页面至少一个脚本走 S.boot（含插件页）', () => {
   const missing = [];
-  for (const f of fs.readdirSync(pagesDir).filter(x => x.endsWith('.html'))) {
-    const scripts = pageScripts(fs.readFileSync(path.join(pagesDir, f), 'utf8'));
+  for (const it of allPages()) {
+    const scripts = pageScripts(fs.readFileSync(it.abs, 'utf8'));
     if (!scripts.length) continue; /* 独立长页无工作台壳 */
-    const booted = scripts.some(function (s) {
-      const p = path.join(root, s);
+    const booted = scripts.some(function (p) {
       return fs.existsSync(p) && fs.readFileSync(p, 'utf8').includes('S.boot(');
     });
-    if (!booted) missing.push(f + ' → ' + scripts.join(', '));
+    if (!booted) missing.push(it.rel + ' → ' + scripts.join(', '));
   }
   assert.deepEqual(missing, [], '以下页面未接 S.boot，跳转后无侧栏/顶栏：' + missing.join(' | '));
+});
+
+test('顶栏常驻插件市场入口：核心注入、右上角、深链到设置页市场', () => {
+  const core = fs.readFileSync(path.join(root, 'assets/components/core.js'), 'utf8');
+  assert.match(core, /function injectMarketBtn\(\)/, 'core.js 应有常驻入口注入');
+  assert.match(core, /a\.href = 'settings\.html#market'/, '入口指向设置页市场 Tab');
+  const boot = core.slice(core.indexOf('function boot('));
+  assert.ok(boot.includes('injectMarketBtn();'), 'boot 时注入，所有页面零 HTML 改动');
+  const st = fs.readFileSync(path.join(root, 'assets/pages/settings.js'), 'utf8');
+  assert.match(st, /\{ id: 'market', t: '插件市场' \}/, '设置页有插件市场分栏，hash 可直达');
 });
 
 test('页面脚本不得自起 DOMContentLoaded 而绕开 S.boot', () => {
