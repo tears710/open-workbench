@@ -118,7 +118,28 @@ function verify(dir, name) {
   return { ok: errors.length === 0, errors, files: lines.length };
 }
 
+/* 签名 / 公证只按环境变量启用，缺失即保持当前「未签名」行为。
+ * macOS 公证还需 Developer ID 证书（CSC_LINK 或 CSC_NAME）；Windows 走 electron-builder 的 CSC_LINK。 */
+const NOTARY_VARS = ['APPLE_ID', 'APPLE_APP_SPECIFIC_PASSWORD', 'APPLE_TEAM_ID'];
+
+function signingPlan(platform, env) {
+  const e = env || {};
+  if (platform === 'mac') {
+    const missing = NOTARY_VARS.filter(k => !e[k]);
+    if (!missing.length && (e.CSC_LINK || e.CSC_NAME)) {
+      return { args: ['--config.mac.notarize=true', '--config.mac.hardenedRuntime=true'], note: 'Apple 公证已启用' };
+    }
+    const why = missing.length ? '缺 ' + missing.join(' / ') : '缺 Developer ID 证书（CSC_LINK / CSC_NAME）';
+    return { args: [], note: '未公证：' + why };
+  }
+  if (platform === 'win') {
+    return { args: [], note: e.CSC_LINK ? 'Windows 代码签名已启用（CSC_LINK）' : '未签名：缺 CSC_LINK' };
+  }
+  return { args: [], note: '不适用：' + platform };
+}
+
 module.exports = {
   PAYLOAD_DIR, EXCLUDE_TOP, wanted, listPayloadFiles, buildPayload,
-  readVersion, desktopVersion, checkVersion, sha256, checksumName, writeChecksums, verify
+  readVersion, desktopVersion, checkVersion, sha256, checksumName, writeChecksums, verify,
+  NOTARY_VARS, signingPlan
 };

@@ -44,6 +44,9 @@
   见 [只读分享](docs/share.md)。
 - 社区与治理：ISSUE/PR 模板、行为准则、治理规则、[路线图](docs/roadmap.md)、OpenSSF Scorecard 工作流。
 - 供应链：`npm run sbom` 生成 CycloneDX 1.5（零运行时依赖时组件为空，出现依赖即失败）。
+- 桌面签名 / 公证接线：`scripts/desktop.js build` 按 `CSC_LINK` / `CSC_KEY_PASSWORD` / `APPLE_ID` /
+  `APPLE_APP_SPECIFIC_PASSWORD` / `APPLE_TEAM_ID` 自动启用（macOS 加 `notarize` + `hardenedRuntime`）；
+  GitHub Secrets 齐备即生效，缺失时保持未签名产物并在构建日志说明原因。
 - 插件市场 CLI：`npm run plugins -- list/validate/install/enable/disable/uninstall`，与设置页共用安装器
   （摘要幂等、改动保护、`minCore`、回收目录）；支持 `--json`、`--dry-run` 与 `--home`/`--root` 覆盖。
 

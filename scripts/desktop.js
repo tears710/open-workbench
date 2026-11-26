@@ -92,6 +92,9 @@ function build() {
   const outDir = path.resolve(String(arg('out', '')) || path.join(ROOT, 'dist', 'desktop'));
   fs.mkdirSync(outDir, { recursive: true });
   const args = ['--config.directories.output=' + outDir, '--publish', 'never'];
+  const sign = desktop.signingPlan(platformFlag(), process.env);
+  args.push(...sign.args);
+  say(sign.note);
   if (flag('dir')) args.push('--dir');
   else args.push('--' + platformFlag());
   args.push('--' + archFlag());

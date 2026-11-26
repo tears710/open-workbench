@@ -164,3 +164,21 @@ test('页面探桥优先当前 origin（桌面壳随机端口）', () => {
   assert.ok(fixedIdx > 0, '缺少固定端口回退');
   assert.ok(selfIdx < fixedIdx, 'SELF_ORIGIN 必须先于固定端口探测');
 });
+
+test('签名 / 公证只按环境变量启用，缺失时保持未签名', () => {
+  assert.deepEqual(desktop.signingPlan('mac', {}).args, []);
+  assert.match(desktop.signingPlan('mac', {}).note, /未公证/);
+  const partial = desktop.signingPlan('mac', { APPLE_ID: 'a@b.c', APPLE_TEAM_ID: 'T' });
+  assert.deepEqual(partial.args, []);
+  assert.match(partial.note, /APPLE_APP_SPECIFIC_PASSWORD/);
+  const noCert = desktop.signingPlan('mac', { APPLE_ID: 'a', APPLE_APP_SPECIFIC_PASSWORD: 'p', APPLE_TEAM_ID: 't' });
+  assert.deepEqual(noCert.args, []);
+  assert.match(noCert.note, /CSC_LINK/);
+  const full = desktop.signingPlan('mac', { APPLE_ID: 'a', APPLE_APP_SPECIFIC_PASSWORD: 'p', APPLE_TEAM_ID: 't', CSC_LINK: '/tmp/cert.p12' });
+  assert.ok(full.args.includes('--config.mac.notarize=true'));
+  assert.match(full.note, /已启用/);
+  assert.deepEqual(desktop.signingPlan('win', {}).args, []);
+  assert.match(desktop.signingPlan('win', {}).note, /CSC_LINK/);
+  assert.match(desktop.signingPlan('win', { CSC_LINK: '/tmp/cert.pfx' }).note, /已启用/);
+  assert.deepEqual(desktop.signingPlan('linux', {}).args, []);
+});

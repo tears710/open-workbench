@@ -42,7 +42,7 @@
 | 多用户团队空间 | ⏳ | 登录、数据隔离与按文件 ACL；只读分享明确不含协作与多用户权限 |
 | 多语言（en-US） | ✅ | 壳与导航已英文化：`?lang=en-US` 或头像菜单切换，词典 `assets/i18n.js`、`test/i18n.test.js`；页面正文仍中文，见 [界面语言](i18n.md) |
 | CSP 收紧 | ✅ | 34 个静态壳统一 CSP meta：禁远程脚本 / object / base / 表单外发；`test/csp.test.js` 守住，运行时 CDP 扫描无违规 |
-| 签名 / 公证 + 供应链 | ⏳ | 升级清单已支持 ed25519；桌面产物公证需平台证书 |
+| 签名 / 公证 + 供应链 | ⏳ | 升级清单 ed25519 已就绪；桌面签名/公证已按 `CSC_LINK` / `APPLE_*` 接线，仓库未配置证书，故未实测 |
 | 模板市场 | ✅ | 仓库内模板目录（`plugins/<id>`）+ `npm run plugins -- list/validate/install/enable/disable/uninstall`；远端第三方分发与签名信任链仍待平台证书 |
 
 ## 取舍记录

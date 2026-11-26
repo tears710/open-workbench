@@ -18,9 +18,23 @@ Open Workbench 提供 macOS / Windows / Linux 桌面安装包：内置 Electron 
 同目录的 `desktop-checksums-<os>-<arch>.txt` 是各平台产物的 sha256 清单；
 `update-manifest.json` 的 `versions[].desktop[]` 也登记了这些下载地址，页面「系统设置 → 版本与升级」会直接列出。
 
-> 当前安装包未做 Apple 公证与 Windows 代码签名。macOS 首次打开如提示「无法验证开发者」，
+> 仓库默认产物未签名、未公证。macOS 首次打开如提示「无法验证开发者」，
 > 在「系统设置 → 隐私与安全性」选择仍要打开，或右键 → 打开；Windows SmartScreen 选择「更多信息 → 仍要运行」。
 > 校验文件完整性请优先使用 checksums。
+
+### 签名与公证（凭据就绪即生效）
+
+构建脚本按环境变量自动启用，缺变量时行为与上面一致：
+
+| 平台 | 变量 | 作用 |
+|---|---|---|
+| Windows | `CSC_LINK` + `CSC_KEY_PASSWORD` | 代码签名（.pfx 路径或 base64） |
+| macOS | `CSC_LINK` / `CSC_NAME` | Developer ID 证书签名 |
+| macOS | `APPLE_ID` + `APPLE_APP_SPECIFIC_PASSWORD` + `APPLE_TEAM_ID` | notarytool 公证（三者齐全且已有证书时启用） |
+
+`release.yml` 已把同名 GitHub Secrets 传入各平台构建步骤；未配置 Secrets 时
+`node scripts/desktop.js build` 会打印「未公证：缺 …」并继续产出未签名安装包。
+`npm run release:verify` 只校验 sha256 与结构，不检查签名/公证结果。
 
 ## 安装后会发生什么
 
