@@ -258,6 +258,7 @@ function createServer(opt) {
   if (users) {
     const errs = team.validateConfig(users);
     if (errs.length) throw new Error('用户配置非法：' + errs.join('；'));
+    if (!users.users.length) throw new Error('用户配置为空：先用 share passwd 添加用户');
   }
   const token = String(opts.token || '');
   if (!users && !token) throw new Error('需要令牌或用户配置');

@@ -141,6 +141,7 @@ test('登录失败限流，且用户配置与令牌至少给一个', async () =>
   const dir = bundle();
   assert.throws(() => share.createServer({ dir: dir }), /令牌或用户配置/);
   assert.throws(() => share.createServer({ dir: dir, users: { schema: 1, users: [{ name: 'x' }] } }), /用户配置非法/);
+  assert.throws(() => share.createServer({ dir: dir, users: { schema: 1, users: [], acl: [] } }), /用户配置为空/);
   const server = share.createServer({ dir: dir, users: usersConfig() });
   const base = await listen(server);
   try {
