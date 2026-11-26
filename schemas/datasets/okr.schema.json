@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "OKR 目标",
+  "description": "CRD 目标与 KR 原值；条目字段与 assets/pages/okr.js 的读取口径一致。",
+  "type": "object",
+  "required": ["generatedAt", "objectives"],
+  "properties": {
+    "generatedAt": { "type": "string" },
+    "source": { "type": "string" },
+    "mode": { "type": "string" },
+    "note": { "type": "string" },
+    "errors": { "type": "array", "items": { "type": "string" } },
+    "user": { "type": "object" },
+    "objectives": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "title"],
+        "properties": {
+          "id": { "type": "string" },
+          "title": { "type": "string" },
+          "desc": { "type": "string" },
+          "weight": { "type": ["number", "string", "null"] },
+          "krs": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["id", "title"],
+              "properties": {
+                "id": { "type": "string" },
+                "title": { "type": "string" },
+                "desc": { "type": "string" }
+              }
+            }
+          },
+          "keyResults": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["id", "title"],
+              "properties": {
+                "id": { "type": "string" },
+                "title": { "type": "string" },
+                "desc": { "type": "string" }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

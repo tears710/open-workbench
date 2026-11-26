@@ -1,0 +1,25 @@
+// Open Workbench · 待办汇总快照（模板；真实文件由 scripts/lib/todo 聚合，含本机待回复与会话线索，不入库）
+window.__TODO__ = {
+  "version": 1,
+  "updatedAt": "",
+  "generatedBy": "",
+  "now": 0,
+  "stats": {
+    "pending": 0,
+    "overdue": 0,
+    "today": 0,
+    "tomorrow": 0,
+    "week": 0,
+    "later": 0,
+    "high": 0,
+    "atMe": 0,
+    "closed": 0,
+    "events": 0,
+    "bySrc": {},
+    "byBucket": { "overdue": 0, "today": 0, "tomorrow": 0, "week": 0, "later": 0 }
+  },
+  "sources": {},
+  "items": [],
+  "closed": [],
+  "events": []
+};

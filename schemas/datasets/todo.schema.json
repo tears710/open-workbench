@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "待办汇总",
+  "description": "scripts/lib/todo 产出；@我 / 待回复 / 聊天任务 / 审批 / 任务 / 日历的汇总快照。",
+  "type": "object",
+  "required": ["version", "updatedAt", "now", "stats", "sources", "items", "closed", "events"],
+  "properties": {
+    "version": { "type": "number" },
+    "updatedAt": { "type": "string" },
+    "generatedBy": { "type": "string" },
+    "now": { "type": "number" },
+    "stats": {
+      "type": "object",
+      "required": ["pending", "overdue", "today", "tomorrow", "week", "later", "high", "atMe", "closed", "events"],
+      "properties": {
+        "pending": { "type": "number" },
+        "overdue": { "type": "number" },
+        "today": { "type": "number" },
+        "tomorrow": { "type": "number" },
+        "week": { "type": "number" },
+        "later": { "type": "number" },
+        "high": { "type": "number" },
+        "atMe": { "type": "number" },
+        "closed": { "type": "number" },
+        "events": { "type": "number" },
+        "bySrc": { "type": "object" },
+        "byBucket": { "type": "object" }
+      }
+    },
+    "sources": { "type": "object" },
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "src", "title", "bucket", "atMe"],
+        "properties": {
+          "id": { "type": "string" },
+          "src": { "type": "string" },
+          "title": { "type": "string" },
+          "dueMs": { "type": ["number", "null"] },
+          "dueKind": { "type": "string" },
+          "dueText": { "type": "string" },
+          "bucket": { "type": "string", "enum": ["overdue", "today", "tomorrow", "week", "later"] },
+          "atMe": { "type": "boolean" },
+          "owner": { "type": "string" }
+        }
+      }
+    },
+    "closed": { "type": "array", "items": { "type": "object" } },
+    "events": { "type": "array", "items": { "type": "object" } }
+  }
+}

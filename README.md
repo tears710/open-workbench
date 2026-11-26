@@ -26,7 +26,8 @@
   npm run init          # 从 *.example 生成缺失的数据占位（真实数据由 refresh 生成）
   npm test              # 全量单元测试（跨平台 node --test test/）
   npm start             # 启动本地桥并打开页面；也可直接双击 pages/index.html
-  node bin/open-workbench.js doctor --json   # 统一 CLI：serve/bridge/refresh/init/doctor/update/release/skill
+  npm run demo          # 只读演示：内置合成数据，不写 data/、不连本地桥
+  node bin/open-workbench.js doctor --json   # 统一 CLI：serve/bridge/demo/refresh/init/doctor/update/release/skill
   ```
 
 - **桌面安装包**：每次 Release 提供 macOS dmg/zip（arm64 / x64）、Windows NSIS 安装器与便携版、Linux AppImage/deb。

@@ -2,7 +2,7 @@ name: ci
 
 on:
   push:
-    branches: [main]
+    branches: [main, master]
   pull_request:
 
 permissions:
@@ -26,3 +26,36 @@ jobs:
         run: node -v && npm -v
       - name: Run tests (zero dependencies)
         run: npm test
+
+  lint:
+    name: lint (oxlint · 0 errors)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.x'
+      - name: Oxlint (warnings allowed, errors fail)
+        run: npx --yes oxlint@1.95.0 assets scripts tools test
+
+  data-contracts:
+    name: data contracts (examples + schemas)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.x'
+      - name: Validate dataset contracts
+        run: node scripts/validate-data.js --examples-only
+
+  coverage:
+    name: coverage (lines >= 70%)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.x'
+      - name: Run tests with coverage gate
+        run: npm run test:coverage

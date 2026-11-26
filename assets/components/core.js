@@ -541,6 +541,9 @@
     ? window.OW_BRIDGE_BASE.replace(/\/+$/, '') : '';
   const REMOTE = window.OW_REMOTE === true || window.OW_REMOTE === 1 || !!(window.OW_REMOTE && typeof window.OW_REMOTE === 'object');
   const ACCESS = (REMOTE && window.OW_ACCESS && typeof window.OW_ACCESS === 'object') ? window.OW_ACCESS : null;
+  /* 演示服务（scripts/demo.js）物化 __SA_SITE__.demo：数据全为合成快照，不探测本地桥，
+   * 也不做登录门禁——直接按只读快照渲染，避免对 8765–8769 的无效请求与 CORS 噪音。 */
+  const DEMO = SITE.demo === true || window.OW_DEMO === true;
   /* 数据源/能力注册表（datasource-model.js 须先于本文件加载）：组/健康键/新鲜度/入口/能力单一登记处 */
   const MODEL = window.OW_DATASOURCE || {
     channels: [], sources: [], groups: [], caps: [], envSections: [],
@@ -809,6 +812,7 @@
       .catch(function () { return ''; });
   }
   function bridgePing(force) {
+    if (DEMO) { BR.base = ''; BR.on = false; BR.health = null; return Promise.resolve(false); }
     if (!force && BR.p) {
       const stale = !BR.on && BR.offAt && Date.now() - BR.offAt >= BR_RETRY_MS;
       if (!stale) return BR.p;
@@ -1264,6 +1268,12 @@
   function renderTopFresh() {
     const el = document.getElementById('topFresh');
     if (!el) return;
+    if (DEMO) {
+      el.className = 'pill sdot green';
+      el.textContent = '演示数据 · 只读';
+      el.setAttribute('aria-label', '内置合成数据，只读演示');
+      return;
+    }
     const items = FRESH.items || autoFreshItems();
     let oldest = null, bad = 0, warn = 0;
     items.forEach(function (it) {
@@ -1453,6 +1463,7 @@
     }).catch(function () { renderOfflineBar(false); });
   }
   function initNewDataBanner() {
+    if (DEMO) return;
     pollFreshness();
     setInterval(pollFreshness, 60000);
     document.addEventListener('visibilitychange', function () { if (!document.hidden) { pollFreshness(); if (!NEW.shown) renderOfflineBar(false); } });
@@ -1462,6 +1473,7 @@
    * _caps.js 物化的 setup.done !== true 时各页顶部出引导（sessionStorage 本次关闭不打扰）；
    * setup 页自身不显示；无 CAPS（从未物化）视为未完成——新克隆恰好需要向导。 */
   function initSetupBanner() {
+    if (DEMO) return;
     try {
       if ((document.body.dataset.page || '') === 'setup') return;
       if (CAPS && CAPS.setup && CAPS.setup.done === true) return;
@@ -2101,6 +2113,18 @@
   /* ---------------- 启动 ---------------- */
   /* 远端镜像标识（serve.js 注入 OW_REMOTE=1）：直接链到设备台账；桥离线时明确告知只读；
    * 本机 file:// 无此变量，不渲染任何额外元素。 */
+  /* 演示模式标识：合成数据 + 只读，不写本机任何数据。 */
+  function markDemo() {
+    if (document.getElementById('saDemoBadge')) return;
+    const meta = document.querySelector('.topbar .meta');
+    if (!meta) return;
+    const el = document.createElement('span');
+    el.id = 'saDemoBadge';
+    el.className = 'tag amber';
+    el.textContent = '演示数据';
+    el.title = '内置合成数据 · 只读 · 不会写入本机';
+    meta.insertBefore(el, meta.firstChild);
+  }
   function markRemote() {
     if (!REMOTE) return;
     document.documentElement.classList.add('sa-remote');
@@ -2269,6 +2293,7 @@
       loadQrTree(); /* qr-tree.js 自挂载（QR_LOADER 防重入）；数据缺失/未配置即无卡片 */
       initSetupBanner(); /* 首启向导横幅（放最后：依赖 .wrap 已就位，失败静默） */
     };
+    if (DEMO) { start(); markDemo(); return; }
     if ((document.body.dataset.page || 'index') === PUBLIC_PAGE) { start(); if (REMOTE) bridgePing().then(markRemote); return; }
     if (UST.user) {
       /* 缓存身份先渲染；桥在线对账若发现桥侧已无登录（如在别处退出）→ 只提示，不打断浏览 */

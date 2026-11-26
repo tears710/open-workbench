@@ -3,6 +3,26 @@
 记录 Open Workbench 的版本变更。新条目由 `npm run release:prepare -- <patch|minor|major|x.y.z>` 生成，
 每版固定三段：发布概览 / 用户可见更新 / 开发者与治理更新；发布正文由 `npm run release:notes` 从本文件抽取。
 
+## [Unreleased]
+
+### 发布概览
+
+- P0 基线加固：把「干净 clone 即可自证」补齐——CI 门禁、数据契约与内置只读演示。
+
+### 用户可见更新
+
+- `npm run demo`（或 `open-workbench demo`）：内置合成数据的只读演示，不写 `data/`、不连本地桥、不读取 `~/.open-workbench/`；
+  5 分钟走完驾驶舱 / 待办 / 客户全生命周期 / 案例库 / 团队周报，页面标注「演示数据」。
+- 演示模式与只读演示叠加时不再探测 8765–8769 或阻塞登录校验，首屏直接渲染。
+
+### 开发者与治理更新
+
+- CI 四道门禁：三平台 × Node 22/24 全量测试、oxlint 0 error、数据契约（examples）、行覆盖率 ≥70%。
+- 数据契约：`scripts/lib/datasets.js` 登记 10 个高频数据集（快照 / 全局变量 / 分组 / schema / 页面），
+  `schemas/datasets/*.schema.json` 与 `npm run validate:data` 在测试与 CI 中校验模板与真实快照。
+- 补齐 `data/todo.js` / `todo.json` 模板并纳入用户空间切换清单，避免跨账号快照串用。
+- 新增 `scripts/demo.js` + `scripts/lib/demo-snapshot.js` 及其测试；`demo` 加入统一 CLI。
+
 ## [2.0.0] - 2026-11-25
 
 ### 发布概览

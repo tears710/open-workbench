@@ -1,0 +1,10 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "系统健康状态",
+  "description": "tools/fetch/gen_sysstatus.py 产出；本机进程 / 服务 / 数据新鲜度状态。",
+  "type": "object",
+  "required": ["generatedAt"],
+  "properties": {
+    "generatedAt": { "type": "string" }
+  }
+}

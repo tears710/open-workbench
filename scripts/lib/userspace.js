@@ -34,6 +34,8 @@ const SNAPSHOT_FILES = [
   [path.join('data', 'ops.js'), path.join('data', 'ops.js.example')],
   [path.join('data', 'dingtalk.js'), path.join('data', 'dingtalk.js.example')],
   [path.join('data', 'dingtalk.json'), path.join('data', 'dingtalk.json.example')],
+  [path.join('data', 'todo.js'), path.join('data', 'todo.js.example')],
+  [path.join('data', 'todo.json'), path.join('data', 'todo.json.example')],
   [path.join('data', 'worklog.js'), path.join('data', 'worklog.js.example')],
   [path.join('data', 'worklog.json'), path.join('data', 'worklog.json.example')],
   [path.join('data', 'worklog-status.js'), path.join('data', 'worklog-status.js.example')],
