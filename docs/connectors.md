@@ -40,3 +40,26 @@ npm run connect -- remove --name leads --confirm leads
 
 连接器不做自动 PII 识别，脱敏需要显式声明字段。`data/` 已被 `.gitignore` 排除，
 提交前仍建议 `git status` 复核；不要把含客户信息的快照带进示例或截图。
+
+## 飞书待办快照（只读）
+
+飞书暂不做在线授权，只消费本机 `data/feishu.json`（格式见 `data/feishu.json.example`）。
+把开放平台 Task v2 的响应原样存进去也可以，两种形态都认：
+
+```json
+{ "fetchedAt": "2026-11-26T09:00:00+08:00",
+  "me": { "openId": "ou_xxx" },
+  "items": [
+    { "id": "task_1", "title": "确认客户方案", "due": "2026-12-01 18:00",
+      "priority": "high", "atMe": true, "link": "https://example.feishu.cn/task/1" }
+  ] }
+```
+
+或 `{ "data": { "items": [{ "guid", "summary", "due": { "timestamp" }, "completed_at", "members" }] } }`。
+`members` 里 role 为 assignee 且命中 `me.openId` 的条目标为 @我；`completed_at` 非 `"0"` 的自动跳过。
+
+- 入口：`npm run refresh -- --only todo`，之后 `todo.html` 会多出「飞书待办」来源与筛选。
+- 每份快照最多取 200 条未完成条目，标题 / 详情超长截断，`link` 只放行 http(s)。
+- 适配器契约在 `scripts/lib/im/index.js`：新增 IM 只需注册 `{ id, label, collect }`，
+  快照放 `data/<id>.json`，待办汇总按 `im.ids()` 自动并入。
+- 本模块只读快照，不联网、不接触 token / Cookie；`data/` 不入库，提交前自行复核。

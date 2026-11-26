@@ -216,6 +216,7 @@ npm run refresh                  # 再拉真实数据
 | `data/dingtalk-today.js` + `dingtalk-today.json` | `__DINGTALK_TODAY__` | 钉钉「当日活跃会话」：桥内每 90s 增量扫 `chat message list-all` 聚合当日客户群聊与客户/BTE 私聊（`scripts/lib/live/today.js` + `tools/fetch/dingtalk_today.js`，`OW_TODAY_SCAN=off` 关停）；只含会话元数据不含正文，去重消息 ID 留在 `dingtalk-today.state.json`；会话名点击经 `dingtalk://` 深链在钉钉客户端打开该会话 |
 | `data/dingtalk-todos.js` + `dingtalk-todos.json` | `__DINGTALK_TODOS__` | 钉钉事件流实时待办候选（桥内事件宿主 + 消费者；需 dws ≥1.0.62 的 `event +listen-im` 命令面，否则宿主标 fatal 停机、区块为空） |
 | `data/todo.js` + `todo.json` + `todo-devata.json` | `__TODO__` | 待办汇总清单（`todo.html`）：钉钉 @我 / 聊天任务 / 待回复候选 / 钉钉待办 / Devata 审批与任务按逾期·今天·明天·本周·更晚分组，日历视图叠加钉钉日程；Devata 登录态失效时保留上次结果并标注。完成 / 忽略 / 放回写本机 `~/.open-workbench/todo-state.json`（0600、仓库外），「待回复」来源写回与驾驶舱同一份 triage 结论 |
+| `data/feishu.json`（示例 `feishu.json.example`） | — | 飞书待办只读快照：用户自行导出标准条目或开放平台 Task v2 响应后放入，`refresh --only todo` 合并进待办清单；不联网、不保存 token / Cookie |
 | `data/ppl.js` | `__PPL__` | 鲲鹏商务项目 PPL（白名单字段） |
 | `data/presales.js` | `__PRESALES__` | QoderWake 端点状态 + Obsidian 元数据 + 钉钉知识库节点 |
 | `data/ops.js` | `__OPS__` | 钉群 AI 概要、机会、风险、待办；不含消息原文 |

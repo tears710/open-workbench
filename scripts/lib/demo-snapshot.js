@@ -48,7 +48,8 @@ function todoItems() {
     { id: 'demo:chat:3', src: 'chat', title: '整理客户 C 的 POC 复盘', dueMs: now + 86400000, dueKind: 'due', dueText: '明天 15:00', bucket: 'tomorrow', atMe: false, owner: '我', link: '' },
     { id: 'demo:approval:4', src: 'approval', title: '审批：客户 D 折扣申请', dueMs: now + 2 * 86400000, dueKind: 'due', dueText: '本周内', bucket: 'week', atMe: false, owner: '我', link: '' },
     { id: 'demo:task:5', src: 'task', title: '补全客户 E 的用量周报', dueMs: now + 5 * 86400000, dueKind: 'soft', dueText: '本周', bucket: 'week', atMe: false, owner: '我', link: '' },
-    { id: 'demo:oppty:6', src: 'oppty', title: '跟进客户 F 的二期商机', dueMs: now + 12 * 86400000, dueKind: 'soft', dueText: '更晚', bucket: 'later', atMe: false, owner: '我', link: '' }
+    { id: 'demo:oppty:6', src: 'oppty', title: '跟进客户 F 的二期商机', dueMs: now + 12 * 86400000, dueKind: 'soft', dueText: '更晚', bucket: 'later', atMe: false, owner: '我', link: '' },
+    { id: 'demo:feishu:7', src: 'feishu', title: '飞书：补齐客户 G 的交付清单', dueMs: now + 86400000, dueKind: 'due', dueText: '明天 18:00', bucket: 'tomorrow', atMe: true, owner: '我', link: '' }
   ];
 }
 
@@ -58,7 +59,7 @@ function usageStats() {
   return {
     pending: items.length, overdue: count('overdue'), today: count('today'), tomorrow: count('tomorrow'),
     week: count('week'), later: count('later'), high: 2, atMe: items.filter(x => x.atMe).length,
-    closed: 0, events: 0, bySrc: { reply: 1, atme: 1, chat: 1, approval: 1, task: 1, oppty: 1 },
+    closed: 0, events: 0, bySrc: { reply: 1, atme: 1, chat: 1, approval: 1, task: 1, oppty: 1, feishu: 1 },
     byBucket: { overdue: count('overdue'), today: count('today'), tomorrow: count('tomorrow'), week: count('week'), later: count('later') }
   };
 }
@@ -205,7 +206,8 @@ function build() {
       dingtalk: { t: '钉钉会话', ok: true, updatedAt: at, count: 1, note: '' },
       today: { t: '当日活跃会话', ok: true, updatedAt: at, count: 1, note: '' },
       devata: { t: '审批 / 任务', ok: true, updatedAt: at, count: 2, note: '' },
-      oppty: { t: '客户找过来', ok: true, updatedAt: at, count: 1, note: '' }
+      oppty: { t: '客户找过来', ok: true, updatedAt: at, count: 1, note: '' },
+      feishu: { t: '飞书待办', ok: true, updatedAt: at, count: 1, note: '' }
     },
     items: items, closed: [], events: []
   }));

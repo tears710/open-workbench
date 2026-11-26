@@ -19,6 +19,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const config = require('../config');
+const im = require('../im');
 
 const VERSION = 1;
 const STATE_FILE = 'todo-state.json';
@@ -33,6 +34,7 @@ const SRC = Object.freeze({
   approval: { t: '审批', ico: '✓' },
   task: { t: '任务', ico: '☑' },
   dcard: { t: '钉钉待办', ico: '◆' },
+  feishu: { t: '飞书待办', ico: '❖' },
   oppty: { t: '商机跟进', ico: '◎' }
 });
 const PRIORITY_RANK = { high: 3, mid: 2, low: 1 };
@@ -357,6 +359,29 @@ function opptyItems(doc, now) {
   return out;
 }
 
+/* 外部 IM 适配器（飞书等）产出的标准条目；字段校验与去完成在 scripts/lib/im。 */
+function imItems(id, res, now) {
+  const out = [];
+  for (const t of (res && res.items) || []) {
+    out.push(makeItem({
+      id: 'im:' + id + ':' + (t.id || hashId(t.title + '|' + (t.dueMs || ''))),
+      src: id,
+      title: t.title,
+      detail: t.detail,
+      channel: id,
+      atMs: t.atMs,
+      dueMs: t.dueMs,
+      dueText: t.dueMs ? '有截止' : '',
+      priority: t.priority,
+      atMe: t.atMe,
+      tags: t.tags,
+      link: t.link,
+      now: now
+    }));
+  }
+  return out;
+}
+
 function approvalItems(devata, now) {
   const out = [];
   const rows = (devata && devata.approval && devata.approval.items) || [];
@@ -536,6 +561,9 @@ function compose(input) {
   const triRows = input.triageRows || {};
   const triClosed = input.triageClosed || null;
   const state = input.state && input.state.items ? input.state : { items: {} };
+  const imDocs = input.im || {};
+  const imRes = {};
+  for (const id of im.ids()) imRes[id] = im.collect(id, imDocs[id] || null, { now: now });
   const docsAt = {
     reply: candidates && candidates.updatedAt,
     dingtalk: dingtalk && (dingtalk._fetchedAt || dingtalk.fetchedAt),
@@ -557,6 +585,7 @@ function compose(input) {
   items = items.concat(approvalItems(devata, now));
   items = items.concat(devataTaskItems(devata, now));
   items = items.concat(opptyItems(oppty, now));
+  for (const id of im.ids()) items = items.concat(imItems(id, imRes[id], now));
   items = dedupeTasks(dedupe(items));
 
   const closed = [];
@@ -678,6 +707,18 @@ function compose(input) {
       note: (oppty && (oppty.note || ((oppty.sources || {}).minutes || {}).note)) || (oppty ? '' : '未生成商机信号')
     }
   };
+  /* 只有本机确实放了 data/<id>.json 才出现在源状态栏，避免给不用飞书的客户挂红点 */
+  for (const id of im.ids()) {
+    if (!imDocs[id]) continue;
+    const r = imRes[id];
+    sources[id] = {
+      t: (im.providerOf(id) || {}).label || id,
+      ok: r.ok,
+      updatedAt: r.updatedAt,
+      count: r.count,
+      note: r.note || ''
+    };
+  }
 
   return {
     version: VERSION,
@@ -715,6 +756,11 @@ function build(opts) {
   const candidates = o.candidates !== undefined ? o.candidates : readJson(path.join(dataDir, 'reply-candidates.json'));
   const devata = o.devata !== undefined ? o.devata : readJson(path.join(dataDir, 'todo-devata.json'));
   const oppty = o.oppty !== undefined ? o.oppty : readJson(path.join(dataDir, 'oppty.json'));
+  let imDocs = o.im;
+  if (imDocs === undefined) {
+    imDocs = {};
+    for (const id of im.ids()) imDocs[id] = im.readSnapshot(root, id);
+  }
   let triageRes = o.triage;
   let triageRows = o.triageRows;
   let triageClosed = o.triageClosed;
@@ -734,6 +780,7 @@ function build(opts) {
   const state = o.state !== undefined ? o.state : loadState({ home: o.home, stateFile: o.stateFile });
   return compose({
     now: now, dingtalk: dingtalk, today: today, candidates: candidates, devata: devata, oppty: oppty,
+    im: imDocs,
     triage: triageRes, triageRows: triageRows, triageClosed: triageClosed, state: state
   });
 }

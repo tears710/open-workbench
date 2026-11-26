@@ -19,8 +19,8 @@
     { k: 'week', t: '本周' },
     { k: 'later', t: '更晚' }
   ];
-  const SRC_T = { reply: '待回复', atme: '@我', chat: '聊天任务', approval: '审批', task: '任务', dcard: '钉钉待办', oppty: '商机跟进' };
-  const SRC_CLS = { reply: 'blue', atme: 'red', chat: 'purple', approval: 'amber', task: 'green', dcard: '', oppty: 'b' };
+  const SRC_T = { reply: '待回复', atme: '@我', chat: '聊天任务', approval: '审批', task: '任务', dcard: '钉钉待办', feishu: '飞书待办', oppty: '商机跟进' };
+  const SRC_CLS = { reply: 'blue', atme: 'red', chat: 'purple', approval: 'amber', task: 'green', dcard: '', feishu: 'blue', oppty: 'b' };
   const WEEK_T = ['日', '一', '二', '三', '四', '五', '六'];
   const F = { src: 'all' };
   const ST = { doc: window.__TODO__ || null, live: false, offline: false, busy: '', cal: new Date(), sel: '', tab: 'list', subscribed: false };
@@ -113,7 +113,7 @@
   }
   function renderSources() {
     const s = (ST.doc && ST.doc.sources) || {};
-    const order = ['reply', 'dingtalk', 'today', 'oppty', 'devata'];
+    const order = ['reply', 'dingtalk', 'today', 'oppty', 'devata', 'feishu'];
     const html = order.filter(function (k) { return s[k]; }).map(function (k) {
       const x = s[k] || {};
       const bad = !x.ok;
@@ -136,7 +136,7 @@
   function renderSrcFilter() {
     const s = stats(), bySrc = s.bySrc || {};
     const opts = [{ v: 'all', t: '全部', n: s.pending || 0 }, { v: '@me', t: '@我', n: s.atMe || 0 }];
-    ['reply', 'chat', 'approval', 'task', 'dcard', 'oppty'].forEach(function (k) {
+    ['reply', 'chat', 'approval', 'task', 'dcard', 'feishu', 'oppty'].forEach(function (k) {
       if (bySrc[k]) opts.push({ v: k, t: SRC_T[k], n: bySrc[k] });
     });
     if (F.src !== 'all' && F.src !== '@me' && !bySrc[F.src]) F.src = 'all';
