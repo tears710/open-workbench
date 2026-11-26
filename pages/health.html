@@ -56,7 +56,7 @@
     <div class="wrap">
       <section>
         <p class="lead"><b>系统健康</b><span class="ti" tabindex="0" aria-label="系统健康说明" data-tip-html="#tip-health-lead"></span></p>
-        <div id="tip-health-lead" hidden>只回答一个问题：<b>现在还能不能取到数</b>。按取数通道分四类——<b>CLI 登录态</b>（本机命令行自管登录态）/ <b>MCP 连接器</b>（按 Qoder 连接器口径：传输方式 · 生效来源 · 工具数）/ <b>本地 Cookie 直连</b>（一份共享 BUC 会话覆盖全部内网平台）/ <b>Agent 应用</b>（本机编码智能体自动扫描）。各类独立检测、独立降级，全部由本地服务自动探测并落盘——页面打开零请求零等待；本地桥在线时可逐类<b>重新检测</b>。<b>接入全部自动扫描</b>：CLI / Cookie 域 / Agent 发现即列入「接入管理」，当前已接入默认开启，扫描发现的其他默认关闭、<b>默认隐藏</b>（展开可开启）。未装 / 未配置的项整项隐藏，不出灰色行。数据<b>从哪来</b>见「数据源」页；平台与环境入口目录见「环境入口」页。</div>
+        <div id="tip-health-lead" hidden>只回答一个问题：<b>现在还能不能取到数</b>。按取数通道分四类——<b>CLI 登录态</b>（本机命令行自管登录态）/ <b>MCP 连接器</b>（按 Qoder 连接器口径：传输方式 · 生效来源 · 工具数）/ <b>本地 Cookie 直连</b>（一份共享 OA 登录态覆盖全部内网平台）/ <b>Agent 应用</b>（本机编码智能体自动扫描）。各类独立检测、独立降级，全部由本地服务自动探测并落盘——页面打开零请求零等待；本地桥在线时可逐类<b>重新检测</b>。<b>接入全部自动扫描</b>：CLI / Cookie 域 / Agent 发现即列入「接入管理」，当前已接入默认开启，扫描发现的其他默认关闭、<b>默认隐藏</b>（展开可开启）。未装 / 未配置的项整项隐藏，不出灰色行。数据<b>从哪来</b>见「数据源」页；平台与环境入口目录见「环境入口」页。</div>
 
         <div id="ownBar"></div>
       </section>
@@ -106,7 +106,7 @@
             <h3>会话与 Cookie 直连<span class="ti" tabindex="0" aria-label="会话与 Cookie 说明" data-tip-html="#tip-h-cookie"></span></h3>
             <div class="sec-act"><a class="hint" href="profile.html#cookies">管理凭据 →</a><span class="hint" id="cookieMeta"></span><button type="button" class="btn sm primary" id="cookieRenew" hidden>续期并复检</button><button type="button" class="btn sm" data-recheck="cookie">重新检测</button></div>
           </div>
-          <div id="tip-h-cookie" hidden>顶部会话卡＝<b>当前账号与共享 BUC 会话状态</b>：本地桥在线取个人中心最近校验、离线取上次判活结果，<b>谁新用谁</b>（结论相反时按时间取新）；下方为逐平台判活。内网平台<b>共用一份 BUC 会话</b>：只存一份、只校验一次身份，取数时对其下所有平台生效。判活由 <code>tools/gen_sysstatus.py</code> 执行——Cookie 只在 Python 侧内存拼请求头，<b>Node 与页面全程不碰 Cookie</b>，只落条数与域名。会话失效表现为跳 SSO 或返回 HTML 拦截页，<b>浏览器打开对应平台一次即续期</b>。本地桥在线时可点<b>「续期并复检」</b>：一次性打开全部过期平台的入口（只开 <code>config/platforms.json</code> 登记的 https 地址，不接受自定义链接），SSO 静默续期后自动重跑本页判活。平台清单与判活规格在 <code>config/platforms.json</code>。<b>接入管理</b>：cookie 库里的内网域自动扫描发现（<code>security.cookieDomains</code> 父域下全部 host，只记条数）；已登记平台默认开启，扫描发现的新域默认关闭、<b>默认隐藏</b>——展开可开启（按「页面可达且不跳 SSO」判活）或关闭，开关持久化在 <code>config.json</code> 的 <code>integrations.cookie</code>。</div>
+          <div id="tip-h-cookie" hidden>顶部会话卡＝<b>当前账号与共享 OA 登录态状态</b>：本地桥在线取个人中心最近校验、离线取上次判活结果，<b>谁新用谁</b>（结论相反时按时间取新）；下方为逐平台判活。内网平台<b>共用一份 OA 登录态</b>：只存一份、只校验一次身份，取数时对其下所有平台生效。判活由 <code>tools/gen_sysstatus.py</code> 执行——Cookie 只在 Python 侧内存拼请求头，<b>Node 与页面全程不碰 Cookie</b>，只落条数与域名。会话失效表现为跳 SSO 或返回 HTML 拦截页，<b>浏览器打开对应平台一次即续期</b>。本地桥在线时可点<b>「续期并复检」</b>：一次性打开全部过期平台的入口（只开 <code>config/platforms.json</code> 登记的 https 地址，不接受自定义链接），SSO 静默续期后自动重跑本页判活。平台清单与判活规格在 <code>config/platforms.json</code>。<b>接入管理</b>：cookie 库里的内网域自动扫描发现（<code>security.cookieDomains</code> 父域下全部 host，只记条数）；已登记平台默认开启，扫描发现的新域默认关闭、<b>默认隐藏</b>——展开可开启（按「页面可达且不跳 SSO」判活）或关闭，开关持久化在 <code>config.json</code> 的 <code>integrations.cookie</code>。</div>
           <div class="card sess-grid" id="sessWrap"><div class="pf-note">加载中…</div></div>
           <div class="mcp-bar" id="cookieScanBar" hidden></div>
           <div id="cookieScanList" hidden></div>

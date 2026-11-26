@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from sa_cookies import cookie_store, load_kunpeng as _load_kunpeng  # noqa: E402
+from kunpeng_adapter import fallback_store, load_kunpeng as _load_kunpeng  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 TOOLS = ROOT / "tools"
@@ -24,7 +24,7 @@ def load_config():
 
 
 def load_kunpeng():
-    """kunpeng 模块查找统一走 sa_cookies（OW_KUNPENG_TOOLS → ~/.qoder/skills → ~/.qoderwork/tools），需支持 project_search。"""
+    """客户经营可选集成：kunpeng_adapter 负责查找（OW_KUNPENG_TOOLS → ~/.qoder/skills → ~/.qoderwork/tools）。"""
     return _load_kunpeng(require="KunpengEcidClient.project_search").KunpengEcidClient
 
 
@@ -112,7 +112,7 @@ def main():
     states = [state_map[s] for s in state_names if s in state_map]
     KunpengEcidClient = load_kunpeng()
     try:
-        rows, total = pull_all(KunpengEcidClient(cookie_store(fallback=True)), view_id, states, maximum)
+        rows, total = pull_all(KunpengEcidClient(fallback_store()), view_id, states, maximum)
     except RuntimeError as exc:
         msg = str(exc)
         if "挑战页" not in msg and "登录态失效" not in msg:

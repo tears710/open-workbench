@@ -1,163 +1,156 @@
 'use strict';
-
+/* 插件包：清单校验 + 安装/升级保护/启停/卸载（真实 HTTP）+ 页面与资源托管护栏 */
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { execFileSync } = require('node:child_process');
+const { spawn } = require('node:child_process');
 
 const root = path.join(__dirname, '..');
-const caps = require(path.join(root, 'scripts', 'lib', 'caps'));
-const config = require(path.join(root, 'scripts', 'lib', 'config'));
-const capsdoc = require(path.join(root, 'scripts', 'lib', 'capsdoc'));
-const PLUGINS = require(path.join(root, 'assets', 'models', 'plugins-model'));
-const MODEL = require(path.join(root, 'assets', 'models', 'datasource-model'));
+const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
+const pluginLib = require('../scripts/lib/plugins');
 
-function withHome(t) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sa-plugins-'));
-  const prev = process.env.OW_HOME;
-  process.env.OW_HOME = dir;
-  t.after(() => { if (prev === undefined) delete process.env.OW_HOME; else process.env.OW_HOME = prev; });
-  return dir;
-}
-const byId = arr => Object.fromEntries(arr.map(p => [p.id, p]));
-const allState = s => Object.fromEntries(MODEL.caps.map(c => [c.id, { state: s }]));
+test('清单契约：合法包通过，坏字段被逐条拦下', () => {
+  const ok = { schema: 1, id: 'demo-pack', name: '演示', version: '1.0.0', pages: [{ id: 'demo', file: 'demo.html', t: '演示页', ico: '◈', module: 'knowledge' }] };
+  assert.deepEqual(pluginLib.validate(ok), []);
+  const bad = JSON.parse(JSON.stringify(ok));
+  bad.schema = 2;
+  bad.id = 'Bad_Id';
+  bad.version = 'v1';
+  bad.pages[0].file = '../x.html';
+  bad.pages[0].module = '';
+  const errs = pluginLib.validate(bad);
+  for (const k of [/schema/, /id/, /version/, /file/, /module/]) assert.ok(errs.some(e => k.test(e)), String(k) + ' 应报错');
+  const dup = JSON.parse(JSON.stringify(ok));
+  dup.pages.push(Object.assign({}, dup.pages[0]));
+  assert.ok(pluginLib.validate(dup).some(e => /重复/.test(e)), '页面 id 重复要报错');
+});
 
-test('插件注册表与 core.js PAGES 双向对齐（一对一，id==页面 id）', () => {
-  const core = fs.readFileSync(path.join(root, 'assets', 'components', 'core.js'), 'utf8');
-  const block = core.match(/const PAGES = \[([\s\S]*?)\n  \];/);
-  assert.ok(block, 'core.js 应存在 PAGES 数组');
-  const pageIds = Array.from(block[1].matchAll(/\{ id: '([\w-]+)', file: '/g)).map(m => m[1]);
-  const pluginIds = PLUGINS.plugins.map(p => p.id);
-  assert.equal(new Set(pluginIds).size, pluginIds.length, '插件 id 不可重复');
-  assert.deepEqual([...pluginIds].sort(), [...pageIds].sort(), '每个 PAGES 页面必须有且仅有一个插件登记');
-  assert.deepEqual(PLUGINS.plugins.filter(p => p.core).map(p => p.id).sort(),
-    ['access', 'index', 'profile', 'settings', 'setup'], 'core 插件恰为驾驶舱/个人中心/系统设置/接入向导/访问与设备');
-  for (const p of PLUGINS.plugins) {
-    if (p.guide) assert.ok(!p.core, p.id + '：core 页不需要接入指引');
-    assert.ok(p.d && p.d.length > 0, p.id + '：缺一句话说明');
+test('接线：导航合并插件注册表、设置页有插件市场、文档与包骨架齐全', () => {
+  const core = fs.readFileSync(path.join(root, 'assets/components/core.js'), 'utf8');
+  assert.match(core, /CAPS && CAPS\.registry/, '壳层读插件注册表');
+  assert.match(core, /location\.protocol === 'file:'/, 'file:// 下跳过合并（桌面走桥）');
+  assert.match(core, /p\.plugin \? '插件『/, '命令面板标注插件来源');
+  assert.ok(!/id: 'ipd', file: 'ipd\.html'/.test(core), 'ipd 不再是核心页面');
+
+  const st = fs.readFileSync(path.join(root, 'assets/pages/settings.js'), 'utf8');
+  assert.match(st, /\{ id: 'market', t: '插件市场' \}/, '设置页有插件市场分栏');
+  for (const act of ['install', 'toggle', 'uninstall']) assert.match(st, new RegExp('data-pk="' + act + '"'), '市场行内按钮 ' + act);
+  assert.match(st, /\/plugins\/' \+ act/, '动作走桥接口');
+  assert.match(st, /可升级|本地已修改/, '市场行展示升级与改动状态');
+
+  const doc = fs.readFileSync(path.join(root, 'docs/plugins.md'), 'utf8');
+  for (const r of ['`/plugins`', '`/plugins/install`', '`/plugins/toggle`', '`/plugins/uninstall`', '/plugin-asset/']) {
+    assert.ok(doc.includes(r), '文档应覆盖 ' + r);
+  }
+  for (const f of ['plugins/ipd/plugin.json', 'plugins/ipd/pages/ipd.html', 'plugins/ipd/assets/pages/ipd.js']) {
+    assert.ok(fs.existsSync(path.join(root, f)), '包骨架缺少 ' + f);
   }
 });
 
-test('pluginsVisible：auto 跟随能力判定，无控制能力常显', () => {
-  const v = byId(caps.pluginsVisible(allState('unconfigured'), { plugins: {} }));
-  assert.equal(v.workflow.visible, true, '无控制能力的页 auto 常显');
-  assert.equal(v.workflow.depsOk, true);
-  assert.equal(v.okr.visible, false, '控制能力未就绪即隐藏');
-  assert.equal(v.okr.depsOk, false);
-  const ok = byId(caps.pluginsVisible(allState('ok'), { plugins: {} }));
-  assert.equal(ok.okr.visible, true);
-  assert.equal(ok.lifecycle.visible, true);
-});
+/* ---------------- 真实桥 ---------------- */
+const PORT = 20900 + Math.floor(Math.random() * 800);
+const BASE = 'http://127.0.0.1:' + PORT;
+let home, sroot, child;
 
-test('pluginsVisible：off 隐藏 / on 强制可见 / core 恒可见', () => {
-  let v = byId(caps.pluginsVisible(allState('ok'), { plugins: { okr: 'off', workflow: 'off' } }));
-  assert.equal(v.okr.visible, false);
-  assert.equal(v.okr.mode, 'off');
-  assert.equal(v.workflow.visible, false, '无依赖页也可手动关闭');
-
-  v = byId(caps.pluginsVisible(allState('unconfigured'), { plugins: { okr: 'on' } }));
-  assert.equal(v.okr.visible, true, 'on 忽略依赖缺失');
-  assert.equal(v.okr.depsOk, false);
-
-  v = byId(caps.pluginsVisible(allState('unconfigured'), { plugins: { index: 'off', settings: 'off' } }));
-  assert.equal(v.index.visible, true, 'core 插件不可关闭');
-  assert.equal(v.settings.mode, 'core');
-});
-
-test('pluginsVisible：guide 与控制能力随结果携带（不重复登记，由 caps[].pages 反推）', () => {
-  const v = byId(caps.pluginsVisible(allState('unconfigured'), { plugins: {} }));
-  assert.equal(v.leads.guide, 'aitable-leads');
-  assert.deepEqual(v.leads.caps, ['leads']);
-  assert.equal(v.report.guide, 'aitable-daily-report');
-  assert.equal(v.workflow.guide, null);
-});
-
-test('capsdoc.doc 物化 plugins 与 setup 段；空配置 setup.done=false', (t) => {
-  const dir = withHome(t);
-  config.save({ plugins: { okr: 'off' }, setup: { done: true, steps: { env: 'done' }, completedAt: '2026-10-17T00:00:00Z' } });
-  const d = capsdoc.doc({}, []);
-  assert.ok(d.plugins, '物化应带 plugins 段');
-  assert.equal(d.plugins.okr.visible, false);
-  assert.equal(d.plugins.index.visible, true, 'core 恒可见');
-  assert.equal(d.plugins.workflow.visible, true, '空能力结果下无 caps 控制的页仍可见');
-  assert.equal(d.setup.done, true);
-
-  const dir2 = fs.mkdtempSync(path.join(os.tmpdir(), 'sa-plugins-empty-'));
-  process.env.OW_HOME = dir2;
-  const d2 = capsdoc.doc(null, null);
-  process.env.OW_HOME = dir;
-  assert.ok(d2.generatedAt);
-  assert.equal(d2.setup.done, false, '空配置：向导未完成');
-  assert.equal(d2.plugins.okr.visible, false, '空能力结果下受控页 auto 跟随能力（未就绪）');
-  fs.rmSync(dir2, { recursive: true, force: true });
-  fs.rmSync(dir, { recursive: true, force: true });
-});
-
-test('config sanitize：plugins 只收 auto/on/off，setup.steps 只收合法状态', () => {
-  const out = config.sanitize({
-    plugins: { okr: 'off', Bad: 'on', leads: 'yes', workflow: 'auto' },
-    setup: { done: true, completedAt: '2026-10-17T00:00:00.000Z', junk: 1, steps: { env: 'done', cookie: 'skipped', bad: 'x', 'Bad Key': 'done' } }
+function req(method, p, body) {
+  return fetch(BASE + p, {
+    method,
+    headers: { 'Content-Type': 'application/json', 'X-Open-Workbench': '1' },
+    body: body ? JSON.stringify(body) : undefined
+  }).then(async r => {
+    const text = await r.text();
+    let json = null;
+    try { json = JSON.parse(text); } catch (e) { /* 非 JSON */ }
+    return { status: r.status, text, json };
   });
-  assert.deepEqual(out.plugins, { okr: 'off', workflow: 'auto' });
-  assert.equal(out.setup.done, true);
-  assert.equal(out.setup.completedAt, '2026-10-17T00:00:00.000Z');
-  assert.deepEqual(out.setup.steps, { env: 'done', cookie: 'skipped' });
-  assert.equal(out.setup.junk, undefined);
+}
+
+test.before(async () => {
+  home = fs.mkdtempSync(path.join(os.tmpdir(), 'ow-plugin-home-'));
+  sroot = fs.mkdtempSync(path.join(os.tmpdir(), 'ow-plugin-root-'));
+  fs.mkdirSync(path.join(sroot, 'data'), { recursive: true });
+  fs.mkdirSync(path.join(sroot, 'pages'), { recursive: true });
+  fs.cpSync(path.join(root, 'plugins'), path.join(sroot, 'plugins'), { recursive: true });
+  fs.writeFileSync(path.join(sroot, 'package.json'), JSON.stringify({ name: 'open-workbench', version: pkg.version }));
+  child = spawn(process.execPath, [path.join(root, 'scripts', 'bridge.js')], {
+    env: Object.assign({}, process.env, {
+      OW_HOME: home, OW_ROOT: sroot, OW_BRIDGE_PORT: String(PORT), OW_EVENTS_HOST: 'off'
+    }),
+    stdio: 'ignore'
+  });
+  for (let i = 0; i < 60; i++) {
+    try { const r = await fetch(BASE + '/health'); if (r.ok) return; } catch (e) { /* 等待启动 */ }
+    await new Promise(r => setTimeout(r, 100));
+  }
+  throw new Error('bridge 未在预期时间内启动');
 });
 
-test('config save：plugins 为整段替换语义（与 features 同款）', (t) => {
-  const dir = withHome(t);
-  config.save({ plugins: { okr: 'off' } });
-  config.save({ plugins: { leads: 'on' } });
-  assert.deepEqual(config.load().plugins, { leads: 'on' }, '第二次提交整段替换，不残留 okr');
-  assert.deepEqual(config.resolved().plugins, { leads: 'on' }, 'resolved() 须带 plugins（设置页回显依赖）');
-  assert.equal(config.resolved().setup.done, false);
-  fs.rmSync(dir, { recursive: true, force: true });
+test.after(() => {
+  if (child) child.kill('SIGKILL');
+  for (const d of [home, sroot]) { try { fs.rmSync(d, { recursive: true, force: true }); } catch (e) { /* 忽略 */ } }
 });
 
-test('setup.js plugin 子命令：合法写入 / 未知 id 拒绝 / core 拒绝关闭', (t) => {
-  const dir = withHome(t);
-  const saRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'sa-plugins-root-'));
-  const runSetup = (args) => {
-    const env = { OW_HOME: dir, OW_ROOT: saRoot, HOME: dir, PATH: '/usr/bin:/bin', NO_PROXY: '127.0.0.1,localhost' };
-    try {
-      const out = execFileSync(process.execPath, [path.join(root, 'scripts', 'setup.js')].concat(args),
-        { env, encoding: 'utf8', timeout: 120000, stdio: ['ignore', 'pipe', 'pipe'] });
-      return { code: 0, json: JSON.parse(out.trim().split('\n').pop()) };
-    } catch (e) {
-      return { code: e.status, json: JSON.parse(String(e.stdout).trim().split('\n').pop()) };
-    }
-  };
-  const ok = runSetup(['plugin', 'okr', 'off']);
-  assert.equal(ok.json.ok, true, JSON.stringify(ok.json));
-  assert.equal(ok.json.mode, 'off');
-  assert.equal(config.readJson(path.join(dir, 'config.json')).plugins.okr, 'off');
+test('HTTP：市场列表 → 安装 → 幂等 → 页面/资源可达 → 改动保护 → 启停 → 卸载', async () => {
+  const cat = await req('GET', '/plugins');
+  assert.equal(cat.status, 200);
+  assert.equal(cat.json.ok, true);
+  assert.equal(cat.json.summary.total, 1, '目录里只有 ipd');
+  const ipd = cat.json.packs[0];
+  assert.equal(ipd.id, 'ipd');
+  assert.equal(ipd.installed, false);
 
-  const core = runSetup(['plugin', 'index', 'off']);
-  assert.equal(core.json.ok, false);
-  assert.match(core.json.error, /核心页/);
+  const first = await req('POST', '/plugins/install', { id: 'ipd' });
+  assert.equal(first.status, 200);
+  assert.equal(first.json.action, 'created');
+  assert.ok(fs.existsSync(path.join(home, 'plugins', 'ipd', '.open-workbench.json')), '安装指纹落盘');
 
-  const bad = runSetup(['plugin', 'nope', 'on']);
-  assert.equal(bad.json.ok, false);
-  assert.match(bad.json.error, /未知插件 id/);
+  const page = await req('GET', '/ipd.html');
+  assert.equal(page.status, 200);
+  assert.match(page.text, /plugin-asset\/ipd\/assets\/pages\/ipd\.js/, '页面由桥托管');
+  const css = await req('GET', '/plugin-asset/ipd/assets/css/ipd.css');
+  assert.equal(css.status, 200);
+  const trav = await req('GET', '/plugin-asset/ipd/%2e%2e%2f%2e%2e%2fpackage.json');
+  assert.equal(trav.status, 403, '路径穿越被拒');
 
-  const badMode = runSetup(['plugin', 'okr', 'enable']);
-  assert.equal(badMode.json.ok, false);
-  fs.rmSync(dir, { recursive: true, force: true });
-  fs.rmSync(saRoot, { recursive: true, force: true });
-});
+  const again = await req('POST', '/plugins/install', { id: 'ipd' });
+  assert.equal(again.status, 200);
+  assert.equal(again.json.action, 'unchanged');
 
-test('前端契约：core.js 插件优先可见性 / 设置页插件中心 / settings.html 挂载注册表', () => {
-  const core = fs.readFileSync(path.join(root, 'assets', 'components', 'core.js'), 'utf8');
-  assert.match(core, /CAPS\.plugins/);
-  assert.match(core, /function pageVisible\(id\)/);
-  assert.match(core, /setup\.html#guide\//, 'capGate 应给接入指引出口');
-  const st = fs.readFileSync(path.join(root, 'assets', 'pages', 'settings.js'), 'utf8');
-  assert.match(st, /function pluginsSec\(\)/);
-  assert.match(st, /data-pluginf/);
-  assert.match(st, /插件中心/);
-  const html = fs.readFileSync(path.join(root, 'pages', 'settings.html'), 'utf8');
-  assert.match(html, /\.\.\/assets\/models\/plugins-model\.js/);
+  const listed = await req('GET', '/plugins');
+  assert.equal(listed.json.summary.installed, 1);
+  assert.equal(listed.json.summary.enabled, 1);
+  assert.equal(listed.json.packs[0].modified, false);
+
+  fs.appendFileSync(path.join(home, 'plugins', 'ipd', 'pages', 'ipd.html'), '\n本地改动');
+  const blocked = await req('POST', '/plugins/install', { id: 'ipd' });
+  assert.equal(blocked.status, 409, '改动后拒绝覆盖');
+  const forced = await req('POST', '/plugins/install', { id: 'ipd', force: true });
+  assert.equal(forced.status, 200);
+  assert.equal(forced.json.action, 'updated');
+
+  const off = await req('POST', '/plugins/toggle', { id: 'ipd', enabled: false });
+  assert.equal(off.status, 200);
+  assert.equal(off.json.enabled, false);
+  const gone = await req('GET', '/ipd.html');
+  assert.equal(gone.status, 404, '停用后页面不再托管');
+  const capsOff = await req('GET', '/caps');
+  assert.ok(!(capsOff.json.registry.pages || []).some(p => p.id === 'ipd'), '停用后注册表为空');
+
+  const on = await req('POST', '/plugins/toggle', { id: 'ipd', enabled: true });
+  assert.equal(on.status, 200);
+  const capsOn = await req('GET', '/caps');
+  assert.ok(capsOn.json.registry.pages.some(p => p.id === 'ipd'), '启用后注册表含 ipd');
+  assert.equal(capsOn.json.plugins.ipd.visible, true);
+  const snap = fs.readFileSync(path.join(sroot, 'data', '_caps.js'), 'utf8');
+  assert.match(snap, /"registry"/, '能力快照携带插件注册表');
+
+  const gone2 = await req('POST', '/plugins/uninstall', { id: 'ipd' });
+  assert.equal(gone2.status, 200);
+  assert.equal(gone2.json.action, 'uninstalled');
+  assert.equal(fs.existsSync(path.join(home, 'plugins', 'ipd')), false);
+  assert.ok(fs.readdirSync(path.join(home, 'plugins', '.trash')).length >= 1, '卸载移入回收目录');
+  const after = await req('GET', '/ipd.html');
+  assert.equal(after.status, 404);
 });

@@ -16,8 +16,7 @@ const ROOT = path.join(__dirname, '..');
 const wakeproxy = require('../scripts/lib/wakeproxy');
 
 /* ---------------- 假上游：Basic Auth 校验 + 嵌入限制头 + 302 + 最小 WS 握手 ---------------- */
-const UP_PORT = 19321 + Math.floor(Math.random() * 500);
-const UP_BASE = 'http://127.0.0.1:' + UP_PORT;
+let UP_BASE = '';  /* 由 listen(0) 分配，避免与并行用例的随机端口撞车 */
 const USER = 'ecs-user', SECRET = 'ecs-secret';
 const GOOD = 'Basic ' + Buffer.from(USER + ':' + SECRET).toString('base64');
 
@@ -50,10 +49,11 @@ function reqProxy(p, opt) {
 test.before(async () => {
   tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'sa-wakeproxy-'));
   fs.mkdirSync(path.join(tmpRoot, 'tools'), { recursive: true });
-  writeLifecycle();
   /* credctl stub：wakeproxy 以 root 隔离 require，注入固定条目，不碰真实凭据库 */
   fs.writeFileSync(path.join(tmpRoot, 'tools', 'credctl.js'), "module.exports = { get: function (n) { return n === 'stub-cred' ? { user: '" + USER + "', password: '" + SECRET + "' } : null; } };");
-  await new Promise(r => upstream.listen(UP_PORT, '127.0.0.1', r));
+  await new Promise(r => upstream.listen(0, '127.0.0.1', r));
+  UP_BASE = 'http://127.0.0.1:' + upstream.address().port;
+  writeLifecycle();
   px = await wakeproxy.create({ root: tmpRoot, rootHash: 'cafe1234', ports: [0, 0, 0] }); /* 随机口，不与在跑的真桥（占 8770）撞车 */
   const ecs = px.list.filter(x => x.id === 'ecs')[0];
   assert.ok(ecs, 'ecs 监听必须起来');

@@ -198,17 +198,22 @@ test('cred atom: credctl names, OW_LLM_API_KEY env, and lifecycle.ops.llm.cred o
   assert.equal(caps.evaluate(custom, probesStub).ops.state, 'ok');
 });
 
-test('session atoms: buc via profile lastCheck or chrome source; dws via injected probe', (t) => {
+test('session atoms: oa via profile lastCheck or browser source; manual needs saved cookie; dws via injected probe', (t) => {
   const dir = tmpCtx(t);
   const base = okBase(dir);
   assert.equal(caps.evaluate(base, probesStub).okr.state, 'ok');
 
-  const chrome = Object.assign({}, base, { profile: { source: { mode: 'chrome' } } });
+  const chrome = Object.assign({}, base, { profile: { source: { mode: 'chrome', browser: 'edge' } } });
   assert.equal(caps.evaluate(chrome, probesStub).okr.state, 'ok');
+
+  const manualBare = Object.assign({}, base, { profile: { source: { mode: 'manual' } } });
+  assert.equal(caps.evaluate(manualBare, probesStub).okr.state, 'unconfigured');
+  const manualSet = Object.assign({}, base, { profile: { source: { mode: 'manual' }, session: { value: 'a=1' } } });
+  assert.equal(caps.evaluate(manualSet, probesStub).okr.state, 'ok');
 
   const anon = Object.assign({}, base, { profile: null });
   const r = caps.evaluate(anon, probesStub);
-  assert.ok(r.okr.missing.some(m => m.kind === 'session' && m.name === 'buc' && /个人中心登录/.test(m.fix)));
+  assert.ok(r.okr.missing.some(m => m.kind === 'session' && m.name === 'oa' && /OA 系统链接/.test(m.fix)));
 
   const noDws = caps.evaluate(anon, { module: () => true, dwsSession: () => false, bridge: () => true });
   assert.ok(noDws.leads.missing.some(m => m.kind === 'session' && m.name === 'dws' && /dws auth login/.test(m.fix)));

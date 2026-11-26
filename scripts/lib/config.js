@@ -26,6 +26,11 @@ const ENV_MAP = {
   'bins.magpie': 'MAGPIE_BIN',
   'browser.cdp': 'CHROME_CDP',
   'browser.chromeProfile': 'CHROME_PROFILE',
+  'browser.browser': 'OW_BROWSER',
+  'browser.debugPort': 'OW_CDP_PORT',
+  'browser.profileDir': 'OW_CDP_PROFILE',
+  'browser.chromePath': 'OW_CDP_CHROME',
+  'login.oaUrl': 'OW_OA_URL',
   'magpie.gateway': 'OW_MAGPIE_GATEWAY'
 };
 
@@ -57,7 +62,15 @@ function defaults() {
       /* magpie 本地模型网关（Agent 调度页）：CLI 只用于列 agent / 切模型 / 应用 profile */
       magpie: 'magpie'
     },
-    browser: { cdp: 'http://127.0.0.1:9222/json/list', chromeProfile: 'Default' },
+    /* cdp = 只读探测用的 DevTools 端点；debugPort/profileDir/chromePath 是「工作台专用浏览器」
+     * （scripts/lib/cdp.js）：独立数据目录 + 调试端口，免系统权限读取 OA 登录态 */
+    browser: {
+      cdp: 'http://127.0.0.1:9222/json/list', chromeProfile: 'Default', browser: 'chrome',
+      debugPort: 9333, profileDir: '', chromePath: ''
+    },
+    /* OA 登录默认值（每用户可在个人中心覆盖）：oaUrl 留空时沿用阿里 CRD；
+     * domains 为该 OA 会话 Cookie 的生效后缀（留空按 oaUrl 自动推导） */
+    login: { oaUrl: '', oaName: '', domains: [], checkUrl: '' },
     refresh: { groups, timeoutSec: {} },
     security: { cookieDomains: ['example.com', 'example.com'] },
     /* MCP 连接器（scripts/lib/mcp.js）：live = none|effective|all（refresh 时握手范围）；
@@ -344,7 +357,7 @@ function resolveBins(v) {
   }
   return out;
 }
-/* kunpengTools 为空时按 sa_cookies.py 的同序候选目录找 */
+/* kunpengTools 为空时按 kunpeng_adapter.py 的同序候选目录找 */
 function resolveKunpeng(v) {
   const cands = (v ? [expand(v)] : []).concat([
     path.join(os.homedir(), '.qoder', 'skills', 'kunpeng-ecid-mcp'),
@@ -352,6 +365,15 @@ function resolveKunpeng(v) {
   ]);
   for (const d of cands) if (fs.existsSync(path.join(d, 'kunpeng_ecid.py'))) return { resolved: d, exists: true };
   return { resolved: cands[0] || '', exists: false };
+}
+/* 外部 Python 模块目录（module:<name> 探针的 PYTHONPATH）：只登记没有 pip 包名的工具包模块。
+ * 核心功能不依赖这些模块——缺了只影响对应能力项。 */
+const MODULE_DIRS = { kunpeng_ecid: (cfg) => (resolveKunpeng((cfg.bins && cfg.bins.kunpengTools) || '').resolved) };
+function resolveModuleDir(name, cfg) {
+  const f = MODULE_DIRS[name];
+  if (!f) return '';
+  const d = f(cfg || {});
+  return d && fs.existsSync(d) ? d : '';
 }
 
 /* 系统设置页视图：每项 {value, source: env|file|default, resolved, exists} */
@@ -371,7 +393,8 @@ function resolved() {
   return {
     file: paths().config,
     bins,
-    browser: { cdp: item('browser.cdp'), chromeProfile: item('browser.chromeProfile') },
+    browser: { cdp: item('browser.cdp'), chromeProfile: item('browser.chromeProfile'), browser: item('browser.browser') },
+    login: eff.login,
     refresh: eff.refresh,
     security: eff.security,
     mcp: eff.mcp,
@@ -493,6 +516,20 @@ function sanitize(patch) {
     const b = patch.browser;
     if (str(b.cdp) && /^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?\//.test(b.cdp)) out.browser.cdp = b.cdp.trim();
     if (str(b.chromeProfile, 64) && /^[\w .-]+$/.test(b.chromeProfile)) out.browser.chromeProfile = b.chromeProfile.trim();
+    if (str(b.browser, 20) && /^[a-z][a-z0-9-]*$/.test(b.browser)) out.browser.browser = b.browser.trim();
+  }
+  if (patch && patch.login && typeof patch.login === 'object') {
+    const l = patch.login, o = {};
+    if (str(l.oaUrl, 500) && /^https?:\/\/[^\s]+$/.test(l.oaUrl)) o.oaUrl = l.oaUrl.trim();
+    if (typeof l.oaUrl === 'string' && !l.oaUrl.trim()) o.oaUrl = '';
+    if (str(l.oaName, 60)) o.oaName = l.oaName.trim();
+    if (str(l.checkUrl, 500) && /^https?:\/\/[^\s]+$/.test(l.checkUrl)) o.checkUrl = l.checkUrl.trim();
+    if (Array.isArray(l.domains)) {
+      const list = l.domains.map(s => String(s || '').trim().toLowerCase().replace(/^\.+/, ''))
+        .filter(s => /^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(s) && s.length <= 120);
+      o.domains = Array.from(new Set(list)).slice(0, 20);
+    }
+    if (Object.keys(o).length) out.login = o;
   }
   if (patch && patch.refresh && typeof patch.refresh === 'object') {
     out.refresh = {};
@@ -957,5 +994,5 @@ function childEnv(extra) {
 
 module.exports = {
   ROOT, GROUPS, ENV_MAP, PROBE_BUILTIN, home, paths, defaults, load, loadFile, resolved, save, sanitize,
-  secureWrite, ensureDir, readJson, resolveBin, resolveBins, resolveKunpeng, expand, childPath, childEnv, permAudit
+  secureWrite, ensureDir, readJson, resolveBin, resolveBins, resolveKunpeng, resolveModuleDir, expand, childPath, childEnv, permAudit
 };

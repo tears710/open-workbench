@@ -1,8 +1,9 @@
 /* ============================================================
  * 系统设置 settings.html
- * 分区：能力与页面（插件中心＋能力开关，唯一开关家）/ 本地桥 / 可执行文件与路径 / 浏览器（CDP）/ 数据刷新 /
- *       本地工作 LIVE / AI 提示词 / 待回复与上下文（KB 源勾选＋组织架构导入）/ 知识库接入 / 用户空间 / 安全 / 公众号二维码 / 系统工具 / 关于
- * 数据：本地桥 GET|PUT /config · GET /users · DELETE /users/:empId · GET /health · GET|PUT /wechat-qr
+ * 分区：能力与页面（插件中心＋能力开关，唯一开关家）/ 插件市场（外置包安装·升级·启停·卸载）/ 本地桥 /
+ *       可执行文件与路径 / 浏览器 / 数据刷新 / 本地工作 LIVE / AI 提示词 / 待回复与上下文 / 知识库接入 /
+ *       用户空间 / 安全 / 公众号与品牌 / 系统工具 / 版本与升级 / 关于
+ * 数据：本地桥 GET|PUT /config · GET|POST /plugins* · GET /users · DELETE /users/:empId · GET /health · GET|PUT /wechat-qr
  *      品牌 Logo 图片经 POST /brand/logo 上传到 OSS 复用桶（默认 example-owner），返回 URL 回填 brand.logo 后显式保存
  * AI 提示词分区改的是 config.json 的 prompts 段（scripts/lib/prompts.js 覆盖层），提交带 baseHash，
  * 与其他 tab 同时编辑时后到者得 409 并可一键载入对方的改动，不会静默互相覆盖。
@@ -12,11 +13,12 @@
   'use strict';
   const S = window.SA, esc = S.esc;
   const root = document.getElementById('stRoot');
-  const ST = { on: false, cfg: null, users: null, health: null, caps: null, wechat: null, upd: null, updCheck: null, busy: '', msg: {} };
+  const ST = { on: false, cfg: null, users: null, health: null, caps: null, pk: null, wechat: null, upd: null, updCheck: null, busy: '', msg: {} };
   const VERSION = '2.0.0';
 
   const SECS = [
     { id: 'caps', t: '能力与页面' },
+    { id: 'market', t: '插件市场' },
     { id: 'bridge', t: '本地桥' },
     { id: 'bins', t: '可执行文件与路径' },
     { id: 'browser', t: '浏览器' },
@@ -450,7 +452,7 @@
   function securitySec() {
     const sec = ST.cfg.security || {}, perms = ST.cfg.perms || [];
     const bad = perms.filter(function (p) { return !p.ok; }).length;
-    return '<div class="card pad st-sec" id="security"><h3>安全</h3><div class="sub">个人中心的共享 BUC 会话 Cookie 对以下后缀的全部子域生效（修改后需在个人中心重新保存一次会话）；凭据文件目录 0700 / 文件 0600，写入走 tmp → rename → chmod</div>'
+    return '<div class="card pad st-sec" id="security"><h3>安全</h3><div class="sub">个人中心的 OA 登录态 Cookie 对以下后缀的全部子域生效（修改后需在个人中心重新保存一次会话）；凭据文件目录 0700 / 文件 0600，写入走 tmp → rename → chmod</div>'
       + '<div class="st-row"><div><b>会话生效域后缀</b><div class="rs">逗号或换行分隔，最多 20 项</div></div>'
       + '<div><input data-sec="domains" value="' + esc((sec.cookieDomains || []).join(', ')) + '" spellcheck="false"/></div><span></span></div>'
       + saveBtn('security')
@@ -544,6 +546,59 @@
   }
 
   /* 版本与升级：桥提供 status/check/apply/rollback；apply 由独立进程执行并重启桥 */
+  /* 插件市场（外置包）：目录在仓库 plugins/<id>，安装到 ~/.open-workbench/plugins/<id>。
+   * 只声明页面与产品域，安装 / 启用 / 停用 / 卸载都走桥（幂等 + 改动保护 + 回收目录）。
+   * 导航来自 data/_caps.js 快照，故操作后提示「刷新页面生效」而不是自动跳转打断操作。 */
+  function marketSec() {
+    const d = ST.pk;
+    if (!d) return '<div class="card pad st-sec" id="market"><h3>插件市场</h3>'
+      + '<div class="sub">读取插件目录失败：本地桥未运行或版本过旧。</div>' + msgHtml('market') + '</div>';
+    const capsState = (ST.caps && ST.caps.caps) || {};
+    const packs = d.packs || [];
+    const sum = d.summary || {};
+    const row = function (p) {
+      const tags = [];
+      if (p.installed) tags.push('<span class="tag green">已安装 ' + esc(p.installedVersion || p.version) + '</span>');
+      if (p.enabled) tags.push('<span class="tag blue">已启用</span>');
+      if (p.updateAvailable) tags.push('<span class="tag amber">可升级 ' + esc(p.version) + '</span>');
+      if (p.modified) tags.push('<span class="tag red" title="安装后文件被改动">本地已修改</span>');
+      if (p.orphan) tags.push('<span class="tag b">市场外</span>');
+      if (p.error) tags.push('<span class="tag red" title="' + esc(p.error) + '">清单异常</span>');
+      const deps = [];
+      (p.pages || []).forEach(function (pg) { (pg.requires || []).forEach(function (c) { if (deps.indexOf(c) < 0) deps.push(c); }); });
+      const depHtml = deps.length ? deps.map(function (c) {
+        const ok = capsState[c] && capsState[c].state === 'ok';
+        return '<span class="tag ' + (ok ? 'green' : 'amber') + '" title="能力 ' + esc(c) + '">' + esc(c) + (ok ? '' : ' · 未就绪') + '</span>';
+      }).join(' ') : '<span class="tag b">无能力依赖</span>';
+      const pages = (p.pages || []).map(function (pg) { return esc(pg.t); }).join('、');
+      const acts = [];
+      const dis = ST.busy ? ' disabled' : '';
+      if (!p.installed) {
+        acts.push('<button class="btn primary sm" type="button" data-pk="install" data-pk-id="' + esc(p.id) + '"' + dis + '>安装</button>');
+      } else {
+        if (p.updateAvailable) acts.push('<button class="btn primary sm" type="button" data-pk="install" data-pk-id="' + esc(p.id) + '"' + dis + '>更新到 ' + esc(p.version) + '</button>');
+        if (p.modified) acts.push('<button class="btn sm" type="button" data-pk="install" data-pk-id="' + esc(p.id) + '" data-pk-force="1"' + dis + '>覆盖安装</button>');
+        acts.push('<button class="btn sm" type="button" data-pk="toggle" data-pk-id="' + esc(p.id) + '" data-pk-on="' + (p.enabled ? '0' : '1') + '"' + dis + '>' + (p.enabled ? '停用' : '启用') + '</button>');
+        acts.push('<button class="btn sm" type="button" data-pk="uninstall" data-pk-id="' + esc(p.id) + '"' + dis + '>卸载</button>');
+        if (p.enabled && p.pages && p.pages.length) {
+          acts.push('<a class="btn sm" href="' + esc(S.safeUrl(p.pages[0].file)) + '">打开</a>');
+        }
+      }
+      return '<div class="pl-row"><div class="pl-row-main">'
+        + '<b>' + esc(p.name || p.id) + '</b> <span class="mono pl-cid">' + esc(p.id) + ' · v' + esc(p.version) + (p.minCore ? ' · 需核心 ≥ ' + esc(p.minCore) : '') + '</span>'
+        + '<div class="rs">' + esc(p.description || '') + (p.publisher ? ' · ' + esc(p.publisher) : '') + '</div>'
+        + (pages ? '<div class="rs">页面：' + pages + '</div>' : '')
+        + '<div class="rs">' + depHtml + '</div>'
+        + '</div><div class="pl-row-side" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">' + tags.join(' ') + '</div></div>'
+        + '<div class="pf-row" style="margin:2px 0 14px">' + acts.join(' ') + '</div>';
+    };
+    return '<div class="card pad st-sec" id="market"><h3>插件市场</h3>'
+      + '<div class="sub">目录 <code class="mono">' + esc(d.catalog || 'plugins/') + '</code> · 共 ' + (sum.total || 0) + ' 个 · 已安装 ' + (sum.installed || 0)
+      + ' · 已启用 ' + (sum.enabled || 0) + ' · 可升级 ' + (sum.updates || 0) + (sum.errors ? ' · 清单异常 ' + sum.errors : '') + '</div>'
+      + '<div class="sub">外置包只声明页面与产品域，页面随包安装；安装 / 启用 / 停用后刷新页面，左侧导航即出现或消失。卸载移入回收目录，可人工还原。</div>'
+      + (packs.length ? packs.map(row).join('') : '<div class="rs">市场目录为空：在仓库 plugins/ 下新建插件包后重新打开本页。</div>')
+      + '<div class="pf-row" style="margin-top:12px">' + msgHtml('market') + '</div></div>';
+  }
   function updateSec() {
     const u = ST.upd || {};
     const c = ST.updCheck;
@@ -560,6 +615,13 @@
         : '<div class="pf-note" style="margin-top:10px;color:var(--danger,#b42318)">检查失败：' + esc((c.errors || []).join('；') || c.note || '未知错误') + '</div>')
       : '';
     const disabled = ST.busy ? ' disabled' : '';
+    const dl = (c && c.ok && c.entry && Array.isArray(c.entry.desktop)) ? c.entry.desktop : [];
+    const dlLine = dl.length
+      ? row('桌面安装包', dl.map(function (d) {
+        const label = d.platform + (d.arch ? ' ' + d.arch : '') + ' · ' + String(d.name || '').split('.').pop();
+        return '<a href="' + esc(S.safeUrl(d.url)) + '" target="_blank" rel="noopener">' + esc(label) + '</a>';
+      }).join(' · '))
+      : '';
     return '<div class="card pad st-sec" id="update"><h3>版本与升级</h3>'
       + '<div class="sub">从 HTTPS 清单检查新版本；升级包按 sha256（可选 ed25519 签名）校验，升级前备份代码，失败自动回滚。data/ 与个人配置不参与覆盖。</div>'
       + row('当前版本', '<span class="mono">' + esc(u.version || VERSION) + '</span>')
@@ -573,7 +635,7 @@
       + row('清单地址', u.manifestUrl
         ? '<span class="mono" style="word-break:break-all">' + esc(u.manifestUrl) + '</span>'
         : '<span class="rs">未配置：在 ~/.open-workbench/update.json 写入 manifestUrl（或设置 OW_UPDATE_MANIFEST）</span>')
-      + stateLine + checkLine
+      + stateLine + checkLine + dlLine
       + '<div class="pf-row" style="margin-top:12px;flex-wrap:wrap;gap:8px">'
       + '<button class="btn sm" type="button" data-upd="check"' + disabled + '>检查更新</button>'
       + '<button class="btn primary sm" type="button" data-upd="apply"' + (disabled || !(c && c.available) ? ' disabled' : '') + '>升级到 ' + esc((c && c.available && c.latest) || '最新版') + '</button>'
@@ -604,6 +666,7 @@
     else {
       const secHtml = {
         caps: pluginsSec(),
+        market: marketSec(),
         bridge: bridgeSec(), bins: binsSec(), browser: browserSec(),
         refresh: refreshSec(), wlive: wliveSec(), prompts: promptsSec(),
         reply: replySec(),
@@ -636,7 +699,7 @@
     return S.bridge.ping(true).then(function (on) {
       ST.on = !!on; ST.health = ST.on ? S.bridge.state().health : null;
       if (!ST.on) { render(); return; }
-      return Promise.all([S.bridge.get('/config'), S.bridge.get('/users'), S.bridge.get('/caps'), S.bridge.get('/wechat-qr'), S.bridge.get('/worklog-live'), S.bridge.get('/kb/config'), S.bridge.get('/custorg'), S.bridge.get('/update/status')]).then(function (r) {
+      return Promise.all([S.bridge.get('/config'), S.bridge.get('/users'), S.bridge.get('/caps'), S.bridge.get('/wechat-qr'), S.bridge.get('/worklog-live'), S.bridge.get('/kb/config'), S.bridge.get('/custorg'), S.bridge.get('/update/status'), S.bridge.get('/plugins')]).then(function (r) {
         ST.cfg = r[0] && r[0].ok ? r[0] : null;
         if (!ST.cfg) ST.msg.load = { ok: false, t: (r[0] && r[0].note) || '未知错误' };
         ST.users = r[1] && r[1].ok ? r[1] : null;
@@ -647,6 +710,7 @@
         ST.kb = r[5] && r[5].ok ? r[5] : null;
         ST.custorg = r[6] && r[6].ok ? r[6] : null;
         ST.upd = r[7] && r[7].ok ? r[7] : null;
+        ST.pk = r[8] && r[8].ok ? r[8] : null;
         render();
         applyHash();
       });
@@ -797,6 +861,30 @@
       render();
     });
   }
+  function refreshMarket() {
+    return Promise.all([S.bridge.get('/plugins'), S.bridge.get('/caps')]).then(function (r) {
+      ST.pk = r[0] && r[0].ok ? r[0] : ST.pk;
+      ST.caps = r[1] && r[1].ok ? r[1] : ST.caps;
+      render();
+    });
+  }
+  function pkAction(act, id, opt) {
+    const o = opt || {};
+    if (act === 'uninstall' && !window.confirm('卸载插件「' + id + '」？\n文件会移入 ~/.open-workbench/plugins/.trash，可人工还原。')) return;
+    if (o.force && !window.confirm('「' + id + '」安装后被改动过，覆盖安装会丢弃这些本地修改。继续？')) return;
+    ST.busy = 'market:' + id;
+    ST.msg.market = null;
+    render();
+    S.bridge.post('/plugins/' + act, { id: id, force: !!o.force, enabled: o.enabled === true }).then(function (j) {
+      ST.busy = '';
+      if (j && j.ok) {
+        ST.msg.market = { ok: true, t: (j.reason || (act === 'toggle' ? (j.enabled ? '已启用' : '已停用') : '已完成')) + ' · 刷新页面后左侧导航生效' };
+        return refreshMarket();
+      }
+      ST.msg.market = { ok: false, t: (j && (j.note || j.reason)) || '操作失败' };
+      render();
+    });
+  }
   function delUser(id) {
     const u = ((ST.users && ST.users.users) || []).filter(function (x) { return x.empId === id; })[0];
     const typed = window.prompt('将删除 ' + ((u && u.nick) || id) + '（' + id + '）的本地 profile 与数据归档，不可恢复。\n请输入工号确认：');
@@ -845,6 +933,10 @@
       ST.promptsConflict = null; ST.promptsConflictHash = null;
       ST.msg.prompts = { ok: true, t: '已载入当前生效内容' };
       render();
+      return;
+    }
+    if (t.dataset.pk) {
+      pkAction(t.dataset.pk, t.dataset.pkId, { force: t.dataset.pkForce === '1', enabled: t.dataset.pkOn === '1' });
       return;
     }
     if (t.dataset.upd) { updAction(t.dataset.upd); return; }

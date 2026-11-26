@@ -1,0 +1,102 @@
+{
+  "name": "open-workbench-desktop",
+  "productName": "Open Workbench",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Open Workbench 桌面端：内置 bridge 与 Node 运行时，免装环境即可使用",
+  "homepage": "https://github.com/open-workbench/open-workbench",
+  "desktopName": "open-workbench.desktop",
+  "main": "main.js",
+  "author": {
+    "name": "Open Workbench",
+    "email": "open-workbench@users.noreply.github.com"
+  },
+  "license": "ISC",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder",
+    "dist:mac": "electron-builder --mac",
+    "dist:win": "electron-builder --win",
+    "dist:linux": "electron-builder --linux"
+  },
+  "devDependencies": {
+    "electron": "^45.5.0",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "com.openworkbench.desktop",
+    "productName": "Open Workbench",
+    "artifactName": "open-workbench-desktop-${version}-${os}-${arch}.${ext}",
+    "directories": {
+      "output": "../dist/desktop",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "lib/**",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "../.desktop-payload",
+        "to": "payload"
+      }
+    ],
+    "asar": true,
+    "compression": "normal",
+    "publish": null,
+    "mac": {
+      "category": "public.app-category.productivity",
+      "icon": "build/icon.png",
+      "target": [
+        "dmg",
+        "zip"
+      ],
+      "darkModeSupport": true
+    },
+    "dmg": {
+      "title": "Open Workbench ${version}",
+      "iconSize": 112,
+      "contents": [
+        {
+          "x": 150,
+          "y": 190
+        },
+        {
+          "x": 400,
+          "y": 190,
+          "type": "link",
+          "path": "/Applications"
+        }
+      ]
+    },
+    "win": {
+      "icon": "build/icon.png",
+      "target": [
+        "nsis",
+        "portable"
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Open Workbench"
+    },
+    "portable": {
+      "artifactName": "open-workbench-desktop-${version}-${os}-${arch}-portable.${ext}"
+    },
+    "linux": {
+      "icon": "build/icon.png",
+      "category": "Office",
+      "synopsis": "Open Workbench 桌面端",
+      "syncDesktopName": true,
+      "target": [
+        "AppImage",
+        "deb"
+      ]
+    }
+  }
+}

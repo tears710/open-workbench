@@ -11,6 +11,7 @@ const fs = require('fs');
 const path = require('path');
 const config = require('./config');
 const capsLib = require('./caps');
+const pluginLib = require('./plugins');
 
 /* 与 site.js 同款约定：OW_ROOT 允许测试/分发副本把物化落点指到自己的 data/ */
 const ROOT = process.env.OW_ROOT || config.ROOT;
@@ -29,6 +30,14 @@ function doc(results, pagesArr) {
     d.atoms = capsLib.atomsVisible(results || {}, cfg);
     d.setup = { done: !!(cfg.setup && cfg.setup.done === true) };
   } catch (e) { /* 配置不可读时省略：前端按全 auto 兼容旧行为 */ }
+  /* 外置插件包：页面/产品域声明与启停后的可见性（未安装 = 空 registry，前端不合并） */
+  try {
+    const reg = pluginLib.registry({ root: ROOT });
+    const vis = pluginLib.visibility(reg, results || {});
+    d.registry = reg;
+    if (!d.plugins) d.plugins = {};
+    for (const id of Object.keys(vis.pages)) d.plugins[id] = vis.pages[id];
+  } catch (e) { d.registry = { packs: [], modules: [], pages: [] }; }
   return d;
 }
 

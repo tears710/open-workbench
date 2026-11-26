@@ -101,7 +101,7 @@ test('桥端到端：真桥托管静态页——白名单放行，json/越界/�
   const sroot = tmpSite(t);
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'statics-home-'));
   t.after(() => fs.rmSync(home, { recursive: true, force: true }));
-  const PORT = 19765 + Math.floor(Math.random() * 200);
+  const PORT = 21765 + Math.floor(Math.random() * 200);
   const BASE = 'http://127.0.0.1:' + PORT;
   const child = spawn(process.execPath, [path.join(__dirname, '..', 'scripts', 'bridge.js')], {
     env: Object.assign({}, process.env, { OW_HOME: home, OW_ROOT: sroot, OW_BRIDGE_PORT: String(PORT), OW_EVENTS_HOST: 'off' }),

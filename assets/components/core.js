@@ -203,7 +203,7 @@
     { id: 'customer', t: '客户经营', ico: '◈', d: '把客户往前推：客户全生命周期（含客户盘面）、方案工坊、拓新雷达与 AI 资讯', pages: ['lifecycle', 'presales', 'leads', 'ainews'] },
     { id: 'comm', t: '沟通协作', ico: '✉', d: '谁在等我：待回复、钉钉与微信三渠道', pages: ['msgcenter', 'dingtalk', 'wechat', 'reply-workflow'] },
     { id: 'work', t: '汇报复盘', ico: '❒', d: '做了什么、怎么汇报：工作台账、日周报与团队周报', pages: ['workflow', 'report', 'team'] },
-    { id: 'knowledge', t: '知识资产', ico: '▤', d: '找答案、找弹药：问答、知识库、IPD 认知、本体图谱与案例库（下设工业软件 / 千问办公 / 案例索引）', pages: ['ask', 'kb', 'ipd', 'ontology', 'cases', 'industry', 'qwc', 'intel', 'pet'] },
+    { id: 'knowledge', t: '知识资产', ico: '▤', d: '找答案、找弹药：问答、知识库、本体图谱与案例库（下设工业软件 / 千问办公 / 案例索引）；IPD 等专题认知由插件市场按需安装', pages: ['ask', 'kb', 'ontology', 'cases', 'industry', 'qwc', 'intel', 'pet'] },
     { id: 'goal', t: '目标战略', ico: '⊙', d: '方向与目标对齐：OKR、战略方向与我的学习', pages: ['okr', 'strategy', 'learn'] },
     { id: 'agent', t: '数字员工', ico: '⬡', d: '让 Agent 干活：调度、宿主与运行观测', pages: ['dispatch', 'agents', 'agentloop'] },
     { id: 'system', t: '系统', ico: '⚙', d: '环境入口 / 数据源 / 健康 / 日志合并为一个系统工作台（头像菜单 / ⌘K 可达）', pages: ['env', 'datasource', 'arch', 'health', 'logs', 'setup', 'profile', 'settings', 'access'], hidden: true }
@@ -227,7 +227,6 @@
     { id: 'team', file: 'team.html', t: '团队管理', ico: '⚑', cap: 'team', grp: 'work' },
     { id: 'ask', file: 'ask.html', t: '工作台问答', ico: '◐', grp: 'knowledge' },
     { id: 'kb', file: 'kb.html', t: '知识库', ico: '▤', cap: 'kb', grp: 'knowledge' },
-    { id: 'ipd', file: 'ipd.html', t: 'AI×IPD', ico: '⏳', grp: 'knowledge' },
     { id: 'ontology', file: 'ontology.html', t: '本体管理', ico: '⌬', cap: 'ontology', grp: 'knowledge' },
     { id: 'cases', file: 'cases.html', t: '案例库', ico: '⌸', cap: 'cases', grp: 'knowledge' },
     /* 案例库的两个子库不再是独立页面：作为 cases.html 的库面板存在，file 自带 #/<id>，
@@ -580,6 +579,28 @@
     return !(CAPS && CAPS.pages && CAPS.pages[id] === false);
   }
   function pluginState(id) { return (CAPS && CAPS.plugins && CAPS.plugins[id]) || null; }
+  /* 外置插件包（data/_caps.js registry，由桥物化）：产品域与页面运行时并入，页面文件由桥托管。
+   * file:// 直开不并入（没有桥托管 /<id>.html，避免死链）；id 与主包重名时主包优先（安装期也已拦页面重名）。 */
+  (function mergePluginRegistry() {
+    const reg = CAPS && CAPS.registry;
+    if (!reg || location.protocol === 'file:') return;
+    const sysAt = MODULES.findIndex(function (m) { return m.id === 'system'; });
+    (reg.modules || []).forEach(function (m) {
+      if (MODULE_T[m.id]) return;
+      MODULES.splice(sysAt >= 0 ? sysAt++ : MODULES.length, 0, { id: m.id, t: m.t, ico: m.ico, d: m.d || '', pages: [], plugin: m.plugin });
+      MODULE_T[m.id] = m.t;
+      MODULE_NAMES[m.t] = 1;
+    });
+    (reg.pages || []).forEach(function (p) {
+      if (PAGE_BY_ID[p.id]) return;
+      const page = { id: p.id, file: p.file, t: p.t, ico: p.ico, grp: p.grp, plugin: p.plugin };
+      if (p.tab === false) page.tab = false;
+      PAGES.push(page);
+      PAGE_BY_ID[p.id] = page;
+      const mod = MODULES.filter(function (m) { return m.id === p.grp; })[0];
+      if (mod) mod.pages.push(p.id);
+    });
+  })();
   /* 原子能力开关（data/_caps.js atoms 段，P3 起物化）：缺省/旧快照视为开启；
    * 关闭的原子由组件层降级为只读文本或空串，页面给出说明，绝不抛错。 */
   function atomState(id) { return (CAPS && CAPS.atoms && CAPS.atoms[id]) || null; }
@@ -745,11 +766,24 @@
   let TOP_SUM = { cls: '', text: '' }; /* renderTop 汇总，账号菜单「系统健康」右侧复用 */
 
   /* ---------------- 本地桥客户端（scripts/bridge.js，npm run bridge 手动启动） ----------------
-   * SA.bridge.ping/get/post/put/patch/del：自动探测 8765–8769，ping 结果 sessionStorage 缓存 30 秒；
+   * SA.bridge.ping/get/post/put/patch/del：自动探测 8765–8769，ping 结果 sessionStorage 缓存 30 秒
+   * （离线结论只缓存 3 秒并自动重探，桥恢复后无需刷新页面）；
    * 所有业务请求带 X-Open-Workbench:1（强制 CORS 预检，防跨站写入）。桥离线时 resolve {ok:false, offline:true}。 */
   const BRIDGE_PORTS = [8765, 8766, 8767, 8768, 8769];
+  /* 由桥自身托管的页面（桌面端 / OW_BRIDGE_PORT 自定义端口）优先连当前 origin，
+   * 再回退固定端口；file:// 打开时为空。 */
+  const SELF_ORIGIN = (function () {
+    try {
+      if (location.protocol !== 'http:') return '';
+      if (!/^(127\.0\.0\.1|localhost|\[::1\])$/.test(location.hostname)) return '';
+      return location.origin;
+    } catch (e) { return ''; }
+  })();
   const BR_CACHE_KEY = 'sa.bridgePing';
-  const BR = { base: '', on: false, health: null, mismatch: false, p: null };
+  const BR = { base: '', on: false, health: null, mismatch: false, p: null, offAt: 0 };
+  /* 离线探活冷却：页面加载时桥未起，结果不再永久缓存；冷却后自动重探，
+   * 桥起来后无需刷新页面即可接上（否则登录等动作会一直报「本地服务未运行」）。 */
+  const BR_RETRY_MS = 3000;
   /* 只认属于本工作台目录的新版桥：旧目录残留桥（同 service 名）会把动作执行到别的
    * data/ 上（多实例遮蔽）。rootHash 由 site.js 物化进 __SA_SITE__，与桥 /health 对账；
    * 快照尚未物化出 rootHash 时（旧 _site.js）退回仅验版本。 */
@@ -775,27 +809,38 @@
       .catch(function () { return ''; });
   }
   function bridgePing(force) {
-    if (!force && BR.p) return BR.p;
+    if (!force && BR.p) {
+      const stale = !BR.on && BR.offAt && Date.now() - BR.offAt >= BR_RETRY_MS;
+      if (!stale) return BR.p;
+    }
     if (!force) {
       try {
         const c = JSON.parse(sessionStorage.getItem(BR_CACHE_KEY) || 'null');
         const sameBase = !BRIDGE_BASE || (c && c.base === BRIDGE_BASE);
-        if (c && sameBase && Date.now() - c.at < 30000) { BR.base = c.base || ''; BR.on = !!c.base; BR.health = c.health || null; BR.mismatch = !!c.mismatch; return (BR.p = Promise.resolve(BR.on)); }
+        /* 离线缓存只挡一个冷却窗口，在线才复用 30 秒——否则桥起来后页面仍按旧结论报离线 */
+        const ttl = c && c.base ? 30000 : BR_RETRY_MS;
+        if (c && sameBase && Date.now() - c.at < ttl) { BR.base = c.base || ''; BR.on = !!c.base; BR.health = c.health || null; BR.mismatch = !!c.mismatch; BR.offAt = c.base ? 0 : c.at; return (BR.p = Promise.resolve(BR.on)); }
       } catch (e) { /* 隐私模式忽略 */ }
     }
     BR.mismatch = false;
     let probing;
     if (BRIDGE_BASE) probing = probeBridge(BRIDGE_BASE, 4000);
     else {
-      probing = BRIDGE_PORTS.reduce(function (p, port) {
+      const bases = [];
+      if (SELF_ORIGIN) bases.push(SELF_ORIGIN);
+      BRIDGE_PORTS.forEach(function (port) {
+        const b = 'http://127.0.0.1:' + port;
+        if (bases.indexOf(b) < 0) bases.push(b);
+      });
+      probing = bases.reduce(function (p, base) {
         return p.then(function (found) {
           if (found) return found;
-          return probeBridge('http://127.0.0.1:' + port, 1200);
+          return probeBridge(base, 1200);
         });
       }, Promise.resolve(''));
     }
     BR.p = probing.then(function (base) {
-      BR.base = base; BR.on = !!base;
+      BR.base = base; BR.on = !!base; BR.offAt = base ? 0 : Date.now();
       try { sessionStorage.setItem(BR_CACHE_KEY, JSON.stringify({ at: Date.now(), base: base, health: BR.health, mismatch: BR.mismatch })); } catch (e) { /* 忽略 */ }
       return BR.on;
     });
@@ -813,7 +858,7 @@
         .catch(function (e) {
           /* 缓存命中但桥已退出：清缓存，下次重新探测 */
           try { sessionStorage.removeItem(BR_CACHE_KEY); } catch (x) { /* 忽略 */ }
-          BR.p = null; BR.on = false;
+          BR.p = null; BR.on = false; BR.offAt = Date.now();
           return { ok: false, offline: true, note: (e && e.name === 'AbortError') ? '本地桥请求超时' : '本地桥不可达：' + (e && e.message || e) };
         });
     });
@@ -830,7 +875,7 @@
         .then(function (r) { return r.json().catch(function () { return { ok: false, note: 'HTTP ' + r.status }; }); })
         .catch(function (e) {
           try { sessionStorage.removeItem(BR_CACHE_KEY); } catch (x) { /* 忽略 */ }
-          BR.p = null; BR.on = false;
+          BR.p = null; BR.on = false; BR.offAt = Date.now();
           return { ok: false, offline: true, note: (e && e.name === 'AbortError') ? '本地桥上传超时' : '本地桥不可达：' + (e && e.message || e) };
         });
     });
@@ -846,7 +891,7 @@
     state: function () { return { on: BR.on, base: BR.base, health: BR.health }; }
   };
 
-  /* ---------------- 当前用户（BUC 身份，localStorage sa.user；不含任何凭据） ----------------
+  /* ---------------- 当前用户（OA 身份，localStorage sa.user；不含任何凭据） ----------------
    * 首帧用 localStorage 立即渲染；bridge 在线时 /auth/status 对账（以 bridge 为准覆盖或清空）。 */
   const USER_KEY = 'sa.user';
   const USER_FIELDS = ['empId', 'nick', 'realName', 'avatar', 'avatarAlt', 'dept', 'deptShort', 'bu', 'email', 'job', 'isManager', 'source', 'loginAt', 'verifiedAt'];
@@ -864,10 +909,11 @@
     const prev = UST.user ? JSON.stringify(UST.user) : '';
     UST.user = cleanUser(u);
     try { if (UST.user) localStorage.setItem(USER_KEY, JSON.stringify(UST.user)); else localStorage.removeItem(USER_KEY); } catch (e) { /* 隐私模式忽略 */ }
+    if (UST.user) { try { sessionStorage.removeItem('sa.authPromptLater'); } catch (e) { /* 忽略 */ } }
     renderUserMenu();
     if ((UST.user ? JSON.stringify(UST.user) : '') !== prev) UST.subs.forEach(function (fn) { try { fn(UST.user); } catch (e) { /* 订阅方异常不影响其余 */ } });
   }
-  /* 内网平台共用一份 BUC 会话：只关心它一项的状态（bad 失效 / unset 手工模式未配置） */
+  /* OA 登录态共用一个通道：只关心它一项的状态（bad 失效 / unset 手工模式未配置） */
   function setSessionState(st) { UST.sessionState = st || ''; renderUserMenu(); }
   function onUser(fn) { if (typeof fn === 'function') UST.subs.push(fn); }
   function userKey(base) { const u = UST.user; return u ? base + ':' + u.empId : base; }
@@ -875,7 +921,11 @@
     const s = src || {};
     if (s.mode === 'manual') return '手工 Cookie';
     if (s.mode === 'auto') return '自动（手工优先）';
-    if (s.mode === 'chrome') return 'Chrome · ' + (s.chromeProfileName || s.chromeProfile || 'Default');
+    if (s.mode === 'cdp') return '工作台浏览器';
+    if (s.mode === 'chrome') {
+      const b = { chrome: 'Chrome', chromium: 'Chromium', edge: 'Edge', brave: 'Brave', vivaldi: 'Vivaldi' }[s.browser] || s.browser;
+      return (b || '浏览器') + ' · ' + (s.chromeProfileName || s.chromeProfile || 'Default');
+    }
     return '未知来源';
   }
   function photoUrl(empId) { return empId ? 'https://work.example.com/photo/' + encodeURIComponent(empId) + '.220x220.jpg' : ''; }
@@ -978,14 +1028,14 @@
       h += '<div class="um-id">' + avatarHtml(null, 48) + '<div class="um-t">'
         + '<div class="um-n"><b>访问账号</b><span>' + esc(ACCESS.user || 'sa') + '</span></div>'
         + '<span class="um-e">' + esc(ad ? ad.name : '本设备') + '</span>'
-        + '<div class="um-d">远端登录已生效；BUC 身份仅用于业务取数</div>'
+        + '<div class="um-d">远端登录已生效；OA 登录态仅用于业务取数</div>'
         + '<div class="um-st">' + st + '</div></div></div>';
       h += '<div class="um-g">'
-        + item('a', 'href="profile.html#login"', 'lock', 'BUC 身份登录')
+        + item('a', 'href="profile.html#login"', 'lock', 'OA 身份登录')
         + '</div>';
     } else {
       h += '<div class="um-id">' + avatarHtml(null, 48) + '<div class="um-t"><div class="um-n"><b>未登录</b></div>'
-        + '<div class="um-d">使用 BUC 会话登录后按你的身份拉取数据</div>'
+        + '<div class="um-d">登录 OA 账号后按你的身份拉取数据</div>'
         + '<div class="um-st"><span><i class="bd" style="background:' + (on ? 'var(--green)' : '#94a3b8') + '"></i>本地桥' + (on ? '在线' : '离线') + '</span></div></div></div>';
       h += '<div class="um-g">' + item('a', 'href="profile.html#login"', 'lock', '登录') + '</div>';
     }
@@ -1895,7 +1945,7 @@
   function ckBaseItems() {
     const items = [];
     const vico = { index: 'home', todo: 'list-checks', workflow: 'git-branch', strategy: 'compass', lifecycle: 'shuffle', presales: 'edit', leads: 'radar', okr: 'target', dingtalk: 'message', report: 'trend', msgcenter: 'mail', agents: 'bot', agentloop: 'satellite', dispatch: 'shuffle', kb: 'book', ask: 'message', pet: 'bot', cases: 'file', env: 'globe', datasource: 'database', health: 'shield', logs: 'trend', profile: 'id', settings: 'wrench', setup: 'compass', access: 'shield', 'reply-workflow': 'message' };
-    PAGES.forEach(function (p) { if (!pageVisible(p.id)) return; items.push({ g: MODULE_T[p.grp] || '页面', ico: vico[p.id] || 'arrow-right', t: p.t, d: p.id === 'pet' ? '人设 · 技能 · 记忆 · 进化（也可右键桌宠）' : '打开页面', run: function () { location.href = safeUrl(p.file); } }); });
+    PAGES.forEach(function (p) { if (!pageVisible(p.id)) return; items.push({ g: MODULE_T[p.grp] || '页面', ico: vico[p.id] || 'arrow-right', t: p.t, d: p.id === 'pet' ? '人设 · 技能 · 记忆 · 进化（也可右键桌宠）' : (p.plugin ? '插件『' + p.plugin + '』· 打开页面' : '打开页面'), run: function () { location.href = safeUrl(p.file); } }); });
     items.push({ g: '操作', ico: 'command', t: document.body.classList.contains('smin') ? '展开侧栏' : '收起侧栏', d: '⌘\\ 收起 / 展开侧栏', run: function () { toggleSideMin(); } });
     items.push({ g: '操作', ico: 'message', t: '问工作台', d: '检索本体 / 知识库 / 关系 / 客户 / OKR / 案例 / 台账并生成带引用回答', run: function () { loadAsk().then(function (a) { if (a) a.open(); }); } });
     items.push({ g: '操作', ico: 'bot', t: '问小橙', d: '小橙个人助手 · 人设 / 记忆 / 已启用技能 · 仅本机生成', run: function () { loadAsk().then(function (a) { if (a) a.open({ profile: 'pet' }); }); } });
@@ -2086,8 +2136,7 @@
     } catch (e) { /* 隐私模式忽略 */ }
     return false;
   }
-  /* 登录守卫：没有 BUC 登录数据时，除个人中心（登录页）外全部引导登录；
-     登录成功后由 profile.js 按 sa.loginFrom 跳回本页。 */
+  /* 登录守卫：只做对账与一次性提示，不再阻塞页面——未配置 / 未登录时功能页仍可只读浏览。 */
   const PUBLIC_PAGE = 'profile';
   let GATE_EL = null;
   function gatePending(on) {
@@ -2097,6 +2146,23 @@
     GATE_EL.id = 'auth-gate';
     GATE_EL.innerHTML = '<div class="card pad" style="text-align:center;min-width:240px"><b style="font-size:var(--fs-h)">正在校验登录态…</b></div>';
     document.body.appendChild(GATE_EL);
+  }
+  /* 未登录提示：不再强制跳登录页——功能页按缓存 / 快照只读可用，登录只影响刷新与写入 */
+  function loginPrompt() {
+    if (document.getElementById('auth-prompt')) return;
+    try { if (sessionStorage.getItem('sa.authPromptLater')) return; } catch (e) { /* 隐私模式忽略 */ }
+    const el = document.createElement('div');
+    el.id = 'auth-prompt';
+    el.innerHTML = '<div class="card pad"><b>尚未登录 · 当前只读</b>'
+      + '<div style="margin-top:4px;font-size:var(--fs-sub);color:var(--ink-3)">浏览与快照不受影响；登录后可刷新、保存与切换数据归属。</div>'
+      + '<div style="display:flex;gap:8px;margin-top:10px"><button class="btn sm primary" type="button" id="auth-go">使用 OA 登录态登录</button>'
+      + '<button class="btn sm" type="button" id="auth-later">稍后</button></div></div>';
+    document.body.appendChild(el);
+    el.querySelector('#auth-go').addEventListener('click', function () { el.remove(); gotoLogin(); });
+    el.querySelector('#auth-later').addEventListener('click', function () {
+      el.remove();
+      try { sessionStorage.setItem('sa.authPromptLater', '1'); } catch (e) { /* 忽略 */ }
+    });
   }
   /* 品牌注入：侧栏 brand 区文本与 Logo 由 __SA_SITE__.brand 覆盖（html 静态文本为未配置默认值）；
    * logo 为图片地址时作背景图，否则当文本/emoji（≤8 字符）写入 Logo 块，空串保持壳默认。 */
@@ -2205,21 +2271,20 @@
     };
     if ((document.body.dataset.page || 'index') === PUBLIC_PAGE) { start(); if (REMOTE) bridgePing().then(markRemote); return; }
     if (UST.user) {
-      /* 缓存身份先渲染；桥在线对账若发现桥侧已无登录（如在别处退出）→ 引导登录 */
+      /* 缓存身份先渲染；桥在线对账若发现桥侧已无登录（如在别处退出）→ 只提示，不打断浏览 */
       start();
       authSync().then(function (r) {
         markRemote();
-        if (!r.user && !REMOTE) gotoLogin();
+        if (!r.user && !REMOTE && r.on) loginPrompt();
       });
       return;
     }
-    /* 无任何登录数据：先与桥对账（可能只是本页缓存缺失），确认未登录再引导。
-     * 远端镜像（MacMini 供页面）桥离线时不跳登录页——Basic Auth 已挡住访问，
-     * 直接按快照只读展示，避免整站不可用。 */
+    /* 无任何登录数据：先与桥对账（可能只是本页缓存缺失）；确认未登录后提示登录但不跳转。
+     * 远端镜像（MacMini 供页面）桥离线时不提示——Basic Auth 已挡住访问，直接按快照只读展示。 */
     gatePending(true);
     authSync().then(function (r) {
       gatePending(false);
-      if (!r.user && !REMOTE) { gotoLogin(); return; }
+      if (!r.user && !REMOTE && r.on) loginPrompt();
       start();
       markRemote();
     });

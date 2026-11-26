@@ -20,13 +20,14 @@ description: 部署、升级、诊断 Open Workbench（阿里云 Open Workbench�
 
 1. 运行安装脚本（仓库地址待分发方提供，或设 `OW_WORKBENCH_REPO`）：
    ```bash
-   bash skill/scripts/install.sh <目标目录> [repo] [tag]
+   bash skill/scripts/install.sh <目标目录> [repo] [tag]          # macOS / Linux
+   powershell -ExecutionPolicy Bypass -File skill\scripts\install.ps1 -Dest <目标目录> -Repo <repo> [-Tag <tag>]   # Windows
    ```
-   脚本做依赖检测（git/node≥18/npm）→ 浅 clone → `npm run init` → `npm run doctor -- --json`。
+   脚本做依赖检测（git/node≥22.5/npm）→ 浅 clone → `npm run init` → `npm run doctor -- --json`。
 2. 解析输出 JSON 的 `caps`：`state === 'unconfigured'` 且依赖可满足的为候选开通项。
 3. 用 AskUserQuestion 让用户**多选**要启用的能力（默认勾选：仅缺登录态/凭据的项；缺 CLI 或外部系统的项标注为「需先安装 xx」）。
 4. 对每个选中能力：读 `references/<id>.md` 按步骤执行；`missing[].fix` 与文档冲突时以 doctor 输出为准。
-   - 需要 BUC 登录的：`npm run bridge`（提醒用户保持终端常驻）→ 打开 `profile.html#login` → 登录后回个人中心「校验」。
+   - 需要 OA 登录态的：`npm run bridge`（提醒用户保持终端常驻）→ 打开 `profile.html#login` 填 OA 系统链接并选浏览器（或粘贴 Cookie）→ 登录后回个人中心「校验」。
    - 需要钉钉的：`dws auth login`。
    - 需要凭据的：`node tools/credctl set <name>`（让用户自己输入，不要经手明文）。
 5. 每开通一项就复跑 `npm run doctor -- --json` 确认 state 变化；全部完成后 `npm run refresh` 首刷数据。
@@ -60,7 +61,7 @@ okr okrAi(→llm) cust campaign ppl leads dingtalk ops presales(→wake) worklog
 [skills-scan.md](references/skills-scan.md)（本地技能四维分类与只读红线）、
 [auto-refresh.md](references/auto-refresh.md)（launchd 常驻 + 桥内过期监督器）。
 
-同岗位共性依赖（宿主 MCP：kunpeng-ecid / crs_demand / 本体，CLI：dws / a1 等，BUC 会话与凭据托管，
+同岗位共性依赖（宿主 MCP：kunpeng-ecid / crs_demand / 本体，CLI：dws / a1 等，OA 登录态与凭据托管，
 macOS 微信密钥）的接入全景与初始化编排见 [init-skills](init-skills/SKILL.md)。
 
 ## 红线

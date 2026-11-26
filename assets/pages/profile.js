@@ -1,6 +1,6 @@
 /* ============================================================
  * 个人中心 profile.html
- * 分区：登录（#login，未登录占满页面）/ 个人信息头图卡 / Cookie 来源 / BUC 会话凭据（#cookies，内网平台共用一份）/ 偏好
+ * 分区：登录（#login，未登录占满页面）/ 个人信息头图卡 / Cookie 来源 / OA 会话凭据（#cookies）/ 偏好
  *       逐组刷新动作收敛在数据源页「刷新组」；本机 CLI 登录态收敛在系统健康页。
  * 数据：本地桥 /auth/* /profile* /refresh；离线时只读展示缓存身份与快照。
  * 红线：页面只拿掩码视图；粘贴的 Cookie 只在提交时经 bridge 落盘，提交后立即清空输入框。
@@ -9,7 +9,7 @@
   'use strict';
   const S = window.SA, esc = S.esc;
   const root = document.getElementById('pfRoot');
-  const ST = { on: false, status: null, prof: null, chrome: null, owner: null, busy: '', out: '', outTag: '', ps: null, psEdit: null, psPrev: null, lg: { mode: 'chrome', chromeProfile: '', err: '', ok: null } };
+  const ST = { on: false, status: null, prof: null, chrome: null, owner: null, busy: '', out: '', outTag: '', ps: null, psEdit: null, psPrev: null, busyDetect: false, cdp: null, busyCdp: false, lg: { mode: 'chrome', oaUrl: '', oaName: '', domains: '', empId: '', nick: '', realName: '', browser: '', chromeProfile: '', err: '', ok: null, detected: [], detectNote: '', detectPerms: false } };
   let TABS = null;
 
   /* 多分区折入页级 Tab；hash 深链（#cookies 等）由 afterRender 映射到对应 Tab */
@@ -25,10 +25,13 @@
   /* 刷新组 ↔ 快照全局 / 时间戳（与 scripts/refresh.js 组名一致；表由 core.js 单点维护） */
   const GROUPS = S.FRESH_GROUPS;
   const MODES = [
-    { m: 'chrome', t: 'Chrome profile', d: '读取所选 Chrome profile 的 Cookies 库（需终端/Node 有「完全磁盘访问权限」）' },
-    { m: 'manual', t: '手工 Cookie', d: '只用个人中心粘贴的 BUC 会话 Cookie；内网平台（*.example.com / *.example.com）共用这一份' },
-    { m: 'auto', t: '自动', d: '手工粘贴的会话 Cookie 优先，同名缺失项回落到 Chrome profile' }
+    { m: 'cdp', t: '工作台浏览器', d: '由工作台拉起独立 Chrome（专属数据目录 + 调试端口）：在里面登录一次 OA 即可自动读取登录态，无需系统权限、不动你日常的浏览器配置' },
+    { m: 'chrome', t: '浏览器登录态', d: '读取所选浏览器 / profile 的 Cookies 库（macOS 需给运行桥的终端及其 Python「完全磁盘访问权限」；新版 Chrome 有系统数据保护时可能读不到）' },
+    { m: 'manual', t: '手工 Cookie', d: '只用粘贴的 OA 会话 Cookie；按 OA 链接推导（或手填）的域名后缀生效' },
+    { m: 'auto', t: '自动', d: '粘贴的会话 Cookie 优先，同名缺失项回落到所选浏览器 profile' }
   ];
+  const BNAME = { chrome: 'Chrome', chromium: 'Chromium', edge: 'Microsoft Edge', brave: 'Brave', vivaldi: 'Vivaldi' };
+  const OA_FALLBACK = 'https://crd.example.com';  /* 阿里默认；其它公司改成自己的 OA 链接 */
 
   function fmtTime(ts) {
     if (!ts) return '—';
@@ -74,6 +77,13 @@
   }
 
   /* ---------------- 登录（#login） ---------------- */
+  function browserOpts(sel) {
+    const list = (ST.chrome && ST.chrome.browsers) || [];
+    const cur = sel || (ST.chrome && ST.chrome.browser) || 'chrome';
+    return list.map(function (b) {
+      return '<option value="' + esc(b.id) + '"' + (b.id === cur ? ' selected' : '') + (b.installed ? '' : ' disabled') + '>' + esc(BNAME[b.id] || b.name) + (b.installed ? '' : ' · 未安装') + '</option>';
+    }).join('') || '<option value="chrome">Chrome</option>';
+  }
   function chromeOpts(sel) {
     const list = (ST.chrome && ST.chrome.profiles) || [];
     if (!list.length) return '<option value="Default">Default</option>';
@@ -85,24 +95,49 @@
     const L = ST.lg, cur = S.user();
     const modeD = MODES.filter(function (x) { return x.m === L.mode; })[0];
     let h = '<div class="card login-card pf-sec" id="login">'
-      + '<h3>使用 BUC 会话登录</h3>'
-      + '<p class="lead" style="font-size:var(--fs-body);color:var(--ink-3)">工作台不收集密码：用你已有的 BUC 会话（Chrome 登录态或粘贴的 CRD Cookie）请求 CRD <span class="mono">/sso/login/user/info</span>，解析出工号 / 花名 / 部门作为登录身份。</p>';
-    /* 由登录守卫从功能页引导过来：说明来因，并预告登录后跳回 */
+      + '<h3>使用 OA 登录态登录</h3>'
+      + '<p class="lead" style="font-size:var(--fs-body);color:var(--ink-3)">工作台不收集密码：填写你所在公司的 OA 系统链接，用浏览器登录态或粘贴 Cookie 校验身份。'
+      + '阿里 CRD 等页面可自动解析工号；其它 OA 若只校验可达，请在下方填写工号。</p>';
+    /* 从功能页提示 / 头像菜单进入：说明来因，并预告登录后跳回 */
     let backFile = '';
     try { backFile = sessionStorage.getItem('sa.loginFrom') || ''; } catch (e) { /* 隐私模式忽略 */ }
     const backPage = S.PAGES.filter(function (p) { return p.file === backFile; })[0];
     if (backPage) h += '<div class="pf-note" style="margin-top:8px">未登录：登录成功后自动返回「' + esc(backPage.t) + '」。</div>';
     if (cur && ST.status && ST.status.user) h += '<div class="own-bar">当前已登录 ' + esc(cur.nick || cur.empId) + '（' + esc(cur.empId) + '）；用另一来源登录将切换账号并切换数据归属。</div>';
+    h += '<div style="display:grid;gap:12px;margin-bottom:14px">'
+      + '<div class="pf-row" style="gap:10px;align-items:flex-end"><label class="fld" style="flex:1;min-width:240px"><span>OA 系统链接</span>'
+      + '<input id="lgOa" type="url" spellcheck="false" autocomplete="off" list="lgOaList" value="' + esc(L.oaUrl || '') + '" placeholder="https://sso.your-company.com（留空用默认）"></label>'
+      + '<button class="btn sm" type="button" data-a="detectOa"' + (ST.busyDetect ? ' disabled' : '') + '>' + (ST.busyDetect ? '识别中…' : '从浏览器识别') + '</button></div>'
+      + ((L.detected || []).length ? '<datalist id="lgOaList">' + L.detected.map(function (c) {
+        return '<option value="' + esc(c.url) + '">' + esc(c.host + (c.cookies ? ' · ' + c.cookies + ' 个 cookie' : '') + (c.visits ? ' · 访问 ' + c.visits + ' 次' : '')) + '</option>';
+      }).join('') + '</datalist>' : '')
+      + '<div class="pf-note" style="margin-top:-6px">' + esc(L.detectNote || '点「从浏览器识别」：按本机历史与 Cookie 域名自动填入，不用手抄链接。')
+      + (L.detectPerms ? '<br/><a class="btn sm" style="margin-top:6px;display:inline-block" href="x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles" target="_blank" rel="noopener">打开「完全磁盘访问权限」设置</a> 打开 python3.12 后回来点「从浏览器识别」' : '')
+      + '</div>'
+      + '<div class="pf-row" style="gap:10px"><label class="fld" style="flex:1;min-width:200px"><span>OA 名称 · 可选</span><input id="lgOaName" type="text" maxlength="60" value="' + esc(L.oaName || '') + '" placeholder="如：公司门户 / CRD"></label>'
+      + '<label class="fld" style="flex:1;min-width:200px"><span>Cookie 域名后缀 · 可选</span><input id="lgDomains" type="text" spellcheck="false" value="' + esc(L.domains || '') + '" placeholder="留空按 OA 链接推导，逗号分隔"></label></div>'
+      + '<div class="pf-row" style="gap:10px"><label class="fld" style="flex:1;min-width:160px"><span>工号 / 标识 · 自动识别失败时必填</span><input id="lgEmp" type="text" maxlength="32" value="' + esc(L.empId || '') + '" placeholder="如 123456"></label>'
+      + '<label class="fld" style="flex:1;min-width:140px"><span>显示名 · 可选</span><input id="lgNick" type="text" maxlength="40" value="' + esc(L.nick || '') + '" placeholder="花名 / 姓名"></label></div>'
+      + '</div>';
     h += '<div class="seg" role="tablist" aria-label="Cookie 来源">' + MODES.map(function (x) {
       return '<button type="button" role="tab" aria-selected="' + (x.m === L.mode) + '" class="' + (x.m === L.mode ? 'on' : '') + '" data-lm="' + x.m + '">' + esc(x.t) + '</button>';
     }).join('') + '</div><p class="pf-note" style="margin:8px 0 14px">' + esc(modeD.d) + '</p><div style="display:grid;gap:12px">';
-    if (L.mode !== 'manual') {
-      h += '<label class="fld"><span>Chrome profile</span><select id="lgProfile">' + chromeOpts(L.chromeProfile) + '</select>'
-        + '<small>来自本机 Chrome「Local State」；该 profile 需已登录过 crd.example.com</small></label>';
+    if (L.mode === 'cdp') {
+      const cd = ST.cdp || {};
+      h += '<div class="pf-row" style="gap:10px;align-items:center">'
+        + '<button class="btn sm" type="button" data-a="openCdp"' + (ST.busyCdp ? ' disabled' : '') + '>' + (ST.busyCdp ? '启动中…' : '打开工作台浏览器') + '</button>'
+        + '<span class="pf-note" style="margin:0">' + (cd.on
+          ? '已在运行（调试端口 ' + esc(String(cd.port || '')) + '）：在窗口里登录 OA 后点「登录」'
+          : '尚未运行：打开后在新窗口登录 OA，Cookie 只在内存里读取') + '</span></div>';
     }
-    if (L.mode !== 'chrome') {
-      h += '<label class="fld"><span>BUC 会话 Cookie' + (L.mode === 'auto' ? ' · 可选' : '') + '</span>'
-        + '<textarea id="lgCookie" spellcheck="false" autocomplete="off" placeholder="DevTools → Network → 任一 crd.example.com 请求 → 复制 Request Headers 里的 Cookie（内网平台共用，无需逐个平台粘贴）"></textarea>'
+    if (L.mode !== 'manual' && L.mode !== 'cdp') {
+      h += '<div class="pf-row" style="gap:10px"><label class="fld" style="min-width:180px"><span>浏览器</span><select id="lgBrowser">' + browserOpts(L.browser) + '</select></label>'
+        + '<label class="fld" style="flex:1;min-width:220px"><span>浏览器 profile</span><select id="lgProfile">' + chromeOpts(L.chromeProfile) + '</select>'
+        + '<small>该 profile 需已登录过上方 OA 链接</small></label></div>';
+    }
+    if (L.mode === 'manual' || L.mode === 'auto') {
+      h += '<label class="fld"><span>OA 会话 Cookie' + (L.mode === 'auto' ? ' · 可选' : '') + '</span>'
+        + '<textarea id="lgCookie" spellcheck="false" autocomplete="off" placeholder="DevTools → Network → 任一 OA 请求 → 复制 Request Headers 里的 Cookie（同一 OA 只需一份）"></textarea>'
         + '<div id="lgNames">' + namesHtml({ names: [], err: '' }) + '</div></label>';
     }
     h += '<div class="pf-row"><button class="btn primary" type="button" data-a="login"' + (ST.busy ? ' disabled' : '') + '>' + (ST.busy === 'login' ? '校验中…' : '登录') + '</button>'
@@ -112,7 +147,7 @@
         + '<div class="pf-note">登录成功' + (L.okSwap ? ' · ' + esc(L.okSwap) : '') + ' · 1 秒后返回</div></div></div>';
     }
     if (L.err) {
-      h += '<div class="login-err">' + esc(L.err) + (L.renew ? '<br/><a href="' + esc(S.safeUrl(L.renew)) + '" target="_blank" rel="noopener" style="color:#b91c1c;font-weight:700;text-decoration:underline">打开 CRD 续期 ↗</a>（在所选 Chrome profile 打开后重试）' : '') + '</div>';
+      h += '<div class="login-err">' + esc(L.err) + (L.renew ? '<br/><a href="' + esc(S.safeUrl(L.renew)) + '" target="_blank" rel="noopener" style="color:#b91c1c;font-weight:700;text-decoration:underline">打开 OA 续期 ↗</a>（在所选浏览器 profile 打开后重试）' : '') + '</div>';
     }
     return h + '</div>';
   }
@@ -124,22 +159,109 @@
     if (sw.action === 'error') return '工作区切换失败：' + (sw.note || '');
     return '';
   }
+  /* 从浏览器识别 OA 链接（桥 /auth/detect）：识别结果只含 host / 计数，不含 Cookie 值 */
+  function detectOa() {
+    if (ST.busyDetect) return Promise.resolve(null);
+    ST.busyDetect = true;
+    ST.lg.detectNote = '正在从本机浏览器历史与 Cookie 域名识别…';
+    render();
+    return S.bridge.get('/auth/detect', 30000).then(function (j) {
+      ST.busyDetect = false;
+      if (j && j.offline) {
+        ST.lg.detected = [];
+        ST.lg.detectPerms = false;
+        ST.lg.detectNote = '本地服务未运行，暂时无法从浏览器识别；可手动填写 OA 链接或粘贴 Cookie';
+        render();
+        return null;
+      }
+      const list = (j && j.candidates) || [];
+      ST.lg.detected = list;
+      ST.lg.detectPerms = !list.length && !!(j && j.perms);
+      if (!list.length) {
+        ST.lg.detectNote = (j && j.note) || '未从浏览器找到 OA 候选，请手动填写或粘贴 Cookie';
+        render();
+        return null;
+      }
+      const top = list[0];
+      const cur = ((document.getElementById('lgOa') || {}).value || '').trim();
+      const filled = !cur && top.score >= 55;
+      const viaCdp = top.via === 'cdp';
+      if (viaCdp) ST.lg.mode = 'cdp';
+      if (filled) {
+        ST.lg.oaUrl = top.url;
+        ST.lg.oaName = ST.lg.oaName || top.host;
+        if (top.browser) ST.lg.browser = top.browser;
+        if (top.profile) ST.lg.chromeProfile = top.profile;
+        ST.lg.detectNote = '已识别 ' + list.length + ' 个候选，填入最可能的：' + top.host
+          + (viaCdp ? '（来自工作台浏览器，已切到该来源）' : '（可下拉更换）');
+      } else {
+        ST.lg.detectNote = '已识别 ' + list.length + ' 个候选，可从输入框下拉选择：' + top.host + (viaCdp ? '（来自工作台浏览器）' : '');
+      }
+      const need = top.browser && top.browser !== ((ST.chrome && ST.chrome.browser) || '');
+      return (need ? loadChrome(top.browser) : Promise.resolve()).then(function () { render(); return top; });
+    }).catch(function () {
+      ST.busyDetect = false;
+      ST.lg.detectNote = '浏览器识别失败：本地服务未运行或读取被系统权限拦截，可手动填写';
+      render();
+      return null;
+    });
+  }
+  /* 拉起工作台专用浏览器（桥 /browser/open）：独立数据目录 + 调试端口，登录一次即可自动取会话 */
+  function openCdp() {
+    if (ST.busyCdp) return;
+    const cur = ((document.getElementById('lgOa') || {}).value || '').trim();
+    ST.busyCdp = true; ST.lg.err = '';
+    render();
+    S.bridge.post('/browser/open', { url: cur || ST.lg.oaUrl || '' }, 25000).then(function (j) {
+      ST.busyCdp = false;
+      if (j && j.offline) { ST.lg.err = '本地服务未运行，请稍后重试'; render(); return; }
+      if (!j || !j.ok) { ST.lg.err = '打开工作台浏览器失败：' + noteOf(j); render(); return; }
+      ST.cdp = { on: true, port: j.port };
+      ST.lg.mode = 'cdp';
+      ST.lg.detectNote = j.note || '已打开工作台浏览器';
+      render();
+    }).catch(function () {
+      ST.busyCdp = false;
+      ST.lg.err = '打开工作台浏览器失败：本地服务未运行';
+      render();
+    });
+  }
+  /* 未登录且未配置 OA 时自动试一次：识别 + 用浏览器登录态直接登录（每个标签会话只试一次） */
+  function autoDetectLogin() {
+    if (!ST.on || (ST.status && ST.status.user) || ST.lg.oaUrl || ST.lg.mode === 'manual') return Promise.resolve();
+    try { if (sessionStorage.getItem('sa.oaAutoTried')) return Promise.resolve(); sessionStorage.setItem('sa.oaAutoTried', '1'); } catch (e) { /* 隐私模式忽略 */ }
+    return detectOa().then(function (top) {
+      if (!top || top.score < 55 || top.cookies < 3) return;
+      render();
+      doLogin();
+    });
+  }
   function doLogin() {
     const L = ST.lg;
-    const sel = document.getElementById('lgProfile'), ta = document.getElementById('lgCookie');
-    const body = { mode: L.mode };
+    const val = function (id) { const el = document.getElementById(id); return el ? el.value.trim() : ''; };
+    const sel = document.getElementById('lgProfile'), bs = document.getElementById('lgBrowser'), ta = document.getElementById('lgCookie');
+    const body = {
+      mode: L.mode, oaUrl: val('lgOa'), oaName: val('lgOaName'), domains: val('lgDomains'),
+      empId: val('lgEmp'), nick: val('lgNick')
+    };
+    L.oaUrl = body.oaUrl; L.oaName = body.oaName; L.domains = body.domains;
+    L.empId = body.empId; L.nick = body.nick;
+    if (bs) body.browser = L.browser = bs.value;
     if (sel) body.chromeProfile = L.chromeProfile = sel.value;
     if (ta && ta.value.trim()) {
       const r = parseNames(ta.value);
       if (r.err) { L.err = r.err; render(); return; }
       body.cookie = ta.value;
-    } else if (L.mode === 'manual') { L.err = '手工模式需粘贴 BUC 会话 Cookie（取 crd.example.com 请求头即可）'; render(); return; }
+    } else if (L.mode === 'manual') { L.err = '手工模式需粘贴 OA 登录后的会话 Cookie'; render(); return; }
     L.err = ''; L.renew = ''; L.ok = null;
     ST.busy = 'login'; render();
     S.bridge.post('/auth/login', body, 120000).then(function (j) {
       ST.busy = '';
       if (!j || !j.ok || !j.user) {
-        L.err = j && j.offline ? '本地服务未运行，请稍后重试' : '登录失败：' + noteOf(j);
+        const why = noteOf(j);
+        L.err = j && j.offline
+          ? '本地服务未运行，请稍后重试' + (/^(本地服务未运行|本地桥未运行)/.test(why) ? '' : '（' + why + '）')
+          : '登录失败：' + why;
         L.renew = j && j.renew; render(); return;
       }
       S.setUser(Object.assign({}, j.user, { source: j.source }));
@@ -185,11 +307,12 @@
   }
   function sourceHtml() {
     const src = ST.prof.source;
-    return '<div class="sec-h pf-sec" id="source"><h3>Cookie 来源' + S.tipIcon('8 个取数脚本统一经 tools/fetch/sa_cookies.py 按此来源取 Cookie；bridge 以 OW_PROFILE_FILE 注入当前用户', 'Cookie 来源说明') + '</h3></div>'
+    return '<div class="sec-h pf-sec" id="source"><h3>Cookie 来源' + S.tipIcon('8 个取数脚本统一经 tools/fetch/sa_cookies.py 按此来源取 Cookie；bridge 以 profile 注入当前用户', 'Cookie 来源说明') + '</h3></div>'
       + '<div class="card pad"><div class="pf-row"><div class="seg" role="tablist" aria-label="Cookie 来源">' + MODES.map(function (x) {
         return '<button type="button" role="tab" aria-selected="' + (x.m === src.mode) + '" class="' + (x.m === src.mode ? 'on' : '') + '" data-sm="' + x.m + '">' + esc(x.t) + '</button>';
       }).join('') + '</div>'
-      + '<label class="fld" style="min-width:280px;flex:1;max-width:460px"><select id="srcProfile"' + (src.mode === 'manual' ? ' disabled' : '') + '>' + chromeOpts(src.chromeProfile) + '</select></label>'
+      + '<label class="fld" style="min-width:160px"><span>浏览器</span><select id="srcBrowser"' + (src.mode === 'manual' || src.mode === 'cdp' ? ' disabled' : '') + '>' + browserOpts(src.browser) + '</select></label>'
+      + '<label class="fld" style="min-width:280px;flex:1;max-width:460px"><select id="srcProfile"' + (src.mode === 'manual' || src.mode === 'cdp' ? ' disabled' : '') + '>' + chromeOpts(src.chromeProfile) + '</select></label>'
       + '<button class="btn sm primary" type="button" data-a="saveSource">保存来源</button></div>'
       + '<div class="pf-note">' + esc(MODES.filter(function (x) { return x.m === src.mode; })[0].d) + '</div></div>';
   }
@@ -198,23 +321,24 @@
     if (st === 'bad') return '<span class="tag red">失效</span>';
     if (st === 'set') return '<span class="tag blue">已配置 · 未校验</span>';
     if (st === 'unset') return '<span class="tag tbd">未配置</span>';
-    return '<span class="tag">取自 Chrome' + (st === 'chrome-ok' || (lc && lc.ok) ? ' · 有效' : ' · 未校验') + '</span>';
+    return '<span class="tag">取自浏览器' + (st === 'chrome-ok' || (lc && lc.ok) ? ' · 有效' : ' · 未校验') + '</span>';
   }
   function sessionHtml() {
     const P = ST.prof, s = P.session || {}, lc = s.lastCheck, b = !!ST.busy;
     const chrome = !s.set && P.source.mode !== 'manual';
     const kv = function (k, v, note, title) { return '<div><span>' + k + '</span><b' + (title ? ' title="' + esc(title) + '"' : '') + '>' + v + '</b>' + (note ? '<span class="pf-note"' + (title ? ' title="' + esc(title) + '"' : '') + '>' + note + '</span>' : '') + '</div>'; };
-    const crd = (P.platforms || []).filter(function (p) { return p.key === 'crd'; })[0];
-    return '<div class="sec-h pf-sec" id="cookies"><h3>BUC 会话凭据' + S.tipIcon('内网平台共用一份 BUC 会话 Cookie：只存一份、只校验一次（CRD 身份接口）。值只写不回显，页面只看到前 4 位掩码与条数', 'BUC 会话凭据说明') + ' ' + stateTag(s.state, lc) + '</h3>'
+    const oa = (P.platforms || []).filter(function (p) { return p.renew; })[0];
+    const srcText = s.set ? (P.source.mode === 'cdp' ? '工作台浏览器（CDP）' : '手工粘贴') : chrome ? (BNAME[P.source.browser] || P.source.browser || '浏览器') + ' · ' + esc(P.source.chromeProfile || 'Default') : '未配置';
+    return '<div class="sec-h pf-sec" id="cookies"><h3>OA 会话凭据' + S.tipIcon('一个 OA 的登录态只存一份、只校验一次；域名后缀由登录时填写的 OA 链接推导。值只写不回显，页面只看到前 4 位掩码与条数', 'OA 会话凭据说明') + ' ' + stateTag(s.state, lc) + '</h3>'
       + '<div class="pf-row">'
       + '<button class="btn sm" type="button" data-a="sessTest"' + (b ? ' disabled' : '') + '>' + (ST.busy === 'test' ? '校验中…' : '校验会话') + '</button>'
       + '<button class="btn sm danger" type="button" data-a="sessDel"' + (s.set && !b ? '' : ' disabled') + '>清除</button>'
-      + (crd && crd.renew ? '<a class="btn sm" href="' + esc(S.safeUrl(crd.renew)) + '" target="_blank" rel="noopener" title="在浏览器打开 CRD 续期 BUC 会话">续期 ↗</a>' : '')
+      + (oa ? '<a class="btn sm" href="' + esc(S.safeUrl(oa.renew || 'https://' + oa.domain + '/')) + '" target="_blank" rel="noopener" title="在浏览器打开 OA 续期登录态">续期 ↗</a>' : '')
       + '<button class="btn sm primary" type="button" data-a="sessEdit">' + (s.set ? '更新 Cookie' : '粘贴 Cookie') + '</button></div></div>'
       + '<div class="card sess-card"><div class="sess-kv">'
-      + kv('来源', s.set ? '手工粘贴' : chrome ? 'Chrome · ' + esc(P.source.chromeProfile || 'Default') : '未配置', s.set ? '' : chrome ? '实时读取浏览器登录态' : '手工模式需粘贴')
+      + kv('来源', srcText, s.set ? '' : chrome ? '实时读取浏览器登录态' : '手工模式需粘贴')
       + kv('掩码', s.set ? '<span class="mono">' + esc(s.masked) + '</span>' : '—', s.set ? s.count + ' 个 cookie' : '')
-      + kv('生效范围', esc((s.domains || []).map(function (d) { return '*.' + d; }).join(' / ') || '—'), '内网平台共用')
+      + kv('生效范围', esc((s.domains || []).map(function (d) { return '*.' + d; }).join(' / ') || '—'), '该 OA 及其子域')
       + kv('更新时间', esc(s.updatedAt ? fmtTime(s.updatedAt) : '—'), s.updatedAt ? esc(ago(s.updatedAt)) : '')
       + kv('最近校验', lc ? '<span style="color:' + (lc.ok ? 'var(--green)' : '#e11d48') + '">●</span> ' + esc(ago(lc.at)) : '<span style="color:var(--ink-4)">未校验</span>', esc(lc && lc.note || ''), lc && lc.note)
       + '</div><div class="sess-plats"><span>覆盖平台：</span>' + (P.platforms || []).map(function (p) {
@@ -396,7 +520,7 @@
     h += tabbedHtml([
       { id: 'account', t: '账号', html: heroHtml(u, true) + sourceHtml() },
       { id: 'persona', t: '人设与上下文', html: personaHtml() },
-      { id: 'cookies', t: 'BUC 会话凭据', html: sessionHtml() },
+      { id: 'cookies', t: 'OA 会话凭据', html: sessionHtml() },
       { id: 'prefs', t: '偏好', html: prefsHtml() }
     ]);
     /* 归属不符一键全部刷新后的执行输出（动作本体收敛在数据源页，此处仅保留结果回显） */
@@ -413,8 +537,26 @@
     if (ta) ta.addEventListener('input', function () { document.getElementById('lgNames').innerHTML = namesHtml(parseNames(ta.value)); });
     const sel = document.getElementById('lgProfile');
     if (sel) sel.addEventListener('change', function () { ST.lg.chromeProfile = sel.value; });
+    const bs = document.getElementById('lgBrowser');
+    if (bs) bs.addEventListener('change', function () {
+      ST.lg.browser = bs.value;
+      loadChrome(bs.value).then(function () {
+        const list = (ST.chrome && ST.chrome.profiles) || [];
+        ST.lg.chromeProfile = (list[0] && list[0].dir) || 'Default';
+        render();
+      });
+    });
     const sm = document.getElementById('srcProfile');
     if (sm) sm.addEventListener('change', function () { ST.prof.source.chromeProfile = sm.value; });
+    const sb = document.getElementById('srcBrowser');
+    if (sb) sb.addEventListener('change', function () {
+      ST.prof.source.browser = sb.value;
+      loadChrome(sb.value).then(function () {
+        const list = (ST.chrome && ST.chrome.profiles) || [];
+        ST.prof.source.chromeProfile = (list[0] && list[0].dir) || 'Default';
+        render();
+      });
+    });
     const t = S.panelTabs('#pfTabs', { persist: 'profile' });
     if (t) TABS = t;
     const hid = location.hash && location.hash !== '#login' ? location.hash.slice(1) : '';
@@ -429,23 +571,41 @@
   }
 
   /* ---------------- 加载 ---------------- */
+  function loadChrome(browser) {
+    const q = browser ? '?browser=' + encodeURIComponent(browser) : '';
+    return S.bridge.get('/chrome/profiles' + q, 6000).then(function (ch) {
+      if (ch && ch.ok) ST.chrome = ch;
+    });
+  }
   function load() {
     return S.bridge.ping(true).then(function (on) {
       ST.on = on;
       if (!on) { render(); return; }
-      return Promise.all([S.bridge.get('/auth/status', 5000), S.bridge.get('/chrome/profiles', 5000), S.bridge.get('/persona', 8000)]).then(function (rs) {
-        const st = rs[0], ch = rs[1];
+      return Promise.all([S.bridge.get('/auth/status', 5000), S.bridge.get('/persona', 8000), S.bridge.get('/browser/status', 4000)]).then(function (rs) {
+        const st = rs[0];
         ST.status = st && st.ok ? st : null;
-        ST.chrome = ch && ch.ok ? ch : null;
-        ST.ps = rs[2] && rs[2].ok ? rs[2] : null;
+        ST.ps = rs[1] && rs[1].ok ? rs[1] : null;
+        ST.cdp = rs[2] && rs[2].ok ? rs[2] : null;
         ST.owner = st && st.owner || null;
-        if (!ST.lg.chromeProfile) ST.lg.chromeProfile = (ch && ch.def) || 'Default';
-        if (ST.status) {
-          S.setUser(ST.status.user ? Object.assign({}, ST.status.user, { source: ST.status.source }) : null);
-          S.setSessionState(ST.status.sessionState);
+        if (ST.status && ST.status.login && !ST.lg.oaUrl) {
+          ST.lg.oaUrl = ST.status.login.oaUrl || '';
+          ST.lg.oaName = ST.status.login.oaName || '';
+          ST.lg.domains = (ST.status.login.domains || []).join(', ');
         }
-        if (!ST.status || !ST.status.user) { ST.prof = null; render(); return; }
-        return loadProfile();
+        const src = (ST.status && ST.status.source) || {};
+        if (!ST.lg.browser) ST.lg.browser = src.browser || '';
+        if (!ST.lg.chromeProfile) ST.lg.chromeProfile = src.chromeProfile || '';
+        return loadChrome(src.browser || '').then(function () {
+          const ch = ST.chrome || {};
+          if (!ST.lg.browser) ST.lg.browser = ch.browser || 'chrome';
+          if (!ST.lg.chromeProfile) ST.lg.chromeProfile = ch.def || 'Default';
+          if (ST.status) {
+            S.setUser(ST.status.user ? Object.assign({}, ST.status.user, { source: ST.status.source }) : null);
+            S.setSessionState(ST.status.sessionState);
+          }
+          if (!ST.status || !ST.status.user) { ST.prof = null; render(); autoDetectLogin(); return; }
+          return loadProfile();
+        });
       });
     });
   }
@@ -480,13 +640,14 @@
   const DR = { open: false };
   function drawerOpen() {
     const s = ST.prof.session || {};
+    const oa = (ST.prof.login && ST.prof.login.oaUrl) || OA_FALLBACK;
     DR.open = true;
-    document.getElementById('ckTitle').textContent = s.set ? '更新 BUC 会话 Cookie' : '粘贴 BUC 会话 Cookie';
+    document.getElementById('ckTitle').textContent = s.set ? '更新 OA 会话 Cookie' : '粘贴 OA 会话 Cookie';
     document.getElementById('ckBody').innerHTML =
       '<div class="fld"><span>生效范围</span><div class="mono">' + esc((s.domains || []).map(function (d) { return '*.' + d; }).join(' / ')) + '</div>'
-        + (s.set ? '<small>当前：' + esc(s.masked) + '（' + s.count + ' 个 cookie）· 保存即整体覆盖</small>' : '<small>尚未配置手工值' + (ST.prof.source.mode === 'manual' ? '' : '，当前取自 Chrome') + '</small>') + '</div>'
-      + '<label class="fld"><span>Cookie</span><textarea id="ckValue" spellcheck="false" autocomplete="off" style="min-height:180px" placeholder="DevTools → Network → 任一 crd.example.com 请求 → 复制 Request Headers 里的 Cookie"></textarea><div id="ckNames">' + namesHtml({ names: [], err: '' }) + '</div></label>'
-      + '<div class="pf-note">内网平台共用这一份 BUC 会话，无需逐个平台粘贴。保存后经本地桥写入 ~/.open-workbench/users/&lt;工号&gt;/profile.json（0600），页面不回显明文，并自动校验一次 BUC 身份。</div>'
+        + (s.set ? '<small>当前：' + esc(s.masked) + '（' + s.count + ' 个 cookie）· 保存即整体覆盖</small>' : '<small>尚未配置手工值' + (ST.prof.source.mode === 'manual' ? '' : '，当前取自浏览器') + '</small>') + '</div>'
+      + '<label class="fld"><span>Cookie</span><textarea id="ckValue" spellcheck="false" autocomplete="off" style="min-height:180px" placeholder="DevTools → Network → 任一 ' + esc(oa) + ' 请求 → 复制 Request Headers 里的 Cookie"></textarea><div id="ckNames">' + namesHtml({ names: [], err: '' }) + '</div></label>'
+      + '<div class="pf-note">同一 OA 的登录态只存一份，按登录时配置的域名后缀生效。保存后经本地桥写入 ~/.open-workbench/users/&lt;工号&gt;/profile.json（0600），页面不回显明文，并自动校验一次。</div>'
       + '<div id="ckErr"></div>';
     const ta = document.getElementById('ckValue');
     ta.addEventListener('input', function () { document.getElementById('ckNames').innerHTML = namesHtml(parseNames(ta.value)); });
@@ -521,7 +682,7 @@
       if (!j || !j.ok) { alert('校验失败：' + noteOf(j)); return; }
       applyView(j);
       const r = j.result;
-      if (r && !r.ok) alert('BUC 会话失效：' + (r.note || '') + '\n在该 Chrome profile 打开 crd.example.com 续期，或重新粘贴会话 Cookie。');
+      if (r && !r.ok) alert('OA 登录态失效：' + (r.note || '') + '\n在所选浏览器打开 OA 续期，或重新粘贴会话 Cookie。');
     });
   }
 
@@ -548,21 +709,23 @@
     switch (d.a) {
       case 'reping': load(); break;
       case 'login': doLogin(); break;
+      case 'detectOa': detectOa(); break;
+      case 'openCdp': openCdp(); break;
       case 'verify': testSession('verify'); break;
       case 'sessTest': testSession(); break;
       case 'sessEdit': drawerOpen(); break;
       case 'sessDel':
-        if (!confirm('清除本机保存的 BUC 会话 Cookie？' + (ST.prof.source.mode === 'manual' ? '\n手工模式下清除后所有内网平台都将无法取数。' : '\n清除后回落到 Chrome profile。'))) return;
+        if (!confirm('清除本机保存的 OA 会话 Cookie？' + (ST.prof.source.mode === 'manual' ? '\n手工模式下清除后将无法取数。' : '\n清除后回落到浏览器登录态。'))) return;
         S.bridge.del('/profile/session', {}, 10000).then(function (j) { if (!j || !j.ok) alert('清除失败：' + noteOf(j)); else applyView(j); render(); });
         break;
       case 'switch':
       case 'logout': {
         const u = S.user();
         const isSwitch = d.a === 'switch';
-        if (!confirm(isSwitch ? '切换账号：先退出 ' + (u.nick || u.empId) + '，再用另一个 Chrome profile 或另一组 Cookie 登录。继续？'
+        if (!confirm(isSwitch ? '切换账号：先退出 ' + (u.nick || u.empId) + '，再用另一个浏览器 profile / OA 链接或另一组 Cookie 登录。继续？'
           : '退出登录 ' + (u.nick || u.empId) + '（' + u.empId + '）？\n本地 profile 默认保留，再次登录可复用。')) return;
         const hasManual = !!(ST.prof && ST.prof.session && ST.prof.session.set);
-        const purge = !isSwitch && hasManual && confirm('是否同时清除本机保存的 BUC 会话 Cookie？（身份与数据归档保留）\n确定 = 清除，取消 = 保留');
+        const purge = !isSwitch && hasManual && confirm('是否同时清除本机保存的 OA 会话 Cookie？（身份与数据归档保留）\n确定 = 清除，取消 = 保留');
         S.bridge.post('/auth/logout', { purge: purge }, 10000).then(function (j) {
           if (!j || !j.ok) { alert('退出失败：' + noteOf(j)); return; }
           S.setUser(null); S.setSessionState('');
@@ -575,7 +738,8 @@
       case 'saveSource': {
         const src = ST.prof.source;
         const sel = document.getElementById('srcProfile');
-        S.bridge.put('/profile/source', { mode: src.mode, chromeProfile: sel ? sel.value : src.chromeProfile }, 10000).then(function (j) {
+        const bs = document.getElementById('srcBrowser');
+        S.bridge.put('/profile/source', { mode: src.mode, browser: bs ? bs.value : src.browser, chromeProfile: sel ? sel.value : src.chromeProfile }, 10000).then(function (j) {
           if (!j || !j.ok) { alert('保存失败：' + noteOf(j)); return; }
           applyView(j); render();
         });

@@ -14,7 +14,7 @@
    * mgmt = 通道管理要点（凭据续期 / 配置位置 / 触发命令 / 护栏），驱动数据源页的通道管理卡 */
   const channels = [
     { id: 'cookie', short: 'Cookie 直连', name: 'Cookie 直连原始平台 API', cls: 'blue', ico: '🔑',
-      auth: 'Chrome Cookie 库 / 个人中心粘贴的共享 BUC 会话（tools/fetch/sa_cookies.py 统一取，Node 侧不碰凭据）',
+      auth: 'Chrome 系浏览器 Cookie 库 / 个人中心粘贴的 OA 会话（tools/fetch/sa_cookies.py 统一取，Node 侧不碰凭据）',
       desc: '带登录态直接打内网平台原始接口，取回结构化 JSON 落快照。会话失效表现为返回 HTML 拦截页，浏览器访问一次对应平台即续期。',
       mgmt: [
         { k: '续期', v: '浏览器访问对应内网平台一次即续期；或个人中心粘贴新会话' },
@@ -104,20 +104,20 @@
   /* 能力注册表（计划附录 B + 补 leads）：「未配置即隐藏」的唯一判定依据。
    * requires 语法：数组各项 AND；token 内 | 分隔任一组（满足其一即可），组内 + 分隔 AND。
    * kind：bin:<可执行> · module:<python 模块> · config:<config.json 点路径> · file:<仓库相对或 ~/ 路径>[#json 点路径] ·
-   *       cred:<credctl 条目> · session:<buc|dws> · cap:<能力 id> · bridge（本地触发桥 /health）。
+   *       cred:<credctl 条目> · session:<oa|dws>（buc 为旧别名） · cap:<能力 id> · bridge（本地触发桥 /health）。
    * pages = 受此能力控制显隐的整页（PAGES id）；区块级消费在页面代码里按 cap id 判定。 */
   const caps = [
-    { id: 'okr', t: 'OKR（CRD）', grp: 'okr', requires: ['bin:python3', 'session:buc'], pages: ['okr'] },
+    { id: 'okr', t: 'OKR（CRD）', grp: 'okr', requires: ['bin:python3', 'session:oa'], pages: ['okr'] },
     { id: 'okrAi', t: 'OKR AI 建议', grp: null, requires: ['cap:okr', 'bin:qodercli|cred:llm-api-key'], pages: [] },
-    { id: 'cust', t: '客户池与画像', grp: 'cust', requires: ['bin:python3', 'module:kunpeng_ecid', 'session:buc', 'config:devata.*', 'file:tools/cust_map.json'], pages: ['customers'] },
-    { id: 'custUsage', t: '客户云资源用量（七大件）', grp: 'custusage', requires: ['bin:python3', 'session:buc'], pages: [] },
-    { id: 'campaign', t: '战役 / 述职口径', grp: 'campaign', requires: ['session:buc|file:tools/campaign.json'], pages: [] },
+    { id: 'cust', t: '客户池与画像', grp: 'cust', requires: ['bin:python3', 'module:kunpeng_ecid', 'session:oa', 'config:devata.*', 'file:tools/cust_map.json'], pages: ['customers'] },
+    { id: 'custUsage', t: '客户云资源用量（七大件）', grp: 'custusage', requires: ['bin:python3', 'session:oa'], pages: [] },
+    { id: 'campaign', t: '战役 / 述职口径', grp: 'campaign', requires: ['session:oa|file:tools/campaign.json'], pages: [] },
     { id: 'ppl', t: '商务项目 PPL', grp: 'ppl', requires: ['cap:cust', 'config:lifecycle.ppl.viewId'], pages: [] },
     { id: 'leads', t: '拓新雷达', grp: 'leads', requires: ['bin:dws', 'session:dws', 'file:tools/aitable_leads.json'], pages: ['leads'] },
     { id: 'ainews', t: 'AI 资讯（拓新原始数据）', grp: 'ainews', requires: ['bin:dws', 'session:dws', 'file:tools/aitable_ainews.json'], pages: ['ainews'] },
     { id: 'relations', t: '协作关系台账', grp: 'relations', requires: ['bin:dws', 'session:dws', 'file:tools/aitable_relations.json'], pages: [] },
     { id: 'dingtalk', t: '钉钉办公', grp: 'dingtalk', requires: ['bin:dws', 'session:dws', 'file:tools/dingtalk_watch.json'], pages: ['dingtalk'] },
-    { id: 'todo', t: '待办汇总清单', grp: 'todo', requires: ['session:buc'], pages: ['todo'] },
+    { id: 'todo', t: '待办汇总清单', grp: 'todo', requires: ['session:oa'], pages: ['todo'] },
     { id: 'wechat', t: '微信办公（本机解密）', grp: 'wechat', requires: ['file:data/wechat.json#groups'], pages: ['wechat'] },
     { id: 'aitableDaily', t: 'Agent&MaaS 日报（钉钉 AI 表格）', grp: 'aitable', requires: ['bin:dws', 'session:dws', 'file:tools/aitable_daily.json'], pages: [] },
     { id: 'crs', t: 'MaaS 资源报备（CRS）', grp: 'crs', requires: ['file:tools/inbox/crs_reports.json#rows|file:data/crs_reports.js'], pages: [] },
@@ -253,7 +253,7 @@
    * 由 tools/fetch/gen_sysstatus.py 执行——Cookie 只在 Python 侧内存拼请求头，Node 与页面都不碰。 */
   const COOKIE_GROUP = {
     id: 'cookie', t: '本地 Cookie 直连', ico: '🔑',
-    d: '一份共享 BUC 会话覆盖全部内网平台：只校验身份一次，逐平台判活。会话失效表现为跳 SSO 或返回 HTML 拦截页，浏览器访问对应平台一次即续期。',
+    d: '一份共享 OA 登录态覆盖同一 OA 下的全部平台：只校验身份一次，逐平台判活。会话失效表现为跳 SSO 或返回 HTML 拦截页，浏览器访问对应平台一次即续期。',
     registry: 'config/platforms.json', runner: 'tools/fetch/gen_sysstatus.py',
     fix: '浏览器打开该平台续期入口一次，再重跑 npm run refresh', fixHref: 'profile.html#cookies'
   };
@@ -306,7 +306,7 @@
   /* 数据新鲜度分组（topbar 徽标 + 悬浮明细）；自 core.js 迁入，at/ms 回调仅浏览器侧执行 */
   const FRESH_GROUPS = [
     { g: 'data', t: '探针聚合', d: 'a1 · Chrome CDP · 服务探活 · daemon', glob: '__SA_DATA__', at: function (o) { return o._fetchedAt || o.generatedAt; } },
-    { g: 'okr', t: 'OKR 目标', d: 'CRD 目标 + 述职挂载（BUC 会话）', glob: '__OKR__', at: function (o) { return o._fetchedAt || o.generatedAt; } },
+    { g: 'okr', t: 'OKR 目标', d: 'CRD 目标 + 述职挂载（OA 登录态）', glob: '__OKR__', at: function (o) { return o._fetchedAt || o.generatedAt; } },
     { g: 'cust', t: '客户画像', d: '鲲鹏 CRM / 企典 · 我的客户', glob: '__CUST_OWNER__', ms: function () { return window.__CUST_FETCHED_AT__; } },
     { g: 'leads', t: '拓新雷达', d: '钉钉 AI 表格 · 拓新企业清单', glob: '__LEADS__', at: function (o) { return o._fetchedAt; } },
     { g: 'ainews', t: 'AI 资讯', d: '钉钉 AI 表格 · 拓新原始数据', glob: '__AI_NEWS__', at: function (o) { return o._fetchedAt; } },
@@ -457,7 +457,7 @@
   const sources = [
     /* ---- cookie：内网平台原始 API ---- */
     { sys: '鲲鹏 CRM · devata「我的客户」', cap: 'cust', ico: '🧭', ch: ['cookie'], grp: 'cust', hk: ['devata'],
-      auth: '共享 BUC 会话（example.com）', via: 'tools/fetch/ecid_fetch.py',
+      auth: '共享 OA 登录态（example.com）', via: 'tools/fetch/ecid_fetch.py',
       api: 'GET olap.devata.example.com/poolGroup/records · viewId=186 / poolId=8 / groupId=64（pageSize 20，被拦截时回落 6）',
       snap: 'tools/inbox/pool_records.json → data/cust_profiles.js', globals: ['__CUST_POOL__', '__CUST_FETCHED_AT__'],
       pages: ['index', 'customers', 'lifecycle', 'dingtalk'], cmd: 'npm run refresh -- --only cust',
@@ -469,7 +469,7 @@
       pages: ['index', 'customers', 'lifecycle', 'okr', 'dingtalk'], cmd: 'npm run refresh -- --only cust',
       note: '每户 5 个只读请求：工商实体 / 价值与招聘标量字段 / 云研兴趣 TOP / 融资 / 数据账号数。抓取名单由 tools/cust_map.json 决定。' },
     { sys: 'FBI 公共云资源管理看板 · 客户资源保有量明细', cap: 'custUsage', ico: '☁', ch: ['cookie'], grp: 'custusage', hk: ['fbi'],
-      auth: '同 BUC 会话（fbi.example.com）；FBI 只认鲲鹏自有 Chrome profile 的登录态，个人中心 Cookie 读不到时自动回落',
+      auth: '同 OA 登录态（fbi.example.com）；FBI 只认鲲鹏自有 Chrome profile 的登录态，个人中心 Cookie 读不到时自动回落',
       via: 'tools/fetch/cust_usage_fetch.py',
       api: 'GET /fbi/.json?action=report/FbiPageAction&event_submit_doGetPageDetail=true&id=616045（reportIdToken）'
         + ' · POST /fbi/.json?action=report/WidgetAction&event_submit_doGetWidgetData=true（widgetId pffzy0mx / datasetGuid 72787011，'
@@ -487,7 +487,7 @@
       pages: ['index', 'lifecycle', 'health'], cmd: 'npm run refresh -- --only ppl',
       note: '阶段名经 assets/models/workflow-model.js 的 pplStageMap 归位四阶段；未在映射表内的阶段名会 console.warn 并落 unclassified。' },
     { sys: 'CRD 目标管理（读）', cap: 'okr', ico: '🚩', ch: ['cookie'], grp: 'okr', hk: ['crd'],
-      auth: 'BUC SSO（login.example.com · APP aliyun-od-portal）', via: 'tools/fetch/fetch_okr.py',
+      auth: 'OA 登录态（个人中心 OA 链接；阿里场景 login.example.com · APP aliyun-od-portal）', via: 'tools/fetch/fetch_okr.py',
       api: 'crd.example.com：/sso/login/user/info · /api/v3/allPeriods · /api/v3/objective/fullview · /api/v3/progress/objective/list · /api/v3/jobReview/*',
       snap: 'data/okr.json + data/okr.js', globals: ['__OKR__'],
       pages: ['index', 'okr', 'profile'], cmd: 'npm run refresh -- --only okr',
@@ -498,12 +498,12 @@
       snap: '无（直接回写 CRD）', globals: [],
       pages: ['okr'], cmd: 'npm run okr-sync',
       note: '全站唯一对外部系统的写通道之一。红线：不自动跳过任何一步确认。' },
-    { sys: 'BUC 身份解析与会话校验', cap: null, ico: '🪪', ch: ['cookie'], grp: null, hk: ['crd'],
-      auth: '共享 BUC 会话（chrome / manual / auto 三模式，个人中心可切）', via: 'tools/fetch/whoami.py ← 本地桥 POST /auth/login · /profile/test',
-      api: 'crd.example.com/sso/login/user/info（解析 window.USER_INFO，只取白名单字段）',
+    { sys: 'OA 身份解析与会话校验', cap: null, ico: '🪪', ch: ['cookie'], grp: null, hk: ['crd'],
+      auth: '共享 OA 登录态（浏览器登录态 / manual / auto 三模式，个人中心可切；浏览器支持 Chrome / Chromium / Edge / Brave / Vivaldi）', via: 'tools/fetch/whoami.py ← 本地桥 POST /auth/login · /profile/test',
+      api: '个人中心填写的 OA 链接（默认 login.example.com）：先解析 window.USER_INFO，再试 JSON，解析不了用手填工号兜底',
       snap: '~/.open-workbench/users/<工号>/profile.json（0600）', globals: [],
       pages: ['profile', 'health'], cmd: '页面内触发（个人中心登录 / 校验）',
-      note: '内网平台共用一份会话：CRD 身份接口通过即视为全部平台有效，不逐平台探测。头像另取 work.example.com/photo/<工号>.220x220.jpg。' },
+      note: '同一 OA 下的平台共用一份会话：OA 身份接口通过即视为全部平台有效，不逐平台探测。阿里场景头像另取 work.example.com/photo/<工号>.220x220.jpg。' },
     { sys: '登录态健康快照（Cookie 层）', cap: null, ico: '🛡', ch: ['cookie', 'probe'], grp: 'data', hk: ['kunpeng', 'devata', 'crd'],
       auth: '只读 Cookie 计数 + 带 Cookie 逐平台判活', via: 'tools/fetch/gen_sysstatus.py',
       api: 'Cookie 库可用性（条数 / 域名数）· config/platforms.json 逐平台判活（api＝body 判 NOT_LOGIN / JSON；redirect＝不跟随重定向看是否跳 SSO；devata-records＝records API JSON=有效 / HTML=失效）· config probes',
@@ -824,7 +824,7 @@
    * 同一入口不重复登记：QoderWake 网关与控制台、QoderWake daemon、全息平台等已升级为平台卡，链接层不再出现。 */
   const envSections = [
     { g: '内网 · 数据与研发平台', env: '内网', d: '公司内网 · Cookie / SSO / NCS 登录态', platforms: [
-      { ico: '🧭', t: '鲲鹏 CRM / devata', auth: 'Chrome Cookie（kunpeng_ecid 通道）', url: 'https://devata.example.com/', hkey: 'devata', bg: 'var(--blue-soft)', fg: 'var(--blue)',
+      { ico: '🧭', t: '鲲鹏 CRM / devata', auth: 'Chrome Cookie（内置读取，可选自有浏览器通道）', url: 'https://devata.example.com/', hkey: 'devata', bg: 'var(--blue-soft)', fg: 'var(--blue)',
         d: '客户 / 机会点 / 消费 / 客户池 GAAP 与画像取数主源', how: '健康页 Cookie 类逐平台判活（records API 返回 JSON＝有效 / HTML＝失效）；失效时浏览器访问一次即续期' },
       { ico: '🏛', t: '企典 co-dict', auth: 'Chrome Cookie（与鲲鹏同库）', url: 'https://co-dict.example.com/', hkey: 'codict', bg: 'var(--purple-soft)', fg: 'var(--purple)',
         d: '工商 / 组织架构 / 股权穿透 / 融资与招聘', how: '健康页 Cookie 类逐平台判活（带 Cookie GET 不跟随重定向，跳 SSO＝失效）' },

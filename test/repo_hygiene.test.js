@@ -2,6 +2,7 @@
 /* 仓库卫生：已跟踪文件里不得出现个人数据、备份、密钥与发布产物 */
 const test = require('node:test');
 const assert = require('node:assert');
+const fs = require('fs');
 const path = require('path');
 const { spawnSync } = require('child_process');
 
@@ -36,4 +37,12 @@ test('已跟踪文件不含个人数据/备份/密钥/发布产物', { skip }, (
     }
   }
   assert.deepEqual(hits, [], '以下文件不应入库：\n' + hits.join('\n'));
+});
+
+test('package.json bin 指向的文件必须可执行', { skip }, () => {
+  const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
+  for (const [name, rel] of Object.entries(pkg.bin || {})) {
+    const mode = fs.statSync(path.join(ROOT, rel)).mode;
+    assert.ok(mode & 0o111, name + ' 缺少执行位（git archive 产物会保留 644）：' + rel);
+  }
 });

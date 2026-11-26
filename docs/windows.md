@@ -18,6 +18,14 @@
 
 - 平台适配：目录选择走 PowerShell `FolderBrowserDialog`；打开浏览器用系统默认处理器；
   外部命令经 `cmd /d /s /c` 执行；可执行文件解析兼容 `PATHEXT`。
+- Skill 分发安装（与 `install.sh` 同口径）：
+
+  ```powershell
+  powershell -ExecutionPolicy Bypass -File skill\scripts\install.ps1 -Dest D:\open-workbench -Repo <仓库地址> [-Tag v2.0.0]
+  ```
+
+  做依赖检测（git / node≥22.5 / npm）→ 浅 clone → `npm run init` → `npm run doctor -- --json`；
+  目标目录非空会拒绝执行。失败时输出一行 `{"ok":false,"error":"..."}`。
 
 ## 环境要求
 
@@ -49,6 +57,7 @@
 - 路径含中文、空格、OneDrive 重定向用户目录时的读写。
 - 端口占用/防火墙弹窗对桥启动的影响。
 - Windows 自带 `tar.exe`（bsdtar）解包升级包的兼容性。
+- `skill/scripts/install.ps1` 在 Windows PowerShell 5.1 与 PowerShell 7 下的行为（执行策略、中文路径、`npm` 为 `.cmd` 时的调用）。
 - 目录选择弹窗的置顶与取消行为（PowerShell 版本差异）。
 
 CI 会在 `windows-latest` + Node 22/24 上执行全量单元测试，覆盖路径处理、平台分支、升级打包/校验、服务计划生成等逻辑。

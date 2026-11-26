@@ -50,7 +50,7 @@ Phase 1 已落地：现有业务 Base 新增客户主数据、客户标识映射
           ▼
 QoderWake 双采集平面（第一阶段独立调度）
 ├─ ECS：钉钉、QoderWake、HTTP 端点、AI 表格物化
-└─ 本地：BUC Cookie、Chrome CDP、a1、Obsidian、鲲鹏/devata/CRD/PPL
+└─ 本地：OA Cookie、Chrome CDP、a1、Obsidian、鲲鹏/devata/CRD/PPL
           │
           ▼  各数据域固定单写入方
 规范化 + 幂等 Upsert + 写后回读

@@ -34,7 +34,7 @@
 - 随 Qoder 安装，版本化目录形态（`~/.qoder/bin/qodercli/qodercli-<版本>`），工作台自动取版本号最大者，
   无需配置。
 - 用途：OKR AI 建议（`npm run okr-ai`）、钉群 AI 概要、待回复建议——**免 API Key**。
-- 没有 QoderCLI 的机器才需要百炼 Key 兜底：见 [buc-session.md](buc-session.md) 的 credctl 托管段。
+- 没有 QoderCLI 的机器才需要百炼 Key 兜底：见 [oa-session.md](oa-session.md) 的 credctl 托管段。
 
 ## bl（百炼 CLI）— 待回复判定层
 

@@ -11,9 +11,11 @@
  *   POST /sync-confirm           页面勾选项 → data/okr_edits.confirm.json → okr_write.py --confirm
  *   POST /okr-progress           述职进展回填：页面勾选的 O 进展记录 + KR 状态 → okr-public MCP
  *                                （lippi-goal.addProgress / updateKrProgress，OAuth Bearer；未授权 401）
- *   账号：GET /auth/status · POST /auth/login · POST /auth/logout · GET /chrome/profiles
+ *   账号：GET /auth/status · POST /auth/login · POST /auth/logout · GET /chrome/profiles · GET /auth/detect
+ *     · GET /browser/status · POST /browser/open（工作台专用浏览器：独立数据目录 + 调试端口，
+ *       免系统权限经 CDP 读取 OA 登录态；Cookie 只在内存拼 header，不落盘）
  *   个人中心：GET /profile · PUT|DELETE /profile/session · POST /profile/test · PUT /profile/source · PUT /profile/prefs
- *     （内网平台共用 BUC 会话 Cookie：只存一份、只校验一次 BUC 身份，不逐平台探测）
+ *     （内网平台共用一份 OA 登录态 Cookie：个人中心填 OA 系统链接 + 浏览器登录态/粘贴会话，只存一份、只校验一次身份）
  *   人设与上下文：GET /persona（三文件清单 + 上下文源状态与开关）· GET|PUT /persona/doc?id=（人设正文读写，OW_HOME/persona 0600）
  *     · GET /persona/preview?q=（AI 注入的个人上下文预览：人设 / Qoder 记忆 / 可选知识库检索三层）
  *   系统设置：GET|PUT /config · GET /users · DELETE /users/:empId
@@ -131,6 +133,7 @@ const config = require('./lib/config');
 const platform = require('./lib/platform');
 const util = require('./lib/util');
 const profile = require('./lib/profile');
+const cdp = require('./lib/cdp');
 const userspace = require('./lib/userspace');
 const persona = require('./lib/persona');
 const agentloop = require('./lib/agentloop');
@@ -158,6 +161,7 @@ const magpie = require('./lib/magpie');
 const cockpit = require('../assets/models/cockpit-model');
 const caps = require('./lib/caps');
 const capsdoc = require('./lib/capsdoc');
+const pluginLib = require('./lib/plugins');
 const site = require('./lib/site');
 const brandlogo = require('./lib/brandlogo');
 const pets = require('./lib/pets');
@@ -557,36 +561,86 @@ async function actOkrProgress(body) {
 }
 
 /* ---------------- 动作实现：账号 ---------------- */
-const CHROME_DIR = () => process.env.CHROME_USER_DATA_DIR || path.join(os.homedir(), 'Library', 'Application Support', 'Google', 'Chrome');
+/* 浏览器数据目录：与 tools/fetch/chrome_cookies.py 的 _BROWSERS 对齐（新增浏览器时两处同步） */
+const BROWSER_DIRS = {
+  chrome: { name: 'Chrome', mac: 'Google/Chrome', linux: 'google-chrome' },
+  chromium: { name: 'Chromium', mac: 'Chromium', linux: 'chromium' },
+  edge: { name: 'Microsoft Edge', mac: 'Microsoft Edge', linux: 'microsoft-edge' },
+  brave: { name: 'Brave', mac: 'BraveSoftware/Brave-Browser', linux: 'BraveSoftware/Brave-Browser' },
+  vivaldi: { name: 'Vivaldi', mac: 'Vivaldi', linux: 'vivaldi' }
+};
+function browserDir(browser) {
+  const b = BROWSER_DIRS[browser] ? browser : 'chrome';
+  if (b === 'chrome' && process.env.CHROME_USER_DATA_DIR) return process.env.CHROME_USER_DATA_DIR;
+  const base = process.platform === 'darwin'
+    ? path.join(os.homedir(), 'Library', 'Application Support')
+    : path.join(os.homedir(), '.config');
+  return path.join(base, BROWSER_DIRS[b][process.platform === 'darwin' ? 'mac' : 'linux']);
+}
+const CHROME_DIR = () => browserDir('chrome');
 const CHROME_PROFILE_RE = /^[\w .-]{1,64}$/;
-function chromeProfiles() {
-  const ls = config.readJson(path.join(CHROME_DIR(), 'Local State'));
+function chromeProfiles(browser) {
+  const dir = browserDir(browser);
+  const ls = config.readJson(path.join(dir, 'Local State'));
   const ic = (ls && ls.profile && ls.profile.info_cache) || {};
-  return Object.keys(ic).filter(k => CHROME_PROFILE_RE.test(k)).map(dir => ({
-    dir, name: ic[dir].name || dir, email: ic[dir].user_name || '', gaiaName: ic[dir].gaia_name || '',
-    hasCookies: fs.existsSync(path.join(CHROME_DIR(), dir, 'Cookies'))
+  return Object.keys(ic).filter(k => CHROME_PROFILE_RE.test(k)).map(pdir => ({
+    dir: pdir, name: ic[pdir].name || pdir, email: ic[pdir].user_name || '', gaiaName: ic[pdir].gaia_name || '',
+    hasCookies: fs.existsSync(path.join(dir, pdir, 'Cookies')) || fs.existsSync(path.join(dir, pdir, 'Network', 'Cookies'))
   }));
 }
+function browsersView() {
+  return Object.keys(BROWSER_DIRS).map(id => {
+    const dir = browserDir(id);
+    const profiles = chromeProfiles(id);
+    return { id, name: BROWSER_DIRS[id].name, dir, profiles, installed: fs.existsSync(dir) };
+  });
+}
 /* 页面传入的共享会话 Cookie 文本 → {value, domains, updatedAt}；空返回 null，非法抛错 */
-function normSession(text) {
+function normSession(text, domains) {
   if (text == null || text === '') return null;
   if (typeof text !== 'string' || text.length > profile.MAX_COOKIE) throw new Error('Cookie 超过 16KB 或类型不对');
   if (!text.trim()) return null;
   const parsed = profile.parseCookieInput(text);
   if (!parsed.pairs.length) throw new Error('未解析出任何 cookie（支持 Cookie: 头 / a=b; c=d / DevTools JSON）');
-  return { value: parsed.header, domains: profile.cookieDomains(), updatedAt: new Date().toISOString() };
+  return { value: parsed.header, domains: domains || profile.cookieDomains(), updatedAt: new Date().toISOString() };
 }
-function validSource(mode, chromeProfile) {
+function validSource(mode, chromeProfile, browser) {
   if (!profile.MODES.includes(mode)) return '来源只能是 chrome / manual / auto';
-  if (chromeProfile != null && !CHROME_PROFILE_RE.test(String(chromeProfile))) return 'Chrome profile 名不合法';
+  if (browser && !profile.BROWSERS.includes(browser)) return '不支持该浏览器：可选 ' + profile.BROWSERS.join(' / ');
+  if (chromeProfile != null && !CHROME_PROFILE_RE.test(String(chromeProfile))) return '浏览器 profile 名不合法';
   return '';
 }
-/* whoami：临时 profile（0600）→ tools/fetch/whoami.py → 解析 {ok,user}；临时文件 finally 删除 */
-async function runWhoami(source, session) {
-  const tmp = path.join(config.paths().home, '.login-' + process.pid + '-' + Date.now() + '.json');
-  config.secureWrite(tmp, JSON.stringify({ version: 1, user: {}, source, session }));
+function oaDomains(oaUrl, explicit) {
+  const typed = profile.cleanDomains(explicit);
+  if (typed.length) return typed;
+  return profile.isAliyunHost(oaUrl) ? profile.cookieDomains() : profile.domainsForUrl(oaUrl);
+}
+function oaLogin(input, prev) {
+  const raw = input && input.oaUrl != null ? String(input.oaUrl).trim() : '';
+  const base = prev || {};
+  const oaUrl = raw || base.oaUrl || config.load().login.oaUrl || profile.OA_DEFAULT;
+  let ok = false;
   try {
-    const env = config.childEnv({ OW_PROFILE_FILE: tmp, CHROME_PROFILE: source.chromeProfile || 'Default' });
+    const u = new URL(oaUrl);
+    ok = /^https?:$/.test(u.protocol) && !!u.hostname && !u.username && !u.password;
+  } catch (e) { ok = false; }
+  if (!ok) return { err: 'OA 系统链接需为 http(s) 地址' };
+  const oaName = input && typeof input.oaName === 'string' ? input.oaName.trim().slice(0, 60) : (base.oaName || '');
+  const domains = oaDomains(oaUrl, input && input.domains != null ? input.domains : base.domains);
+  return { login: { oaUrl, oaName, domains, checkUrl: base.checkUrl || '' }, domains };
+}
+/* whoami：临时 profile（0600）→ tools/fetch/whoami.py → 解析 {ok,user}；临时文件 finally 删除 */
+async function runWhoami(source, session, login, fallback) {
+  const tmp = path.join(config.paths().home, '.login-' + process.pid + '-' + Date.now() + '.json');
+  const prof = { version: 1, user: {}, source, session };
+  if (login) prof.login = Object.assign({}, login, fallback ? { fallback } : {});
+  config.secureWrite(tmp, JSON.stringify(prof));
+  try {
+    const env = config.childEnv({
+      OW_PROFILE_FILE: tmp,
+      OW_BROWSER: source.browser || 'chrome',
+      CHROME_PROFILE: source.chromeProfile || 'Default'
+    });
     const r = await run(pyBin(), [path.join(ROOT, 'tools', 'fetch', 'whoami.py')], 90000, 'whoami', env);
     const extra = session ? profile.parseCookieInput(session.value).pairs.map(p => p[1]).filter(v => v.length >= 6) : [];
     return { r, j: lastJson(r.out), extra };
@@ -594,46 +648,144 @@ async function runWhoami(source, session) {
     try { fs.unlinkSync(tmp); } catch (e) { /* 忽略 */ }
   }
 }
+/* ---- 工作台专用浏览器（CDP）：独立数据目录 + 调试端口 ----
+ * 新版 Chrome 的 macl 锁 + v11 加密让文件级读取不可用；改为用户在这个窗口里登录一次 OA，
+ * 桥经 DevTools Storage.getCookies 取会话。Cookie 值只在内存拼 header，不落盘、不回页面。 */
+function cdpOpts() {
+  const b = config.load().browser || {};
+  const lgn = config.load().login || {};
+  return {
+    port: Number(b.debugPort) || cdp.DEFAULT_PORT,
+    userDataDir: config.expand(b.profileDir) || cdp.userDataDir(config.paths().home),
+    chromePath: config.expand(b.chromePath) || '',
+    oaUrl: lgn.oaUrl || profile.OA_DEFAULT
+  };
+}
+function httpUrl(v) {
+  try {
+    const u = new URL(String(v || '').trim());
+    return /^https?:$/.test(u.protocol) && u.hostname && !u.username && !u.password ? u.href : '';
+  } catch (e) { return ''; }
+}
+async function cdpView() {
+  const o = cdpOpts();
+  const info = await cdp.browserInfo(o.port);
+  return {
+    ok: true, on: !!info, port: o.port, profileDir: o.userDataDir,
+    chromePath: o.chromePath || cdp.chromePath(), browser: info ? String(info.Browser || '') : ''
+  };
+}
+/* 取 OA 会话头（内存）：host 与配置的域名后缀一起过滤，同名 cookie 按域长度优先 */
+async function cdpSession(oa) {
+  const o = cdpOpts();
+  const cookies = await cdp.getCookies(o.port);
+  const login = (oa && oa.login) || oa || {};
+  const host = new URL(login.oaUrl).hostname;
+  const header = cdp.cookieHeader(cookies, host, login.domains || oa.domains);
+  if (!header) {
+    throw Object.assign(new Error('工作台浏览器里还没有 ' + host + ' 的登录态：先在窗口里登录 OA，再回来点「登录」'), { code: 'cdp-empty' });
+  }
+  return { header, count: profile.parseCookieInput(header).pairs.length };
+}
+/* 专用浏览器的 profile 子目录（Cookies / History 在这里；识别只读 host/name，不读值） */
+function cdpProfileSubdir() { return cdp.profileSubdir(cdpOpts().userDataDir); }
+/* 从本机浏览器识别候选 OA（历史 / Cookie 域名，只读 host；结果缓存 60 秒）
+ * 日常 Chrome 读不动（macl / v11）时回落到工作台专用浏览器的数据目录 */
+const OA_DETECT = { at: 0, key: '', p: null };
+function oaDetect(browser) {
+  const key = BROWSER_DIRS[browser] ? browser : '';
+  if (OA_DETECT.p && OA_DETECT.key === key && Date.now() - OA_DETECT.at < 60000) return OA_DETECT.p;
+  const args = [path.join(ROOT, 'tools', 'fetch', 'oa_discover.py'), '--limit', '8'];
+  if (key) args.push('--browser', key);
+  OA_DETECT.at = Date.now();
+  OA_DETECT.key = key;
+  OA_DETECT.p = run(pyBin(), args, 30000, 'oa-detect', config.childEnv({})).then(async function (r) {
+    const j = lastJson(r.out);
+    if (j && j.ok && Array.isArray(j.candidates) && j.candidates.length) return j;
+    const cd = await oaDetectCdp();
+    if (cd && cd.candidates.length) return cd;
+    const base = j && j.ok ? j : { ok: false, candidates: [], scanned: [], note: (j && j.note) || r.err || '浏览器识别无输出' };
+    base.perms = !!(base.perms || (cd && cd.perms));
+    base.note = (base.note || '未识别到 OA 候选') + '；也可点「打开工作台浏览器」，在里面登录 OA 后选「工作台浏览器」方式登录';
+    return base;
+  }).catch(function (e) {
+    return { ok: false, candidates: [], scanned: [], note: String(e.message || e).slice(0, 200) };
+  });
+  return OA_DETECT.p;
+}
+function oaDetectCdp() {
+  const dir = cdpProfileSubdir();
+  if (!fs.existsSync(dir)) return Promise.resolve(null);
+  return run(pyBin(), [path.join(ROOT, 'tools', 'fetch', 'oa_discover.py'), '--limit', '8', '--profile-dir', dir],
+    30000, 'oa-detect-cdp', config.childEnv({})).then(function (r) {
+    const j = lastJson(r.out);
+    if (!j || !j.ok) return null;
+    /* browser/profile 清空：工作台浏览器不是页面可选的普通浏览器 */
+    j.candidates = (j.candidates || []).map(c => Object.assign({}, c, { via: 'cdp', browser: '', profile: '' }));
+    if (j.candidates.length) j.note = '来自「工作台浏览器」：' + j.candidates[0].host + '（已登录的会话可直接登录）';
+    return j;
+  }).catch(function () { return null; });
+}
 function statusView() {
   const a = profile.activeProfile();
   const owner = userspace.readOwner(ROOT_DIR);
-  if (!a) return { ok: true, user: null, source: null, sessionState: null, sessionBad: false, owner };
+  if (!a) return { ok: true, user: null, source: null, login: null, sessionState: null, sessionBad: false, owner };
   return {
     ok: true, user: profile.pickUser(a.profile.user),
-    source: { mode: a.profile.source.mode, chromeProfile: a.profile.source.chromeProfile || 'Default' },
+    source: { mode: a.profile.source.mode, browser: a.profile.source.browser || 'chrome', chromeProfile: a.profile.source.chromeProfile || 'Default' },
+    login: profile.loginView(a.profile),
     sessionState: profile.sessionState(a.profile), sessionBad: profile.sessionBad(a.profile), owner
   };
 }
 async function actLogin(body) {
   const mode = body.mode || 'chrome';
+  const browser = body.browser || config.load().browser.browser || 'chrome';
   const chromeProfile = body.chromeProfile || config.load().browser.chromeProfile || 'Default';
-  const bad = validSource(mode, chromeProfile);
+  const bad = validSource(mode, chromeProfile, browser);
   if (bad) return { code: 400, obj: { ok: false, note: bad } };
+  const oa = oaLogin(body, null);
+  if (oa.err) return { code: 400, obj: { ok: false, note: oa.err } };
+  const fallback = (function () {
+    const empId = String(body.empId || '').trim();
+    if (!empId) return null;
+    if (!profile.validEmp(empId)) return { err: '工号 / 标识不合法（1-32 位字母数字 _-）' };
+    return { empId, nick: String(body.nick || '').trim().slice(0, 40), realName: String(body.realName || '').trim().slice(0, 40) };
+  })();
+  if (fallback && fallback.err) return { code: 400, obj: { ok: false, note: fallback.err } };
   let session;
-  try { session = normSession(body.cookie); } catch (e) { return { code: 400, obj: { ok: false, note: e.message } }; }
-  if (mode === 'manual' && !session) return { code: 400, obj: { ok: false, note: '手工模式需粘贴 BUC 会话 Cookie（内网平台共用，取 crd.example.com 请求头即可）' } };
-  if (mode !== 'manual' && !fs.existsSync(path.join(CHROME_DIR(), chromeProfile))) {
-    return { code: 400, obj: { ok: false, note: '未找到 Chrome profile：' + chromeProfile } };
+  try { session = normSession(body.cookie, oa.domains); } catch (e) { return { code: 400, obj: { ok: false, note: e.message } }; }
+  /* 工作台浏览器：粘贴值优先，否则经 CDP 现取（不落盘、不回页面） */
+  if (mode === 'cdp' && !session) {
+    try { session = normSession((await cdpSession(oa)).header, oa.domains); }
+    catch (e) {
+      return { code: 401, obj: { ok: false, code: e.code || 'cdp', note: String(e.message || e).slice(0, 300) } };
+    }
   }
-  const source = { mode, chromeProfile };
-  const { r, j, extra } = await runWhoami(source, session);
-  if (!j || !j.ok || !j.user || !profile.validEmp(String(j.user.empId || ''))) {
+  if (mode === 'manual' && !session) return { code: 400, obj: { ok: false, note: '手工模式需粘贴 OA 登录后的会话 Cookie（取 ' + oa.login.oaUrl + ' 请求头即可）' } };
+  if (mode !== 'manual' && mode !== 'cdp' && !fs.existsSync(path.join(browserDir(browser), chromeProfile))) {
+    return { code: 400, obj: { ok: false, note: '未找到 ' + (BROWSER_DIRS[browser] || BROWSER_DIRS.chrome).name + ' profile：' + chromeProfile } };
+  }
+  const source = { mode, browser, chromeProfile };
+  const { r, j, extra } = await runWhoami(source, session, oa.login, fallback);
+  const who = j && j.ok && j.user ? j.user : (j && j.code === 'no_identity' ? fallback : null);
+  if (!j || !who || !profile.validEmp(String(who.empId || ''))) {
     const note = j && j.note ? j.note : (r.err ? r.err.trim().split('\n').pop() : r.note) || 'whoami 无输出';
     return {
       code: 401, obj: {
         ok: false, code: (j && j.code) || 'error', note: redact(note, extra).slice(0, 400),
-        renew: 'https://crd.example.com/okr/my/owner'
+        renew: mode === 'cdp' ? '' : oa.login.oaUrl
       }
     };
   }
   const now = new Date().toISOString();
-  const empId = String(j.user.empId);
+  const empId = String(who.empId);
   const prof = profile.loadOrBlank(empId);
-  prof.user = Object.assign({}, prof.user, profile.pickUser(j.user), { empId, loginAt: now, verifiedAt: now });
+  prof.user = Object.assign({}, prof.user, profile.pickUser(who), { empId, loginAt: now, verifiedAt: now });
   prof.source = source;
-  /* BUC 会话刚被 whoami 验过：无论手工值还是取自 Chrome，都记一次成功校验 */
+  prof.login = oa.login;
+  /* OA 登录态刚被 whoami 验过：无论手工值还是取自浏览器，都记一次成功校验 */
   prof.session = Object.assign({}, session || prof.session || {},
-    { lastCheck: { ok: true, at: now, note: 'BUC 身份校验通过（' + (session ? '手工' : 'Chrome') + '）' } });
+    { domains: oa.domains, lastCheck: { ok: true, at: now, note: 'OA 登录态校验通过（' + (mode === 'manual' ? '手工' : mode === 'cdp' ? '工作台浏览器' : '浏览器') + '）' } });
   profile.save(empId, prof);
   profile.activeSet(empId);
   let swap = null;
@@ -655,24 +807,27 @@ function actLogout(body) {
 /* ---------------- 动作实现：个人中心 ---------------- */
 function needUser() {
   const a = profile.activeProfile();
-  if (!a) return { err: { code: 401, obj: { ok: false, code: 'no_user', note: '未登录：请先在个人中心使用 BUC 会话登录' } } };
+  if (!a) return { err: { code: 401, obj: { ok: false, code: 'no_user', note: '未登录：请先在个人中心用 OA 登录态登录' } } };
   return a;
 }
 function actSource(body) {
   const a = needUser(); if (a.err) return a.err;
   const mode = body.mode || a.profile.source.mode;
+  const browser = body.browser || a.profile.source.browser || config.load().browser.browser || 'chrome';
   const cp = body.chromeProfile || a.profile.source.chromeProfile || 'Default';
-  const bad = validSource(mode, cp);
+  const bad = validSource(mode, cp, browser);
   if (bad) return { code: 400, obj: { ok: false, note: bad } };
-  a.profile.source = { mode, chromeProfile: cp };
+  a.profile.source = { mode, browser, chromeProfile: cp };
   profile.save(a.empId, a.profile);
   return { code: 200, obj: Object.assign({ ok: true }, profile.publicView(a.profile)) };
 }
-/* 共享会话：内网平台共用一份 BUC Cookie，只存一份、只校验一次 */
+/* 共享会话：一个 OA 的登录态只存一份，按登录时确定的域名后缀生效 */
 function actSessionPut(body) {
   const a = needUser(); if (a.err) return a.err;
+  const doms = (a.profile.login && a.profile.login.domains && a.profile.login.domains.length)
+    ? a.profile.login.domains : profile.cookieDomains();
   let s;
-  try { s = normSession(body.value == null ? '' : String(body.value)); } catch (e) { return { code: 400, obj: { ok: false, note: e.message } }; }
+  try { s = normSession(body.value == null ? '' : String(body.value), doms); } catch (e) { return { code: 400, obj: { ok: false, note: e.message } }; }
   if (!s) return { code: 400, obj: { ok: false, note: 'Cookie 为空' } };
   a.profile.session = Object.assign(s, { lastCheck: null });
   profile.save(a.empId, a.profile);
@@ -686,10 +841,26 @@ function actSessionDel() {
   profile.save(a.empId, a.profile);
   return { code: 200, obj: Object.assign({ ok: true, removed: existed }, profile.publicView(a.profile)) };
 }
-/* 校验 = 用当前来源（手工值 / Chrome）跑一次 whoami，确认 BUC 身份仍是本人 */
+/* 校验 = 用当前来源（手工值 / 浏览器）跑一次 whoami，确认 OA 身份仍是本人 */
 async function actTest() {
   const a = needUser(); if (a.err) return a.err;
-  const r = await run(pyBin(), [path.join(ROOT, 'tools', 'fetch', 'whoami.py')], 90000, 'profile-test');
+  /* 工作台浏览器：校验前先按当前窗口同步一次会话（浏览器没开则沿用上次快照） */
+  if (((a.profile.source || {}).mode) === 'cdp') {
+    try {
+      const oa = oaLogin({ oaUrl: (a.profile.login || {}).oaUrl }, null);
+      if (!oa.err) {
+        const s = normSession((await cdpSession(oa)).header, oa.domains);
+        if (s) {
+          const p = profile.load(a.empId) || a.profile;
+          p.session = Object.assign({}, p.session || {}, s);
+          profile.save(a.empId, p);
+          a.profile = p;
+        }
+      }
+    } catch (e) { /* cdp-off / cdp-empty：继续用已存快照校验 */ }
+  }
+  const r = await run(pyBin(), [path.join(ROOT, 'tools', 'fetch', 'whoami.py')], 90000, 'profile-test',
+    config.childEnv(profile.userEnv()));
   const j = lastJson(r.out);
   if (!j) return { code: 502, obj: { ok: false, note: redact('校验无结果：' + (r.err ? r.err.trim().split('\n').pop() : r.note)).slice(0, 300) } };
   const prof = profile.load(a.empId) || a.profile;
@@ -697,7 +868,7 @@ async function actTest() {
   const who = j.ok && j.user ? String(j.user.empId || '') : '';
   let lc;
   if (who && who === a.empId) {
-    lc = { ok: true, at: now, note: 'BUC 会话有效：' + (j.user.nick || j.user.realName || '') + ' ' + who };
+    lc = { ok: true, at: now, note: 'OA 登录态有效：' + (j.user.nick || j.user.realName || '') + ' ' + who };
     prof.user.verifiedAt = now;
   } else if (who) {
     lc = { ok: false, at: now, note: '会话属于 ' + (j.user.nick || '') + '（' + who + '），不是当前用户' };
@@ -1089,6 +1260,19 @@ function readBody(req, limit) {
     req.on('error', reject);
   });
 }
+function sendFile(req, res, m, abs, type, size) {
+  res.writeHead(200, {
+    'Content-Type': type,
+    'Content-Length': size,
+    'Cache-Control': 'no-cache',
+    'X-Content-Type-Options': 'nosniff'
+  });
+  if (m === 'HEAD') return res.end();
+  const stream = fs.createReadStream(abs);
+  stream.on('error', () => { try { res.destroy(); } catch (e) { /* 已断 */ } });
+  res.on('close', () => { try { stream.destroy(); } catch (e) { /* 已收尾 */ } });
+  return stream.pipe(res);
+}
 function sendJson(req, res, code, obj) {
   const body = code === 204 ? '' : JSON.stringify(obj);
   res.writeHead(code, Object.assign({
@@ -1133,13 +1317,23 @@ function capsView(force) {
   let cred = [];
   try { cred = require('../tools/credctl').names(); } catch (e) { /* 无凭据库按空处理 */ }
   const results = caps.evaluate({ cfg, profile: userspace.activeProfile(), cred }, { bridge: () => true });
+  const plugins = {};
+  for (const p of caps.pluginsVisible(results, cfg)) plugins[p.id] = p;
+  /* 外置插件包：已安装且启用的包并入页面可见性（页面 id 与产品域不冲突由安装期校验保证） */
+  let registry = { packs: [], modules: [], pages: [] };
+  try {
+    registry = pluginLib.registry({});
+    const pv = pluginLib.visibility(registry, results);
+    for (const id of Object.keys(pv.pages)) plugins[id] = pv.pages[id];
+  } catch (e) { /* 插件目录不可读按空处理 */ }
   CAPS_CACHE = {
     ok: true,
     generatedAt: new Date().toISOString(),
     caps: results,
     pages: caps.pagesVisible(results),
-    plugins: caps.pluginsVisible(results, cfg),
+    plugins,
     atoms: caps.atomsVisible(results, cfg),
+    registry,
     setup: { done: !!(cfg.setup && cfg.setup.done === true) }
   };
   CAPS_AT = nowMs;
@@ -1147,6 +1341,19 @@ function capsView(force) {
 }
 function rematerializeCaps() {
   const v = capsView(true);
+  capsdoc.materialize(v.caps, v.pages);
+}
+/* 插件包变更后刷新快照：优先复用已有 caps 结果（探活昂贵），只重算插件注册表与可见性 */
+function refreshPluginCaps() {
+  const v = CAPS_CACHE || capsView(true);
+  try {
+    const prev = (v.registry && v.registry.pages) || [];
+    for (const p of prev) { if (v.plugins[p.id] && v.plugins[p.id].mode === 'plugin') delete v.plugins[p.id]; }
+    const reg = pluginLib.registry({});
+    const pv = pluginLib.visibility(reg, v.caps);
+    v.registry = reg;
+    for (const id of Object.keys(pv.pages)) v.plugins[id] = pv.pages[id];
+  } catch (e) { v.registry = { packs: [], modules: [], pages: [] }; }
   capsdoc.materialize(v.caps, v.pages);
 }
 /* 组级状态（与 refresh.js groupCapState 同口径）：data 组常驻只内部跳子项 */
@@ -2000,6 +2207,16 @@ async function handle(req, res) {
    * 护栏全在 scripts/lib/statics.js（扩展名白名单 / 相对段隐藏段拒绝 / 双层越界检查 / OW_HOME 拒绝）。
    * miss 且带头 = API 请求继续往下走 API 分发；miss 且无头 = 静态导航直接 404。 */
   if (m === 'GET' || m === 'HEAD') {
+    /* 外置插件包：页面走根级 /<id>.html，资源走 /plugin-asset/<id>/...；
+     * 只服务已安装且启用的包，护栏见 scripts/lib/plugins.resolvePage / resolveAsset */
+    const pluginHome = config.paths().home;
+    if (url.indexOf('/plugin-asset/') === 0) {
+      const a = pluginLib.resolveAsset(url, { home: pluginHome });
+      if (!a.ok) return sendJson(req, res, a.code || 404, { ok: false, note: a.note });
+      return sendFile(req, res, m, a.abs, a.type, a.size);
+    }
+    const pp = pluginLib.resolvePage(url, { home: pluginHome });
+    if (pp) return sendFile(req, res, m, pp.abs, pp.type, pp.size);
     /* 本地视频案例流：同在自定义头检查之前（<video> 带不了头），护栏见 serveVideo */
     if (url.indexOf('/media/video/') === 0) return serveVideo(req, res, { m, url });
     if (url.indexOf('/media/cover/') === 0) return serveCover(req, res, { m, url });
@@ -2127,9 +2344,38 @@ async function handle(req, res) {
     }
 
     case 'GET /auth/status': return sendJson(req, res, 200, statusView());
+    case 'GET /auth/detect': {
+      let want = '';
+      try { want = new URL(req.url, 'http://127.0.0.1').searchParams.get('browser') || ''; } catch (e) { /* 用默认 */ }
+      const j = await oaDetect(want);
+      return sendJson(req, res, 200, j);
+    }
     case 'POST /auth/login': return locked(req, res, 'login', () => actLogin(body));
     case 'POST /auth/logout': return locked(req, res, 'logout', async () => actLogout(body));
-    case 'GET /chrome/profiles': return sendJson(req, res, 200, { ok: true, dir: CHROME_DIR(), profiles: chromeProfiles(), def: config.load().browser.chromeProfile });
+    /* 工作台专用浏览器：独立数据目录 + 调试端口；免系统权限读 OA 登录态 */
+    case 'GET /browser/status': return sendJson(req, res, 200, await cdpView());
+    case 'POST /browser/open': return locked(req, res, 'browser-open', async () => {
+      const o = cdpOpts();
+      const url = httpUrl(body.url) || httpUrl(o.oaUrl) || o.oaUrl;
+      try {
+        const r = await cdp.ensure({ port: o.port, userDataDir: o.userDataDir, chromePath: o.chromePath, url });
+        return sendJson(req, res, 200, {
+          ok: true, started: r.started, on: true, port: o.port, profileDir: o.userDataDir, url,
+          note: (r.started ? '已打开工作台浏览器' : '工作台浏览器已在运行') + '：在里面登录 OA，完成后回到这里点「登录」'
+        });
+      } catch (e) {
+        return sendJson(req, res, 502, { ok: false, code: e.code || 'cdp', note: String(e.message || e).slice(0, 300) });
+      }
+    });
+    case 'GET /chrome/profiles': {
+      let want = config.load().browser.browser || 'chrome';
+      try { want = new URL(req.url, 'http://127.0.0.1').searchParams.get('browser') || want; } catch (e) { /* 用默认 */ }
+      const browser = BROWSER_DIRS[want] ? want : 'chrome';
+      return sendJson(req, res, 200, {
+        ok: true, browser, dir: browserDir(browser), profiles: chromeProfiles(browser),
+        browsers: browsersView(), def: config.load().browser.chromeProfile
+      });
+    }
 
     case 'GET /profile': {
       const a = needUser(); if (a.err) return sendJson(req, res, a.err.code, a.err.obj);
@@ -2209,6 +2455,30 @@ async function handle(req, res) {
       return sendJson(req, res, 200, wechatQrWrite(qr));
     }
     case 'GET /caps': return sendJson(req, res, 200, capsView());
+    /* 外置插件包市场：目录 + 安装态；写操作后重算能力快照并广播（页面导航即时生效） */
+    case 'GET /plugins': return sendJson(req, res, 200, pluginLib.list({ root: ROOT_DIR }));
+    case 'POST /plugins/install': return locked(req, res, 'plugin-install', () => {
+      let r;
+      try { r = pluginLib.install({ id: String(body.id || ''), root: ROOT_DIR, force: body.force === true, dryRun: body.dryRun === true }); }
+      catch (e) { return { code: 400, obj: { ok: false, note: redact(String(e.message || e)).slice(0, 200) } }; }
+      if (r.ok && r.action !== 'unchanged' && !body.dryRun) { refreshPluginCaps(); bus.emit('plugins-changed', { id: r.id, action: r.action }); }
+      return { code: r.ok ? 200 : 409, obj: r };
+    });
+    case 'POST /plugins/toggle': return locked(req, res, 'plugin-toggle', () => {
+      let r;
+      try { r = pluginLib.toggle({ id: String(body.id || ''), enabled: body.enabled === true }); }
+      catch (e) { return { code: 400, obj: { ok: false, note: redact(String(e.message || e)).slice(0, 200) } }; }
+      refreshPluginCaps();
+      bus.emit('plugins-changed', { id: r.id, action: r.enabled ? 'enabled' : 'disabled' });
+      return { code: 200, obj: r };
+    });
+    case 'POST /plugins/uninstall': return locked(req, res, 'plugin-uninstall', () => {
+      let r;
+      try { r = pluginLib.uninstall({ id: String(body.id || '') }); }
+      catch (e) { return { code: 400, obj: { ok: false, note: redact(String(e.message || e)).slice(0, 200) } }; }
+      if (r.ok) { refreshPluginCaps(); bus.emit('plugins-changed', { id: r.id, action: 'uninstalled' }); }
+      return { code: r.ok ? 200 : 409, obj: r };
+    });
     /* 接入指引：定义只读分发；检测步只读（dws 会话判定有子进程开销，走锁串行）；动作步二次确认 */
     case 'GET /guides': return sendJson(req, res, 200, require('./lib/guides').defs());
     /* 本体管理面：状态/全图只读；动作走 actions 层（校验+幂等+审计），互斥锁串行 */
@@ -2391,6 +2661,30 @@ async function handle(req, res) {
         ok: true, started: true, pid: kid.pid, restart: !!svc.ok,
         note: svc.ok ? '回滚已开始；桥会短暂重启' : '回滚已开始；未检测到常驻服务，完成后请手动重启桥'
       });
+    }
+
+    /* Skill 分发（仅回环桥）：与 CLI scripts/skill.js 同一实现；目标默认 ~/.qoder/skills（OW_SKILL_DEST 可覆盖） */
+    case 'GET /skill/status': {
+      const sp = require('./lib/skillpack');
+      const pkg = require('./lib/update').readPackage(ROOT_DIR) || {};
+      return sendJson(req, res, 200, sp.status({ version: pkg.version || '' }));
+    }
+    case 'POST /skill/install': {
+      const sp = require('./lib/skillpack');
+      const pkg = require('./lib/update').readPackage(ROOT_DIR) || {};
+      let r;
+      /* 覆盖被改过/非本工具管理的技能必须显式 confirm:"overwrite"——回环页面点一下就抹掉用户改动太危险 */
+      const force = !!(body && body.confirm === 'overwrite');
+      try { r = sp.install({ source: path.join(ROOT_DIR, 'skill'), version: pkg.version || '0.0.0', force }); }
+      catch (e) { return sendJson(req, res, 400, { ok: false, note: String(e.message || e) }); }
+      return sendJson(req, res, r.ok ? 200 : 409, r);
+    }
+    case 'POST /skill/uninstall': {
+      const sp = require('./lib/skillpack');
+      let r;
+      try { r = sp.uninstall({ name: String((body && body.name) || 'open-workbench') }); }
+      catch (e) { return sendJson(req, res, 400, { ok: false, note: String(e.message || e) }); }
+      return sendJson(req, res, r.ok ? 200 : 409, r);
     }
 
     /* 三类健康检测：state 读快照（零子进程），check 现场重检并落快照 */

@@ -829,7 +829,7 @@
     const ids = ['okrId', 'okrKpis', 'okrOs', 'okrMap', 'okrGaps'];
     if (!S.cap('okr')) {
       bar.innerHTML = '<div class="st mode off">○ OKR 能力未开通</div>' +
-        '<div class="ts">缺少 python3 或 BUC 登录态。终端运行 <code>npm run doctor</code> 查看缺失项与修复指引。</div>';
+        '<div class="ts">缺少 python3 或 OA 登录态。终端运行 <code>npm run doctor</code> 查看缺失项与修复指引。</div>';
       ids.forEach(function (i) { const el = document.getElementById(i); if (el) el.innerHTML = ''; });
       const n0 = document.getElementById('okrNote'); if (n0) n0.innerHTML = '';
       const nchip = document.getElementById('okrNoteChip'); if (nchip) nchip.style.display = 'none';

@@ -78,14 +78,14 @@ node -v   # 期望 v24.18.x
 3. **Python / 鲲鹏**：用 `~/.local/bin/python3.12`，安装/复制 `kunpeng_ecid` 模块；在 `config.json` 的 `bins.python3` 指向它。
 4. **a1**：`a1 auth whoami -f json` 确认登录态。
 
-### 4.3 BUC 会话（关键排雷）
+### 4.3 OA 登录态（关键排雷）
 
-MacMini 的 SSH 会话读不了 Chrome 目录（TCC：`Operation not permitted`）。两条路：
+MacMini 的 SSH 会话读不了浏览器目录（TCC：`Operation not permitted`）。两条路：
 
 - **推荐**：给 launchd 里的 node 授予「完全磁盘访问权限」（系统设置 → 隐私与安全性 → 完全磁盘访问），
-  然后在 MacMini 上启动常驻 Chrome 并登录 BUC/FBI，`browser.cdp` 指 `http://127.0.0.1:9222/json/list`。
-- **兜底**：`profile.source.mode=manual`，在页面「个人中心 → BUC 会话」粘一次共享 Cookie；
-  会话失效后需要重新粘（没有 Chrome 自动续期）。
+  然后在 MacMini 上启动常驻 Chrome 并登录 OA/FBI，`browser.cdp` 指 `http://127.0.0.1:9222/json/list`。
+- **兜底**：`profile.source.mode=manual`，在页面「个人中心 → OA 会话凭据」粘一次共享 Cookie；
+  会话失效后需要重新粘（没有浏览器自动续期）。
 
 验证：打开 `http://127.0.0.1:8765/health.html` 或 `curl -H 'X-Open-Workbench: 1' 127.0.0.1:8765/auth/status`，
 `sessionState=ok` 且 `whoami` 工号正确。
@@ -192,7 +192,7 @@ node scripts/serve.js --kick <device-id>       # 注销设备（清会话与免�
 
 | 阶段 | 出口标准 |
 |---|---|
-| M0 MacMini 环境 | 内网四件套登录态 + Chrome/BUC 可用；`refresh --only data` 通过 |
+| M0 MacMini 环境 | 内网四件套登录态 + Chrome/OA 可用；`refresh --only data` 通过 |
 | M1 代码验证 | `npm test` 全绿；serve 认证 / 静态 / 反代 / 跨站拒绝测试通过 |
 | M2 双跑观察 3 个工作日 | 两机 sync 每轮成功；远端页面 `_fetchedAt` 10 分钟内推进；无双写异常 |
 | M3 切分收口 | MacBook 关闭联网组后页面数据仍新鲜；实时块以 MacMini 为准 |

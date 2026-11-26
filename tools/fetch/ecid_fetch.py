@@ -7,7 +7,8 @@ groupId / poolId / viewId 读 OW_DEVATA_* env（refresh/bridge 经 childEnv 注�
 """
 import json, os, sys, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from sa_cookies import cookie_store, load_kunpeng  # noqa: E402
+from sa_cookies import cookie_store
+from kunpeng_adapter import load_kunpeng  # noqa: E402  客户经营可选集成
 KunpengEcidClient = load_kunpeng().KunpengEcidClient
 
 

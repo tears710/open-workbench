@@ -7,7 +7,8 @@ behavior ranking（云研兴趣 TOP）/ finance（融资）/ data_accounts（UID
 """
 import json, os, sys, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from sa_cookies import cookie_store, load_kunpeng  # noqa: E402
+from sa_cookies import cookie_store
+from kunpeng_adapter import load_kunpeng  # noqa: E402  客户经营可选集成
 load_kunpeng()
 from kunpeng_ecid import (KunpengEcidClient,  # noqa: E402
                           BEHAVIOR_RANKING_BODY, RECRUIT_FIELDS, VALUE_FIELDS)

@@ -13,7 +13,7 @@
 2. 确认模块目录存在（工作台按此序探测，`OW_KUNPENG_TOOLS` 可显式指定）：
    - `~/.qoder/skills/kunpeng-ecid-mcp/kunpeng_ecid.py`
    - `~/.qoderwork/tools/kunpeng-ecid/kunpeng_ecid.py`
-3. 验证：`npm run doctor` 末尾「kunpeng_ecid 模块：方法完整」；版本漂移会列出缺失方法名
+3. 验证：`npm run doctor` 末尾「kunpeng_ecid（可选）：模块完整」；版本漂移会列出缺失方法名
    （必需面：`KunpengEcidClient.project_search` 等，与 cust / ppl 拉取脚本导入面一致）。
 4. 前置：本机 Chrome 已登录 `devata.example.com`。
 

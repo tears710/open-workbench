@@ -9,21 +9,21 @@
 |---|---|---|
 | Node.js ≥ 18 | `node -v` | 全部脚本运行时 |
 | python3 | `node scripts/setup.js get bins.python3` | OKR / 客户拉取；可用 `setup.js set bins.python3 <路径>` 指定 |
-| kunpeng_ecid 模块 | doctor 的 kunpeng/devata/crd 探针 | 鲲鹏工具链（客户能力依赖）；缺失时相关检测降级 unconfigured，不影响其余探针 |
+| kunpeng_ecid 模块 | 仅客户经营能力（cust / ppl / 画像 / 资源预测）需要 | 可选集成：核心登录 / Cookie / 判活不依赖；缺失时 cust 类能力置灰，其余能力与探针不受影响 |
 | 本地桥 | `npm run bridge`（终端常驻） | 登录态唯一读写方；页面「刷新」按钮升级为直连执行 |
 | 凭据托管 | `node tools/credctl list` | 加密凭据库（llm-api-key / agentloop-sls 等） |
 
-登录会话只有一种共享形态：**BUC 会话**（内网平台共用，个人中心登录一次即覆盖 CRD/鲲鹏/devata 拉取）。
+登录会话只有一种共享形态：**OA 登录态**（同一 OA 域下平台共用，个人中心填 OA 系统链接 + 浏览器登录态或粘贴 Cookie，一次覆盖 CRD/鲲鹏/devata 拉取；公司不同改 OA 链接即可，浏览器支持 Chrome / Chromium / Edge / Brave / Vivaldi）。
 钉钉系能力（leads/dingtalk/ops/worklog/custfiles）单独依赖 **dws CLI 会话**。
 
 ## 能力一览
 
 | id | 能力 | 依赖 | 开通入口 | 对应页面 | 刷新 |
 |---|---|---|---|---|---|
-| okr | OKR（CRD） | python3 + BUC | [okr.md](okr.md) | okr.html | `--only okr` |
+| okr | OKR（CRD） | python3 + OA | [okr.md](okr.md) | okr.html | `--only okr` |
 | okrAi | OKR AI 建议 | okr + QoderCLI（或 llm-api-key） | [llm.md](llm.md) | okr.html 内 | `npm run okr-ai` |
-| cust | 客户池与画像 | python3 + kunpeng_ecid + BUC + devata 配置 + cust_map | [cust.md](cust.md) | lifecycle.html#grow:board | `--only cust` |
-| campaign | 战役 / 述职口径 | BUC 或本地口径文件 | [campaign.md](campaign.md) | 首页/画像抽屉 | `--only data` |
+| cust | 客户池与画像 | python3 + kunpeng_ecid + OA + devata 配置 + cust_map | [cust.md](cust.md) | lifecycle.html#grow:board | `--only cust` |
+| campaign | 战役 / 述职口径 | OA 或本地口径文件 | [campaign.md](campaign.md) | 首页/画像抽屉 | `--only data` |
 | ppl | 商务项目 PPL | cust + lifecycle.ppl.viewId | [ppl.md](ppl.md) | 画像抽屉 | 随 cust |
 | leads | 拓新雷达 | dws + AI 表格配置 | [leads.md](leads.md) | leads.html | `npm run leads:pull` |
 | dingtalk | 钉钉办公 | dws + watch 配置 | [dingtalk.md](dingtalk.md) | dingtalk.html | `dingtalk:todo:*` |
@@ -42,6 +42,6 @@
 
 1. `npm run doctor -- --json` 看当前 `missing[].fix`。
 2. 按能力读对应 `references/<id>.md` 执行（命令优先用 `node scripts/setup.js …`，不手写 JSON）。
-3. 需要浏览器登录的：终端 `npm run bridge`（保持常驻）→ 打开 `profile.html#login` 走 Chrome BUC 登录 → 回个人中心「校验」。
+3. 需要浏览器登录的：终端 `npm run bridge`（保持常驻）→ 打开 `profile.html#login` 填 OA 系统链接并选浏览器登录态（或粘贴 Cookie）→ 回个人中心「校验」。
 4. 再跑 `npm run doctor -- --json` 确认 state 变化；刷新数据 `npm run refresh`（单组 `--only <组>`）。
 5. 临时关闭某能力（不删配置）：`node scripts/setup.js feature <id> off`；恢复自动探测用 `auto`。

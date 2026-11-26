@@ -30,6 +30,24 @@ const HOST_PROTOCOL = 2;
 const MAX_MANIFEST_BYTES = 1024 * 1024;
 const MAX_PACKAGE_BYTES = 200 * 1024 * 1024;
 
+/* 平台键沿用 Tauri latest.json 口径，便于同一套清单服务桌面端与 CLI */
+const PLATFORM_KEYS = ['darwin-aarch64', 'darwin-x86_64', 'linux-x86_64', 'linux-aarch64', 'windows-x86_64', 'windows-aarch64'];
+const PLATFORM_MAP = {
+  'darwin-arm64': 'darwin-aarch64',
+  'darwin-x64': 'darwin-x86_64',
+  'linux-x64': 'linux-x86_64',
+  'linux-arm64': 'linux-aarch64',
+  'win32-x64': 'windows-x86_64',
+  'win32-arm64': 'windows-aarch64'
+};
+const ARTIFACT_KIND_RE = /^[a-z][a-z0-9-]{0,31}$/;
+
+function platformKeyOf(plat, arch) {
+  const p = plat || process.platform;
+  const a = arch || process.arch;
+  return PLATFORM_MAP[p + '-' + a] || null;
+}
+
 function home() { return config.paths().home; }
 function configFile() { return path.join(home(), 'update.json'); }
 function updatesDir() { return path.join(home(), 'updates'); }
@@ -107,8 +125,49 @@ function parseManifest(raw) {
     if (v.size != null && (!Number.isInteger(v.size) || v.size <= 0)) errors.push(at + '.size 必须是正整数');
     if (v.minHost != null && (!Number.isInteger(v.minHost) || v.minHost < 1)) errors.push(at + '.minHost 必须是正整数');
     if (v.channel != null && typeof v.channel !== 'string') errors.push(at + '.channel 必须是字符串');
+    validateArtifacts(v, at, errors);
+    validatePlatforms(v, at, errors);
   });
   return { ok: errors.length === 0, errors, manifest: m };
+}
+/* 多端产物（可选）：同一版本除升级包外的分发物，kind 唯一 */
+function validateArtifacts(v, at, errors) {
+  if (v.artifacts == null) return;
+  if (!Array.isArray(v.artifacts) || !v.artifacts.length) return errors.push(at + '.artifacts 必须是非空数组');
+  const kinds = new Set();
+  v.artifacts.forEach((a, j) => {
+    const p = at + '.artifacts[' + j + ']';
+    if (!a || typeof a !== 'object') return errors.push(p + ' 必须是对象');
+    if (!ARTIFACT_KIND_RE.test(String(a.kind || ''))) errors.push(p + '.kind 非法：' + a.kind);
+    else if (kinds.has(a.kind)) errors.push(p + '.kind 重复：' + a.kind);
+    else kinds.add(a.kind);
+    if (!/^[0-9a-f]{64}$/i.test(String(a.sha256 || ''))) errors.push(p + '.sha256 必须是 64 位十六进制');
+    if (!urlAllowed(a.url)) errors.push(p + '.url 必须是 https（或回环 http）：' + a.url);
+    if (a.size != null && (!Number.isInteger(a.size) || a.size <= 0)) errors.push(p + '.size 必须是正整数');
+  });
+}
+/* 平台条目（可选）：按 os-arch 覆盖升级包，键沿用 Tauri 口径 */
+function validatePlatforms(v, at, errors) {
+  if (v.platforms == null) return;
+  if (!v.platforms || typeof v.platforms !== 'object' || Array.isArray(v.platforms)) return errors.push(at + '.platforms 必须是对象');
+  for (const key of Object.keys(v.platforms)) {
+    const p = at + '.platforms.' + key;
+    if (PLATFORM_KEYS.indexOf(key) < 0) errors.push(p + ' 不是已知平台键（可选 ' + PLATFORM_KEYS.join('/') + '）');
+    const item = v.platforms[key];
+    if (!item || typeof item !== 'object') { errors.push(p + ' 必须是对象'); continue; }
+    if (!/^[0-9a-f]{64}$/i.test(String(item.sha256 || ''))) errors.push(p + '.sha256 必须是 64 位十六进制');
+    if (!urlAllowed(item.url)) errors.push(p + '.url 必须是 https（或回环 http）：' + item.url);
+    if (item.size != null && (!Number.isInteger(item.size) || item.size <= 0)) errors.push(p + '.size 必须是正整数');
+  }
+}
+/* 升级包选择：平台条目 > full 端产物 > 版本通用 url（旧客户端仍走最后一条） */
+function packageFor(entry, key) {
+  if (!entry) return null;
+  const p = entry.platforms && key ? entry.platforms[key] : null;
+  if (p && p.url) return { url: p.url, sha256: p.sha256, size: p.size, source: 'platform', platform: key };
+  const full = (Array.isArray(entry.artifacts) ? entry.artifacts : []).find(a => a && a.kind === 'full');
+  if (full && full.url) return { url: full.url, sha256: full.sha256, size: full.size, source: 'artifact', platform: key || null };
+  return { url: entry.url, sha256: entry.sha256, size: entry.size, source: 'entry', platform: key || null };
 }
 function urlAllowed(u) {
   try {
@@ -293,13 +352,16 @@ async function check(opts) {
   if (!fetched.ok) return { ok: false, current, errors: fetched.errors, note: 'manifest 校验失败' };
   const channel = o.channel || cfg.channel || 'stable';
   const entry = selectVersion(fetched.manifest, { current, channel, hostProtocol: HOST_PROTOCOL });
+  const platform = platformKeyOf();
   return {
     ok: true,
     current,
     channel,
+    platform,
     latest: entry ? entry.version : current,
     available: !!entry,
     entry: entry || null,
+    package: entry ? packageFor(entry, platform) : null,
     releasedAt: fetched.manifest.releasedAt || null,
     checkedAt: new Date().toISOString()
   };
@@ -311,7 +373,8 @@ async function stage(entry, opts) {
   const pkg = path.join(base, 'package.tar.gz');
   const staging = path.join(base, 'staging');
   fs.mkdirSync(base, { recursive: true, mode: 0o700 });
-  const got = await download(entry.url, pkg, { sha256: entry.sha256, size: entry.size });
+  const picked = packageFor(entry, o.platform || platformKeyOf());
+  const got = await download(picked.url, pkg, { sha256: picked.sha256, size: picked.size });
   await extractPackage(pkg, staging);
   const root = packageRoot(staging);
   const pkgInfo = readPackage(root);
@@ -375,9 +438,9 @@ async function rollback(opts) {
 }
 
 module.exports = {
-  HOST_PROTOCOL,
+  HOST_PROTOCOL, PLATFORM_KEYS,
   configFile, updatesDir, stateFile, readConfig, readState, readPackage,
-  parseVersion, compareVersion, isNewer,
+  parseVersion, compareVersion, isNewer, platformKeyOf, packageFor,
   parseManifest, selectVersion, verifySignature, canonicalBytes,
   fetchManifest, download, sha256File,
   stage, apply, rollback, check,

@@ -31,9 +31,9 @@ pages/ 静态页（file:// 双击 pages/index.html 直开，零查询零等待�
 | `agentloop.html` | AgentLoop 观测（侧栏，需本地桥）：Pilot 上报的两个 SLS 项目经 `CreateTicket` 免登票据 iframe 嵌入 SLS 检索页（事件日志 / Trace 检索，`hideTopbar/hideSidebar` 隐藏外壳），嵌入区满高铺满主区（同 agents 页 flex 链），「全屏操作」进入沉浸操作台（`body.agfs` + 原生全屏，CSS 沉浸不移动 iframe DOM 以保活会话，Esc / 悬浮按钮退出，「切回工作台」回驾驶舱）；桥侧 `GET /agentloop`（状态）/ `PUT /agentloop/credentials`（AKSK 加密入库）/ `DELETE`（清除）/ `POST /agentloop/test`（逐 logstore 连通 + 出票）/ `GET /agentloop/ticket`（24h 票据，内存缓存，test 复用主票）；三重降级：桥离线 → 终端指引，未配置 → 页内表单，出票失败 → 错误卡；嵌入视图 `agentloop.VIEWS` 从 `config.agentloop.views`（或 pilotConfig 上报配置兜底）解析，无视图时 test/ticket 返回 unconfigured；同账号新出其他票据会挤占配额使本页票据提前失效（TicketUnavailable），点「⟳ 刷新票据」恢复；到期前 6 分钟自动续票重挂（失败每 5 分钟重试），桥离线每 15s 自动重连起桥即接续，两项均免手动 | bridge `/agentloop*`（`scripts/lib/sls.js` 经典 HMAC-SHA1 签名 + `scripts/lib/agentloop.js`） |
 | `env.html` | 环境入口（系统入口，头像菜单 / ⌘K 进入）：一屏不滚的紧凑总控——按环境归属五组（内网数据与研发 / 公网协作与模型 / ECS 自部署 / 本地服务与通道 / 多账号快速登录）＋ 个人分组（`config.entries`，未配置不出现），两列面板（CSS columns，`main` 满高 flex + 内容区仅在窗口过矮时内部滚动）平铺；平台行整行即入口（图标 · 名称 / 健康 / 认证 / 直达 ＋ 描述 · 探活说明，异常状态把修复说明提行标色，完整探活 / 修复口径与链接全文在悬停提示），轻量入口为紧凑链接片；宽高双档媒体查询（高 ≤830px / 宽 ≤1420px 自动收紧一档）保住「一屏完整展示」；状态经 `SA.healthState()` 推断，零现场请求；关系全景星图已迁至 `dingtalk.html#rel`，本页不再设页级 Tab（单内容一屏） | `OW_DATASOURCE.envSections` + `__SA_DATA__` + `__SYS_STATUS__` + `__PPL__` + `__PRESALES__` + `__OPS__`（仅供状态列） |
 | `datasource.html` | 数据源管理（不进侧栏，头像菜单 / ⌘K 进入）：八类通道管理卡（凭据续期 / 配置位置 / 触发命令 / 护栏）+ 九刷新组管理（状态 / 源数 / 终端命令 / 本地桥在线一键 `POST /refresh {group}`、离线降级为终端命令、执行期间互斥；**全站刷新动作的唯一入口**，头部链至设置页「数据刷新」做启用与超时配置）+ 40 个源的取数通道总表（脚本 → 接口 → 快照 → 消费页面 → 状态）+ 数据契约与口径 | `OW_DATASOURCE`（静态注册表，含 channels.mgmt / groups）+ `__SA_DATA__` + `__SYS_STATUS__` + `__PPL__` + `__PRESALES__` + `__OPS__`（后四者仅供「状态」列经 `SA.healthState()` 推断）+ `SA.bridge.ping()` / `SA.refreshMine(group)` |
-| `health.html` | 系统健康（不进侧栏，头像菜单 / ⌘K 进入）：只回答「现在还能不能取到数」——**会话与 Cookie 直连**（当前账号与共享 BUC 会话状态：在线取 `/profile` lastCheck 与快照 Cookie 层**谁新用谁**，避免自相矛盾；下接逐平台判活 · 覆盖能力 · 浏览器续期入口）/ CLI 登录态（身份 · 有效期 · 检测方式 · 修复命令；个人中心旧「本机授权」只读卡已并入此处）/ MCP 连接器（Qoder 连接器口径卡片：传输徽标 · 状态 · 工具数可展开 · 来源与「未加载」告警 · 重新检测 / 接入生效宿主 / 启停 / 配置片段 · 添加连接器）/ Agent 应用 / 凭据托管清单；快照 `_owner` 与当前用户不一致时提示条。**旧三类之外不再检测**：Chrome CDP、QoderWake daemon、自定义服务探针、案例库已移出本页（状态仍在 `env.html` / `datasource.html` 经 `SA.healthState()` 可查，也不再计入顶栏徽标）。数据源清单在 `datasource.html`，环境入口目录在 `env.html` | `__SA_HEALTH__`（主源）+ `__SA_DATA__` + `__SYS_STATUS__`（兜底）+ `__PPL__` + `__PRESALES__` + `__OPS__` |
+| `health.html` | 系统健康（不进侧栏，头像菜单 / ⌘K 进入）：只回答「现在还能不能取到数」——**会话与 Cookie 直连**（当前账号与共享 OA 登录态状态：在线取 `/profile` lastCheck 与快照 Cookie 层**谁新用谁**，避免自相矛盾；下接逐平台判活 · 覆盖能力 · 浏览器续期入口）/ CLI 登录态（身份 · 有效期 · 检测方式 · 修复命令；个人中心旧「本机授权」只读卡已并入此处）/ MCP 连接器（Qoder 连接器口径卡片：传输徽标 · 状态 · 工具数可展开 · 来源与「未加载」告警 · 重新检测 / 接入生效宿主 / 启停 / 配置片段 · 添加连接器）/ Agent 应用 / 凭据托管清单；快照 `_owner` 与当前用户不一致时提示条。**旧三类之外不再检测**：Chrome CDP、QoderWake daemon、自定义服务探针、案例库已移出本页（状态仍在 `env.html` / `datasource.html` 经 `SA.healthState()` 可查，也不再计入顶栏徽标）。数据源清单在 `datasource.html`，环境入口目录在 `env.html` | `__SA_HEALTH__`（主源）+ `__SA_DATA__` + `__SYS_STATUS__`（兜底）+ `__PPL__` + `__PRESALES__` + `__OPS__` |
 | `logs.html` | 日志审计（系统入口，头像菜单 / ⌘K 进入）：把 `~/.open-workbench/logs/` 下的 `bridge.log` / `bridge.err.log` / `actions.jsonl`（及同目录自动发现的 `*.log` / `*.jsonl`，只读末尾 2MB、不轮转不改写）收在一处，回答「有没有出事 / 出在哪 / 为什么」——**异常诊断**（确定性规则签名聚合 + 类别 / 严重度 / 原因 / 建议 / 证据，按严重度与类别筛选、搜索、复制诊断）、**日志流**（级别 / 来源 / 关键词过滤，堆栈展开与单条复制，正文脱敏）、**日志源与上下文**（逐源存在性 / 大小 / 解析行 / 噪声过滤 / 状态；桥进程 / PID 文件 / 近 1 小时重启 / 自动更新熔断 / 刷新锁 / 审计监控自身 / 各组最近刷新）。桥在线 30s 自动刷新，桥离线回退 `data/logaudit.js` 快照；归因不调用模型，日志内容只展示与复制、不执行 | `__SA_LOGAUDIT__` + bridge `GET /logs/audit`（`scripts/lib/logaudit.js`） |
-| `profile.html` | 个人中心（不进侧栏，头像菜单 / ⌘K 进入）：登录页 `#login`、个人信息、Cookie 来源（Chrome profile 唯一选择入口）、BUC 会话凭据 `#cookies`（内网平台共用一份）、偏好；归属不符横幅保留「用我的身份全部刷新」。旧「我的数据」（按组刷新）已收敛到 `datasource.html` 刷新组、旧「本机授权」收敛到 `health.html` CLI 登录态 | bridge `/auth/*` `/profile*` `/refresh` + 各快照 `_owner` |
+| `profile.html` | 个人中心（不进侧栏，头像菜单 / ⌘K 进入）：登录页 `#login`、个人信息、Cookie 来源（浏览器 profile / 默认浏览器唯一选择入口）、OA 会话凭据 `#cookies`（OA 链接 + 共享 Cookie，同域平台共用一份）、偏好；归属不符横幅保留「用我的身份全部刷新」。旧「我的数据」（按组刷新）已收敛到 `datasource.html` 刷新组、旧「本机授权」收敛到 `health.html` CLI 登录态 | bridge `/auth/*` `/profile*` `/refresh` + 各快照 `_owner` |
 | `settings.html` | 系统设置：能力与页面（**域 → 能力两级插件中心**：按产品域分组、域行一键批量设置，域内逐项列页面开关 / 数据能力 / 原子能力，跨域能力单独成组；一次保存提交 `{features, plugins, atoms}`；`#plugins` 旧锚点别名兼容）、本地桥、可执行文件与路径、浏览器（仅 CDP；默认 Chrome profile 选择已收敛到个人中心）、数据刷新、本地工作 LIVE、知识库接入、用户空间、安全（域白名单 + 权限自检）、公众号、关于 | bridge `/health` `/config` `/users` |
 
 公共层：
@@ -50,7 +50,7 @@ pages/ 静态页（file:// 双击 pages/index.html 直开，零查询零等待�
 - 用户区（core.js 注入，HTML 无需改动）：`.topbar .meta` 末尾头像胶囊 `.ubtn` + 下拉菜单 `.umenu`（悬浮 120ms 开 / 移出 250ms 关、点击固定、Esc 关、方向键导航、ARIA menu）；
   头像三级降级 `avatar`（work.example.com/photo/<工号>.220x220.jpg）→ `avatarAlt`（CRD avatarUrl）→ 花名首字。
   `SA.user() / SA.onUser(fn)` 读身份：首帧用 localStorage `sa.user`，bridge 在线时 `GET /auth/status` 对账（以 bridge 为准）。
-  登录守卫（`SA.boot` 内）：无 BUC 登录数据时，除 `profile.html` 外所有功能页引导到 `#login`（校验期间以 `#auth-gate` 遮罩挡住快照内容，避免显示他人数据）；有缓存身份则先渲染，对账发现桥侧已登出再引导。
+  登录守卫（`SA.boot` 内）：只做对账与提示——无 OA 登录数据 / 桥侧已登出时，功能页仍渲染（快照只读），右下角 `#auth-prompt` 引导到 `#login`；仅 `profile.html` 空态校验期间用 `#auth-gate` 遮罩。刷新 / 保存 / 切换归属等写操作仍由 bridge 侧拒绝未登录请求。
 - 演示模式（`assets/components/demo-mode.js` 独立模块，防对客演示透出真实经营数据与客户名单）：顶栏 `.meta`「演示模式」按钮（排 `#topHealth` 前）/ 左下角退出徽标 / `Shift+D` 三入口，状态存 localStorage `sa.demo`。模块先于 core.js 加载、求值期即落 `html.demo` 类（首帧无闪帧）；core.js 只保留窄桥接（boot 回调 `DM.init()/DM.ready()`、抽屉 hash 别名、⌘K 不预填、`SA.demo*` 导出转发），缺模块时 no-op 降级。
   两条正交管线，范围都限定 `.wrap / #cust-drawer / #cmdk / #sa-tip / .ntf-panel`，`pageInit` 渲染后同步全量执行，动态内容（live 层 / 抽屉 / ⌘K / 通知面板）由 MutationObserver 兜底，退出时 unwrap 还原纯文本与原属性值：
   - **数值 → 模糊**：`<span data-dnum>` + CSS blur 4.5px；日期 / 时间 / FY27Q2 / MC6 等编号不命中。**真值仍在 DOM，勿交出屏幕控制权。**
@@ -58,7 +58,7 @@ pages/ 静态页（file:// 双击 pages/index.html 直开，零查询零等待�
   - 全站词典 `data/demo_alias.js`：页面各自只引自己那份快照，运行时现收会因页面而异（稀疏页漏名），故 `scripts/lib/demo_alias.js` 在 refresh 末尾（殿后 ontology 组之后）用全量快照 + `ontology_effective.json` 生成统一词典，各页先于 core.js 引入；**缩水保护**——新词典组数跌破现存一半时保留旧文件并告警（`--force` 才覆盖），防半残 refresh 让已盖住的名字重新漏出。名字来自 bridge 响应的页面（本体管理）调 `SA.demoLearn(names)` 补词典。
   - 属性口径：`title / aria-label / placeholder / alt / data-tip` 一趟做完——名称换别名、数值按位打点（`260.47 万元` → `•••.•• 万元`）。抽屉 hash 写别名、路由反解；`data-cust` 等功能属性保持真值。星图标签会被 CSS 截断且随力学模拟重挂，故 `rel-graph.js` / `wechat.js` 用 `SA.demoText()` 在拼串前替换（星图取 `fullName` 而非截断显示名）。
   - 已知盖不住：跨域 iframe（`.cs-prev` 已隐藏）、新开外部页面、表单 value、不可见功能属性、不在任何数据源里的企业名；同事真名 / 花名保持可读（脱敏范围只到客户与项目）。`.lv-dock` / `.qrdock` 隐藏（含内部 URL）。
-- `SA.bridge.ping/get/post/put/del`：统一探测 8765–8769、写请求自动带 `X-Open-Workbench: 1`、ping 结果 sessionStorage 缓存 30 秒；okr.js 共用。
+- `SA.bridge.ping/get/post/put/del`：统一探测 8765–8769、写请求自动带 `X-Open-Workbench: 1`、ping 结果 sessionStorage 缓存 30 秒（离线结论只缓存 3 秒，冷却后自动重探，桥恢复后无需刷新页面）；okr.js 共用。
 - 侧栏：左栏只列 7 个产品域；收起态 `.side-foot` 不占位、`.side-toggle` 贴底；收起态点 logo 或 `⌘/Ctrl + \` 展开，⌘K 有「收起/展开侧栏」命令；900px 以下为抽屉。域内页面在 topbar 下以 `.modtabs` 横向切换，窄屏可横向滚动。
 
 ### 能力 / 插件 / 原子能力三层开关
@@ -78,27 +78,50 @@ data/_caps.js  window.__SA_CAPS__ = { caps{}, pages{}, plugins{}, atoms{}, setup
 - `atoms`：共享组件层，`deps` 全 ok 才在 `auto` 下启用；显式 `off` 恒关，`on` 强制开启（依赖缺失时组件自行降级）。
 - 三个开关都只经 `/config` 落盘、由 `capsdoc` 物化，前端不各自读 config；旧 `_caps.js` 缺段时一律视为开启。
 
-## 账号与凭据模型（单用户 · BUC 身份）
+## 账号与凭据模型（单用户 · OA 登录态）
 
 ```
 页面(file://)  ── localStorage sa.user {empId,nick,realName,avatar,dept,email,source,loginAt}（不含凭据）
    │  SA.bridge（X-Open-Workbench: 1）
    ▼
-bridge.js (127.0.0.1:8765-8769) ── /auth /chrome/profiles /profile /config /users /refresh
+bridge.js (127.0.0.1:8765-8769) ── /auth（含 /auth/detect） /chrome/profiles?browser= /profile /config /users /refresh
    │  读写 ~/.open-workbench/{active.json, config.json, users/<工号>/profile.json, users/<工号>/snapshots/}
-   │  子进程注入 env OW_PROFILE_FILE / OW_USER_ID / CHROME_PROFILE
+   │  子进程注入 env OW_PROFILE_FILE / OW_USER_ID / CHROME_PROFILE / OW_BROWSER
    ▼
 refresh.js / tools/*.py ── tools/fetch/sa_cookies.py.cookie_store() 统一取 Cookie
 ```
 
-- **身份**：`tools/fetch/whoami.py` 用所选来源请求 CRD `/sso/login/user/info`（跳 login.example.com 即视为会话失效），
-  按白名单取 `USER_INFO`：`empId=openId`、`name` 拆「真名(花名)」、`nick` 优先 `nickNameCn`、`email/dept/deptNo/isManager`。
+- **身份**：OA 系统链接由用户在个人中心填写（`profile.login.oaUrl`，默认 `https://crd.example.com`，可换任意公司 OA，也可填 SSO 登录跳板）；
+  「从浏览器识别」经 bridge `GET /auth/detect` 调 `tools/fetch/oa_discover.py`，按本机浏览历史与 Cookie 库域名（只读 host / 计数，
+  不读值）打分给出候选并自动填入，首次打开登录页自动试一次。未登录不再强制跳转：功能页按快照只读，右下角提示登录，写操作才需身份。
+  `tools/fetch/whoami.py` 请求该链接（或其身份接口，跳登录页 / 401 / 403 / 登录壳页即视为会话失效），
+  入口是登录跳板（`login.` / `sso.` 主机，如 `login.example.com`）时改请求 CRD 的 `/sso/login/user/info`——
+  避免把 SSO 入口当身份接口（该主机上会 404）；先解析身份（`USER_INFO` / JSON）再判登录壳，应用页里出现 `login.*`
+  字样不算失效。`empId` / `name` / `nick` / `email` / `dept` 取白名单字段；
+  OA 不暴露身份时用户可填工号与显示名兜底（`login.fallback`，`code=no_identity` 时采用）。
   `refresh --only okr` 后把 `okr.json` executor 的 `avatarUrl/deptShort/bu/job/email` 合并进 profile.user（身份补全）。
-- **Cookie 来源**（`profile.source.mode`）：`chrome`（`ChromeCookies(profile)`）/ `manual`（`ManualCookies`，共享会话按 `session.domains` 后缀展开，覆盖全部内网子域）/ `auto`（手工覆盖 Chrome 同名 cookie）；
-  无 profile 时 `FallbackCookies()` 等同旧行为（Chrome Default）。8 个脚本只替换取 Cookie 与 kunpeng 路径查找两处。
-- **共享会话**：内网平台（`*.example.com` / `*.example.com`）共用同一份 BUC 会话 Cookie，凭据只存一份、只校验一次——
-  CRD 身份接口通过即视为全部平台有效，不逐平台存储 / 探测；`config/platforms.json` 只用于展示覆盖平台与续期入口。
+- **Cookie 来源**（`profile.source.mode`）：`chrome`（`ChromeCookies(profile, browser)`，内置 cookie 库解密，支持
+  Chrome / Chromium / Edge / Brave / Vivaldi，`profile.source.browser` 或 `OW_BROWSER` 选择）/ `manual`（`ManualCookies`，
+  共享会话按 `session.domains` 后缀展开）/ `auto`（手工覆盖浏览器同名 cookie）/ `cdp`（工作台专用浏览器：见下）；
+  无 profile 时等同旧行为（所选浏览器 Default）。
+- **工作台专用浏览器**（`scripts/lib/cdp.js`，`POST /browser/open`）：新版 Chrome 用 `com.apple.macl` 锁住数据目录、
+  cookie 值改 v11 加密后，文件级读取在多数机器上不可用；改由桥拉起独立数据目录
+  （`~/.open-workbench/chrome-profile`，调试端口 `browser.debugPort` 默认 9333）的 Chrome，用户在其中登录一次 OA。
+  桥经 DevTools `Storage.getCookies` 取会话（只在内存拼 Cookie 头，不落盘、不回页面），`/auth/detect` 在常规浏览器
+  读不到时回落扫该 profile 的 Cookie 域名 / 历史（`oa_discover.py --profile-dir`，同样只读 host / 计数）。
+  `profile.source.mode=cdp` 登录后把会话快照存入 `profile.session`，`sa_cookies.cookie_store()` 按 `manual` 同口径供
+  全部取数脚本使用；`POST /profile/test` 会先从窗口同步一次再校验。日常 Chrome 配置与系统权限都不受影响。
+  核心层 `tools/fetch/chrome_cookies.py` 只用标准库（AES 内置实现），不依赖 `kunpeng_ecid`；
+  客户经营脚本需要「浏览器库失败 → 自有浏览器 CDP 续期」时才经 `tools/fetch/kunpeng_adapter.py` 加载可选集成。
+- **共享会话**：同一 OA 域下平台共用一份会话 Cookie（阿里场景 `*.example.com` / `*.example.com`），凭据只存一份、
+  只校验一次——OA 身份接口通过即视为全部平台有效，不逐平台存储 / 探测；生效域名由 OA 链接按 eTLD+1 推导（含 `com.cn` 等
+  多级公共后缀），可在个人中心手工增删。`config/platforms.json` 只用于展示覆盖平台与续期入口。
   旧版按域存储的 `cookies` 在 `profile.load()` 时迁移为 `session`（优先取 crd 那份），下次保存即删除旧键。
+- **可选集成（kunpeng_ecid）**：客户池 / 画像 / PPL / 资源预测依赖外部 `kunpeng_ecid` 工具包，唯一接入点是
+  `tools/fetch/kunpeng_adapter.py`（`load_kunpeng` / `fallback_store` / `client` / `check`）。核心登录、Cookie 读取、
+  系统健康、OKR 等不导入该模块；缺失时 caps 只把 `cust` 及依赖它的能力标为未配置（`missing[].fix` 给安装指引），
+  doctor 末尾以「kunpeng_ecid（可选）」单行提示。`fallback_store()` 提供「浏览器库 → 自有浏览器 CDP」双通道续期，
+  仅供客户经营脚本使用。
 - **快照归属**：refresh 给每份快照写 `_owner:{empId,nick,at}`；`scripts/lib/userspace.js` 的 `swapTo()` 在登录换人时把当前快照
   （`SNAPSHOT_FILES` + `data/okr_edits*.json`）归档到旧 owner 的 `snapshots/`，恢复目标用户归档或铺 `.example` 占位，写 `data/.owner.json`。
 - **配置**：`scripts/lib/config.js` 统一解析，优先级 env > `~/.open-workbench/config.json` > 默认值；保存按白名单合并并保留未知键（该目录可能与其他工具共用）。
@@ -232,7 +255,10 @@ npm run okr-sync           # data/okr_edits.json → 人工确认 → 回写 CRD
 | 路由 | 说明 |
 |---|---|
 | `GET /auth/status` | 当前用户（含头像 URL，不含凭据）+ 来源摘要 + `sessionState`（ok / bad / set / unset / chrome / chrome-ok） |
-| `POST /auth/login` | `{mode, chromeProfile?, cookie?}` → whoami → 写 profile / active → 必要时 `swapTo` |
+| `GET /auth/detect` | `oa_discover.py` 从本机浏览历史 / Cookie 域名（只读 host）返回候选 OA：`{candidates:[{url,host,score,cookies,visits,browser,profile,via?}],scanned}`，60s 缓存；常规浏览器读不到时回落工作台浏览器 profile（`via:"cdp"`） |
+| `POST /auth/login` | `{mode, chromeProfile?, cookie?}` → whoami → 写 profile / active → 必要时 `swapTo`；`mode=cdp` 时经 CDP 现取会话（粘贴值优先） |
+| `GET /browser/status` | 工作台浏览器状态：`{on, port, profileDir, chromePath, browser}` |
+| `POST /browser/open` | `{url?}`：拉起 / 复用独立数据目录 + 调试端口的 Chrome，返回 `{started, port, profileDir, url}` |
 | `POST /auth/logout` | `{purge?}`：删 `active.json`，profile 默认保留 |
 | `GET /chrome/profiles` | 读 Chrome `Local State` 的 `profile.info_cache`（名称 / 邮箱） |
 | `GET /profile` | 掩码视图 `{user, source, session:{set,masked,count,domains,updatedAt,lastCheck,state}, platforms, sessionBad}` |
@@ -413,7 +439,8 @@ npm run refresh -- --only ppl  # 可选组名见 scripts/lib/config.js GROUPS：
 - 平台 Cookie：`~/.open-workbench/users/<工号>/profile.json`（0600）。**红线：仅 bridge 读写 profile，且只写不回显**；
   页面只见掩码（前 4 位 + 长度）与 cookie 名称；Python 子进程经 `OW_PROFILE_FILE` 读取，whoami 登录校验用的临时 profile 0600 且用后即删。
 - `data/` 全部产物不入仓库（`.gitignore` 逐项忽略，含 `data/.owner.json`），`data/*.example` 模板强制入库。
-- Cookie 仅在 Python 子进程（`tools/fetch/sa_cookies.py` → `kunpeng_ecid` 的 Cookie Store）内使用。
+- Cookie 仅在 Python 子进程（`tools/fetch/chrome_cookies.py` 内置读取；核心不依赖外部模块）内使用。
+  可选集成 `kunpeng_ecid`（客户池 / 画像 / PPL / 资源预测）只经 `tools/fetch/kunpeng_adapter.py` 接入，缺失时仅相关能力置灰，登录与判活不受影响。
 - PPL 只落盘白名单业务字段；Obsidian 不落正文；运营快照不含任何钉群消息原文；钉钉办公快照的消息样本仅落本机 gitignore 的 `data/dingtalk.js`，不入仓库。
 - 群消息会发送到 `tools/lifecycle.json` 配置的模型端点，仅处理 `ops.groups` 显式列出的群。
 - CRD 写通道（`okr_write.py`）只在 `--confirm` 且逐项人工确认后落笔；`okr_edits.json` 只含业务字段不含凭据；OKR 快照重拉前 PUT 失败即整体保留旧快照。

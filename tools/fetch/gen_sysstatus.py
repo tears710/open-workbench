@@ -3,13 +3,17 @@
 """Open Workbench · 系统健康快照生成器 → ../data/sysstatus.js ＋ ../data/sysstatus.json
 
 检测项（均只读，不落盘任何凭据值，只记状态/计数/时间戳）：
-  - kunpeng : Chrome cookie 库中 example.com 域 cookie 可用性（条数/域名数）
-  - devata  : 我的客户 records API 带 cookie 探活（JSON=有效，HTML 拦截=会话失效；
+  - kunpeng : 本机 cookie 库中 OA 域 cookie 可用性（条数/域名数；域来自个人中心
+              profile.login.domains，未配置时回退 example.com）。内置解密（chrome_cookies），
+              不依赖 kunpeng_ecid 工具包。
+  - devata  : 我的客户 records API 带 cookie 探活（JSON=有效，登录挑战页=会话失效；
               groupId/poolId/viewId 未配置时标 unconfigured，跳过探活）
   - probes  : config.json 的探针数组（OW_CONFIG_FILE 可覆盖路径），k/name/fix 随快照携带
   - crd     : crd.example.com（目标管理 / OKR）网关探活 ＋ 带 cookie 验证登录态
+              （当前 OA 非阿里域时跳过，crd 键标 unconfigured，避免误报）
   - cookie  : health.html 四类健康（CLI / MCP / Cookie / Agent）的 Cookie 类输入 ——
-              source（cookie 库来源与整体计数）＋ platforms（config/platforms.json 逐平台判活：
+              source（cookie 库来源与整体计数）＋ platforms（config/platforms.json 逐平台判活；
+              非阿里 OA 只保留落在当前 OA 域内的平台）：
               kind=api 按 body 判 NOT_LOGIN / JSON，kind=redirect 带 cookie jar 跟随同域跳转（≤4 跳）后看是否跳 SSO，
               kind=devata-records 复用上面的 devata 结果；crd 亦复用上面的 crd 结果，
               同一平台不打两次请求）。没有 check 的平台只报该域 cookie 条数，status 恒 unknown。
@@ -23,8 +27,8 @@
       data/sysstatus.json（同一份 doc 的纯 JSON，Node 侧 scripts/lib/health.js 汇总用）
 说明：devata / crd 会话失效时用 user-browser-use 访问一次对应页面即续期，再重跑本脚本。
       crd 续期页面：https://crd.example.com/okr/my/owner
-      鲲鹏工具链（kunpeng_ecid）缺失时不再整体失败：仅 kunpeng / devata / crd / cookie
-      登录态相关项标 unconfigured，其余探针照常产出快照。
+      本脚本只依赖标准库与核心 cookie 层（chrome_cookies）；kunpeng_ecid 工具包缺失时
+      客户经营类取数（画像 / PPL）不可用，但本快照的 Cookie / 登录态检测照常产出。
       红线：Cookie 值只在内存里拼请求头，任何 cookie / token / 密码都不打印、不落盘。
 """
 import json, os, re, ssl, sys, time, urllib.error, urllib.parse, urllib.request
@@ -38,17 +42,7 @@ PLATFORMS_FILE = os.path.join(ROOT, "config", "platforms.json")
 os.makedirs(os.path.dirname(OUT), exist_ok=True)
 CRD_BASE = "https://crd.example.com"
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-# 惰性容错导入：kunpeng_ecid 是个人外部模块（load_kunpeng 找不到时抛 SystemExit，
-# 不接住会让整份 sysstatus 快照停止产出），缺失只降级相关检测项
-KP_OK = True
-_KP_NOTE = ""
-try:
-    from sa_cookies import cookie_store, load_kunpeng  # noqa: E402
-    _KP = load_kunpeng()
-    KunpengEcidClient, CookieError = _KP.KunpengEcidClient, _KP.CookieError
-except (SystemExit, Exception) as _e:  # noqa: BLE001  SystemExit 不是 Exception 子类
-    KP_OK = False
-    _KP_NOTE = (str(_e).split("\n")[0] or type(_e).__name__)[:120]
+from sa_cookies import cookie_store, CookieError  # noqa: E402  核心 cookie 层（不依赖 kunpeng_ecid）
 
 
 def stamp():
@@ -61,6 +55,55 @@ def atomic_write(fp, text):
     with open(tmp, "w", encoding="utf-8") as f:
         f.write(text)
     os.replace(tmp, fp)
+
+
+def _active_login():
+    """当前用户 profile 的 login 段（OW_PROFILE_FILE 优先，回退 active.json 指向的用户）。
+    OA 链接 / 生效域名由个人中心维护，本脚本只读，不写。"""
+    fp = os.environ.get("OW_PROFILE_FILE")
+    home = os.path.expanduser("~")
+    if not fp:
+        try:
+            with open(os.path.join(home, ".open-workbench", "active.json"), encoding="utf-8") as f:
+                emp = str((json.load(f) or {}).get("empId") or "").strip()
+            if emp and re.match(r"^[A-Za-z0-9_-]{1,32}$", emp):
+                fp = os.path.join(home, ".open-workbench", "users", emp, "profile.json")
+        except Exception:  # noqa: BLE001
+            return {}
+    try:
+        with open(fp, encoding="utf-8") as f:
+            prof = json.load(f)
+    except Exception:  # noqa: BLE001
+        return {}
+    login = prof.get("login") if isinstance(prof, dict) else None
+    return login if isinstance(login, dict) else {}
+
+
+def _oa_domains():
+    """profile.login.domains（个人中心按 OA 链接推导或手工填写），非法项丢弃。"""
+    login = _active_login()
+    doms = login.get("domains") or []
+    if isinstance(doms, str):
+        doms = re.split(r"[\s,]+", doms)
+    out = []
+    for d in doms if isinstance(doms, list) else []:
+        d = str(d or "").strip().lower().lstrip(".")
+        if "." in d and _PLAT_DOMAIN_RE.match(d) and d not in out:
+            out.append(d)
+    return out
+
+
+def _is_aliyun_oa():
+    """当前 OA 是否阿里域（无 OA 配置按默认阿里行为，保持旧快照口径）。"""
+    hosts = set(_oa_domains())
+    url = str(_active_login().get("oaUrl") or os.environ.get("OW_OA_URL") or "").strip()
+    host = urllib.parse.urlparse(url).hostname
+    if host:
+        hosts.add(host.lower())
+    if not hosts:
+        return True
+    return any(h == d or h.endswith("." + d)
+               for h in hosts for d in ("example.com", "example.com"))
 
 
 def devata_params():
@@ -173,7 +216,7 @@ def _loc_host(loc):
         return None
 
 
-def _http_get(url, timeout=9, cookie=None, jar=None):
+def _http_get(url, timeout=9, cookie=None, jar=None, headers=None):
     """通用只读 GET（不跟随重定向）→ {"code","body","err","location","location_url"}；code=None 表示网络层失败。
 
     _crd_req 的通用版：URL 由调用方给（不再写死 CRD_BASE），供 config/platforms.json 里
@@ -185,6 +228,8 @@ def _http_get(url, timeout=9, cookie=None, jar=None):
     """
     hdrs = {"User-Agent": "open-workbench-snapshot/1.0",
             "Accept": "application/json, text/plain, */*"}
+    if headers:
+        hdrs.update(headers)
     merged = cookie or ""
     if jar:
         """响应新写回的 Set-Cookie 覆盖基础 header 里的同名项（fbi 一类链上 302 靠它推进）。"""
@@ -299,29 +344,62 @@ def _src_note(cc):
     return {"manual": "手工", "auto": "自动（手工优先）"}.get(src, "Chrome")
 
 
+def _devata_probe(cc, dev):
+    """devata 客户池 records 带 cookie 探活（核心实现，不依赖 kunpeng_ecid：GitHub 版客户端仅作取数增强）。"""
+    url = "https://olap.devata.example.com/poolGroup/records"
+    params = {"isTree": "0", "pageSize": "1", "groupId": dev["groupId"], "poolId": dev["poolId"],
+              "viewId": dev["viewId"], "pageNo": "1", "orderBy": "", "_maxTotalNum": "",
+              "customFields": "", "_t": str(int(time.time() * 1000))}
+    try:
+        ck = cc.cookie_header(url)
+    except Exception as e:  # noqa: BLE001
+        return "down", "cookie 读取失败：%s" % (type(e).__name__)
+    if not ck:
+        return "expired", "Cookie 为空：浏览器登录 devata.example.com 一次即续期"
+    hdrs = {"Accept": "application/json"}
+    tok = cc.xsrf_token(url)
+    if tok:
+        hdrs["x-xsrf-token"] = tok
+    r = _http_get(url + "?" + urllib.parse.urlencode(params), timeout=15, cookie=ck, headers=hdrs)
+    if r["code"] is None:
+        return "down", "请求失败：%s" % (r["err"] or "网络层错误")
+    body = r["body"] or b""
+    head = body[:2048]
+    if b"sso-civil" in head or head.lstrip()[:1] == b"<":
+        return "expired", "会话失效（登录挑战页）：user-browser-use 访问一次 devata 即续期"
+    if r["code"] in _REDIRECTS or r["code"] in (401, 403):
+        return "expired", "会话失效（HTTP %s）：user-browser-use 访问一次 devata 即续期" % r["code"]
+    if r["code"] != 200:
+        return "degraded", "records API HTTP %s，人工核对" % r["code"]
+    ok = body.lstrip()[:1] == b"{" and any(k in body for k in (b'"records"', b'"total"', b'"data"'))
+    return ("ok", "records API 返回 JSON") if ok else ("degraded", "返回结构异常，人工核对")
+
+
 def check_kunpeng_devata():
     now = stamp()
     out = {"kunpeng": {"status": "unknown", "note": "", "checkedAt": now},
            "devata": {"status": "unknown", "note": "", "checkedAt": now}}
-    if not KP_OK:
-        msg = "鲲鹏工具链不可用（%s）：kunpeng / devata / crd 登录态检测跳过，其余探针不受影响" % (_KP_NOTE or "kunpeng_ecid 缺失")
-        out["kunpeng"].update(status="unconfigured", note=msg)
-        out["devata"].update(status="unconfigured", note=msg)
-        return out
     try:
         cc = cookie_store()
-        cookies = cc.load(host_filter="example.com")
+        # 按个人中心的 OA 域过滤（profile.login.domains 已进 store host_filters）；
+        # 未配置 OA 域时保持旧行为（example.com）。
+        cookies = cc.load() if getattr(cc, "host_filters", None) else cc.load(host_filter="example.com")
         hosts = {h for h, _, _ in cookies}
         if cookies:
             out["kunpeng"].update(status="ok", cookieCount=len(cookies),
                                   domainCount=len(hosts), note=_src_note(cc) + " cookie 读取正常")
         else:
+            oa = _oa_domains()
             out["kunpeng"].update(status="degraded", cookieCount=0, domainCount=0,
-                                  note="cookie 库中无 example.com 域 cookie，先登录鲲鹏")
+                                  note="cookie 库中无 %s 域 cookie，先登录 OA / 目标平台"
+                                       % (" / ".join(oa) if oa else "example.com"))
     except PermissionError:
-        out["kunpeng"].update(status="down", note="需授予终端「完全磁盘访问权限」后重跑")
+        out["kunpeng"].update(status="down", note="需授予终端「完全磁盘访问权限」后重跑，或改用手工会话")
     except CookieError as e:
-        out["kunpeng"].update(status="down", note=str(e).split("\n")[0][:120])
+        msg = str(e).split("\n")[0][:120]
+        # 没有 Chrome 库 ≠ 故障：标未配置；Keychain / 加密格式问题才算不可用
+        st = "unconfigured" if "未找到 Chrome Cookies" in msg else "down"
+        out["kunpeng"].update(status=st, note=msg)
     except Exception as e:  # noqa: BLE001
         out["kunpeng"].update(status="down", note=f"{type(e).__name__}: {str(e)[:100]}")
 
@@ -332,26 +410,17 @@ def check_kunpeng_devata():
                              note="未配置 devata 客户池参数（config.json devata 或 OW_DEVATA_* env）")
         return out
 
-    # devata 仅在 cookie 可用时探活，否则直接标失效
+    # devata 仅在 cookie 可用时探活；cookie 来源缺失标未配置，cookie 在但会话不可用标失效
     if out["kunpeng"]["status"] != "ok":
-        out["devata"].update(status="expired",
-                             note="会话失效：user-browser-use 访问一次 devata 即续期")
+        if out["kunpeng"]["status"] == "unconfigured":
+            out["devata"].update(status="unconfigured",
+                                 note="未取到 Cookie 来源：Chrome 登录 devata 一次，或个人中心粘贴会话")
+        else:
+            out["devata"].update(status="expired",
+                                 note="会话失效：user-browser-use 访问一次 devata 即续期")
         return out
-    try:
-        cli = KunpengEcidClient(cc)
-        p = {"isTree": "0", "pageSize": "1", "groupId": dev["groupId"], "poolId": dev["poolId"],
-             "viewId": dev["viewId"], "pageNo": "1", "orderBy": "", "_maxTotalNum": "",
-             "customFields": "", "_t": str(int(time.time() * 1000))}
-        j = cli._get("https://olap.devata.example.com/poolGroup/records", **p)
-        ok = isinstance(j, dict) and ("data" in j or "records" in j or "total" in j)
-        out["devata"].update(
-            status="ok" if ok else "degraded",
-            note="records API 返回 JSON" if ok else "返回结构异常，人工核对")
-    except RuntimeError as e:
-        out["devata"].update(status="expired",
-                             note="会话失效：user-browser-use 访问一次 devata 即续期")
-    except Exception as e:  # noqa: BLE001
-        out["devata"].update(status="down", note=f"{type(e).__name__}: {str(e)[:100]}")
+    st, note = _devata_probe(cc, dev)
+    out["devata"].update(status=st, note=note)
     return out
 
 
@@ -423,7 +492,7 @@ def _parent_domain(domain):
 
 def _mode_of(cc):
     """cookie 来源模式（快照写原始枚举值，不用 _src_note 的中文标签）。
-    _CookieStore 只有 manual / auto 显式声明 source，ChromeCookies 没有该属性 → chrome。"""
+    CookieStore 子类显式声明 source：chrome / manual / auto。"""
     m = getattr(cc, "source", None)
     return m if m in ("chrome", "manual", "auto") else "chrome"
 
@@ -448,7 +517,7 @@ def _cookie_scopes(domains):
             out[dom] = (cc, [(str(h).lstrip("."), str(n)) for h, n, _ in rows], None)
         except PermissionError:
             out[dom] = (None, [], "需授予终端「完全磁盘访问权限」后重跑")
-        except (SystemExit, Exception) as e:  # noqa: BLE001  缺 kunpeng 时 cookie_store 抛 SystemExit
+        except (SystemExit, Exception) as e:  # noqa: BLE001  缺 cookie 来源时逐域降级
             out[dom] = (None, [], (str(e).split("\n")[0] or type(e).__name__)[:120])
     return out, mode
 
@@ -578,9 +647,12 @@ def _load_cfg():
 
 
 def _security_domains(cfg):
-    """cookie 扫描父域（config.json security.cookieDomains，回退默认两域）。"""
-    doms = [str(d).strip().lower() for d in (cfg.get("security") or {}).get("cookieDomains") or []]
-    doms = [d for d in doms if "." in d and _PLAT_DOMAIN_RE.match(d)]
+    """cookie 扫描父域：个人中心 OA 域（login.domains）优先，回退 config.json
+    security.cookieDomains，最后旧默认两域。"""
+    doms = _oa_domains()
+    if not doms:
+        doms = [str(d).strip().lower() for d in (cfg.get("security") or {}).get("cookieDomains") or []]
+        doms = [d for d in doms if "." in d and _PLAT_DOMAIN_RE.match(d)]
     return doms or ["example.com", "example.com"]
 
 
@@ -683,15 +755,8 @@ def check_cookie_platforms(snap, crd_sem, plats, reg_hosts=None):
              "devata": (dev_flat.get("status") or "unknown", dev_flat.get("note", ""),
                         dev_flat.get("checkedAt") or stamp())}
 
-    scopes, mode, blocked = {}, "chrome", None
-    if not KP_OK:
-        # 鲲鹏工具链缺失 → 读不到 Chrome cookie 库：整类标 unconfigured，快照照常产出
-        blocked = "鲲鹏工具链不可用（%s）：Cookie 判活跳过，其余探针不受影响" % (_KP_NOTE or "kunpeng_ecid 缺失")
-        source.update(status="unconfigured", cookieCount=0, domainCount=0, note=blocked)
-    else:
-        scopes, mode = _cookie_scopes([p["domain"] for p in plats]
-                                      + _security_domains(_load_cfg()))
-        source["mode"] = mode
+    scopes, mode = _cookie_scopes([p["domain"] for p in plats] + _security_domains(_load_cfg()))
+    source["mode"] = mode
 
     items = []
     for p in plats:
@@ -699,25 +764,21 @@ def check_cookie_platforms(snap, crd_sem, plats, reg_hosts=None):
         sc = scopes.get(_parent_domain(p["domain"]))
         if sc:
             item["cookieCount"] = _domain_cookie_count(sc[1], p["domain"])
-        if blocked:
-            item.update(status="unconfigured", note=blocked)
-        else:
-            try:
-                _fill_platform(item, p, scopes, reuse)
-            except (SystemExit, Exception) as e:  # noqa: BLE001  逐项隔离：单平台异常不牵连其余平台与整份快照
-                msg = (str(e).split("\n")[0] or type(e).__name__)[:120]
-                item.update(status="down", note=f"{type(e).__name__}: {msg}")
+        try:
+            _fill_platform(item, p, scopes, reuse)
+        except (SystemExit, Exception) as e:  # noqa: BLE001  逐项隔离：单平台异常不牵连其余平台与整份快照
+            msg = (str(e).split("\n")[0] or type(e).__name__)[:120]
+            item.update(status="down", note=f"{type(e).__name__}: {msg}")
         items.append(item)
         print(f"      {item['key']:12s} {item['status']:9s} {item['note']}")
     scan = {"domains": [], "checkedAt": stamp()}
-    if blocked:
-        scan["note"] = blocked
-    elif scopes:
+    if scopes:
         scan["domains"] = _scan_domains(scopes, reg_hosts, enabled_hosts)
     return {"source": source, "platforms": items, "scan": scan}
 
 
 def main():
+    aliyun = _is_aliyun_oa()
     print("[1/4] kunpeng cookie + devata API ...")
     snap = check_kunpeng_devata()
     print(f"      kunpeng={snap['kunpeng']['status']} devata={snap['devata']['status']}")
@@ -730,17 +791,22 @@ def main():
                         "fix": p["fix"], "checkedAt": stamp()}
         print(f"      {p['k']:12s} {st:9s} {note}")
 
-    print("[3/4] crd.example.com ...")
-    if KP_OK:
+    if aliyun:
+        print("[3/4] crd.example.com ...")
         snap["crd"], crd_sem = check_crd(snap["kunpeng"]["status"] == "ok")
     else:
-        snap["crd"] = {"status": "unconfigured",
-                       "note": "鲲鹏工具链不可用，登录态检测跳过", "checkedAt": stamp()}
-        crd_sem = "unconfigured"
+        print("[3/4] crd.example.com（当前 OA 非阿里域，跳过）...")
+        snap["crd"] = {"status": "unconfigured", "checkedAt": stamp(),
+                       "note": "当前 OA 非阿里域，CRD 判活不适用；登录态请以个人中心校验为准"}
+        crd_sem = None
 
     # Cookie 接入开关：integrations.cookie 显式布尔优先（已登记平台可关，扫描发现的新域可开）
     ints = (_load_cfg().get("integrations") or {}).get("cookie") or {}
     plats_all = load_platforms()
+    if not aliyun:
+        # 非阿里 OA：只判活落在当前 OA 域内的平台，避免阿里专属平台行误报红色
+        scan_parents = set(_security_domains(_load_cfg()))
+        plats_all = [p for p in plats_all if _parent_domain(p["domain"]) in scan_parents]
     plats = [p for p in plats_all
              if not isinstance(ints.get(p["domain"]), bool) or ints[p["domain"]] is True]
     extra = load_extra_cookie_plats(plats_all)

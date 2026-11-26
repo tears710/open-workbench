@@ -5,7 +5,7 @@
  *
  * 评估 caps 注册表全部能力 → 物化 data/_caps.js（window.__SA_CAPS__）＋ 刷新 data/_site.js，
  * 终端打印能力矩阵：✓ 就绪 / ○ 未配置 / △ 强制开启但依赖未就绪 / ✗ 已在设置中关闭。
- * 额外做 kunpeng_ecid 模块版本漂移检查（KunpengEcidClient.project_search 等必需属性）。
+ * 额外做 kunpeng_ecid 可选集成自检（客户池 / 画像 / PPL 依赖它；核心能力不依赖）。
  *
  * --json：stdout 输出 {version, generatedAt, caps:[{id,t,state,enabled,missing,forced?}], pages:[{id,visible}]}
  *         （docs/distribution-plan.md 附录 C 契约，供 Skill / Agent 解析）。
@@ -20,32 +20,20 @@ const site = require('./lib/site');
 const userspace = require('./lib/userspace');
 const MODEL = require('../assets/models/datasource-model');
 
-/* kunpeng_ecid 必需属性（与 tools/fetch/profiles_fetch.py / ppl_fetch.py 的导入面一致） */
-const KUNPENG_NEEDS = ['KunpengEcidClient.project_search', 'BEHAVIOR_RANKING_BODY', 'RECRUIT_FIELDS', 'VALUE_FIELDS'];
-
-function kunpengDrift(cfg) {
+/* 可选集成自检：kunpeng_adapter.check() 是唯一判定口径（不在这里重复维护必需属性表） */
+function kunpengCheck(cfg) {
   const dir = config.resolveKunpeng((cfg.bins && cfg.bins.kunpengTools) || '');
-  if (!dir.exists) return { note: '未安装（cust 能力已按缺失处理）' };
+  if (!dir.exists) return { note: '未安装（客户池 / 画像 / PPL 可选集成未启用）' };
   const py = config.resolveBin((cfg.bins && cfg.bins.python3) || config.defaults().bins.python3);
   if (!py.exists) return { note: 'python3 不可用，跳过' };
-  const code = [
-    'import kunpeng_ecid as m',
-    'miss = []',
-    'for n in ' + JSON.stringify(KUNPENG_NEEDS) + ':',
-    '    o = m',
-    '    for p in n.split("."):',
-    '        try:',
-    '            o = getattr(o, p)',
-    '        except AttributeError:',
-    '            miss.append(n)',
-    '            break',
-    "print('MISS:' + ','.join(miss) if miss else 'OK')"
-  ].join('\n');
+  const fetchDir = path.join(config.ROOT, 'tools', 'fetch');
   try {
-    const out = execFileSync(py.resolved, ['-c', code],
-      { encoding: 'utf8', timeout: 10000, env: config.childEnv({ PYTHONPATH: dir.resolved }), stdio: ['ignore', 'pipe', 'ignore'] });
-    if (out.indexOf('OK') >= 0) return { ok: true };
-    return { ok: false, note: '版本漂移：缺 ' + out.trim().replace(/^MISS:/, '') };
+    const out = execFileSync(py.resolved,
+      ['-c', 'import json, kunpeng_adapter as a; print(json.dumps(a.check(), ensure_ascii=False))'],
+      { encoding: 'utf8', timeout: 15000, stdio: ['ignore', 'pipe', 'ignore'],
+        env: config.childEnv({ PYTHONPATH: fetchDir + path.delimiter + dir.resolved }) });
+    const j = JSON.parse(String(out).trim().split('\n').pop());
+    return j.ok ? { ok: true, note: '模块完整' } : { ok: false, note: j.note || '模块不完整' };
   } catch (e) {
     return { ok: false, note: 'import 失败：' + String(e.message || e).split('\n')[0] };
   }
@@ -60,7 +48,7 @@ function main() {
 
   const results = caps.evaluate({ cfg, profile, cred });
   const pagesArr = caps.pagesVisible(results);
-  const drift = kunpengDrift(cfg);
+  const drift = kunpengCheck(cfg);
 
   /* 工作区卫生：未跟踪文件体检（收口护栏——漏入库的新文件在此可见，非 git 环境静默跳过） */
   let untracked = [];
@@ -104,7 +92,7 @@ function main() {
     const n = s => Object.values(results).filter(r => r.state === s).length;
     console.log('');
     console.log('  就绪 ' + n('ok') + ' · 未配置 ' + n('unconfigured') + ' · 关闭 ' + n('disabled')
-      + '    kunpeng_ecid 模块：' + (drift.ok ? '方法完整' : drift.note));
+      + '    kunpeng_ecid（可选）：' + (drift.ok ? '模块完整' : drift.note));
     const vis = pagesArr.filter(p => p.visible).map(p => p.id);
     console.log('  受控页可见 ' + vis.length + '/' + pagesArr.length + (vis.length ? '：' + vis.join(' ') : '') + '（常驻页不受能力控制）');
     console.log('  快照：' + path.relative(config.ROOT, capsFp) + ' · ' + path.relative(config.ROOT, siteFp));

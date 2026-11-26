@@ -20,7 +20,7 @@ test('数据源登记：custusage 组 / custUsage 能力位 / 每日自动 / FBI
 
   const cap = MODEL.caps.find(c => c.id === 'custUsage');
   assert.ok(cap, 'custUsage 能力位存在');
-  assert.deepEqual(cap.requires, ['bin:python3', 'session:buc'], '依赖 python3 + BUC 会话');
+  assert.deepEqual(cap.requires, ['bin:python3', 'session:oa'], '依赖 python3 + OA 登录态');
 
   const ttl = MODEL.FRESH_TTL.custusage;
   assert.ok(ttl && ttl.auto === true, 'custusage 参与自动刷新');
@@ -240,6 +240,7 @@ test('本机快照（存在时）：覆盖不超声明行数，合计等于逐�
   vm.createContext(ctx);
   vm.runInContext(fs.readFileSync(fp, 'utf8'), ctx);
   const d = ctx.window.__CUST_USAGE__;
+  if (!d.rows.length && !d.expected) return; /* 桥启动会铺空模板：无声明行数视同无快照 */
   assert.ok(Array.isArray(d.rows) && d.rows.length > 0, '有数据行');
   assert.ok(d.rows.length <= (+d.expected || d.rows.length), '覆盖不超过声明行数');
   assert.equal(new Set(d.rows.map(r => String(r.cid))).size, d.rows.length, 'cid 唯一');

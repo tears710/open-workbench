@@ -1,6 +1,6 @@
 ---
 name: init-skills
-description: SA 岗位环境初始化：梳理同岗位共性依赖并逐项接入——Qoder 宿主 MCP（kunpeng-ecid / crs_demand_mcp / 本体 MCP）、CLI 工具链（dws / a1 / qodercli / aliyun / ossutil / python3）、BUC 共享会话与凭据托管、macOS 微信密钥抓取。
+description: SA 岗位环境初始化：梳理同岗位共性依赖并逐项接入——Qoder 宿主 MCP（kunpeng-ecid / crs_demand_mcp / 本体 MCP）、CLI 工具链（dws / a1 / qodercli / aliyun / ossutil / python3）、OA 登录态（自定义 OA 链接 + 多浏览器）与凭据托管、macOS 微信密钥抓取。
   当用户说「新机器初始化 SA 环境」「接入 crs-demand / kunpeng-ecid MCP」「dws 怎么装 / 登录」「抓微信密钥」「同岗位依赖有哪些」「岗位环境体检」时使用。
 version: 1.0.0
 ---
@@ -44,8 +44,8 @@ version: 1.0.0
 
 ### ③ 会话与凭据
 
-- **BUC 共享会话**：内网平台（`*.example.com` / `*.example.com`）共用一份 Cookie，
-  个人中心登录一次覆盖 CRD / 鲲鹏 / devata 全部拉取。→ [references/buc-session.md](references/buc-session.md)
+- **OA 登录态**：公司不同改个人中心里的 OA 系统链接即可；同一 OA 域下平台共用一份 Cookie，
+  个人中心登录一次覆盖 CRD / 鲲鹏 / devata 全部拉取（浏览器支持 Chrome / Chromium / Edge / Brave / Vivaldi）。→ [references/oa-session.md](references/oa-session.md)
 - **credctl 加密托管**：`llm-api-key`（无 QoderCLI 时的 AI 兜底）、`agentloop-sls`（AgentLoop 观测）等。
 - **Chrome CDP**（`http://127.0.0.1:9222`）：campaign live 指标卡与 chrome 模式 Cookie 采集（可选）。
 
@@ -59,12 +59,12 @@ version: 1.0.0
 
 1. 前置检查：`node -v`（≥22.5）、`python3 -V`、git；内网可达（`crd.example.com` 能打开）。
 2. 工作台骨架：clone 后 `npm run init`（凭据库 + 快照占位）→ `npm run doctor -- --json` 留存基线。
-3. 用 AskUserQuestion 让用户**多选**要接入的依赖组（宿主 MCP / CLI / BUC 登录 / 微信密钥；
-   默认勾选：宿主 MCP + CLI + BUC；微信密钥仅 macOS 且用户明确要微信数据时选）。
+3. 用 AskUserQuestion 让用户**多选**要接入的依赖组（宿主 MCP / CLI / OA 登录 / 微信密钥；
+   默认勾选：宿主 MCP + CLI + OA；微信密钥仅 macOS 且用户明确要微信数据时选）。
 4. 对每个选中组：读对应 references 文档逐步执行。
    - 宿主 MCP：[references/host-mcp.md](references/host-mcp.md)（kunpeng-ecid 装 skill 自动注册；crs-demand 在 Qoder 授权；本体 MCP 一条命令）。
    - CLI：[references/cli.md](references/cli.md)（dws 安装 + `dws auth login` 为第一优先——钉钉系 5 个能力全压在它上面）。
-   - BUC：终端 `npm run bridge`（提醒常驻）→ 打开 `profile.html#login` → 登录后回个人中心「校验」。
+   - OA：终端 `npm run bridge`（提醒常驻）→ 打开 `profile.html#login` 填 OA 链接并选浏览器（或粘贴 Cookie）→ 登录后回个人中心「校验」。
    - 微信密钥：[references/wechat-key.md](references/wechat-key.md)（涉改签名副本与容器克隆，逐步向用户确认）。
 5. 每接入一项复跑 `npm run doctor -- --json` 确认 state 变化；全部完成后 `npm run refresh` 首刷数据。
 6. 交付说明：双击 `pages/index.html` 即用；建议装常驻桥 `npm run agent:install`（数据自动维护的前提，
@@ -80,7 +80,7 @@ version: 1.0.0
 3. kunpeng_ecid 报版本漂移 / import 失败：doctor 末尾有具体缺失方法名，按 kunpeng-ecid skill 升级后复测。
 4. crs 数据不更新：看 `data/crs_reports.js` 的 `status` 与 `note`（inbox 3 天未更新即 degraded）；
    [403/1008] ＝ 宿主对 crs_demand_mcp 授权失效，在 Qoder 里重新授权后由宿主重跑同步提示词。
-5. BUC 相关页面空白：`health.html` 逐平台判活；浏览器访问对应平台一次续期后重刷。
+5. OA 相关页面空白：`health.html` 逐平台判活；浏览器访问对应平台一次续期后重刷。
 
 ## 红线
 

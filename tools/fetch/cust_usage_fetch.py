@@ -60,6 +60,7 @@ CACHE_FP = os.path.join(OUT, "cust_usage_cache.json")
 OUT_FP = os.path.join(OUT, "cust_usage.json")
 sys.path.insert(0, HERE)
 import sa_cookies  # noqa: E402
+from kunpeng_adapter import load_kunpeng  # noqa: E402  可选的自有浏览器兜底通道
 
 BASE = "https://fbi.example.com"
 REPORT_ID = 616045
@@ -203,7 +204,7 @@ def open_session():
     读不到时回落到鲲鹏 MCP 自有 Chrome profile（BrowserCookies，零系统授权）。
     """
     sources = [("profile", lambda: sa_cookies.cookie_store()),
-               ("browser", lambda: sa_cookies.load_kunpeng().BrowserCookies())]
+               ("browser", lambda: load_kunpeng().BrowserCookies())]
     errs = []
     for label, make in sources:
         try:
@@ -217,7 +218,7 @@ def open_session():
             meta = page_meta(header)
             print("  cookie 来源：%s（长度 %d，仅内存）" % (label, len(header["Cookie"])))
             return header, meta, label
-        except Exception as e:  # noqa: BLE001
+        except (Exception, SystemExit) as e:  # noqa: BLE001  含可选集成缺失（SystemExit）
             errs.append(label + ":" + type(e).__name__ + " " + str(e)[:80])
     raise SystemExit("[x] FBI 会话不可用（" + "；".join(errs) + "）：请先登录 FBI / devata 或检查个人中心 Cookie 来源")
 

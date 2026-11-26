@@ -72,6 +72,10 @@ logs/
 /dist/
 /*.pem
 
+# 桌面端（desktop/）的 Electron 开发依赖与安装包内置 payload
+/desktop/node_modules/
+/.desktop-payload/
+
 # Python 编译缓存
 __pycache__/
 *.pyc

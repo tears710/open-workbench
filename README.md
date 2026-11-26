@@ -26,10 +26,25 @@
   npm run init          # 从 *.example 生成缺失的数据占位（真实数据由 refresh 生成）
   npm test              # 全量单元测试（跨平台 node --test test/）
   npm start             # 启动本地桥并打开页面；也可直接双击 pages/index.html
+  node bin/open-workbench.js doctor --json   # 统一 CLI：serve/bridge/refresh/init/doctor/update/release/skill
   ```
 
+- **桌面安装包**：每次 Release 提供 macOS dmg/zip（arm64 / x64）、Windows NSIS 安装器与便携版、Linux AppImage/deb。
+  安装包内置 Node 运行时与本地桥，双击即用、无需安装环境；配置与用户空间仍在 `~/.open-workbench/`，
+  页面快照随 payload 存放在应用数据目录，安装包升级只覆盖模板、平台内升级与安装包层互不影响。
+  构建命令、两层升级与安全边界见 [桌面安装包](docs/desktop.md)。
 - **平台内升级**：系统设置 → 版本与升级，按 HTTPS 清单 + sha256（可选 ed25519 签名）校验、升级前备份、失败自动回滚。
   配置、发布流程与边界见 [版本升级](docs/upgrade.md)。
+- **多端产物与发布门禁**：一次发布从同一 `git HEAD` 产出 full（自托管/升级）· site（静态站）· skill（Agent）· bridge（无界面自动化）
+  四端产物与 `checksums.txt`，清单支持 `artifacts` / `platforms`（os-arch 覆盖）；tag 触发「构建 → 草稿复核 → 正式发布」三道门禁。
+  版本递增用 `npm run release:prepare -- <patch|minor|major|x.y.z>`，变更记录见 [CHANGELOG.md](CHANGELOG.md)。
+- **插件市场（外置页面包）**：核心只保留壳 / 桥 / 导航 / 能力判定，专题页面以 `plugins/<id>/plugin.json`
+  声明并入导航与产品域；安装到 `~/.open-workbench/plugins`，重复安装幂等、本地改动默认拒绝覆盖、
+  卸载移入回收目录；页面经桥以 `/<id>.html` 托管、包内资源走 `/plugin-asset/<id>/`（白名单 + 穿越护栏）。
+  系统设置 → 插件市场可安装 / 升级 / 启停 / 卸载，详见 [外置插件包](docs/plugins.md)。
+- **Skill 分发**：`skill/` 可作为独立产物装进 Agent 技能目录，安装后记录版本与内容摘要，重复安装幂等、
+  改过的文件默认拒绝覆盖（`--force` 放行）、卸载移入回收目录。`npm run skill:status|install|update|uninstall`，
+  详见 [Skill 分发](docs/skill-distribution.md)。
 - **个人数据**：`data/` 只入库 `*.example`；`tools/*.json`、`~/.open-workbench/`、日志与截图均不入库。
   安全模型与漏洞上报见 [SECURITY.md](SECURITY.md)，贡献约束见 [CONTRIBUTING.md](CONTRIBUTING.md)。
 
@@ -48,10 +63,11 @@ Finder 双击 `pages/index.html`（或 pages/ 下任意页面）即可——不�
 `dingtalk.html`（钉钉会话与聊天待办 · 关系全景星图子 Tab）· `agents.html`（数字员工：本地 / ECS / MacMini 三端 Tab 内嵌 QoderWake Console，桥在线时整页经 http 同站打开以持久登录态，ECS 经根挂载反代免 Basic Auth）· `agentloop.html`（AgentLoop 观测：SLS CreateTicket 免登嵌入 Pilot 上报的事件日志 / Trace 检索，嵌入区满高 + 全屏操作台，AKSK 经「⚙ 凭据」加密托管，需本地桥）· `env.html`（环境入口：内网 / 公网 / ECS / 本地 / 多账号五组环境目录一屏总控，平台行与入口链接合并，窄矮窗自动收紧）·
 `logs.html`（日志审计：本地桥日志异常聚合 / 趋势 / 自动原因归因，含日志流与日志源上下文，桥在线实时读取、离线读快照）·
 `cases.html`（案例库：三个案例库同页——topbar 下的库切换条（`.modtabs.sub`）直接切「案例库 / AI×工业软件 / 千问办公」，切库只改 hash（`#/cases` · `#/industry` · `#/qwc`）不重载，各库筛选态与页签原地保留，价值头与顶栏标题跟着换；能力关闭的库整块不出。① 解决方案案例库：Code 平台 Aone Pages + OSS 发布桶的 HTML-PPT / 方案页，按平台 / 类型 / 客户 / 可见范围筛选；案例卡照千问办公的字段版式直出——客户 / 类型 / 渠道丸、目录内页面清单与访问渠道链接都可点，不必先进详情抽屉，抽屉里是全量页面与按需预览；「视频案例」tab 挂载本地视频目录，经桥 Range 流式播放、OSS 同前缀出对外链接；`local.dirs` 把 `pages/` 下的本地产物（如架构图归档）直接挂成案例卡，链接相对 `pages/`、不产生对外分享链接；「构建历程」tab 为工作台自身的对外案例页——静态内容、不依赖案例快照，口径面向客户 / 高管：结论先行、阶段时间线、人与 AI 的协作节奏、架构一页图、四个取舍、可迁移经验与边界。② AI×工业软件（`#/industry`）：8 个方向的历史工作沉淀（Qoder 会话头尾片段自动发现，人工口径以 `tools/industry.json` 为准）、行业案例、沙龙现场视频（独立挂载、桥内 Range 播放，演示模式不外放）；每段工作的会话产物（md / html / pdf / 图片）在详情内直接预览——真身走桥 `/artifact/<token>`，HTML 进 CSP sandbox，Office 走下载，绝对路径只在本机 `data/artifacts.index.json`；演示模式隐藏产物。③ 千问办公（`#/qwc`）：官方案例弹药库 Excel 的两份表＋同层素材树的本地镜像——场景实践带提示词 / 还原产物 / 效果 GIF / 操作视频，最佳实践带 PPT / 案例卡 / 逐字稿，素材统一走桥 `/artifact/<token>`，同组多图可在弹层内前后翻看；Excel 之外的本地案例（企业案例合集 PDF、客户汇报 PPT、Demo 包）按 `tools/qwc-extras.json` 登记为「本机补充」条目并入同一个库，PDF 用 `#page` 定位到案例页，卡片带「本机补充」标记；演示模式不展示、不播放。②③ 未配置时给接入指引，插件关闭时整块隐藏。视图脚本在 `assets/components/industry-view.js` / `qwc-view.js`，由 `assets/pages/cases.js` 这个切换壳 init——一页只 boot 一次）· `ontology.html`（本体管理：个人本体工作台，钉钉 / 微信语义网的人物·群组·未消解实体治理，数据由 `scripts/lib/ontology` 物化到 `data/ontology.js`）· `wechat.html`（微信办公：微信侧办公数据视图）· `setup.html`（接入向导：首次配置分步引导）。
-`env.html`（环境入口）、`datasource.html`（数据源管理）、`health.html`（系统健康）、`logs.html`（日志审计）、`setup.html`（接入向导）、`profile.html`（个人中心 / 登录 / BUC 会话凭据）与 `settings.html`（系统设置）为系统类页面，不进侧栏。头像菜单只留日常高频项：个人中心（含会话凭据失效红标）/ 环境入口 / 数据源 / 系统健康 / 系统设置；低频的日志审计、访问与设备与接入向导收进系统设置的「系统工具」页签（⌘K 也可达），接入向导在配置完成前额外出现在头像菜单；首启场景由接入向导横幅兜底。
+`env.html`（环境入口）、`datasource.html`（数据源管理）、`health.html`（系统健康）、`logs.html`（日志审计）、`setup.html`（接入向导）、`profile.html`（个人中心 / 登录 / OA 会话凭据）与 `settings.html`（系统设置）为系统类页面，不进侧栏。头像菜单只留日常高频项：个人中心（含会话凭据失效红标）/ 环境入口 / 数据源 / 系统健康 / 系统设置；低频的日志审计、访问与设备与接入向导收进系统设置的「系统工具」页签（⌘K 也可达），接入向导在配置完成前额外出现在头像菜单；首启场景由接入向导横幅兜底。
 消息中心铃铛（右上角「消息」，桥在线时出现）面板脚行「明细管理 →」进 `msgcenter.html`：收件箱全量明细（不设条数上限），按类型 / 已读状态 / 时间范围 / 关键词筛选过滤，
 支持单条标已读 / 还原未读 / 全部已读；读写只经本地桥的 `data/notifications/inbox.json`（个人数据只落本机、不入 git）。
-没有 BUC 登录数据时（本地缓存身份与桥侧 active 都为空），所有功能页会被引导到 `profile.html#login`，登录成功后自动跳回原页；只有 `profile.html` 可直接打开。
+没有 OA 登录数据时（本地缓存身份与桥侧 active 都为空）**不阻塞浏览**：功能页按快照只读，右下角提示登录，
+写操作用身份时才引导到 `profile.html#login`，登录成功后自动跳回原页。
 ⌘K（或点击搜索框）唤起 cmdk 面板跨页跳转；`⌘/Ctrl + \` 收起/展开侧栏（收起态点 logo 也可展开）。
 
 ### 2. 数据自动维护与手动补刷
@@ -119,23 +135,29 @@ node tools/sync/aitable_business_sync.js --collect-ppl --confirm  # 本地只采
 手动补刷结束后浏览器刷新页面即可看到新数据；常驻服务在跑时则由监督器按 TTL 自动补，无需人工触发
 （旧的 Qoder schedule 定时任务已废弃，由 launchd 常驻 + 桥内监督器取代）。
 
-### 账号与凭据（单用户 · BUC 身份）
+### 账号与凭据（单用户 · OA 登录态）
 
 ```bash
 npm run bridge     # 启动本地桥后打开 profile.html#login（右上角「登录」）
 ```
 
-- **登录**：选 Cookie 来源（Chrome profile / 手工粘贴 BUC 会话 Cookie / 自动＝手工优先、缺失回落 Chrome）→ bridge 调
-  `tools/fetch/whoami.py` 请求 CRD `/sso/login/user/info`，解析 `USER_INFO`：工号＝`openId`，花名取 `nickNameCn` 或「真名(花名)」括号内；
-  头像 `https://work.example.com/photo/<工号>.220x220.jpg`（由你浏览器的内网会话加载）。页面 localStorage `sa.user` 只存身份，不含凭据。
-- **按用户取数**：bridge 触发的 refresh 给子进程注入 `OW_PROFILE_FILE / OW_USER_ID / CHROME_PROFILE`，各 Python 脚本经
+- **登录**：先在个人中心填写本公司的 **OA 系统链接**（默认阿里 `https://login.example.com`，可改；点「从浏览器识别」会按本机历史与
+  Cookie 域名自动填入候选，不用手抄），再选 Cookie 来源
+  （**工作台浏览器＝一键拉起独立 Chrome，在里面登录一次 OA 即可**（免系统权限、不动日常配置；新版 Chrome 锁数据目录时首选）/
+  浏览器登录态（Chrome / Chromium / Edge / Brave / Vivaldi 可切换）/ 手工粘贴 OA 会话 Cookie / 自动＝手工优先、缺失回落浏览器）
+  → bridge 调 `tools/fetch/whoami.py` 请求 OA 身份接口：能解析 `USER_INFO` 或 JSON（`user/data/result` 包裹）就自动取工号与花名，
+  解析不了则用手填的工号/显示名兜底。头像 `https://work.example.com/photo/<工号>.220x220.jpg`（由你浏览器的内网会话加载）。
+  页面 localStorage `sa.user` 只存身份，不含凭据。
+- **未配置 OA 不阻塞**：未登录时功能页仍按本地快照只读展示（右下角提示登录），只有刷新 / 保存 / 切换归属等写操作需要登录。
+- **按用户取数**：bridge 触发的 refresh 给子进程注入 `OW_PROFILE_FILE / OW_USER_ID / CHROME_PROFILE / OW_BROWSER`，各 Python 脚本经
   `tools/fetch/sa_cookies.py` 统一取 Cookie；数据产物写 `_owner:{empId,nick,at}`，与当前用户不一致时右上角 / 系统健康给出琥珀色提示。
-- **切换账号**：先退出再用另一 Chrome profile / Cookie 登录；首次登录认领当前数据，换人时当前数据归档到
+- **切换账号**：先退出再用另一浏览器 profile / Cookie 登录；首次登录认领当前数据，换人时当前数据归档到
   `~/.open-workbench/users/<旧工号>/snapshots/`，再恢复目标用户归档（无归档铺 `.example` 占位）。
-- **个人中心「BUC 会话凭据」**：内网平台共用一份 BUC 会话 Cookie，只粘贴一次（`Cookie:` 请求头 / `a=b; c=d` / DevTools JSON 数组），
-  对 `*.example.com` / `*.example.com` 全部生效；只写不回显（页面只见前 4 位掩码与条数），保存后校验一次 BUC 身份，失效状态同步到头像菜单。未登录或无 profile 时脚本回落到 Chrome Default（兼容旧行为）。
-- **系统设置**：可执行文件路径、Chrome CDP / 默认 profile、刷新组开关与超时、用户空间、Cookie 域白名单与权限自检，
-  写 `~/.open-workbench/config.json`（优先级 env > config.json > 默认值，未知键原样保留）。
+- **个人中心「OA 会话凭据」**：内网平台共用一份 OA 登录态 Cookie，只粘贴一次（`Cookie:` 请求头 / `a=b; c=d` / DevTools JSON 数组），
+  生效域名由 OA 系统链接自动推导（如 `example.com` / `example.com`，可手工增删后缀）；只写不回显（页面只见前 4 位掩码与条数），
+  保存后校验一次 OA 身份，失效状态同步到头像菜单。未登录或无 profile 时脚本回落到所选浏览器 Default（兼容旧行为）。
+- **系统设置**：可执行文件路径、Chrome CDP / 默认 profile / 默认浏览器、刷新组开关与超时、用户空间、Cookie 域白名单与权限自检，
+  写 `~/.open-workbench/config.json`（优先级 env（`OW_OA_URL` / `OW_BROWSER` 等）> config.json > 默认值，未知键原样保留）。
 
 ### 3. 从 example 初始化（新环境 / 接手他人 clone）
 
@@ -184,7 +206,7 @@ npm run refresh                  # 再拉真实数据
 | `data/cust_files_status.js` | `__CUST_FILES_STATUS__` | 客户文件清单同步健康旁路；失败时沿用上次成功结果 |
 | `data/cases.js` + `cases.json` | `__CASES__` | 解决方案案例库：Code 平台（a1）+ OSS 发布的 HTML-PPT 元数据 + `local.dirs` 本机 HTML 挂载（链接相对 `pages/`，不对客），跨源合并、按源 last-good；`videos` 段为本机视频目录挂载（token 代替真实路径，播放走桥 /media/video） |
 | `data/casehub.js` + `casehub.json` | `__CASEHUB__` | 案例统一库（四库快照的归一化派生产物，`npm run casehub` 或任次 refresh 末步重建）：把 cases / qwc / case-index / industry 四份快照归一成统一条目（src / kind / publicity 统一口径 / 客户·主体 / 行业 / 形态分面 + `ref` 指回原快照），cases.html `#/hub` 统一视图消费；卡片与详情复用各库视图，条目不复制正文。含客户与案例信息，不入 git |
-| `data/ipd.js` + `ipd.json` | `__IPD__` | AI×IPD 认知库（人工策展 `tools/ipd.json` → `npm run ipd` 校验物化）：IPD 整体认知（脉络 / 全链路定位 / 六阶段与双评审 / 概念词典 / 实施案例 / 适用性）+ AI×IPD 切入地图 + 来源索引（ATA 内网 / 外部公开分级，演示模式隐藏内网行），独立页 ipd.html 消费。含内网索引地址，不入 git |
+| `data/ipd.js` + `ipd.json` | `__IPD__` | AI×IPD 认知库（人工策展 `tools/ipd.json` → `npm run ipd` 校验物化）：IPD 整体认知（脉络 / 全链路定位 / 六阶段与双评审 / 概念词典 / 实施案例 / 适用性）+ AI×IPD 切入地图 + 来源索引（ATA 内网 / 外部公开分级，演示模式隐藏内网行），由插件包 `plugins/ipd` 安装后的 ipd.html 消费。含内网索引地址，不入 git |
 | `data/maas_insights.js` | `__MAAS_INSIGHTS__` | MaaS 使用客户观测结论（外部产出，本站只消费）：按 severity 进驾驶舱行动队列；`status=unconfigured` 时整类隐藏 |
 | `data/crs_reports.js` | `__CRS_REPORTS__` | CRS MaaS 资源报备（百炼 SFM）报备单台账：客户 / 模型 / RPM·TPM 申请值 / 审批与交付状态 / 期望上量，口径＝本人 SA·BTE 跟进客户。原始单据只能由 Qoder 宿主调 `crs_demand_mcp` 产出（本机自持 token 恒 403），经 `--ingest` 裁剪写 inbox `tools/inbox/crs_reports.json` 后由 refresh 归一。报备写入另走「人工确认 → 本机队列 → Qoder 宿主执行」，本站只自动建草稿、不直连 CRS。inbox 缺失即整块隐藏 |
 | `data/datamate.js` | `__DATAMATE__` | DataMate 客户维度归因产出（外部产出，本站只消费）：客户 × 产品（Qoder / QoderCN / 千问办公）Agent 数量 + MaaS 收入归因，驾驶舱首屏消费；`status=unconfigured` 时整块隐藏 |
@@ -231,7 +253,7 @@ assets/models/datasource-model.js  数据源注册表：八类取数通道（含
 assets/pages/*.js       各页渲染逻辑（纯函数，无 API 依赖）
 assets/components/qr-tree.js       微信公众号二维码树组件（右下角微信图标、悬停展开取景窗，core.js 全站统一注入、页面零 script 行；嵌入 ICQR Magic Tree 服务 tree.icqr.com，点击树就地摊平；读 data/wechat_qr.js，未配置则不渲染；链接经系统设置页或桥 /wechat-qr 维护）
 data/                   数据产物（gitignore；*.example 模板入库）
-tools/                  数据面：fetch/（Python 抓取器 + sa_cookies.py 统一取 Cookie + whoami.py BUC 身份）· sync/（AI 表格同步器）· prompts/（AI 提示词素材）· credctl.js（加密凭据库）· wxkey/（微信密钥提取）；中间产物统一落 inbox/（gitignore），本地配置 *.json 不入库、*.example 模板与 schema 入库
+tools/                  数据面：fetch/（Python 抓取器 + sa_cookies.py 统一取 Cookie（多浏览器）+ whoami.py OA 身份）· sync/（AI 表格同步器）· prompts/（AI 提示词素材）· credctl.js（加密凭据库）· wxkey/（微信密钥提取）；中间产物统一落 inbox/（gitignore），本地配置 *.json 不入库、*.example 模板与 schema 入库
 config/platforms.json   共享会话覆盖的平台清单（域 / 用途 / 续期链接）
 scripts/refresh.js      刷新编排（替代旧常驻自愈：一次性执行，独立降级）
 scripts/bridge.js       本地桥（127.0.0.1）：命令白名单 + 账号 / 个人中心 / 系统设置 / AgentLoop 路由
@@ -240,6 +262,8 @@ scripts/lib/            config.js（配置解析）· profile.js（用户 profil
 scripts/init.js         example 铺设 + 凭据库初始化
 docs/architecture.md    架构与数据契约
 docs/ia-refactor.md     信息架构重构：7 产品域 / 系统 Tab 工作台 / 原子能力层 / 域→能力两级开关
+docs/plugins.md         外置插件包：清单契约 / 安装升级启停卸载 / 页面托管与护栏
+plugins/<id>/           外置插件包市场目录（plugin.json + pages/ + assets/），示例 plugins/ipd
 docs/archive/            一次性 spec 归档（历史方案快照，现状以 architecture.md 为准）
 ```
 

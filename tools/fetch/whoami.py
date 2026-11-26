@@ -1,11 +1,16 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Open Workbench · BUC 身份解析 / 共享会话校验（由 bridge 登录与「校验」调用；最后一行输出 JSON）。
+"""Open Workbench · OA 登录态解析 / 会话校验（由 bridge 登录与「校验」调用；最后一行输出 JSON）。
 
-默认：用 sa_cookies.cookie_store()（OW_PROFILE_FILE 指定来源）请求 CRD /sso/login/user/info，
-      从 window.USER_INFO 白名单抽取身份 → {"ok":true,"user":{empId,nick,realName,avatar,email,dept,...}}
-      会话失效 → {"ok":false,"code":"expired","note":...}
-内网平台共用一份 BUC 会话 Cookie，CRD 身份接口通过即视为全部平台会话有效，不再逐平台探测。
+OA 入口由 profile.login.oaUrl（或 OW_OA_URL）决定，默认 crd.example.com：
+  1) 阿里系（example.com / example.com）请求 <oa>/sso/login/user/info，解析 window.USER_INFO；
+    入口是登录跳板（login. / sso. 主机，如 login.example.com）时改请求 CRD 的身份接口；
+  2) 其它 OA 请求用户填写的链接本身，支持：
+     - 页面内 window.USER_INFO（同 1 的白名单字段）
+     - JSON 返回体（user / data 包裹，字段见 parse_json_identity）
+     - 仅校验可达：解析不到身份时用登录表单里手填的工号 / 显示名
+  身份优先于「登录壳」判断：应用页常引用 login.example.com 等字样，不能因此判失效。
+  会话失效 → {"ok":false,"code":"expired","note":...}
 --parse <file>：只解析本地 HTML/JS 片段里的 USER_INFO（离线自测用）
 
 红线：只输出身份白名单字段与状态，cookie 值不进 stdout / stderr。
@@ -16,15 +21,23 @@ import re
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
 PHOTO = "https://work.example.com/photo/{}.220x220.jpg"
-CRD = "https://crd.example.com"
+DEFAULT_OA = "https://crd.example.com"
+DEFAULT_IDENTITY_PATH = "/sso/login/user/info"
 UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36"
 NAME_RE = re.compile(r"^(.*?)\s*[(（]\s*(.*?)\s*[)）]\s*$")
+LOGIN_URL_RE = re.compile(r"(^|[/.@_-])(login|signin|sign-in|sso|auth|passport)([/.?=&_-]|$)", re.I)
+SSO_HOST_RE = re.compile(r"^(login|signin|sign-in|sso|auth|passport)([.-]|$)", re.I)
+LOGIN_BODY = ("sso-civil", "ssoConfig", "login.example.com")
+ID_KEYS = ("empId", "employeeId", "employeeNo", "workNo", "jobNumber", "openId", "userId", "uid", "account")
+NICK_KEYS = ("nick", "nickName", "nickname", "displayName", "display_name", "userName", "username", "name")
+REAL_KEYS = ("realName", "real_name", "fullName", "full_name", "cnName")
 
 
 def emit(obj):
@@ -67,41 +80,157 @@ def parse_html(html):
     return {k: v for k, v in scalars.items() if k in SAFE_USER_KEYS}
 
 
-def whoami(store=None):
-    from fetch_okr import OPENER, SESSION_EXPIRED  # noqa: E402
-    from sa_cookies import cookie_store  # noqa: E402
-    st = store or cookie_store()
-    ck = st.cookie_header(CRD)
+def _pick_first(obj, keys):
+    for k in keys:
+        v = obj.get(k)
+        if isinstance(v, (str, int)) and str(v).strip():
+            return str(v).strip()
+    return ""
+
+
+def parse_json_identity(obj, host=""):
+    """通用 JSON → user 字段；支持 {user|data|result:{...}} 一至两层包裹。识别不到工号返回 None。"""
+    if not isinstance(obj, dict):
+        return None
+    nodes = [obj]
+    for k in ("user", "data", "result", "account"):
+        v = obj.get(k)
+        if isinstance(v, dict):
+            nodes.append(v)
+            for k2 in ("user", "profile", "info"):
+                if isinstance(v.get(k2), dict):
+                    nodes.append(v[k2])
+    for node in nodes:
+        emp = _pick_first(node, ID_KEYS)
+        if not emp:
+            continue
+        nick = _pick_first(node, NICK_KEYS)
+        real = _pick_first(node, REAL_KEYS)
+        if not real and nick:
+            real, nick2 = split_name(nick)
+            nick = nick2
+        avatar = photo_url(emp) if host.endswith(("example.com", "example.com")) else ""
+        user = {
+            "empId": emp, "nick": nick or real or emp, "realName": real or nick or emp,
+            "avatar": avatar, "email": _pick_first(node, ("email", "mail")),
+            "dept": _pick_first(node, ("dept", "deptName", "department", "orgName")),
+            "job": _pick_first(node, ("job", "jobName", "title", "position")),
+        }
+        return {k: v for k, v in user.items() if v not in ("", None)}
+    return None
+
+
+def _valid_url(url):
+    try:
+        p = urllib.parse.urlparse(url)
+    except ValueError:
+        return False
+    return p.scheme in ("http", "https") and bool(p.netloc)
+
+
+def _origin(url):
+    p = urllib.parse.urlparse(url)
+    return "%s://%s" % (p.scheme, p.netloc)
+
+
+def _default_check_url(oa):
+    p = urllib.parse.urlparse(oa)
+    host = (p.hostname or "").lower()
+    if (host == "crd.example.com" or host.endswith((".example.com", ".example.com"))) \
+            and p.path in ("", "/"):
+        if SSO_HOST_RE.match(host):
+            return _origin(DEFAULT_OA) + DEFAULT_IDENTITY_PATH
+        return _origin(oa) + DEFAULT_IDENTITY_PATH
+    return oa
+
+
+def identify(body, host=""):
+    """页面正文 → (user, 来源)。先认身份再判登录壳：应用页里出现 login.* 字样不算失效。"""
+    ui = parse_html(body)
+    if ui:
+        user = parse_identity(ui)
+        if user.get("empId"):
+            return user, "user_info"
+    if (body or "").lstrip()[:1] in ("{", "["):
+        try:
+            obj = json.loads(body)
+        except ValueError:
+            return None, ""
+        user = parse_json_identity(obj, host)
+        if user:
+            return user, "json"
+    return None, ""
+
+
+def _login_redirect(start, final, body=""):
+    """跳转到登录页 / 返回登录壳页 → 会话失效。"""
+    if final and final != start and LOGIN_URL_RE.search(final):
+        return True
+    low = (body or "")[:20000].lower()
+    return any(m.lower() in low for m in LOGIN_BODY)
+
+
+def _fallback_identity(profile, env):
+    fb = (profile.get("login") or {}).get("fallback") or {}
+    emp = str(env.get("OW_LOGIN_EMP") or fb.get("empId") or "").strip()
+    if not emp:
+        return None
+    nick = str(env.get("OW_LOGIN_NICK") or fb.get("nick") or "").strip()
+    real = str(env.get("OW_LOGIN_REAL") or fb.get("realName") or "").strip()
+    return {"empId": emp, "nick": nick or real or emp, "realName": real or nick or emp}
+
+
+def whoami(store=None, oa_url=None):
+    from fetch_okr import OPENER  # noqa: E402
+    from sa_cookies import cookie_store, read_profile  # noqa: E402
+    profile = read_profile() or {}
+    login = profile.get("login") or {}
+    oa = oa_url or os.environ.get("OW_OA_URL") or login.get("oaUrl") or DEFAULT_OA
+    if not _valid_url(oa):
+        return {"ok": False, "code": "bad_oa", "note": "OA 系统链接不合法（需 http/https）：" + str(oa)[:120]}
+    check = os.environ.get("OW_OA_CHECK_URL") or login.get("checkUrl") or _default_check_url(oa)
+    st = store or cookie_store(profile)
+    ck = st.cookie_header(oa)
+    host = urllib.parse.urlparse(oa).hostname or oa
     if not ck:
-        return {"ok": False, "code": "no_cookie", "note": "未取到 crd.example.com 的 Cookie：Chrome 未登录 CRD，或手工 Cookie 未填"}
-    hdrs = {"Cookie": ck, "User-Agent": UA, "Accept": "text/html,application/json"}
+        return {"ok": False, "code": "no_cookie",
+                "note": "未取到 %s 的 Cookie：在所选浏览器登录该 OA，或粘贴登录后的会话 Cookie" % host}
+    hdrs = {"Cookie": ck, "User-Agent": UA, "Accept": "text/html,application/json;q=0.9,*/*;q=0.8"}
     last = ""
     for _ in range(2):
-        req = urllib.request.Request(CRD + "/sso/login/user/info", headers=hdrs)
+        req = urllib.request.Request(check, headers=hdrs)
         try:
             with OPENER.open(req, timeout=20) as r:
                 body = r.read().decode("utf-8", "ignore")
+                final = r.geturl()
         except urllib.error.HTTPError as e:
             loc = e.headers.get("Location", "") if e.headers else ""
-            if e.code in (301, 302, 303, 307, 308) and "login.example.com" in loc:
-                return {"ok": False, "code": "expired", "note": "BUC 会话失效（302 → login.example.com）：" + SESSION_EXPIRED.split("：", 1)[-1]}
-            last = f"HTTP {e.code}"
+            if e.code in (301, 302, 303, 307, 308) and (LOGIN_URL_RE.search(loc) or "login.example.com" in loc):
+                return {"ok": False, "code": "expired",
+                        "note": "%s 登录态失效（%d → %s）：在浏览器打开 OA 续期，或重新粘贴 Cookie" % (host, e.code, loc[:120])}
+            if e.code in (401, 403):
+                return {"ok": False, "code": "expired",
+                        "note": "%s 登录态失效（HTTP %d）：在浏览器打开 OA 续期，或重新粘贴 Cookie" % (host, e.code)}
+            last = f"HTTP {e.code}（{check}）"
             time.sleep(1)
             continue
         except Exception as e:  # noqa: BLE001
             last = f"{type(e).__name__}: {str(e)[:120]}"
             time.sleep(1)
             continue
-        if "ssoConfig" in body or "sso-civil" in body:
-            return {"ok": False, "code": "expired", "note": "BUC 会话失效（返回 SSO 登录页）：在该 Chrome profile 打开 crd.example.com 续期，或重新粘贴 Cookie"}
-        ui = parse_html(body)
-        if not ui:
-            return {"ok": False, "code": "no_user_info", "note": "CRD 页面内未找到 window.USER_INFO（接口变更或会话异常）"}
-        user = parse_identity(ui)
-        if not user.get("empId"):
-            return {"ok": False, "code": "no_emp", "note": "USER_INFO 中无 openId（工号）"}
-        return {"ok": True, "user": user}
-    return {"ok": False, "code": "network", "note": "CRD 请求失败：" + last}
+        user, how = identify(body, host)
+        if user:
+            return {"ok": True, "user": user, "verified": how, "oa": oa}
+        if _login_redirect(check, final, body):
+            return {"ok": False, "code": "expired",
+                    "note": "%s 登录态失效（返回登录页）：在浏览器打开 OA 续期，或重新粘贴 Cookie" % host}
+        fb = _fallback_identity(profile, os.environ)
+        if fb:
+            return {"ok": True, "user": fb, "verified": "manual", "oa": oa,
+                    "note": "OA 页面可达；未解析出身份字段，使用手填身份"}
+        return {"ok": False, "code": "no_identity",
+                "note": "%s 可访问但未解析出身份：请填写工号 / 显示名后重试" % host}
+    return {"ok": False, "code": "network", "note": "%s 请求失败：%s" % (host, last)}
 
 
 def main(argv):
@@ -111,12 +240,15 @@ def main(argv):
             ui = parse_html(f.read())
         emit({"ok": bool(ui), "user": parse_identity(ui) if ui else None})
         return
+    oa = None
+    if "--oa" in argv:
+        oa = argv[argv.index("--oa") + 1]
     try:
-        emit(whoami())
+        emit(whoami(oa_url=oa))
     except SystemExit as e:
         emit({"ok": False, "code": "no_store", "note": str(e)[:200]})
     except PermissionError:
-        emit({"ok": False, "code": "permission", "note": "读取 Chrome Cookies 被拒：需授予终端 / Node「完全磁盘访问权限」，或改用手工 Cookie"})
+        emit({"ok": False, "code": "permission", "note": "读取浏览器 Cookies 被拒：需授予终端 / Node「完全磁盘访问权限」，或改用手工 Cookie"})
     except Exception as e:  # noqa: BLE001
         emit({"ok": False, "code": "error", "note": f"{type(e).__name__}: {str(e)[:160]}"})
 

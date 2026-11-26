@@ -117,7 +117,7 @@ Aone/OSS/本机        scripts/bridge.js         data/*.json (原始)       /mcp
 |---|---|---|---|---|---|---|---|---|
 | 协作关系表 | 钉钉 AI 表格 / aitable | `relations.js|json` | relations / 24h | 人，键 `姓名/花名` | 90 | 客户运营、分身路由 | L2 | **必表** |
 | 团队成员与日报 | 钉钉日志 / dws | `team.js|json` | team / 12h | 人 × 报告，键 `reportId` | 16 人 / 80 报 | team、cockpit | L3 | **必表**（报告正文不入库） |
-| 身份解析 | BUC / cookie | `~/.open-workbench/users/<工号>/profile.json` | 按需 | 员工，键 `工号` | 1 | 全站 | L2 | 可表（仅本人） |
+| 身份解析 | OA / cookie | `~/.open-workbench/users/<工号>/profile.json` | 按需 | 员工，键 `工号` | 1 | 全站 | L2 | 可表（仅本人） |
 | 组织架构 | 钉钉通讯录 / dws | `cust_org.json` 等 | 按需 | 部门，键 `deptId` | — | 团队视图 | L2 | 可表 |
 
 ### 3.3 沟通与协作域

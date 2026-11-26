@@ -169,6 +169,25 @@ test('cockpit prefs are clamped to whitelisted numeric keys', async () => {
 });
 
 
+test('/chrome/profiles lists selectable browsers and accepts a browser switch', async () => {
+  const ch = await req('GET', '/chrome/profiles?browser=edge');
+  assert.equal(ch.status, 200);
+  const j = JSON.parse(ch.text);
+  assert.equal(j.browser, 'edge');
+  assert.ok(Array.isArray(j.browsers));
+  assert.deepEqual(j.browsers.map(b => b.id).sort(), ['brave', 'chrome', 'chromium', 'edge', 'vivaldi']);
+  assert.ok(j.browsers.every(b => typeof b.installed === 'boolean' && Array.isArray(b.profiles)));
+  assert.ok(!ch.text.includes(SECRET));
+  const bad = await req('PUT', '/profile/source', { body: { mode: 'chrome', browser: 'safari' } });
+  assert.equal(bad.status, 400);
+  const ok = await req('PUT', '/profile/source', { body: { mode: 'chrome', browser: 'brave', chromeProfile: 'Default' } });
+  assert.equal(ok.status, 200);
+  const v = JSON.parse(ok.text);
+  assert.equal(v.source.browser, 'brave');
+  assert.ok(v.login && v.login.oaUrl);
+  assert.equal(JSON.parse(fs.readFileSync(path.join(home, 'users', EMP, 'profile.json'), 'utf8')).source.browser, 'brave');
+});
+
 test('logout removes active.json but keeps profile', async () => {
   const r = await req('POST', '/auth/logout', { body: {} });
   assert.equal(r.status, 200);

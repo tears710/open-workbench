@@ -1,11 +1,11 @@
 # cust — 客户池与画像
 
-**requires**: `bin:python3` + `module:kunpeng_ecid` + `session:buc` + `config:devata.*` + `file:tools/cust_map.json`；页面 `lifecycle.html#grow:board`（D 持续经营 · 客户盘面）；刷新组 `cust`
+**requires**: `bin:python3` + `module:kunpeng_ecid` + `session:oa` + `config:devata.*` + `file:tools/cust_map.json`；页面 `lifecycle.html#grow:board`（D 持续经营 · 客户盘面）；刷新组 `cust`
 
 ## 开通步骤
 
-1. 鲲鹏工具链（kunpeng_ecid Python 模块）：安装 kunpeng-ecid MCP/skill 包后确认模块可导入；本机多处候选自动探测（`OW_KUNPENG_TOOLS` 可显式指定目录）。缺失时 kunpeng/devata/crd 探针整体降级为 unconfigured，其余探针不受影响。
-2. BUC 会话：同 [okr.md](okr.md) 第 2 步。
+1. 鲲鹏工具链（kunpeng_ecid Python 模块，可选集成）：安装 kunpeng-ecid MCP/skill 包后确认模块可导入；本机多处候选自动探测（`OW_KUNPENG_TOOLS` 可显式指定目录）。核心登录 / Cookie / 系统健康不依赖它；缺失时仅 cust / ppl / 画像能力置灰。
+2. OA 登录态：同 [okr.md](okr.md) 第 2 步。
 3. devata 报表定位（我的客户视图三件套）：从 devata「我的客户」页面 URL 取 `groupId` / `poolId` / `viewId`，然后：
    ```
    node scripts/setup.js set devata.groupId <id>

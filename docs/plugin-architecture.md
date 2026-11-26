@@ -437,7 +437,7 @@ C 端公开构建必须满足：
 | `requires.config` | `config` schema | 配置键 |
 | `requires.files` | `permissions.fs` | 文件依赖 |
 | `requires.cred` | `permissions.secrets` | 凭据句柄 |
-| `requires.session` | `env.sessions` | BUC/dws 会话 |
+| `requires.session` | `env.sessions` | OA/dws 会话（OA 链接与浏览器由用户在个人中心配置） |
 | `requires.cap` | `requiresPlugins` | 能力依赖 |
 | `requires.bridge` | `env.host` | 宿主/伴侣 |
 | `pages` | `ui.pages` | 页面显隐 |

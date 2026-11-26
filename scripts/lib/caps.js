@@ -43,7 +43,7 @@ function binValue(cfg, name) {
 }
 function probeModuleDefault(name, cfg) {
   if (!/^[A-Za-z_]\w*$/.test(name)) return false;
-  const dir = config.resolveKunpeng((cfg.bins && cfg.bins.kunpengTools) || '').resolved;
+  const dir = config.resolveModuleDir(name, cfg);
   const key = 'module:' + name + ':' + dir;
   if (_cache.has(key)) return _cache.get(key);
   let ok = false;
@@ -106,12 +106,15 @@ function probeBridgeDefault() {
   return ok;
 }
 
-/* —— session:buc 纯函数判定（profile 由调用方注入，不读盘） —— */
-function bucSessionOk(profile) {
+/* —— session:oa / session:buc（别名）纯函数判定（profile 由调用方注入，不读盘） —— */
+function oaSessionOk(profile) {
   const s = profile && profile.session;
+  const src = (profile && profile.source) || {};
   if (s && s.lastCheck && s.lastCheck.ok) return true;
-  return !!(profile && profile.source && profile.source.mode === 'chrome');
+  if (src.mode === 'manual') return !!(s && s.value);
+  return src.mode === 'chrome' || src.mode === 'auto';
 }
+const bucSessionOk = oaSessionOk;
 
 /* —— 单原子判定：通过返回 null，未过返回 {kind, name, fix} —— */
 /* config: 点路径取值。lifecycle.* 前缀读 tools/lifecycle.json（业务配置，init 不铺、个人手填），
@@ -134,8 +137,10 @@ function checkAtom(atom, ctx) {
   }
   if (kind === 'module') {
     if (probe.module ? probe.module(name, cfg) : probeModuleDefault(name, cfg)) return null;
-    return { kind, name, fix: 'python3 -c "import ' + name + '" 失败：安装 ' + name +
-      ' 所在工具包，或 config.json bins.kunpengTools 指向其目录' };
+    const hint = name === 'kunpeng_ecid'
+      ? '（客户经营可选集成：~/.qoder/skills/kunpeng-ecid-mcp，或在系统设置填写 kunpengTools 目录；核心功能不受影响）'
+      : ' 所在工具包';
+    return { kind, name, fix: 'python3 -c "import ' + name + '" 失败：安装 ' + name + hint };
   }
   if (kind === 'config') {
     if (name === 'devata.*') {
@@ -195,9 +200,9 @@ function checkAtom(atom, ctx) {
     return { kind, name, fix: 'credctl set ' + name + '，或设置环境变量 ' + envOf(name) };
   }
   if (kind === 'session') {
-    if (name === 'buc') {
-      if (bucSessionOk(profile)) return null;
-      return { kind, name, fix: '个人中心登录（共享 BUC 会话）并校验一次' };
+    if (name === 'oa' || name === 'buc') {
+      if (oaSessionOk(profile)) return null;
+      return { kind, name, fix: '个人中心填写 OA 系统链接并登录（浏览器登录态或粘贴会话 Cookie）' };
     }
     if (name === 'dws') {
       if (probe.dwsSession ? probe.dwsSession() : probeDwsSessionDefault(cfg)) return null;
@@ -327,4 +332,4 @@ function atomsVisible(results, cfg) {
   return out;
 }
 
-module.exports = { evaluate, pagesVisible, pluginsVisible, atomsVisible, parseToken, dotGet, bucSessionOk, dwsSessionOk, resetCache };
+module.exports = { evaluate, pagesVisible, pluginsVisible, atomsVisible, parseToken, dotGet, oaSessionOk, bucSessionOk, dwsSessionOk, resetCache };

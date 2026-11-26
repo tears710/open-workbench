@@ -1,4 +1,4 @@
-/* 系统健康：会话与 Cookie（当前账号 + 共享 BUC 会话 + 逐平台判活）/ CLI 登录态 / MCP 连接器 / Agent 应用 / 凭据托管
+/* 系统健康：会话与 Cookie（当前账号 + OA 登录态 + 逐平台判活）/ CLI 登录态 / MCP 连接器 / Agent 应用 / 凭据托管
    全部由 data/health.js 快照驱动（window.__SA_HEALTH__）；本地桥在线时可逐类现场重检与接入 MCP。
    CLI / Cookie 域 / Agent 的接入走自动扫描＋开关（config.integrations）：已接入默认开、
    新发现默认关且默认隐藏，展开「接入管理」可开可关。四类之外的旧检测项（Chrome CDP /
@@ -426,7 +426,7 @@
     syncRenewBtn();
     if (meta) {
       meta.textContent = src
-        ? 'Cookie 来源 ' + (src.mode === 'manual' ? '手工粘贴' : src.mode === 'auto' ? '自动（手工优先）' : 'Chrome') + ' · ' + (src.cookieCount || 0) + ' 条 / ' + (src.domainCount || 0) + ' 域名 · ' + ago((h || {}).generatedAt)
+        ? 'Cookie 来源 ' + (src.mode === 'manual' ? '手工粘贴' : src.mode === 'auto' ? '自动（手工优先）' : ({ chrome: 'Chrome', chromium: 'Chromium', edge: 'Edge', brave: 'Brave', vivaldi: 'Vivaldi' }[S.user() && (S.user().source || {}).browser] || '浏览器')) + ' · ' + (src.cookieCount || 0) + ' 条 / ' + (src.domainCount || 0) + ' 域名 · ' + ago((h || {}).generatedAt)
         : '';
     }
     const plats = (c && c.platforms) || [];
@@ -744,16 +744,16 @@
       + '<span style="color:var(--ink-4);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0">' + esc(note || '') + '</span>'
       + (fix ? '<a href="profile.html#cookies">修复</a>' : '') + '</div>';
   }
-  /* 内网平台共用一份 BUC 会话：在线只展示这一行（覆盖平台作为说明） */
+  /* 同一 OA 登录态覆盖多个平台：在线只展示这一行（覆盖平台作为说明） */
   function sessFromProfile(p) {
     const s = p.session || {}, lc = s.lastCheck, st = s.state;
     const color = st === 'ok' || st === 'chrome-ok' ? stColor('ok') : st === 'bad' ? '#e11d48' : st === 'unset' ? '#94a3b8' : '#d97706';
     const note = (st === 'ok' || st === 'chrome-ok' ? '有效' + (lc && lc.at ? ' · ' + S.relAge(lc.at).text : '')
       : st === 'bad' ? '失效' + (lc && lc.note ? ' · ' + lc.note : '')
-        : st === 'chrome' ? '取自 Chrome · 未校验'
+        : st === 'chrome' ? '取自浏览器 · 未校验'
           : st === 'set' ? '已配置 · 未校验' : '未配置')
       + ' · 覆盖 ' + (p.platforms || []).map(function (x) { return x.name; }).join(' / ');
-    return sessItem(color, 'BUC 会话（内网平台共享）', note, st !== 'ok' && st !== 'chrome-ok');
+    return sessItem(color, 'OA 登录态（各平台共享）', note, st !== 'ok' && st !== 'chrome-ok');
   }
   /* 离线优先取四类快照的 Cookie 层：汇总成一行共享会话（逐平台明细在下面的 Cookie 表，不重复铺）；
    * 无 Cookie 层则退回旧登录态快照的按键行 */
@@ -765,7 +765,7 @@
       const st = dead ? 'expired' : ok === ps.length ? 'ok' : 'degraded';
       const at = ps.map(function (x) { return x.checkedAt; }).filter(Boolean).sort().pop();
       const src = c.source || {};
-      return sessItem(stColor(st), 'BUC 会话（内网平台共享）',
+      return sessItem(stColor(st), 'OA 登录态（各平台共享）',
         ok + '/' + ps.length + ' 平台登录态有效 · Cookie ' + (src.cookieCount || 0) + ' 条 / ' + (src.domainCount || 0) + ' 域名'
         + (at ? ' · 判活 ' + at.slice(5, 16) : ''), st !== 'ok');
     }
@@ -794,12 +794,12 @@
       ? '<div style="display:flex;gap:12px;align-items:center">' + S.avatarHtml(u, 48, on ? 'on' : 'off') + '<div><b style="font-size:var(--fs-h)">' + esc(u.nick || u.realName || u.empId) + '</b>'
         + '<div class="mono" style="font-size:var(--fs-sub);color:var(--ink-4)">' + esc(u.empId) + '</div>'
         + '<div class="pf-note">' + esc(S.srcLabel(u.source)) + '</div></div></div>'
-      : '<div style="display:flex;gap:12px;align-items:center">' + S.avatarHtml(null, 48) + '<div><b>未登录</b><div class="pf-note"><a href="profile.html#login" data-login="1">使用 BUC 会话登录 →</a></div></div></div>';
+      : '<div style="display:flex;gap:12px;align-items:center">' + S.avatarHtml(null, 48) + '<div><b>未登录</b><div class="pf-note"><a href="profile.html#login" data-login="1">使用 OA 登录态登录 →</a></div></div></div>';
     const useProfile = !!(p && p.ok) && !snapNewer(p);
     const list = useProfile ? sessFromProfile(p) : sessFromSnap();
     const h = H0(), hasCookieLayer = !!(h && h.cookie && (h.cookie.platforms || []).length);
     const src = useProfile
-      ? '<div class="pf-note" style="grid-column:1/-1;margin-top:-6px">来源：个人中心 BUC 会话最近校验（本地桥在线）· <a href="profile.html#cookies">去校验 →</a></div>'
+      ? '<div class="pf-note" style="grid-column:1/-1;margin-top:-6px">来源：个人中心 OA 登录态最近校验（本地桥在线）· <a href="profile.html#cookies">去校验 →</a></div>'
       : '<div class="pf-note" style="grid-column:1/-1;margin-top:-6px">来源：' + (hasCookieLayer ? '四类健康检查 data/health.js（Cookie 层逐平台判活）' : '登录态检查 sysstatus.js')
         + (p && p.ok ? ' · 比个人中心上次校验更新' : '') + (on ? '' : '（本地服务离线，恢复后显示共享会话校验）') + '</div>';
     el.innerHTML = who + '<div class="sess-list">' + list + '</div>' + src;

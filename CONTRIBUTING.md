@@ -38,4 +38,6 @@ npm run doctor           # 环境体检
 
 ## 发布
 
-维护者流程见 [docs/upgrade.md](docs/upgrade.md)；打 `v<version>` tag 会触发自动打包与 GitHub Release。
+维护者流程见 [docs/upgrade.md](docs/upgrade.md)：`npm run release:prepare -- <patch|minor|major|x.y.z>` 递增版本并在
+[CHANGELOG.md](CHANGELOG.md) 插入结构化条目；打 `v<version>` tag 会触发「构建多端产物 → 草稿复核 → 正式发布」三道门禁。
+四端命令统一走 `bin/open-workbench.js`；技能分发（`npm run skill:install` 等）见 [docs/skill-distribution.md](docs/skill-distribution.md)。

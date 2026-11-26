@@ -5,8 +5,8 @@
  * ~/.open-workbench/active.json                 当前登录用户 {empId, at}
  * ~/.open-workbench/users/<empId>/profile.json  {version,user,source,session,prefs}（0600，目录 0700）
  *
- * 内网平台共用 BUC 会话 Cookie：只存一份 session {value, domains, updatedAt, lastCheck}，
- * domains 为白名单后缀（example.com / example.com），取数时对其下所有平台生效；只校验一次（BUC 身份）。
+ * 内网平台共用一份 OA 登录态 Cookie：只存一份 session {value, domains, updatedAt, lastCheck}，
+ * domains 为白名单后缀（个人中心按 OA 系统链接推导或手工填写），取数时对其下所有平台生效；只校验一次（OA 身份）。
  * 红线：publicView() 是唯一出站视图——cookie 值只给掩码（前 4 位…共 N 字符），绝不回显明文。
  */
 const fs = require('fs');
@@ -16,7 +16,10 @@ const config = require('./config');
 const EMP_RE = /^[A-Za-z0-9_-]{1,32}$/;
 const DOMAIN_RE = /^[a-z0-9.-]+$/;
 const MAX_COOKIE = 16 * 1024;
-const MODES = ['chrome', 'manual', 'auto'];
+/* cdp = 工作台专用浏览器（scripts/lib/cdp.js）：经调试端口取会话，免系统权限 */
+const MODES = ['chrome', 'manual', 'auto', 'cdp'];
+const BROWSERS = ['chrome', 'chromium', 'edge', 'brave', 'vivaldi'];
+const OA_DEFAULT = 'https://crd.example.com';
 const USER_KEYS = ['empId', 'nick', 'realName', 'avatar', 'avatarAlt', 'dept', 'deptShort', 'deptNo', 'bu', 'email', 'job',
   'isManager', 'crdUserId', 'loginAt', 'verifiedAt'];
 
@@ -40,7 +43,14 @@ function activeClear() { try { fs.unlinkSync(config.paths().active); } catch (e)
 
 /* ---------- profile 读写 ---------- */
 function blank(empId) {
-  return { version: 1, user: { empId }, source: { mode: 'chrome', chromeProfile: config.load().browser.chromeProfile || 'Default' }, session: null, prefs: {} };
+  const cfg = config.load();
+  return {
+    version: 1,
+    user: { empId },
+    login: { oaUrl: cfg.login.oaUrl || '', oaName: cfg.login.oaName || '', domains: cfg.login.domains || [] },
+    source: { mode: 'chrome', browser: cfg.browser.browser || 'chrome', chromeProfile: cfg.browser.chromeProfile || 'Default' },
+    session: null, prefs: {}
+  };
 }
 /* 旧版按域存的 cookies：内网 Cookie 共享，取 CRD 那份（缺失取任一份）并入 session，旧键丢弃 */
 function migrate(p) {
@@ -58,6 +68,7 @@ function load(empId) {
   const p = config.readJson(profileFile(empId));
   if (!p || typeof p !== 'object') return null;
   p.user = p.user || { empId }; p.source = p.source || { mode: 'chrome', chromeProfile: 'Default' };
+  if (!p.source.browser) p.source.browser = config.load().browser.browser || 'chrome';
   p.prefs = p.prefs || {};
   migrate(p);
   p.session = p.session && typeof p.session === 'object' ? p.session : null;
@@ -82,8 +93,43 @@ function activeProfile() {
 /* 共享会话的生效范围：白名单后缀（系统设置 · 安全），只收 [a-z0-9.-] */
 function cookieDomains() {
   const list = (config.load().security || {}).cookieDomains || ['example.com', 'example.com'];
-  return list.map(d => String(d || '').trim().toLowerCase().replace(/^\.+/, ''))
-    .filter(d => d && d.length <= 120 && DOMAIN_RE.test(d) && !d.includes('..'));
+  return cleanDomains(list);
+}
+function cleanDomains(list) {
+  const arr = typeof list === 'string' ? list.split(/[\s,]+/) : list;
+  return Array.from(new Set((Array.isArray(arr) ? arr : []).map(d => String(d || '').trim().toLowerCase().replace(/^\.+/, ''))
+    .filter(d => d && d.length <= 120 && DOMAIN_RE.test(d) && !d.includes('..'))));
+}
+/* 会话 Cookie 生效后缀：显式配置优先；否则由 OA 链接推导（host + eTLD+1，常见二级后缀单独处理） */
+const SECOND_LEVEL = ['co.uk', 'org.uk', 'ac.uk', 'com.cn', 'net.cn', 'org.cn', 'gov.cn', 'edu.cn',
+  'com.hk', 'com.tw', 'co.jp', 'co.kr', 'com.sg', 'com.au', 'com.br'];
+function domainsForUrl(url) {
+  let host = '';
+  try { host = new URL(String(url)).hostname.toLowerCase(); } catch (e) { return []; }
+  if (!host || host === 'localhost' || /^\d+(\.\d+){3}$/.test(host)) return host && host !== 'localhost' ? [host] : [];
+  const labels = host.split('.');
+  const out = [host];
+  if (labels.length >= 3) {
+    const last2 = labels.slice(-2).join('.');
+    out.push(SECOND_LEVEL.includes(last2) && labels.length >= 4 ? labels.slice(-3).join('.') : last2);
+  }
+  return Array.from(new Set(out));
+}
+function isAliyunHost(url) {
+  let host = '';
+  try { host = new URL(String(url)).hostname.toLowerCase(); } catch (e) { return false; }
+  return host === 'example.com' || host === 'example.com' ||
+    host.endsWith('.example.com') || host.endsWith('.example.com');
+}
+function loginView(prof) {
+  const cfg = config.load();
+  const l = prof.login || {};
+  return {
+    oaUrl: l.oaUrl || cfg.login.oaUrl || OA_DEFAULT,
+    oaName: l.oaName || cfg.login.oaName || '',
+    domains: l.domains && l.domains.length ? l.domains : (cfg.login.domains || []),
+    checkUrl: l.checkUrl || cfg.login.checkUrl || ''
+  };
 }
 /* 三种粘贴格式：「Cookie: a=b; c=d」请求头 / 「a=b; c=d」/ DevTools 导出 JSON 数组 [{name,value,domain}] */
 function parseCookieInput(text) {
@@ -123,6 +169,14 @@ function platforms() {
   const j = config.readJson(path.join(config.ROOT, 'config', 'platforms.json'));
   return (j && Array.isArray(j.platforms)) ? j.platforms : [];
 }
+/* 当前用户 OA 的会话覆盖平台：阿里系沿用 platforms.json，其它公司只展示自填 OA */
+function platformsFor(prof) {
+  const l = loginView(prof || {});
+  if (isAliyunHost(l.oaUrl) || !l.oaUrl) return platforms();
+  let host = '';
+  try { host = new URL(l.oaUrl).hostname; } catch (e) { host = ''; }
+  return [{ key: 'oa', name: l.oaName || host || 'OA', domain: host, renew: l.oaUrl, usedBy: [] }];
+}
 /* 共享会话状态：手工值看最近校验；未配置手工值时按来源判定“取自 Chrome / 未配置” */
 function sessionState(prof) {
   const s = prof && prof.session;
@@ -132,7 +186,7 @@ function sessionState(prof) {
     if (lc && lc.ok === true) return 'ok';
     return 'set';
   }
-  if (((prof && prof.source) || {}).mode === 'manual') return 'unset';
+  if (['manual', 'cdp'].includes(((prof && prof.source) || {}).mode)) return 'unset';
   if (lc && lc.ok === false) return 'bad';
   if (lc && lc.ok === true) return 'chrome-ok';
   return 'chrome';
@@ -146,15 +200,18 @@ function pickUser(u) {
 /* 唯一出站视图：不含任何 cookie 明文 */
 function publicView(prof) {
   const s = prof.session || {};
+  const login = loginView(prof);
+  const doms = (s.domains && s.domains.length) ? s.domains : (login.domains && login.domains.length ? login.domains : cookieDomains());
   return {
     user: pickUser(prof.user),
-    source: { mode: prof.source.mode, chromeProfile: prof.source.chromeProfile || 'Default' },
+    source: { mode: prof.source.mode, browser: prof.source.browser || 'chrome', chromeProfile: prof.source.chromeProfile || 'Default' },
+    login: { oaUrl: login.oaUrl, oaName: login.oaName, domains: doms, checkUrl: login.checkUrl },
     session: {
       set: !!s.value, masked: s.value ? mask(s.value) : '', count: s.value ? cookieNames(s.value).length : 0,
-      domains: s.value ? (s.domains || cookieDomains()) : cookieDomains(),
+      domains: doms,
       updatedAt: s.updatedAt || null, lastCheck: s.lastCheck || null, state: sessionState(prof)
     },
-    platforms: platforms().map(p => ({ key: p.key, name: p.name, domain: p.domain, renew: p.renew, usedBy: p.usedBy || [] })),
+    platforms: platformsFor(prof).map(p => ({ key: p.key, name: p.name, domain: p.domain, renew: p.renew, usedBy: p.usedBy || [] })),
     prefs: prof.prefs || {},
     sessionBad: sessionBad(prof)
   };
@@ -166,15 +223,18 @@ function userEnv() {
   if (!a) return {};
   const p = load(a.empId);
   if (!p) return {};
+  const src = p.source || {};
   return {
     OW_PROFILE_FILE: profileFile(a.empId),
     OW_USER_ID: a.empId,
-    CHROME_PROFILE: (p.source && p.source.chromeProfile) || config.load().browser.chromeProfile || 'Default'
+    OW_BROWSER: src.browser || config.load().browser.browser || 'chrome',
+    CHROME_PROFILE: src.chromeProfile || config.load().browser.chromeProfile || 'Default'
   };
 }
 
 module.exports = {
-  EMP_RE, MAX_COOKIE, MODES, USER_KEYS, validEmp, userDir, profileFile,
+  EMP_RE, MAX_COOKIE, MODES, BROWSERS, OA_DEFAULT, USER_KEYS, validEmp, userDir, profileFile,
   activeGet, activeSet, activeClear, blank, load, loadOrBlank, save, activeProfile,
-  cookieDomains, parseCookieInput, mask, cookieNames, platforms, sessionState, sessionBad, pickUser, publicView, userEnv
+  cookieDomains, cleanDomains, domainsForUrl, isAliyunHost, loginView, parseCookieInput, mask, cookieNames,
+  platforms, platformsFor, sessionState, sessionBad, pickUser, publicView, userEnv
 };

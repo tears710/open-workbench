@@ -766,9 +766,11 @@ a.lchip:hover{border-color:var(--brand);color:var(--brand-ink);background:var(--
 .mbtn svg{width:17px;height:17px}
 #side-mask{position:fixed;inset:0;background:rgba(15,23,42,.32);z-index:55;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .2s,visibility .2s}
   body.sideopen #side-mask{opacity:1;visibility:visible;pointer-events:auto}
-/* 登录守卫遮罩：未确认 BUC 登录前挡住页面内容（快照可能属于他人） */
+/* 登录校验遮罩：仅在对账期间短暂显示；未登录改为右下角提示，不阻塞页面 */
 #auth-gate{position:fixed;inset:0;z-index:130;background:var(--bg);display:grid;place-items:center;padding:24px}
 #auth-gate .card{box-shadow:var(--shadow)}
+#auth-prompt{position:fixed;right:18px;bottom:18px;z-index:120;max-width:360px;box-shadow:var(--shadow)}
+#auth-prompt .card{box-shadow:none;background:var(--panel)}
 #cap-gate{position:fixed;inset:0;z-index:130;background:var(--bg);display:grid;place-items:center;padding:24px}
 .home-list{max-height:288px;overflow:auto}
 

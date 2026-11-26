@@ -156,7 +156,7 @@ function writeOwner(root, user) {
   fs.renameSync(fp + '.tmp', fp);
   return o;
 }
-/* 无 .owner.json 时由 okr.json 的 BUC 身份推断旧快照归属 */
+/* 无 .owner.json 时由 okr.json 的 OA 身份推断旧快照归属 */
 function inferOwner(root) {
   const okr = readJson(path.join(root, 'data', 'okr.json'));
   const id = okr && okr.user && (okr.user.openId || okr.user.empId);

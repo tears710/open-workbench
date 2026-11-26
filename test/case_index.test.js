@@ -147,7 +147,7 @@ test('接线：第四子库进了导航、壳层、页面与插件表', () => {
   const plugins = read('assets/models/plugins-model.js');
   assert.match(core, /id: 'intel', file: 'cases\.html#\/intel'/, 'PAGES 登记（子库 file 自带 hash）');
   assert.match(core, /sub: 'cases'/, 'intel 是案例库子库');
-  assert.match(core, /pages: \['ask', 'kb', 'ipd', 'ontology', 'cases', 'industry', 'qwc', 'intel', 'pet'\]/, '知识资产域内可达');
+  assert.match(core, /pages: \['ask', 'kb', 'ontology', 'cases', 'industry', 'qwc', 'intel', 'pet'\]/, '知识资产域内可达');
   assert.match(core, /intel: \{ k: 'CASE INDEX'/, '价值头有 intel 口径');
   assert.match(shell, /const SRC_LIBS = \['cases', 'industry', 'qwc', 'intel'\];/, '壳层四来源库清单（hub 统一库另列最前）');
   assert.match(shell, /window\.OW_INTEL_VIEW\.init\(CTX\)/, '壳层起案例索引视图');
