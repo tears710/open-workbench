@@ -15,6 +15,7 @@ const path = require('path');
 const vm = require('vm');
 const userspace = require('../userspace');
 const TASKS = require('../tasks/inbound');
+const ROUTER = require('../router');
 const { SCOPES } = require('./keys');
 
 const MAX_TEXT = 512 * 1024;
@@ -323,6 +324,28 @@ function buildTools(deps) {
     run: async () => {
       const obj = await deps.freshness();
       return textResult(obj, obj && obj.ok === false);
+    }
+  });
+  tools.push({
+    name: 'sa_router_plan',
+    scope: 'meta',
+    description: 'Router-Worker v0：按任务描述匹配白名单 Worker（只读规划，不执行；执行走 sa_task_submit）',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        text: { type: 'string', minLength: 1, maxLength: ROUTER.MAX_TEXT, description: '任务描述（≤' + ROUTER.MAX_TEXT + ' 字；不落盘、不回显）' },
+        limit: { type: 'integer', minimum: 1, maximum: ROUTER.MAX_LIMIT, default: 3 },
+        capabilities: { type: 'array', items: { type: 'string' }, description: '调用方已知的能力标签（可选，命中加分）' }
+      },
+      required: ['text']
+    },
+    run: async (args) => {
+      const a = args || {};
+      const cfg = deps.cfg() || {};
+      const off = (cfg.router && Array.isArray(cfg.router.off)) ? cfg.router.off : [];
+      const svc = taskSvc();
+      const r = ROUTER.plan({ text: a.text, limit: a.limit, capabilities: a.capabilities }, { off, queue: !!svc });
+      return textResult(r, r.ok === false);
     }
   });
 

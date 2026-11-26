@@ -221,6 +221,24 @@ test('sa_catalog / sa_health_state / sa_freshness：元信息工具接线', asyn
   assert.equal(fresh.ok, true);
 });
 
+test('sa_router_plan：只读规划命中 Worker，执行走任务面、不回显原文', async () => {
+  const tools = makeTools();
+  const tool = byName(tools, 'sa_router_plan');
+  assert.equal(tool.scope, 'meta');
+  assert.equal(tool.inputSchema.required[0], 'text');
+  const r = JSON.parse((await tool.run({ text: '帮我生成双周报' })).content[0].text);
+  assert.equal(r.ok, true);
+  assert.equal(r.plan[0].worker.id, 'report.weekly');
+  assert.equal(r.plan[0].executable, true, '队列已接线时应可执行');
+
+  const bad = JSON.parse((await tool.run({ text: ' ' })).content[0].text);
+  assert.equal(bad.ok, false);
+  assert.equal(bad.code, 'bad_text');
+  const secret = '客户机密'.repeat(80);
+  const out = (await tool.run({ text: '周报 ' + secret })).content[0].text;
+  assert.equal(out.includes('客户机密'), false);
+});
+
 test('任务面：白名单长任务工具，策略结果原样出站', async () => {
   const tools = makeTools();
   assert.deepEqual(tools.filter(t => t.scope === 'task').map(t => t.name).sort(),

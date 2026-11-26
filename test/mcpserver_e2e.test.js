@@ -1,6 +1,6 @@
 'use strict';
 /* MCP 服务 e2e：spawn 真桥 + 真客户端（scripts/lib/mcp.js）自环全链路。
- * 覆盖：auto 隐藏 → 发 key → 401/405/415 → 握手（24 工具）→ 调用（快照/新鲜度/目录）
+ * 覆盖：auto 隐藏 → 发 key → 401/405/415 → 握手（25 工具）→ 调用（快照/新鲜度/目录）
  * → scope 过滤与 403 越权 → 令牌桶 429（?key= 变体）→ DELETE 会话 → 吊销热生效 → 审计落盘。
  * live 工具不真调上游（单测已覆盖），全链路走真实客户端代码路径 = 对称回归武器。 */
 const test = require('node:test');
@@ -108,16 +108,17 @@ test('浏览器跨源拦截：预检 Allow-Headers 不含 Authorization；非回
   assert.equal(evil.status, 403, '非回环 Origin 在 allowedReq 层被拒');
 });
 
-test('真客户端自环：mcp.handshake 握手成功，24 个工具（20 只读 + 4 任务）；ping 前后行为一致', async () => {
+test('真客户端自环：mcp.handshake 握手成功，25 个工具（21 只读 + 4 任务）；ping 前后行为一致', async () => {
   register('sa-self', mainKey);
   const r = await mcp.handshake('sa-self', { timeoutMs: 15000 });
   assert.equal(r.status, 'ok', '握手应成功：' + r.note);
-  assert.equal(r.toolCount, 24);
+  assert.equal(r.toolCount, 25);
   assert.ok(r.tools.includes('sa_freshness'));
   assert.ok(r.tools.includes('sa_live_cust_base'));
   assert.ok(r.tools.includes('sa_snapshot_read'));
   assert.ok(r.tools.includes('sa_kb_search'));
   assert.ok(r.tools.includes('sa_task_submit'));
+  assert.ok(r.tools.includes('sa_router_plan'));
   assert.equal(r.server, 'open-workbench');
 });
 
@@ -139,15 +140,15 @@ test('真客户端调用：sa_snapshot_list / sa_freshness / sa_catalog 全链�
   assert.equal(cat.data.snapshots.includes('data/okr.js'), true);
 });
 
-test('scope 最小化：meta-only key 的 tools/list 只见 3 个元信息工具；越权调用 unauthorized(403)', async () => {
+test('scope 最小化：meta-only key 的 tools/list 只见 4 个元信息工具；越权调用 unauthorized(403)', async () => {
   const add = JSON.parse(cli(['add', '--name', 'e2e-meta', '--scopes', 'meta']));
   metaKey = add.key;
   assert.deepEqual(add.record.scopes, ['meta']);
   register('sa-meta', metaKey);
   const h = await mcp.handshake('sa-meta', { timeoutMs: 15000 });
   assert.equal(h.status, 'ok');
-  assert.equal(h.toolCount, 3, '只应见 meta 工具：' + h.tools.join(','));
-  assert.deepEqual(h.tools.sort(), ['sa_catalog', 'sa_freshness', 'sa_health_state']);
+  assert.equal(h.toolCount, 4, '只应见 meta 工具：' + h.tools.join(','));
+  assert.deepEqual(h.tools.sort(), ['sa_catalog', 'sa_freshness', 'sa_health_state', 'sa_router_plan']);
 
   const denied = await mcp.callTool('sa-meta', 'sa_kb_search', { q: 'x' }, { timeoutMs: 15000 });
   assert.equal(denied.status, 'unauthorized');

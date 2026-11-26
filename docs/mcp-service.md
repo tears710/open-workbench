@@ -7,7 +7,7 @@
 
 - 传输：零依赖自实现的 **Streamable HTTP 子集**（POST JSON-RPC 单端点 + `Mcp-Session-Id` 会话；GET SSE 第一期不做，405 + `Allow`，spec 允许）
 - 鉴权主门：`Authorization: Bearer owk_…`（`?key=` 兜底）；桥的 `X-Open-Workbench` 头对该路由豁免，Bearer 是唯一门——**不依赖回环信任**，为部署到 MacMini / 服务器留好口子（见「部署」节）
-- 目录：**24 个工具**（20 个只读 + 4 个任务面），由 `scripts/lib/live/registry.js`（7 个 live 通道）与静态清单（快照 / 知识库 / 日周报 / 元信息 / 任务）运行时生成，单一事实源
+- 目录：**25 个工具**（21 个只读 + 4 个任务面），由 `scripts/lib/live/registry.js`（7 个 live 通道）与静态清单（快照 / 知识库 / 日周报 / 元信息 / 任务）运行时生成，单一事实源
 - 开关：`config.json` → `mcp.service.enabled`（默认 `auto`＝有未吊销 key 即开，无则 404 隐藏）
 
 模块边界：[scripts/lib/mcpserver/](../scripts/lib/mcpserver/)（index / protocol / tools / keys / audit），
@@ -87,7 +87,7 @@ curl -sS -X POST http://127.0.0.1:8765/mcp/service -H "Authorization: Bearer $KE
 | `-32004` | 401 | API KEY 缺失或无效（带 `WWW-Authenticate: Bearer realm="open-workbench-mcp"`） |
 | `-32005` | 429 | 每 key 令牌桶限流（带 `Retry-After: 5`） |
 
-## 工具目录（24 个：20 只读 + 4 任务面）
+## 工具目录（25 个：21 只读 + 4 任务面）
 
 live 六工具直连 `/live` 网关（缓存 / 上游 MCP / 降级链与页面口径完全一致），返回统一包络
 `{ok, id, via: live|cache|stale|offline, at, ageMs, ttlMs, channel, data, note}`，`via` 标注数据新鲜度来源；
@@ -114,6 +114,7 @@ live 六工具直连 `/live` 网关（缓存 / 上游 MCP / 降级链与页面�
 | `sa_notify_state` | report | — | 消息中心状态 |
 | `sa_health_state` | meta | — | 三类健康快照（CLI / MCP / Cookie） |
 | `sa_freshness` | meta | — | 快照与 live 缓存新鲜度 |
+| `sa_router_plan` | meta | **text**, limit?, capabilities?[] | Router-Worker v0 只读规划：任务描述 → 候选 Worker（不执行、不回显原文） |
 | `sa_catalog` | meta | — | 本服务目录自述（live 面 + 快照 + scope 清单） |
 | `sa_task_submit` | task | **kind**, ref?, priority?, by? | 提交白名单长任务（同 kind + ref 去重），返回 job.id |
 | `sa_task_get` | task | **id** | 查询 Agent 提交的长任务状态 / 进度 / 结果 |
@@ -141,6 +142,17 @@ MCP 连接器管理（`/mcp/server`）、`/live/auth`、`kb/config` PUT、`repor
 - `ref` 只是 ≤200 字业务引用标签，正文与凭据不落 `jobs.json`；结果结构由执行器回写（≤4KB）。
 - 队列开关沿用 `OW_JOBS=off` / `jobs.mode:'off'`；关停时任务工具返回 `disabled`，只读面不受影响。
 - 突发流量由 key 的令牌桶兜底（`--capacity` / `--refill`），单 key 默认 20 次 / 0.2 次每秒。
+
+## Router-Worker v0（只读规划）
+
+`sa_router_plan` 把「任务描述」映射到三类白名单 Worker，供外部 Agent 在提交前选路：
+关键词命中计分、能力标签（`capabilities`）加分、同分按注册表顺序，纯确定性、不调模型。
+
+- Worker 注册表在 `scripts/lib/router/index.js`：`kind` 必须在 `tasks/inbound` 白名单内，
+  资源由 kind 推导；新增 Worker = 注册声明 + 让 inbound 提供同名 kind。
+- `config.router.off`（数组，worker id 或 kind）可关闭指定 Worker：规划里仍可见，
+  但 `allowed/executable` 为 false，提交直接拒绝。
+- 应答只含固定词表命中，**不回显任务正文**；规划不执行，真正提交仍走 `sa_task_submit`（task scope）。
 
 ## KEY 模型（多 key + scope + 审计）
 
