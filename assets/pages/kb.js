@@ -10,6 +10,7 @@
   const root = document.getElementById('kbRoot');
   const TYPE = {
     obsidian: { t: 'Obsidian', cls: 'purple', ico: 'book' },
+    folder: { t: '本地文件夹', cls: 'amber', ico: 'file' },
     dingtalk: { t: '钉钉', cls: 'blue', ico: 'message' },
     bailian: { t: '百炼', cls: 'b', ico: 'cloud' },
     aliyundoc: { t: '阿里云文档', cls: 'green', ico: 'globe' }

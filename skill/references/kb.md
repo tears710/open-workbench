@@ -4,11 +4,12 @@
 
 ## 开通步骤
 
-架构：联邦检索（钉钉文档/Wiki、Obsidian、百炼索引、阿里云官方文档并行查）+ LLM 总结（用 [llm.md](llm.md) 的 key）。
+架构：联邦检索（钉钉文档/Wiki、Obsidian、本地文件夹、百炼索引、阿里云官方文档并行查）+ LLM 总结（用 [llm.md](llm.md) 的 key）。
 
 1. 打开 `kb-settings.html`（或经 bridge `PUT /kb/config`）添加知识源：
    - **钉钉**：走 DWS 会话，选择空间/知识库；
    - **Obsidian**：指定 vault 目录路径；
+   - **本地文件夹**：指定任意目录（`~/docs` 或绝对路径），只读索引 `*.md` / `*.markdown` / `*.txt`，可设子目录过滤；不依赖 Obsidian；
    - **阿里云官方文档**：零凭据、开箱可用，勾选要检索的产品（默认预置 10 个，可从 400+ 产品里加）；
    - **百炼**：配置索引与 API Key。
 2. 检测连通：设置页「测试」或 bridge `POST /kb/test`。

@@ -9,6 +9,7 @@ const path = require('node:path');
 process.env.OW_HOME = fs.mkdtempSync(path.join(os.tmpdir(), 'sa-kb-home-'));
 const kb = require('../scripts/lib/kb');
 const obsidian = require('../scripts/lib/kb/obsidian');
+const folder = require('../scripts/lib/kb/folder');
 const aliyundoc = require('../scripts/lib/kb/aliyundoc');
 const kbUtil = require('../scripts/lib/kb/util');
 const { parseJson } = kbUtil;
@@ -93,6 +94,62 @@ test('obsidian: read 只允许 vault 内的 .md（挡 ../ 与软链越界）', a
   assert.equal((await obsidian.read(src, '周报.md')).format, 'md');
   for (const bad of ['../' + path.basename(outside) + '/secret.md', 'link.md', '/etc/hosts', '周报.txt', '']) {
     await assert.rejects(obsidian.read(src, bad), /非法路径/, bad);
+  }
+});
+
+function tmpFolder() {
+  const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'sa-kb-folder-')));
+  fs.mkdirSync(path.join(dir, '客户B'));
+  fs.mkdirSync(path.join(dir, '.git'));
+  fs.mkdirSync(path.join(dir, 'node_modules', 'pkg'), { recursive: true });
+  fs.writeFileSync(path.join(dir, '客户B', '方案.md'), '---\ntags: [maas, 方案]\n---\n客户B 使用百炼搭建知识库。');
+  fs.writeFileSync(path.join(dir, '备忘.txt'), '周会：推进 Agent 交付。');
+  fs.writeFileSync(path.join(dir, '无关.md'), '会议纪要');
+  fs.writeFileSync(path.join(dir, '.git', 'config'), '百炼');
+  fs.writeFileSync(path.join(dir, 'node_modules', 'pkg', 'readme.md'), '百炼');
+  fs.writeFileSync(path.join(dir, '图片.png'), 'not text');
+  return dir;
+}
+
+test('sanitize: 本地文件夹源要求目录，过滤越界子目录', () => {
+  const out = kb.sanitize({
+    sources: [
+      { id: 'dir1', type: 'folder', name: ' 资料 ', enabled: true, dir: '/data/notes', dirs: ['客户', '../etc', ''] },
+      { id: 'dir2', type: 'folder', enabled: true, dir: '   ' },
+      { id: 'dir3', type: 'folder', enabled: false, dir: '~/docs' }
+    ]
+  });
+  assert.deepEqual(out.sources.map(s => s.id), ['dir1', 'dir3']);
+  assert.equal(out.sources[0].dir, '/data/notes');
+  assert.deepEqual(out.sources[0].dirs, ['客户']);
+  assert.equal(out.sources[1].name, '本地文件夹', '缺名回落适配器标签');
+});
+
+test('folder: 检索/列目录/读正文，跳过隐藏与 node_modules，挡越界路径', async () => {
+  const dir = tmpFolder();
+  const src = { id: 'dir', type: 'folder', dir, dirs: [] };
+  const hits = await folder.search(src, '百炼 知识库', 10);
+  assert.deepEqual(hits.map(h => h.title), ['方案']);
+  assert.equal(hits[0].path, '客户B/方案.md');
+  assert.deepEqual(hits[0].tags, ['maas', '方案']);
+  const agentHit = await folder.search(src, 'agent', 10);
+  assert.deepEqual(agentHit.map(h => h.path), ['备忘.txt']);
+  const scoped = await folder.search(Object.assign({}, src, { dirs: ['客户B'] }), '百炼', 10);
+  assert.deepEqual(scoped.map(h => h.path), ['客户B/方案.md']);
+  const sp = await folder.spaces(src);
+  assert.deepEqual(sp.map(s => s.id).sort(), ['', '客户B']);
+  const listed = await folder.list(src, '');
+  assert.deepEqual(listed.map(x => x.path).sort(), ['备忘.txt', '无关.md']);
+  assert.equal((await folder.read(src, '备忘.txt')).format, 'txt');
+  assert.equal((await folder.read(src, '客户B/方案.md')).format, 'md');
+  assert.equal((await folder.test(src)).ok, true);
+  assert.equal((await folder.test({ dir: path.join(dir, 'missing') })).ok, false);
+
+  const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'sa-kb-out2-'));
+  fs.writeFileSync(path.join(outside, 'secret.txt'), 'secret');
+  fs.symlinkSync(path.join(outside, 'secret.txt'), path.join(dir, 'link.txt'));
+  for (const bad of ['../' + path.basename(outside) + '/secret.txt', 'link.txt', '/etc/hosts', '图片.png', '']) {
+    await assert.rejects(folder.read(src, bad), /非法路径/, bad);
   }
 });
 

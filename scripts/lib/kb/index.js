@@ -12,7 +12,7 @@ const classify = require('../ask/classify');
 const { snippetOf, terms } = require('./util');
 
 const ADAPTERS = {
-  obsidian: require('./obsidian'), dingtalk: require('./dingtalk'),
+  obsidian: require('./obsidian'), folder: require('./folder'), dingtalk: require('./dingtalk'),
   bailian: require('./bailian'), aliyundoc: require('./aliyundoc')
 };
 const TIMEOUT = 25000, RRF_K = 60;
@@ -55,9 +55,10 @@ function cleanSource(s) {
   const o = { id: s.id, type: s.type, name: str(s.name, 40) && s.name.trim() ? s.name.trim() : ADAPTERS[s.type].label, enabled: s.enabled === true };
   const w = Number(s.weight);
   if (isFinite(w) && w >= 0.1 && w <= 5 && w !== 1) o.weight = w;
-  if (s.type === 'obsidian') {
-    if (!str(s.vault, 512) || !s.vault.trim()) return null;
-    o.vault = s.vault.trim();
+  if (s.type === 'obsidian' || s.type === 'folder') {
+    const key = s.type === 'folder' ? 'dir' : 'vault';
+    if (!str(s[key], 512) || !s[key].trim()) return null;
+    o[key] = s[key].trim();
     o.dirs = cleanList(s.dirs, 20, d => str(d, 200) && d.trim() && !d.split('/').includes('..') ? d.trim().replace(/^\/+|\/+$/g, '') : null);
   } else if (s.type === 'dingtalk') {
     o.spaces = cleanList(s.spaces, 50, x => x && str(x.id, 80, NODE) ? { id: x.id, name: str(x.name, 80) ? x.name : x.id } : null);

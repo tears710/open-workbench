@@ -45,6 +45,23 @@
     }).join('') || '<div class="pf-note">未发现 Obsidian 注册的 vault（~/Library/Application Support/obsidian/obsidian.json）。</div>';
   }
 
+  /* 本地文件夹：任意目录的 Markdown / 纯文本，只读索引；无目录的暂存项保存时由服务端丢弃 */
+  function foBlock() {
+    const rows = srcs('folder').map(function (s) {
+      return '<div class="kbs-bl"><div class="st-row"><div>' + sw('data-en="' + esc(s.id) + '"', s.enabled, '启用') + '<div class="rs">只读索引目录内的 Markdown / 纯文本，不依赖 Obsidian</div>'
+        + (s.dir ? '' : '<div class="rs" style="color:var(--amber)">填写目录后保存生效</div>') + '</div>'
+        + '<div class="kbs-grid">'
+        + '<label>名称<input data-f="name" data-id="' + esc(s.id) + '" value="' + esc(s.name) + '" maxlength="40"/></label>'
+        + '<label>目录<input data-f="dir" data-id="' + esc(s.id) + '" value="' + esc(s.dir || '') + '" placeholder="~/notes 或绝对路径" spellcheck="false"/></label></div>'
+        + '<div style="display:flex;gap:8px;align-items:center;justify-content:flex-end;flex-wrap:wrap">' + tmsg(s.id)
+        + '<button class="btn sm" type="button" data-test="' + esc(s.id) + '">测试</button>'
+        + '<button class="btn sm danger" type="button" data-form="' + esc(s.id) + '">删除</button></div></div>'
+        + '<div class="st-row" style="grid-template-columns:150px 1fr"><div><b>子目录过滤</b><div class="rs">逗号分隔，留空=整个目录</div></div>'
+        + '<div><input data-dirs="' + esc(s.id) + '" value="' + esc((s.dirs || []).join(', ')) + '" placeholder="如：客户, 方案" spellcheck="false"/></div><span></span></div></div>';
+    }).join('');
+    return rows + '<button class="btn sm" type="button" data-a="foadd">＋ 添加本地文件夹</button>';
+  }
+
   function dtBlock() {
     let s = srcs('dingtalk')[0];
     if (!s) { s = { id: 'dingtalk', type: 'dingtalk', name: '钉钉知识库', enabled: false, spaces: [], enterprise: false }; K.kb.sources.push(s); }
@@ -139,6 +156,7 @@
     let h = '<h3>知识库接入</h3><div class="sub">开启的来源出现在左侧「知识库」页并参与统一检索；配置写 <span class="mono">~/.open-workbench/config.json</span> 的 kb 段（全局共用）。只读接入，不写回任何知识库。</div>';
     if (!K.kb) { el.innerHTML = h + '<div class="pf-note">' + (K.err ? esc(K.err) : '读取中…') + '</div>'; return; }
     h += '<h4 class="kbs-h">' + S.svgIcon('book') + '本地 Obsidian</h4>' + obsRows()
+      + '<h4 class="kbs-h">' + S.svgIcon('file') + '本地文件夹</h4>' + foBlock()
       + '<h4 class="kbs-h">' + S.svgIcon('message') + '钉钉知识库</h4>' + dtBlock()
       + '<h4 class="kbs-h">' + S.svgIcon('globe') + '阿里云官方文档</h4>' + adBlock()
       + '<h4 class="kbs-h">' + S.svgIcon('cloud') + '百炼知识库</h4>' + blBlock()
@@ -197,6 +215,7 @@
     if (!t) return;
     const d = t.dataset;
     if (d.test) { test(d.test); return; }
+    if (d.form) { K.kb.sources = K.kb.sources.filter(function (x) { return x.id !== d.form; }); render(); return; }
     if (d.dtrm) { const s = srcs('dingtalk')[0]; s.spaces = s.spaces.filter(function (x) { return x.id !== d.dtrm; }); render(); return; }
     if (d.adrm) {
       const s = srcs('aliyundoc')[0];
@@ -224,6 +243,9 @@
       });
     } else if (d.a === 'bladd') {
       K.kb.sources.push({ id: newId('bl'), type: 'bailian', name: '百炼知识库', enabled: true, profile: 'default', region: 'cn-beijing', workspaceId: '', indices: [] });
+      render();
+    } else if (d.a === 'foadd') {
+      K.kb.sources.push({ id: newId('dir'), type: 'folder', name: '本地文件夹', enabled: false, dir: '', dirs: [] });
       render();
     } else if (d.a === 'adload') { K.adErr = ''; loadAd(); }
   }
