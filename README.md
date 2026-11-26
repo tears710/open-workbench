@@ -46,6 +46,7 @@
 - **多端产物与发布门禁**：一次发布从同一 `git HEAD` 产出 full（自托管/升级）· site（静态站）· skill（Agent）· bridge（无界面自动化）
   四端产物与 `checksums.txt`，清单支持 `artifacts` / `platforms`（os-arch 覆盖）；tag 触发「构建 → 草稿复核 → 正式发布」三道门禁。
   版本递增用 `npm run release:prepare -- <patch|minor|major|x.y.z>`，变更记录见 [CHANGELOG.md](CHANGELOG.md)。
+- **团队空间（只读）**：`share --users` 在快照上加账号登录与按文件 ACL；详见 [只读分享](docs/share.md#团队空间-v1只读)。
 - **插件市场（外置页面包）**：核心只保留壳 / 桥 / 导航 / 能力判定，专题页面以 `plugins/<id>/plugin.json`
   声明并入导航与产品域；安装到 `~/.open-workbench/plugins`，重复安装幂等、本地改动默认拒绝覆盖、
   卸载移入回收目录；页面经桥以 `/<id>.html` 托管、包内资源走 `/plugin-asset/<id>/`（白名单 + 穿越护栏），

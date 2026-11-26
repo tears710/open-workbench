@@ -15,6 +15,8 @@
 - `npm run demo`（或 `open-workbench demo`）：内置合成数据的只读演示，不写 `data/`、不连本地桥、不读取 `~/.open-workbench/`；
   5 分钟走完驾驶舱 / 待办 / 客户全生命周期 / 案例库 / 团队周报，页面标注「演示数据」。
 - 演示模式与只读演示叠加时不再探测 8765–8769 或阻塞登录校验，首屏直接渲染。
+- 团队空间 v1（只读）：`npm run share -- passwd|acl|serve --users <users.json>` 在只读快照上加账号登录、
+  按文件 ACL 与登录限流（scrypt 口令、HttpOnly 会话、同源校验）；令牌仍可作管理员应急入口。
 - 界面语言（壳与导航）：`?lang=en-US` 或头像菜单切换英文，产品域名 / 页面标题 / 导航 Tab / 命令面板
   使用 `assets/i18n.js` 词典并记住偏好；缺词回落中文，页面正文暂为中文（见 [i18n](docs/i18n.md)）。
 
@@ -47,6 +49,8 @@
 - 桌面签名 / 公证接线：`scripts/desktop.js build` 按 `CSC_LINK` / `CSC_KEY_PASSWORD` / `APPLE_ID` /
   `APPLE_APP_SPECIFIC_PASSWORD` / `APPLE_TEAM_ID` 自动启用（macOS 加 `notarize` + `hardenedRuntime`）；
   GitHub Secrets 齐备即生效，缺失时保持未签名产物并在构建日志说明原因。
+- 团队空间实现：`scripts/lib/team.js`（口令哈希、配置校验、ACL 匹配）接入 `share.createServer`，
+  `test/team_access.test.js` 覆盖登录/越权/登出/限流与配置校验；默认令牌模式行为不变。
 - 插件市场 CLI：`npm run plugins -- list/validate/install/enable/disable/uninstall`，与设置页共用安装器
   （摘要幂等、改动保护、`minCore`、回收目录）；支持 `--json`、`--dry-run` 与 `--home`/`--root` 覆盖。
 

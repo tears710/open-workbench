@@ -33,8 +33,34 @@ npm run share -- serve --dir /tmp/ow-share --token <至少16位>
   `HttpOnly; SameSite=Strict` Cookie，页面后续静态资源自动携带。
 - 路径按根目录白名单解析：拒绝 `..`、点文件、软链接与目录；没有目录列表。
 - 默认只监听 `127.0.0.1`。跨机访问请用 SSH 隧道或前置 HTTPS 反向代理，并把令牌当作密码保管。
+  团队模式同理：不要直接暴露到公网（无 TLS、无锁定账户、无审计日志）。
 - 令牌泄露等同快照泄露：换令牌 = 重启 serve 并换 `--token`；如需立即失效，停掉进程即可。
-- 快照是**单用户只读视图**：不含多用户登录、按文件 ACL 或协作编辑，这些仍需团队空间另行设计。
+- 默认令牌模式是**单用户只读视图**；需要多人分权时用下面的团队模式（仍只读，不含协作编辑）。
+
+## 团队空间 v1（只读）
+
+在同一份快照上启用账号登录与按文件 ACL，适合把不同章节交给不同同事评审：
+
+```bash
+# 1) 建用户（口令从 stdin 读，避免进入 shell 历史；至少 12 位）
+printf %s "team-password-123" | npm run share -- passwd --users /tmp/ow-users.json --name alice --role admin
+
+# 2) 限制目录/文件（目录以 / 结尾；未命中的路径默认对已登录用户开放）
+npm run share -- acl --users /tmp/ow-users.json --path data/ --roles admin
+npm run share -- acl --users /tmp/ow-users.json --path pages/cases.html --roles admin,reviewer
+
+# 3) 以团队模式启动（可不给令牌；给了令牌仍可作管理员应急入口）
+npm run share -- serve --dir /tmp/ow-share --users /tmp/ow-users.json
+# 浏览器打开 http://127.0.0.1:<port>/__login
+```
+
+- 配置文件 `users.json`：`{ schema, users:[{ name, role, salt, hash }], acl:[{ path, roles }] }`，
+  口令用 scrypt 加盐哈希，文件写入为 0600；服务端只保存内存会话（默认 12 小时）。
+- 登录：`GET /__login` 表单 → `POST /__login`；口令错误统一提示，按来源 IP 限制 5 分钟内 8 次失败（429）。
+  会话 Cookie 为 `HttpOnly; SameSite=Strict`；登出为 `POST /__logout`，并校验同源 Origin。
+- 授权：未命中 ACL 的路径允许所有已登录用户；命中后角色不在列表即 403（最长路径优先）。
+- 令牌（`?t=` / Bearer）在团队模式下等同管理员，可绕过 ACL，用于应急与自动化。
+- 边界：仍是只读（GET/HEAD），没有上传、协作编辑、用户自助注册或找回口令；会话不落盘，重启需重新登录。
 
 ## 安全提示
 

@@ -13,6 +13,7 @@ const os = require('os');
 const path = require('path');
 const http = require('http');
 const crypto = require('crypto');
+const team = require('./team');
 
 const ROOT = path.join(__dirname, '..', '..');
 const MARKER = 'open-workbench share';
@@ -207,29 +208,152 @@ function send(res, code, type, body, extra) {
   res.end(body);
 }
 
+function redirect(res, location, extra) {
+  res.writeHead(303, Object.assign({
+    Location: location, 'Content-Length': 0, 'Cache-Control': 'no-store'
+  }, extra || {}));
+  res.end();
+}
+
+function cookieOf(req, name) {
+  const m = new RegExp('(?:^|;\\s*)' + name + '=([^;]+)').exec(req.headers.cookie || '');
+  return m ? m[1] : '';
+}
+
+/* 只校验浏览器带 Origin 的表单提交，避免跨站登录/登出；无 Origin（curl/测试）放行。 */
+function sameOrigin(req) {
+  const origin = req.headers.origin;
+  if (!origin) return true;
+  let u;
+  try { u = new URL(origin); } catch (e) { return false; }
+  return u.protocol === 'http:' && u.host === String(req.headers.host || '');
+}
+
+function readBody(req, limit) {
+  return new Promise(function (resolve, reject) {
+    let size = 0;
+    const chunks = [];
+    req.on('data', function (c) {
+      size += c.length;
+      if (size > limit) { reject(Object.assign(new Error('请求体过大'), { code: 413 })); req.destroy(); return; }
+      chunks.push(c);
+    });
+    req.on('end', function () { resolve(Buffer.concat(chunks).toString('utf8')); });
+    req.on('error', reject);
+  });
+}
+
+const LOGIN_CSP = "default-src 'none'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'";
+
 function createServer(opt) {
   const opts = opt || {};
   const dir = path.resolve(opts.dir || '');
   const manifest = readManifest(dir);
+  const users = opts.users || null;
+  if (users) {
+    const errs = team.validateConfig(users);
+    if (errs.length) throw new Error('用户配置非法：' + errs.join('；'));
+  }
   const token = String(opts.token || '');
-  if (token.length < TOKEN_MIN) throw new Error('令牌至少 ' + TOKEN_MIN + ' 位');
+  if (!users && !token) throw new Error('需要令牌或用户配置');
+  if (token && token.length < TOKEN_MIN) throw new Error('令牌至少 ' + TOKEN_MIN + ' 位');
+  const acl = (users && users.acl) || [];
+  const byName = new Map(users ? users.users.map(u => [String(u.name).toLowerCase(), u]) : []);
+  const ttl = Number(opts.sessionTtlMs) > 0 ? Number(opts.sessionTtlMs) : team.TTL_MS;
+  const sessions = new Map();
+  const attempts = new Map();
+
+  function pruneSessions() {
+    const now = Date.now();
+    for (const [id, s] of sessions) if (s.exp <= now) sessions.delete(id);
+    while (sessions.size > 1000) sessions.delete(sessions.keys().next().value);
+  }
+  function sessionOf(req) {
+    const id = cookieOf(req, team.COOKIE);
+    if (!id) return null;
+    const s = sessions.get(id);
+    if (!s || s.exp <= Date.now()) { sessions.delete(id); return null; }
+    return Object.assign({ id: id }, s);
+  }
+  function blocked(ip) {
+    const a = attempts.get(ip);
+    if (!a) return false;
+    if (a.reset <= Date.now()) { attempts.delete(ip); return false; }
+    return a.count >= 8;
+  }
+  function noteFailure(ip) {
+    const now = Date.now();
+    let a = attempts.get(ip);
+    if (!a || a.reset <= now) a = { count: 0, reset: now + 5 * 60 * 1000 };
+    a.count += 1;
+    attempts.set(ip, a);
+    if (attempts.size > 5000) attempts.clear();
+  }
+
   return http.createServer(function (req, res) {
-    if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, 'text/plain; charset=utf-8', '只读分享：仅支持 GET / HEAD', { Allow: 'GET, HEAD' });
     let url;
     try { url = new URL(req.url, 'http://share.local'); } catch (e) { return send(res, 400, 'text/plain; charset=utf-8', 'Bad request'); }
-    const given = requestToken(req, url);
-    if (!sameToken(given, token)) {
+    const owner = !!(token && sameToken(requestToken(req, url), token));
+    const session = sessionOf(req);
+
+    if (users && url.pathname === '/__login') {
+      if (req.method === 'GET' || req.method === 'HEAD') {
+        if (owner || session) return redirect(res, '/');
+        const body = req.method === 'HEAD' ? Buffer.alloc(0) : Buffer.from(team.loginPage(''));
+        return send(res, 200, 'text/html; charset=utf-8', body, { 'Content-Security-Policy': LOGIN_CSP });
+      }
+      if (req.method !== 'POST') return send(res, 405, 'text/plain; charset=utf-8', '登录仅支持 GET / POST', { Allow: 'GET, HEAD, POST' });
+      if (!sameOrigin(req)) return send(res, 403, 'text/plain; charset=utf-8', '来源不被允许');
+      if (!/^application\/x-www-form-urlencoded\b/i.test(String(req.headers['content-type'] || ''))) {
+        return send(res, 415, 'text/plain; charset=utf-8', '表单需使用 application/x-www-form-urlencoded');
+      }
+      const ip = req.socket.remoteAddress || '';
+      if (blocked(ip)) return send(res, 429, 'text/plain; charset=utf-8', '尝试过于频繁，请稍后再试', { 'Retry-After': '300' });
+      return readBody(req, team.MAX_LOGIN_BODY).then(function (raw) {
+        const form = new URLSearchParams(raw);
+        const name = String(form.get('name') || '').slice(0, 64);
+        const pw = String(form.get('password') || '').slice(0, team.MAX_PASSWORD);
+        const u = byName.get(name.toLowerCase());
+        if (!team.verifyPassword(pw, u)) {
+          noteFailure(ip);
+          return send(res, 401, 'text/html; charset=utf-8', team.loginPage('用户名或口令不正确'), { 'Content-Security-Policy': LOGIN_CSP });
+        }
+        attempts.delete(ip);
+        const id = team.newSession();
+        pruneSessions();
+        sessions.set(id, { user: u.name, role: u.role, exp: Date.now() + ttl });
+        return redirect(res, '/', { 'Set-Cookie': team.COOKIE + '=' + id + '; Path=/; HttpOnly; SameSite=Strict; Max-Age=' + Math.floor(ttl / 1000) });
+      }).catch(function (e) {
+        return send(res, e && e.code === 413 ? 413 : 400, 'text/plain; charset=utf-8', '请求无效');
+      });
+    }
+
+    if (users && url.pathname === '/__logout') {
+      if (req.method !== 'POST') return send(res, 405, 'text/plain; charset=utf-8', '登出仅支持 POST', { Allow: 'POST' });
+      if (!sameOrigin(req)) return send(res, 403, 'text/plain; charset=utf-8', '来源不被允许');
+      if (session) sessions.delete(session.id);
+      return redirect(res, '/__login', { 'Set-Cookie': team.COOKIE + '=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0' });
+    }
+
+    if (users && !owner && !session) {
+      if ((req.method === 'GET' || req.method === 'HEAD') && /text\/html/i.test(String(req.headers.accept || ''))) return redirect(res, '/__login');
+      return send(res, 401, 'text/plain; charset=utf-8', '需要登录');
+    }
+    if (!users && !owner) {
       return send(res, 401, 'text/plain; charset=utf-8', '需要访问令牌', { 'WWW-Authenticate': 'Bearer realm="open-workbench-share"' });
     }
+    if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, 'text/plain; charset=utf-8', '只读分享：仅支持 GET / HEAD', { Allow: 'GET, HEAD' });
+
     const rel = safeRel(url.pathname);
     if (!rel) return send(res, 404, 'text/plain; charset=utf-8', 'Not found');
+    if (session && !owner && !team.allowed(session.role, rel, acl)) return send(res, 403, 'text/plain; charset=utf-8', '无权访问');
     const fp = path.resolve(dir, rel);
     if (fp !== dir && !fp.startsWith(dir + path.sep)) return send(res, 404, 'text/plain; charset=utf-8', 'Not found');
     let st;
     try { st = fs.lstatSync(fp); } catch (e) { return send(res, 404, 'text/plain; charset=utf-8', 'Not found'); }
     if (!st.isFile()) return send(res, 404, 'text/plain; charset=utf-8', 'Not found');
     const extra = {};
-    if (url.searchParams.get('t') && sameToken(url.searchParams.get('t'), token)) {
+    if (token && sameToken(url.searchParams.get('t'), token)) {
       extra['Set-Cookie'] = 'ow_share=' + encodeURIComponent(token) + '; Path=/; HttpOnly; SameSite=Strict';
     }
     const body = req.method === 'HEAD' ? Buffer.alloc(0) : fs.readFileSync(fp);
@@ -242,4 +366,7 @@ function newToken() {
   return crypto.randomBytes(16).toString('hex');
 }
 
-module.exports = { ROOT, MARKER, TOKEN_MIN, MIME, exportBundle, readManifest, createServer, newToken, safeRel, sameToken, dataPlan };
+module.exports = {
+  ROOT, MARKER, TOKEN_MIN, MIME, exportBundle, readManifest, createServer, newToken, safeRel, sameToken, dataPlan,
+  cookieOf, sameOrigin
+};

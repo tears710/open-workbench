@@ -32,7 +32,7 @@ test.before(async () => {
     env: Object.assign({}, process.env, { OW_HOME: home, OW_ROOT: sroot, OW_BRIDGE_PORT: String(PORT), OW_EVENTS_HOST: 'off' }),
     stdio: 'ignore'
   });
-  for (let i = 0; i < 50; i++) {
+  for (let i = 0; i < 100; i++) {
     try { const r = await fetch(BASE + '/health'); if (r.ok) return; } catch (e) { /* 等待启动 */ }
     await new Promise(r => setTimeout(r, 100));
   }
