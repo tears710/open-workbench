@@ -157,6 +157,7 @@ const twinSvc = require('./lib/twin');
  * 运行记录在 OW_HOME/presales（0600），快照 data/presales-runs.js 只含需求卡与状态。 */
 const presalesSvc = require('./lib/presales');
 const logaudit = require('./lib/logaudit');
+const opsRoutesLib = require('./lib/routes/ops');
 const magpie = require('./lib/magpie');
 const cockpit = require('../assets/models/cockpit-model');
 const caps = require('./lib/caps');
@@ -170,6 +171,7 @@ const MODEL = require('../assets/models/datasource-model');
 /* 端口候选：默认 8765 起连续 5 个，占用自动 +1（页面按同序列探测并校验 service 标识） */
 const PORTS = process.env.OW_BRIDGE_PORT ? [parseInt(process.env.OW_BRIDGE_PORT, 10)] : [8765, 8766, 8767, 8768, 8769];
 let portIdx = 0;
+let opsRoutes = null;
 const ROOT = path.join(__dirname, '..');
 const ROOT_DIR = process.env.OW_ROOT || ROOT;
 const petSvc = require('./lib/pet').create({
@@ -2305,6 +2307,23 @@ async function handle(req, res) {
   const twinActor = (function () { const a = profile.activeProfile(); return a && a.empId ? String(a.empId) : ''; })();
   if (await twinSvc.handle({ m, url, u, body, redact, root: ROOT_DIR, actor: twinActor, headers: req.headers, send: (code, obj) => sendJson(req, res, code, obj) })) return;
   if (await presalesSvc.handle({ m, url, u, body, redact, send: (code, obj) => sendJson(req, res, code, obj) })) return;
+  /* 只读运维路由组（指标 / 健康快照 / 日志审计）已拆到 scripts/lib/routes/ops.js；
+   * 依赖用 getter 注入，运行期状态（端口、LOGAUDIT、队列）实时读取。 */
+  if (!opsRoutes) {
+    opsRoutes = opsRoutesLib.create({
+      version: BRIDGE_VERSION, startedAt: START_AT, pid: process.pid,
+      now: () => Date.now(),
+      busy: () => !!BUSY, port: () => PORTS[portIdx], auth: () => !!profile.activeGet(),
+      actions: ACTIONS.length, hasHealthSnapshot: () => !!prevHealth(),
+      staleReport: () => staleSup.report(), jobsState: () => jobsW.state(),
+      healthSnapshot: prevHealth, healthGroups: () => MODEL.healthGroups(),
+      cliChecks: () => MODEL.cliChecks(), owner: () => userspace.readOwner(ROOT_DIR),
+      logauditState: () => (LOGAUDIT ? LOGAUDIT.state() : null),
+      logauditView: logaudit.view,
+      home: () => config.paths().home, root: ROOT_DIR
+    });
+  }
+  if (opsRoutes.handle({ m, url, u, send: (code, obj) => sendJson(req, res, code, obj) })) return;
   switch (key) {
     case 'POST /report/save': return locked(req, res, 'report-save', () => report.act('save', body));
     case 'POST /report/draft': return locked(req, res, 'report-draft', () => report.act('draft', body));
@@ -2694,49 +2713,7 @@ async function handle(req, res) {
       return sendJson(req, res, r.ok ? 200 : 409, r);
     }
 
-    /* 运维指标：只给聚合计数与状态，不含路径 / 用户名 / cookie 等敏感字段；
-     * 与其余 API 一样要 X-Open-Workbench 头（Prometheus 抓取可在 scrape_configs 配自定义 header）。 */
-    case 'GET /metrics': {
-      const upMs = Math.max(0, Date.now() - Date.parse(START_AT));
-      let stale = null, jobs = null;
-      try {
-        const r = staleSup.report();
-        stale = { enabled: !!r.enabled, halted: !!r.halted, groups: (r.groups || []).length, due: Number(r.dueCount || 0) };
-      } catch (e) { /* 巡检未启动时不挡指标 */ }
-      try {
-        const s = jobsW.state();
-        jobs = {
-          enabled: !!s.enabled, running: !!s.running, runs: Number(s.runs || 0), fails: Number(s.fails || 0),
-          queued: Number(s.queued || 0), runningJobs: Number(s.runningJobs || 0),
-          done: Number(s.done || 0), failed: Number(s.failed || 0), stalled: Number(s.stalled || 0)
-        };
-      } catch (e) { /* 队列未启动时不挡指标 */ }
-      return sendJson(req, res, 200, {
-        ok: true, service: 'open-workbench-bridge', version: BRIDGE_VERSION,
-        startedAt: START_AT, uptimeSec: Math.floor(upMs / 1000),
-        busy: !!BUSY, port: PORTS[portIdx], auth: !!profile.activeGet(),
-        actions: ACTIONS.length, stale, jobs, healthSnapshot: !!prevHealth()
-      });
-    }
-    /* 三类健康检测：state 读快照（零子进程），check 现场重检并落快照 */
-    case 'GET /health/state': return sendJson(req, res, 200, {
-      ok: true, snapshot: prevHealth(), groups: MODEL.healthGroups(),
-      cliSpecs: MODEL.cliChecks().map(c => ({ k: c.k, name: c.name, ico: c.ico, fix: c.fix, fixCmd: c.fixCmd })),
-      owner: userspace.readOwner(ROOT_DIR)
-    });
-    /* 本地日志审计：现场解析日志 + 运行上下文，规则归因；只读，不执行日志内容 */
-    case 'GET /logs/audit': {
-      const q = u.searchParams;
-      const ms = LOGAUDIT && LOGAUDIT.state();
-      return sendJson(req, res, 200, logaudit.view({
-        home: config.paths().home, root: ROOT_DIR,
-        hours: Number(q.get('hours')) || 24,
-        maxEvents: Number(q.get('events')) || 400,
-        selfPid: process.pid,
-        monitor: ms ? { enabled: ms.enabled, intervalMs: ms.intervalMs, lastRunAt: ms.lastRunAt, lastError: ms.lastError } : null,
-        bridge: { pid: process.pid, port: PORTS[portIdx], startedAt: START_AT, version: BRIDGE_VERSION }
-      }));
-    }
+    /* 运维指标、健康快照与日志审计见 lib/routes/ops.js（只读）；以下三类的写操作仍在桥内加锁 */
     case 'POST /health/check': return locked(req, res, 'health-check', () => actHealthCheck(body));
     case 'POST /health/renew': return locked(req, res, 'health-renew', () => actHealthRenew(body));
     case 'PUT /integrations/toggle': return locked(req, res, 'integrations-toggle', () => actIntegrationsToggle(body));

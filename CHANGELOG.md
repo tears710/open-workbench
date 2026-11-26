@@ -27,6 +27,10 @@
 - 插件 Extension API v1：清单 `data[]` 声明只读数据集，`/plugin-data/<id>/<name>` 仅暴露已声明文件
   （扩展名白名单、≤1MB、安装/启停即时生效；未声明一律 404）。
 - 无障碍静态冒烟 `test/a11y.test.js`：lang / viewport、唯一 id、label 落点、控件与按钮名称、图片 alt、新窗口 rel。
+- CSP 收紧：34 个静态壳统一 `Content-Security-Policy` meta（禁远程脚本 / object / 外链 base / 表单外发，
+  连接仅放行本机桥；iframe 与媒体仍可走 https），`test/csp.test.js` 作为回归门禁。
+- 桥路由表拆分：只读运维组 `GET /metrics`、`/health/state`、`/logs/audit` 移到 `scripts/lib/routes/ops.js`，
+  依赖由桥注入，行为不变；新增 `test/routes_ops.test.js` 直接验证响应形状。
 - 社区与治理：ISSUE/PR 模板、行为准则、治理规则、[路线图](docs/roadmap.md)、OpenSSF Scorecard 工作流。
 - 供应链：`npm run sbom` 生成 CycloneDX 1.5（零运行时依赖时组件为空，出现依赖即失败）。
 

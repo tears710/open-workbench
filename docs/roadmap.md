@@ -27,7 +27,7 @@
 | `GET /metrics` | ✅ | 聚合计数（uptime / busy / stale / jobs），无路径与凭据；需桥请求头 |
 | Extension API v1 | ✅ | 插件清单 `data[]` 声明只读数据集，`/plugin-data/<id>/<name>`；未声明一律 404 |
 | 无障碍静态冒烟 | ✅ | `test/a11y.test.js`：lang / viewport / 唯一 id / 控件名称 / alt / noopener |
-| 桥路由表拆分 | ⏳ | 只拆最无风险的一组（健康 / 指标 / 日志），保持行为不变 |
+| 桥路由表拆分 | ✅ | 只读运维组（`GET /metrics`、`/health/state`、`/logs/audit`）拆到 `scripts/lib/routes/ops.js`，桥注入依赖，行为不变 |
 | 运行时 axe 扫描 | ⏳ | 需 Playwright 作为**开发可选依赖**，先走 issue 讨论红线 |
 
 ## P2 · 可分发、可协作（2–6 个月）
@@ -40,7 +40,7 @@
 | 通用 CSV/JSON 连接器 | ⏳ | 本机文件 → 快照，需先补契约与脱敏策略 |
 | 团队空间 / 只读分享 | ⏳ | 快照导出 + 访问控制，先解决多用户数据隔离 |
 | 多语言（en-US） | ⏳ | 页面文案抽词与词典，先做壳与导航 |
-| CSP 收紧 | ⏳ | 静态壳允许内联快照；需先拆内联脚本再上 `script-src` |
+| CSP 收紧 | ✅ | 34 个静态壳统一 CSP meta：禁远程脚本 / object / base / 表单外发；`test/csp.test.js` 守住，运行时 CDP 扫描无违规 |
 | 签名 / 公证 + 供应链 | ⏳ | 升级清单已支持 ed25519；桌面产物公证需平台证书 |
 | 模板市场 | ⏳ | 依赖插件数据面与签名，避免分发不可信模板 |
 
