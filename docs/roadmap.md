@@ -38,7 +38,8 @@
 | OpenSSF Scorecard | ✅ | `.github/workflows/scorecard.yml`（分支保护与远端仓库就绪后生效） |
 | SBOM | ✅ | `npm run sbom` 生成 CycloneDX（零依赖实现） |
 | 通用 CSV/JSON 连接器 | ✅ | `npm run connect`：本机 CSV/TSV/JSON → `data/conn_*` 只读快照；字段脱敏/丢弃、大小上限、覆盖保护，见 [连接器](connectors.md) |
-| 团队空间 / 只读分享 | ⏳ | 快照导出 + 访问控制，先解决多用户数据隔离 |
+| 只读分享 | ✅ | `npm run share -- export` 物化只读快照（默认合成数据，`--with-data --yes` 才含真实数据），`serve` 以令牌提供静态只读访问；见 [只读分享](share.md) |
+| 多用户团队空间 | ⏳ | 登录、数据隔离与按文件 ACL；只读分享明确不含协作与多用户权限 |
 | 多语言（en-US） | ✅ | 壳与导航已英文化：`?lang=en-US` 或头像菜单切换，词典 `assets/i18n.js`、`test/i18n.test.js`；页面正文仍中文，见 [界面语言](i18n.md) |
 | CSP 收紧 | ✅ | 34 个静态壳统一 CSP meta：禁远程脚本 / object / base / 表单外发；`test/csp.test.js` 守住，运行时 CDP 扫描无违规 |
 | 签名 / 公证 + 供应链 | ⏳ | 升级清单已支持 ed25519；桌面产物公证需平台证书 |

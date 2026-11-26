@@ -39,6 +39,9 @@
 - 通用 CSV/JSON 连接器：`npm run connect -- add|run|list|remove` 把本机 CSV/TSV/JSON 物化为
   `data/conn_*` 只读快照；字段 `--redact` / `--drop`、大小与行列上限、覆盖 marker 保护、登记文件 0600，
   见 [连接器](docs/connectors.md)。
+- 只读分享：`npm run share -- export` 导出只读快照（默认合成数据，`--with-data --yes` 才复制本机数据），
+  `serve` 用令牌提供仅 GET/HEAD 的静态访问；清单记录 mode 与每文件 sha256，路径护栏拒绝穿越与点文件，
+  见 [只读分享](docs/share.md)。
 - 社区与治理：ISSUE/PR 模板、行为准则、治理规则、[路线图](docs/roadmap.md)、OpenSSF Scorecard 工作流。
 - 供应链：`npm run sbom` 生成 CycloneDX 1.5（零运行时依赖时组件为空，出现依赖即失败）。
 

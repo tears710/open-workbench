@@ -30,6 +30,8 @@
   npm run connect -- add --name leads --file ~/Downloads/leads.csv --redact 手机号,邮箱
                         # 本机 CSV/TSV/JSON → data/conn_* 只读快照（见 docs/connectors.md）
   npm run a11y:runtime -- --all   # 可选：本机 Chrome/Chromium 真实 DOM 无障碍冒烟（零依赖 CDP，无浏览器自动跳过）
+  npm run share -- export --out /tmp/ow-share && npm run share -- serve --dir /tmp/ow-share
+                        # 只读分享：默认合成数据；serve 用令牌提供只读访问（见 docs/share.md）
   node bin/open-workbench.js doctor --json   # 统一 CLI：serve/bridge/demo/refresh/init/doctor/update/release/skill
   ```
 
