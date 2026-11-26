@@ -50,7 +50,7 @@
   声明并入导航与产品域；安装到 `~/.open-workbench/plugins`，重复安装幂等、本地改动默认拒绝覆盖、
   卸载移入回收目录；页面经桥以 `/<id>.html` 托管、包内资源走 `/plugin-asset/<id>/`（白名单 + 穿越护栏），
   静态数据经清单 `data[]` 声明后走 `/plugin-data/<id>/<name>`（未声明一律 404，单文件 ≤ 1MB）。
-  系统设置 → 插件市场可安装 / 升级 / 启停 / 卸载，详见 [外置插件包](docs/plugins.md)。
+  系统设置 → 插件市场可安装 / 升级 / 启停 / 卸载（无界面时用 `npm run plugins -- list|install|disable|uninstall`），详见 [外置插件包](docs/plugins.md)。
 - **Skill 分发**：`skill/` 可作为独立产物装进 Agent 技能目录，安装后记录版本与内容摘要，重复安装幂等、
   改过的文件默认拒绝覆盖（`--force` 放行）、卸载移入回收目录。`npm run skill:status|install|update|uninstall`，
   详见 [Skill 分发](docs/skill-distribution.md)。

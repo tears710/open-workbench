@@ -44,6 +44,8 @@
   见 [只读分享](docs/share.md)。
 - 社区与治理：ISSUE/PR 模板、行为准则、治理规则、[路线图](docs/roadmap.md)、OpenSSF Scorecard 工作流。
 - 供应链：`npm run sbom` 生成 CycloneDX 1.5（零运行时依赖时组件为空，出现依赖即失败）。
+- 插件市场 CLI：`npm run plugins -- list/validate/install/enable/disable/uninstall`，与设置页共用安装器
+  （摘要幂等、改动保护、`minCore`、回收目录）；支持 `--json`、`--dry-run` 与 `--home`/`--root` 覆盖。
 
 ## [2.0.0] - 2026-11-25
 

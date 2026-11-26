@@ -90,6 +90,18 @@ v1 明确不做：插件执行任意 Node 代码、注册桥路由、访问凭�
 
 同款语义来自 Skill 分发（摘要、改动保护、回收目录），便于以后共用升级通道。
 
+命令行（与设置页同一套逻辑，无界面场景与脚本化部署用）：
+
+```
+npm run plugins -- list [--json]          # 市场 + 安装态概览
+npm run plugins -- validate [<id>]        # 校验清单与页面/数据集文件
+npm run plugins -- install <id> [--force] [--dry-run]
+npm run plugins -- enable|disable <id>
+npm run plugins -- uninstall <id>         # 移入 .trash，可人工还原
+```
+
+`--home` / `--root` 可覆盖安装目录与市场目录（测试、多实例）；`open-workbench plugins ...` 等价。
+
 ## 5. 运行时与托管
 
 - 页面 URL：`/<id>.html`（根级），由桥在静态层之前拦截，只服务「已安装且启用」的包。
@@ -123,7 +135,7 @@ v1 明确不做：插件执行任意 Node 代码、注册桥路由、访问凭�
    `<body data-page="<page id>">` 与清单一致。
 3. 包内资源放在 `assets/` 下，页面里引用 `/plugin-asset/<id>/...`；静态数据放 `data/` 并在清单 `data[]` 声明，
    页面用 `/plugin-data/<id>/<name>` 读取。
-4. 在系统设置 → 插件市场安装；刷新任意页面查看导航与页面。
+4. 在系统设置 → 插件市场安装（或 `npm run plugins -- install <id>`）；刷新任意页面查看导航与页面。
 5. 包变更后重新安装即升级；本地改动默认被保护。
 
 示例：`plugins/ipd/`（AI×IPD 认知库）。其内容源 `tools/ipd.json` 仍由核心 `npm run ipd`
@@ -132,5 +144,6 @@ v1 明确不做：插件执行任意 Node 代码、注册桥路由、访问凭�
 ## 8. 测试
 
 - `test/plugins.test.js`：清单校验（含 `data[]` 权限面）、真实桥安装/幂等/改动保护/启停/卸载、页面与资源托管、数据面护栏、穿越护栏。
+- `test/plugins_cli.test.js`：CLI 参数、清单校验、临时 OW_HOME 下的安装 / 启停 / 卸载闭环。
 - `test/ipd_page.test.js`：示例包骨架与核心解耦断言。
 - 失败样例参考 `validate()` 的错误文案；新增字段需同步清单契约与测试。
