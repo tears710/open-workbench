@@ -180,3 +180,10 @@ test('CLI：passwd 从 stdin 读口令，acl 增改删规则', () => {
   assert.throws(() => team.setAcl(file, { path: '../etc', roles: 'admin' }), /ACL 路径/);
   assert.throws(() => team.upsertUser(file, { name: 'bob', role: 'admin', password: 'short' }), /12/);
 });
+
+test('用户配置不得放进分享目录', () => {
+  const dir = bundle();
+  assert.equal(share.inside(dir, path.join(dir, 'users.json')), true);
+  assert.equal(share.inside(dir, dir), true);
+  assert.equal(share.inside(dir, path.join(os.tmpdir(), 'ow-users.json')), false);
+});

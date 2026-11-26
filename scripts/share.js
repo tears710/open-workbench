@@ -117,6 +117,7 @@ function main(argv) {
   if (!opts.dir) { console.error('缺少 --dir\n\n' + HELP); return 2; }
   let users = null;
   if (opts.users) {
+    if (lib.inside(opts.dir, opts.users)) { console.error('✖ users.json 不能放在分享目录内（哈希会随快照暴露）'); return 2; }
     try { users = team.loadConfig(opts.users); }
     catch (e) { console.error('✖ ' + e.message); return 1; }
   }

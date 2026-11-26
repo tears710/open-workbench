@@ -160,6 +160,11 @@ function exportBundle(opt) {
   return { out: out, manifest: manifest, files: files.length };
 }
 
+function inside(root, file) {
+  const r = path.resolve(root), f = path.resolve(file);
+  return f === r || f.startsWith(r + path.sep);
+}
+
 function readManifest(dir) {
   const fp = path.join(dir, 'share.json');
   let m = null;
@@ -368,5 +373,5 @@ function newToken() {
 
 module.exports = {
   ROOT, MARKER, TOKEN_MIN, MIME, exportBundle, readManifest, createServer, newToken, safeRel, sameToken, dataPlan,
-  cookieOf, sameOrigin
+  cookieOf, sameOrigin, inside
 };

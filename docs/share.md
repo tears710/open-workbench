@@ -54,7 +54,7 @@ npm run share -- serve --dir /tmp/ow-share --users /tmp/ow-users.json
 # 浏览器打开 http://127.0.0.1:<port>/__login
 ```
 
-- 配置文件 `users.json`：`{ schema, users:[{ name, role, salt, hash }], acl:[{ path, roles }] }`，
+- 配置文件 `users.json` 必须放在分享目录之外（CLI 会拒绝目录内路径，避免哈希随快照分发）：`{ schema, users:[{ name, role, salt, hash }], acl:[{ path, roles }] }`，
   口令用 scrypt 加盐哈希，文件写入为 0600；服务端只保存内存会话（默认 12 小时）。
 - 登录：`GET /__login` 表单 → `POST /__login`；口令错误统一提示，按来源 IP 限制 5 分钟内 8 次失败（429）。
   会话 Cookie 为 `HttpOnly; SameSite=Strict`；登出为 `POST /__logout`，并校验同源 Origin。
