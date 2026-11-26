@@ -94,7 +94,7 @@
           <div class="sec-h"><h3>取数通道总表<span class="ti" tabindex="0" aria-label="通道总表说明" data-tip-html="#tip-ds-table"></span></h3><a class="hint" href="health.html">健康检测明细 →</a></div>
           <div id="tip-ds-table" hidden>一行一个数据源。<b>状态</b>列由本地数据推断（走 assets/components/core.js 的 healthState），不是本页现场探测：无对应数据即「未知」。<b>不进 refresh</b> 的源需显式触发（花外部调用费或对外部系统写入的，一律人工点单）。</div>
           <div class="toolbar">
-            <input class="ct-search" id="dsQ" placeholder="搜索数据源 / 脚本 / 接口 / 数据 / 页面…" style="margin-bottom:0">
+            <input class="ct-search" id="dsQ" aria-label="搜索数据源、脚本、接口、数据或页面" placeholder="搜索数据源 / 脚本 / 接口 / 数据 / 页面…" style="margin-bottom:0">
             <div id="dsChips" style="display:flex;gap:8px;flex-wrap:wrap"></div>
           </div>
           <div class="ctbl-wrap" style="max-height:none">

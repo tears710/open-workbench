@@ -2052,7 +2052,7 @@
     frag.innerHTML =
       '<div id="cmdk-mask"></div>' +
       '<div id="cmdk" role="dialog" aria-modal="true" aria-label="命令面板" aria-hidden="true">' +
-        '<div class="ck-head">' + svgIcon('search') + '<input id="ck-q" type="text" placeholder="搜索页面、客户、入口、仓库…" autocomplete="off" spellcheck="false"/><span class="kb">ESC</span></div>' +
+        '<div class="ck-head">' + svgIcon('search') + '<input id="ck-q" type="text" aria-label="搜索页面、客户、入口、仓库" placeholder="搜索页面、客户、入口、仓库…" autocomplete="off" spellcheck="false"/><span class="kb">ESC</span></div>' +
         '<div class="ck-list" id="ck-list" role="listbox" aria-label="搜索结果"></div>' +
         '<div class="ck-foot"><span><b>↑↓</b> 选择</span><span><b>↵</b> 打开</span><span><b>⌘K</b> 呼出/关闭</span></div>' +
       '</div>';

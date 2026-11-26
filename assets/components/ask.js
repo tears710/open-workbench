@@ -1408,7 +1408,7 @@
       + '<button type="button" class="ask-mic" data-act="mic" hidden aria-label="语音输入">'
       + '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M5 10v1a7 7 0 0 0 14 0v-1"/><path d="M12 18v4"/></svg></button>'
       + '<button type="button" class="ask-send" data-act="send">发送</button>'
-      + '</div><input type="file" data-el="file" multiple hidden accept=".png,.jpg,.jpeg,.webp,.gif,.bmp,.pdf,.txt,.md,.markdown,.csv,.tsv,.json,.log,.xml,.yaml,.yml,.doc,.docx,.xls,.xlsx,.ppt,.pptx">'
+      + '</div><input type="file" data-el="file" aria-label="选择要上传的文件" multiple hidden accept=".png,.jpg,.jpeg,.webp,.gif,.bmp,.pdf,.txt,.md,.markdown,.csv,.tsv,.json,.log,.xml,.yaml,.yml,.doc,.docx,.xls,.xlsx,.ppt,.pptx">'
       + '<div class="ask-foot"><span class="grow" data-el="hint"></span>'
       + '<button type="button" class="ask-vtog" data-act="vt" hidden title="自动朗读回答（TTS 经百炼，出本机）">朗读</button>'
       + '<button type="button" class="ask-vcog" data-act="vc" hidden title="连续对话：回答播完后自动继续收音">连续</button>'

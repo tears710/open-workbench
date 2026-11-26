@@ -28,7 +28,7 @@
 | Extension API v1 | ✅ | 插件清单 `data[]` 声明只读数据集，`/plugin-data/<id>/<name>`；未声明一律 404 |
 | 无障碍静态冒烟 | ✅ | `test/a11y.test.js`：lang / viewport / 唯一 id / 控件名称 / alt / noopener |
 | 桥路由表拆分 | ✅ | 只读运维组（`GET /metrics`、`/health/state`、`/logs/audit`）拆到 `scripts/lib/routes/ops.js`，桥注入依赖，行为不变 |
-| 运行时 axe 扫描 | ⏳ | 需 Playwright 作为**开发可选依赖**，先走 issue 讨论红线 |
+| 运行时 axe 扫描 | ✅ | 零依赖 CDP 扫描（本机 Chrome/Chromium），覆盖重复 id / 控件名称 / alt / iframe title / lang / h1 / rel；`npm run a11y:runtime -- --all`，无浏览器自动跳过 |
 
 ## P2 · 可分发、可协作（2–6 个月）
 

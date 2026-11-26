@@ -518,7 +518,7 @@
         + '<div class="card pad" style="padding:6px 0"><ul class="ul" style="margin:6px 0">' + boardFocus() + '</ul></div>';
     }
     return '<div class="sec-h"><h3>客户明细' + S.tipIcon('客户池全量 · 按上月 GAAP 降序 · 点击客户名查看画像&#10;&#10;口径：GAAP 为 devata 客户池口径；分层标注来自述职口径（KA / MaaS 平台类 / AICoding / 其他），未标注者为池内其他户；「有」表示已接入画像抽屉（鲲鹏 + 企典）。', '客户明细说明') + '</h3></div>'
-      + '<div class="card pad" style="padding:12px 14px"><input class="ct-search" id="ct-q" placeholder="搜索客户名 / 行业 / 地区…" value="' + esc(boardQuery) + '">'
+      + '<div class="card pad" style="padding:12px 14px"><input class="ct-search" id="ct-q" aria-label="搜索客户名、行业或地区" placeholder="搜索客户名 / 行业 / 地区…" value="' + esc(boardQuery) + '">'
       + '<div class="ctbl-wrap"><table class="ctbl"><thead><tr><th scope="col">客户</th><th scope="col">分层</th>'
       + '<th class="num" scope="col">上月 GAAP(万)</th><th class="num" scope="col">日 GAAP(万)</th><th class="num" scope="col">日环比</th><th scope="col">画像</th>'
       + '</tr></thead><tbody id="ct-body">' + boardTableRows(boardQuery) + '</tbody></table></div></div>';
@@ -750,7 +750,7 @@
       + usageMovers(d)
       + '<div class="sec-h"><h3>客户 × 七大件' + S.tipIcon('每格主指标：弹性计算 ECS 核 / 存储 OSS TB / 网络 网元 CU / 数据库 CPU 核 / 云原生 容器日核数；副行给实例数等明细。\n\n主值下方是选定周期（周 / 月 / 季度）的环比 % 与绝对增减；切换周期只改变对比列，不重新取数。「安全性」「大数据」两列在本明细表无按客户数据，固定显示「—」，不当 0 参与合计。\n\n行末「近期趋势」是选定指标的最近数据日折线（默认弹性计算；最多 26 期），悬停看逐期数值。\n\n按 ECS 保有量降序；搜索支持客户名 / GC / 行业 / 地区。', '客户 × 七大件说明') + '</h3></div>'
       + '<div class="card pad" style="padding:12px 14px"><div class="toolbar res-toolbar">'
-      + '<input class="ct-search" id="cu-q" placeholder="搜索客户名 / GC / 行业 / 地区…" value="' + esc(usageQuery) + '" style="margin-bottom:0">'
+      + '<input class="ct-search" id="cu-q" aria-label="搜索客户名、GC、行业或地区" placeholder="搜索客户名 / GC / 行业 / 地区…" value="' + esc(usageQuery) + '" style="margin-bottom:0">'
       + resPeriodBar('cu')
       + '<span class="hint">' + esc(resBaseHint(d)) + '</span>'
       + '<span class="cu-hint">← 左右滑动查看全部列</span></div>'
@@ -1032,7 +1032,7 @@
       + resLedgerAlerts(d)
       + '<div class="sec-h"><h3>客户资源台账</h3></div>'
       + '<div class="card pad" style="padding:12px 14px"><div class="toolbar res-toolbar">'
-      + '<input class="ct-search" id="rl-q" placeholder="搜索客户名 / GC / 行业 / 地区…" value="' + esc(resLedgerQuery) + '" style="margin-bottom:0">'
+      + '<input class="ct-search" id="rl-q" aria-label="搜索客户名、GC、行业或地区" placeholder="搜索客户名 / GC / 行业 / 地区…" value="' + esc(resLedgerQuery) + '" style="margin-bottom:0">'
       + '<label class="life-check"><input id="rl-down" type="checkbox"' + (resLedgerDown ? ' checked' : '') + '> 只看周提醒下降</label>'
       + resPeriodBar('rl')
       + '<span class="hint" id="rl-count">' + esc(resLedgerCount(resLedgerQuery)) + '</span>'
@@ -1913,7 +1913,7 @@
     }).join('') || '<tr><td colspan="7" class="dim" style="text-align:center;padding:20px">无匹配 PPL</td></tr>';
   }
   function detailTable(pred) {
-    const html = '<div class="card pad"><div class="toolbar"><input class="ct-search" id="pplQuery" placeholder="搜索项目 / 客户 / 负责人…"><label class="life-check"><input id="pplPool" type="checkbox"' + (pplOnlyPool ? ' checked' : '') + '> 仅客户池内</label></div><div class="ctbl-wrap"><table class="ctbl"><thead><tr><th>项目</th><th>客户</th><th>阶段</th><th class="num">金额</th><th class="num">赢率</th><th>预计签约</th><th>范围</th></tr></thead><tbody id="pplBody"></tbody></table></div></div>';
+    const html = '<div class="card pad"><div class="toolbar"><input class="ct-search" id="pplQuery" aria-label="搜索项目、客户或负责人" placeholder="搜索项目 / 客户 / 负责人…"><label class="life-check"><input id="pplPool" type="checkbox"' + (pplOnlyPool ? ' checked' : '') + '> 仅客户池内</label></div><div class="ctbl-wrap"><table class="ctbl"><thead><tr><th>项目</th><th>客户</th><th>阶段</th><th class="num">金额</th><th class="num">赢率</th><th>预计签约</th><th>范围</th></tr></thead><tbody id="pplBody"></tbody></table></div></div>';
     setTimeout(function () {
       const q = document.getElementById('pplQuery'), box = document.getElementById('pplPool');
       if (q) { q.value = pplQuery; q.oninput = function () { pplQuery = q.value; renderLandTable(pred); }; }
@@ -2143,7 +2143,7 @@
       return !last || Date.now() - last.atMs > 30 * 86400000;
     }).length;
     return '<div class="sec-h"><h3>潜在商机明细' + S.tipIcon('PPL 潜在商机阶段全量，按预计起量日期升序（无日期垫底）。「最近客户触达」取群活跃 / 日历 / 日志 / 历史工作 / 知识库 / 本地文件六源最近一次；勾选只看无触达或 >30 天未触达。', '潜在商机明细说明') + '</h3><span class="sub">' + list.length + ' 个 · 待首触 / 超 30 天 ' + staleN + ' 个</span></div>'
-      + capSec('ppl', '<div class="card pad"><div class="toolbar"><input class="ct-search" id="latent-q" placeholder="搜索项目 / 客户 / 负责人…" value="' + esc(latentQuery) + '">'
+      + capSec('ppl', '<div class="card pad"><div class="toolbar"><input class="ct-search" id="latent-q" aria-label="搜索潜在商机项目、客户或负责人" placeholder="搜索项目 / 客户 / 负责人…" value="' + esc(latentQuery) + '">'
         + '<label class="life-check"><input id="latent-stale" type="checkbox"' + (latentStaleOnly ? ' checked' : '') + '> 只看无触达或 >30 天未触达</label></div>'
         + '<div class="ctbl-wrap"><table class="ctbl"><thead><tr><th>项目</th><th>客户</th><th class="num">金额</th><th>预计起量</th><th>最近客户触达</th><th>范围</th></tr></thead><tbody id="latent-body">' + latentRowsHtml(list) + '</tbody></table></div></div>');
   }

@@ -29,6 +29,7 @@
   npm run demo          # 只读演示：内置合成数据，不写 data/、不连本地桥
   npm run connect -- add --name leads --file ~/Downloads/leads.csv --redact 手机号,邮箱
                         # 本机 CSV/TSV/JSON → data/conn_* 只读快照（见 docs/connectors.md）
+  npm run a11y:runtime -- --all   # 可选：本机 Chrome/Chromium 真实 DOM 无障碍冒烟（零依赖 CDP，无浏览器自动跳过）
   node bin/open-workbench.js doctor --json   # 统一 CLI：serve/bridge/demo/refresh/init/doctor/update/release/skill
   ```
 
