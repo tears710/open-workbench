@@ -1,11 +1,12 @@
 'use strict';
 /*
- * Open Workbench · MCP 服务工具目录（只读面）
+ * Open Workbench · MCP 服务工具目录（只读面 + 白名单任务面）
  *
  * live 工具由 livegw.schema().entries 运行时生成——registry 是单一事实源，新增数据面
  * 自动进目录（e2e 反向断言防漂移）；快照/KB/报告/元信息为手写静态工具。
  * kb/report/notify 经 ctx 合成调其既有 handle()（零模块改动）。
- * 红线：只收读取面。sync/凭据/auth/用户/连接器管理/写操作一律不进目录。
+ * 任务面（scope: task）只开放 scripts/lib/tasks/inbound 的白名单 kind，
+ * sync/凭据/auth/用户/连接器管理/任意写操作一律不进目录。
  *
  * 出站纪律：所有 note/错误串过 redact()；text ≤512KB，超限提示用 path 取子树。
  */
@@ -13,6 +14,7 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 const userspace = require('../userspace');
+const TASKS = require('../tasks/inbound');
 const { SCOPES } = require('./keys');
 
 const MAX_TEXT = 512 * 1024;
@@ -323,6 +325,88 @@ function buildTools(deps) {
       return textResult(obj, obj && obj.ok === false);
     }
   });
+
+  /* —— 任务面（scope: task）：策略在 scripts/lib/tasks/inbound，桥内延迟接线 —— */
+  function taskSvc() {
+    const v = typeof deps.inbound === 'function' ? deps.inbound() : deps.inbound;
+    return v && typeof v.submit === 'function' ? v : null;
+  }
+  tools.push({
+    name: 'sa_task_submit',
+    scope: 'task',
+    description: '提交白名单长任务（' + TASKS.KINDS.join(' / ') + '）；同 kind + ref 的活动任务去重，返回 job.id 供轮询',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        kind: { type: 'string', enum: TASKS.KINDS.slice(), description: '任务类型（白名单）' },
+        ref: { type: 'string', description: '业务引用标签（≤200 字），不要放消息正文' },
+        priority: { type: 'integer', minimum: 0, maximum: 2, description: '0 高 / 1 中（默认）/ 2 低' },
+        by: { type: 'string', description: '调用方名称，审计用（自动加 agent: 前缀）' }
+      },
+      required: ['kind']
+    },
+    run: async (args) => {
+      const svc = taskSvc();
+      if (!svc) return textResult({ ok: false, note: '任务面未接线（桥未启动或长任务队列关闭）' }, true);
+      const r = svc.submit(args || {});
+      return textResult(r, r.ok === false);
+    }
+  });
+  tools.push({
+    name: 'sa_task_get',
+    scope: 'task',
+    description: '按 id 查询本 key 提交过的长任务（状态 / 进度 / 结果）',
+    inputSchema: {
+      type: 'object',
+      properties: { id: { type: 'string', description: 'job_ 开头，来自 sa_task_submit 的返回' } },
+      required: ['id']
+    },
+    run: async (args) => {
+      const svc = taskSvc();
+      if (!svc) return textResult({ ok: false, note: '任务面未接线（桥未启动或长任务队列关闭）' }, true);
+      const r = svc.get((args || {}).id);
+      return textResult(r, r.ok === false);
+    }
+  });
+  tools.push({
+    name: 'sa_task_cancel',
+    scope: 'task',
+    description: '取消排队中 / 执行中的长任务（仅限 Agent 提交的任务）',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        id: { type: 'string', description: 'job_ 开头的任务 id' },
+        by: { type: 'string', description: '调用方名称，审计用' }
+      },
+      required: ['id']
+    },
+    run: async (args) => {
+      const svc = taskSvc();
+      if (!svc) return textResult({ ok: false, note: '任务面未接线（桥未启动或长任务队列关闭）' }, true);
+      const a = args || {};
+      const r = svc.cancel(a.id, a.by);
+      return textResult(r, r.ok === false);
+    }
+  });
+  tools.push({
+    name: 'sa_task_list',
+    scope: 'task',
+    description: '列出本机 Agent 提交的长任务（默认 20 条，可按状态过滤）',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        state: { type: 'string', enum: ['queued', 'running', 'done', 'failed', 'cancelled', 'stalled'] },
+        limit: { type: 'integer', minimum: 1, maximum: 50, default: 20 }
+      }
+    },
+    run: async (args) => {
+      const svc = taskSvc();
+      if (!svc) return textResult({ ok: false, note: '任务面未接线（桥未启动或长任务队列关闭）' }, true);
+      const r = svc.list(args || {});
+      return textResult(r, r.ok === false);
+    }
+  });
+
   tools.push({
     name: 'sa_catalog',
     scope: 'meta',
@@ -336,8 +420,8 @@ function buildTools(deps) {
         ok: true,
         live: entries,
         snapshots: SNAP_JS,
-        scopes: SCOPES.map(s => ({ scope: s, note: { live: '7 个 live 数据面', snapshot: '静态快照读取', kb: '知识库检索', report: '日周报/通知', meta: '健康与目录元信息' }[s] })),
-        note: '只读服务：写操作不暴露'
+        scopes: SCOPES.map(s => ({ scope: s, note: { live: '7 个 live 数据面', snapshot: '静态快照读取', kb: '知识库检索', report: '日周报/通知', meta: '健康与目录元信息', task: '白名单长任务（提交 / 查询 / 取消）' }[s] })),
+        note: '只读数据面；写操作仅限 task scope 的白名单长任务'
       });
     }
   });

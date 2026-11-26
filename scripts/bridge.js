@@ -63,7 +63,7 @@
  *   MCP 连接器：GET /mcp[?snippet=名] · POST /mcp/check {name|all} · PUT /mcp/server · DELETE /mcp/server
  *     （发现四处配置并标注生效宿主；握手走 initialize + tools/list；写入只动 mcpServers 键、写前备份，
  *      改宿主配置需 config.json mcp.hostWrite=true 且请求带 confirm=连接器名）
- *   MCP 服务：POST|DELETE /mcp/service（scripts/lib/mcpserver/，全部数据接口的只读封装，供外部智能体接入）
+ *   MCP 服务：POST|DELETE /mcp/service（scripts/lib/mcpserver/，数据接口只读封装 + task scope 白名单长任务，供外部智能体接入）
  *     （Bearer API KEY 主门：owk_ 多 key + scope + 审计，scripts/mcpkeys.js 管理；对 X-Open-Workbench 头豁免
  *      ——命令行客户端带的是 Authorization 而非浏览器自定义头；enabled=auto 无未吊销 key 即 404 隐藏；
  *      config.mcp.service.port 设置时同进程另起专用 listener，主门仍是 API KEY）
@@ -184,13 +184,16 @@ const petSvc = require('./lib/pet').create({
 const askSvc = ask.create({ root: ROOT_DIR, pet: petSvc });
 /* /live 网关实例：缓存放 ROOT/data/live-cache（已 gitignore，随用户空间隔离走 OW_ROOT） */
 const livegw = require('./lib/live').create({ cacheDir: path.join(ROOT_DIR, 'data', 'live-cache') });
-/* MCP 服务端（数据接口只读封装）：挂 /mcp/service（见头部注释）；freshness/healthState 闭包注入
- * （读实时 BUSY / livegw 缓存状态，与 GET /freshness、GET /health/state 同口径）。 */
+/* 入站任务面：jobs 队列在下方创建，这里先占位，MCP 工具调用时再取（启动顺序无关） */
+let inboundSvc = null;
+/* MCP 服务端（数据接口只读封装 + 白名单任务面）：挂 /mcp/service（见头部注释）；freshness/healthState
+ * 闭包注入（读实时 BUSY / livegw 缓存状态，与 GET /freshness、GET /health/state 同口径）。 */
 const mcpsvc = require('./lib/mcpserver').create({
   livegw, kb, report, notify,
   cfg: () => config.load(),
   redact,
   root: ROOT_DIR,
+  inbound: () => inboundSvc,
   freshness: () => freshnessView(),
   healthState: () => ({
     ok: true, snapshot: prevHealth(), groups: MODEL.healthGroups(),
@@ -343,6 +346,7 @@ const triageW = require('./lib/live/triage').create({
 /* 长任务队列（P2）：持久化通用队列（OW_HOME/jobs.json）+ 资源租约调度。与 BUSY 零交集——
  * 这里只收 AI 长任务与新增任务；refresh/login 类共享写动作绝不进 jobs（保留 BUSY 语义）。 */
 const jobsStore = require('./lib/jobs').create({ home: config.paths().home, cfg: () => config.load() });
+inboundSvc = require('./lib/tasks/inbound').create({ store: jobsStore });
 const JOB_EXECUTORS = {
   'reply.triage.run': () => triageW.runNow().then(() => ({ ok: true, kind: 'reply.triage.run' })),
   'crs.scan': () => crsW.runNow().then(() => ({ ok: true, kind: 'crs.scan' })),
@@ -2964,7 +2968,7 @@ server.on('listening', () => {
       + ' 后复盘当天对话与手记（人设/技能提案待批 · OW_PET_EVOLVE=off 关停）');
   }
   const ms = mcpsvc.state();
-  if (ms.enabled) console.log('  MCP 服务：POST /mcp/service（API KEY 接入 · ' + ms.tools + ' 个只读工具 · 有效 key ' + ms.keys.active + ' 个 · node scripts/mcpkeys.js 管理）');
+  if (ms.enabled) console.log('  MCP 服务：POST /mcp/service（API KEY 接入 · ' + ms.tools + ' 个工具 · 有效 key ' + ms.keys.active + ' 个 · node scripts/mcpkeys.js 管理）');
   /* MCP 专用 listener（P2 部署形态）：config.mcp.service.port 设置即启用；主门仍是 API KEY，
    * 不依赖回环信任。非回环 bind 提醒走内网/反代 TLS。 */
   const msvc = ((config.load() || {}).mcp || {}).service || {};

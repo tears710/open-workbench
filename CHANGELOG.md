@@ -19,6 +19,9 @@
   阿里 OA 地址与头像服务，`generic` 模式直接请求自有 SSO 或身份 JSON 接口。
 - 飞书待办只读接入：放入 `data/feishu.json`（标准条目或开放平台 Task v2 响应）后，待办清单增加
   「飞书待办」来源与筛选；IM 适配器契约在 `scripts/lib/im`，新增 IM 只需注册适配器与快照文件。
+- MCP 任务面：新增 `task` scope 与 4 个工具（`sa_task_submit/get/cancel/list`），外部 Agent 可提交 /
+  查询 / 取消 `reply.triage.run`、`crs.scan`、`report.weekly` 三类长任务；同 kind + ref 去重、
+  资源由类型推导，本机任务不外露，其余写操作仍不开放。
 - 团队空间 v1（只读）：`npm run share -- passwd|acl|serve --users <users.json>` 在只读快照上加账号登录、
   按文件 ACL 与登录限流（scrypt 口令、HttpOnly 会话、同源校验）；令牌仍可作管理员应急入口。
 - 界面语言（壳与导航）：`?lang=en-US` 或头像菜单切换英文，产品域名 / 页面标题 / 导航 Tab / 命令面板

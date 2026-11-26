@@ -27,12 +27,13 @@ function create(opts) {
   const keys = o.keys || keysMod;
   const serverInfo = o.serverInfo || { name: 'open-workbench', version: '2.0.0' };
   const instructions = o.instructions
-    || 'Open Workbench 只读数据面：live 通道（客户/OKR/项目/钉钉文档）、静态快照、知识库检索、日周报、健康元信息。写操作不可用。';
+    || 'Open Workbench 数据面：live 通道（客户/OKR/项目/钉钉文档）、静态快照、知识库检索、日周报、健康元信息；写操作仅限 task scope 的白名单长任务（提交 / 查询 / 取消）。';
   const sessions = o.sessions || proto.sessionStore();
   const auditLog = o.auditLog || auditMod.create({ dir: o.auditDir });
   const tools = buildTools({
     livegw: o.livegw, kb: o.kb, report: o.report, notify: o.notify,
     cfg, redact, root: o.root,
+    inbound: o.inbound,
     freshness: o.freshness || (() => ({ ok: false, note: '未接线' })),
     healthState: o.healthState || (() => ({ ok: false, note: '未接线' }))
   });

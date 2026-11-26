@@ -122,7 +122,7 @@ test('scopes 清洗：未知 scope 丢弃；非法（非数组）回退全量；
 });
 
 test('keys.SCOPE 枚举与 DEFAULT_LIMIT 常量口径', () => {
-  assert.deepEqual(keys.SCOPES, ['live', 'snapshot', 'kb', 'report', 'meta']);
+  assert.deepEqual(keys.SCOPES, ['live', 'snapshot', 'kb', 'report', 'meta', 'task']);
   assert.equal(keys.DEFAULT_LIMIT.capacity, 20);
   assert.equal(keys.DEFAULT_LIMIT.refillPerSec, 0.2);
 });

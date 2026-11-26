@@ -22,7 +22,7 @@ const FLUSH_MS = 60000;
 function create(opts) {
   opts = opts || {};
   const PREFIX = typeof opts.prefix === 'string' && /^[a-z][a-z0-9_]{1,11}$/.test(opts.prefix) ? opts.prefix : 'owk_';
-  const SCOPES = Array.isArray(opts.scopes) && opts.scopes.length ? opts.scopes.slice(0, 16) : ['live', 'snapshot', 'kb', 'report', 'meta'];
+  const SCOPES = Array.isArray(opts.scopes) && opts.scopes.length ? opts.scopes.slice(0, 16) : ['live', 'snapshot', 'kb', 'report', 'meta', 'task'];
   const file = typeof opts.file === 'function' ? opts.file : () => path.join(config.paths().home, 'mcp-keys.json');
   const KEY_RE = new RegExp('^' + PREFIX + '[0-9a-f]{32}$');
 

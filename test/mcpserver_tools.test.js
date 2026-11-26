@@ -46,6 +46,16 @@ function makeTools(livegw) {
     cfg: () => ({}),
     redact: s => String(s).replace(/SECRET/g, '***'),
     root: ROOT,
+    inbound: () => ({
+      submit: a => (a && a.kind === 'reply.triage.run'
+        ? { ok: true, job: { id: 'job_abcdefgh12', kind: a.kind, state: 'queued' }, dedupe: false }
+        : { ok: false, code: 'bad_kind', note: '不在入站白名单' }),
+      get: id => (id === 'job_abcdefgh12'
+        ? { ok: true, job: { id: id, state: 'done' } }
+        : { ok: false, code: 'not_found', note: '任务不存在' }),
+      cancel: id => ({ ok: true, job: { id: id, state: 'cancelled' } }),
+      list: () => ({ ok: true, jobs: [], count: 0 })
+    }),
     freshness: () => ({ ok: true, snapshots: [] }),
     healthState: () => ({ ok: true, snapshot: null })
   });
@@ -211,10 +221,40 @@ test('sa_catalog / sa_health_state / sa_freshness：元信息工具接线', asyn
   assert.equal(fresh.ok, true);
 });
 
-test('只读红线：目录不含任何写面工具', () => {
+test('任务面：白名单长任务工具，策略结果原样出站', async () => {
   const tools = makeTools();
-  const names = tools.map(t => t.name).join(' ');
-  for (const banned of ['sync', 'confirm', 'credential', 'auth', 'users', 'config', 'save', 'draft', 'send', 'renew', 'swap', 'login', 'mcp_server', 'server']) {
+  assert.deepEqual(tools.filter(t => t.scope === 'task').map(t => t.name).sort(),
+    ['sa_task_cancel', 'sa_task_get', 'sa_task_list', 'sa_task_submit']);
+  const bad = JSON.parse((await byName(tools, 'sa_task_submit').run({ kind: 'refresh.run' })).content[0].text);
+  assert.equal(bad.code, 'bad_kind');
+  const ok = JSON.parse((await byName(tools, 'sa_task_submit').run({ kind: 'reply.triage.run', ref: 'x' })).content[0].text);
+  assert.equal(ok.ok, true);
+  const got = JSON.parse((await byName(tools, 'sa_task_get').run({ id: 'job_abcdefgh12' })).content[0].text);
+  assert.equal(got.job.state, 'done');
+  const list = JSON.parse((await byName(tools, 'sa_task_list').run({})).content[0].text);
+  assert.equal(list.count, 0);
+});
+
+test('任务面未接线：四个工具都返回 isError 而不是抛错', async () => {
+  const tools = buildTools({
+    livegw: stubLivegw(),
+    kb: stubMod({ code: 200, obj: { ok: true } }),
+    report: stubMod({ code: 200, obj: { ok: true } }),
+    notify: stubMod({ code: 200, obj: { ok: true } }),
+    cfg: () => ({}), redact: s => String(s), root: ROOT,
+    freshness: () => ({ ok: true }), healthState: () => ({ ok: true })
+  });
+  for (const name of ['sa_task_submit', 'sa_task_get', 'sa_task_cancel', 'sa_task_list']) {
+    const r = await byName(tools, name).run({ id: 'job_abcdefgh12' });
+    assert.equal(r.isError, true, name);
+    assert.match(r.content[0].text, /未接线/);
+  }
+});
+
+test('只读红线：除 task scope 外目录不含写面工具', () => {
+  const tools = makeTools();
+  const names = tools.filter(t => t.scope !== 'task').map(t => t.name).join(' ');
+  for (const banned of ['sync', 'confirm', 'credential', 'auth', 'users', 'config', 'save', 'draft', 'send', 'renew', 'swap', 'login', 'mcp_server', 'server', 'task']) {
     assert.equal(names.indexOf(banned) < 0, true, '目录不得出现：' + banned);
   }
   assert.equal(tools.every(t => typeof t.run === 'function' && t.inputSchema && t.description), true);

@@ -1,6 +1,6 @@
 'use strict';
 /* MCP 服务 e2e：spawn 真桥 + 真客户端（scripts/lib/mcp.js）自环全链路。
- * 覆盖：auto 隐藏 → 发 key → 401/405/415 → 握手（20 工具）→ 调用（快照/新鲜度/目录）
+ * 覆盖：auto 隐藏 → 发 key → 401/405/415 → 握手（24 工具）→ 调用（快照/新鲜度/目录）
  * → scope 过滤与 403 越权 → 令牌桶 429（?key= 变体）→ DELETE 会话 → 吊销热生效 → 审计落盘。
  * live 工具不真调上游（单测已覆盖），全链路走真实客户端代码路径 = 对称回归武器。 */
 const test = require('node:test');
@@ -85,7 +85,7 @@ test('发 key 后：无凭据 401 + WWW-Authenticate + JSON-RPC -32004；GET 405
   const add = JSON.parse(cli(['add', '--name', 'e2e-full']));
   mainKey = add.key;
   assert.match(mainKey, /^owk_[0-9a-f]{32}$/);
-  assert.equal(add.record.scopes.length, 5, '缺省全量 scope');
+  assert.equal(add.record.scopes.length, 6, '缺省全量 scope');
 
   const no = await req('POST', '/mcp/service', { body: rpc('initialize', {}) });
   assert.equal(no.status, 401);
@@ -108,15 +108,16 @@ test('浏览器跨源拦截：预检 Allow-Headers 不含 Authorization；非回
   assert.equal(evil.status, 403, '非回环 Origin 在 allowedReq 层被拒');
 });
 
-test('真客户端自环：mcp.handshake 握手成功，20 个只读工具；ping 前后行为一致', async () => {
+test('真客户端自环：mcp.handshake 握手成功，24 个工具（20 只读 + 4 任务）；ping 前后行为一致', async () => {
   register('sa-self', mainKey);
   const r = await mcp.handshake('sa-self', { timeoutMs: 15000 });
   assert.equal(r.status, 'ok', '握手应成功：' + r.note);
-  assert.equal(r.toolCount, 20);
+  assert.equal(r.toolCount, 24);
   assert.ok(r.tools.includes('sa_freshness'));
   assert.ok(r.tools.includes('sa_live_cust_base'));
   assert.ok(r.tools.includes('sa_snapshot_read'));
   assert.ok(r.tools.includes('sa_kb_search'));
+  assert.ok(r.tools.includes('sa_task_submit'));
   assert.equal(r.server, 'open-workbench');
 });
 
@@ -151,6 +152,22 @@ test('scope 最小化：meta-only key 的 tools/list 只见 3 个元信息工具
   const denied = await mcp.callTool('sa-meta', 'sa_kb_search', { q: 'x' }, { timeoutMs: 15000 });
   assert.equal(denied.status, 'unauthorized');
   assert.match(denied.note, /403/);
+});
+
+test('task scope：只见 4 个任务工具；非法 kind 被策略拒绝且不落队列', async () => {
+  const add = JSON.parse(cli(['add', '--name', 'e2e-task', '--scopes', 'task']));
+  register('sa-task', add.key);
+  const h = await mcp.handshake('sa-task', { timeoutMs: 15000 });
+  assert.equal(h.status, 'ok');
+  assert.equal(h.toolCount, 4, '只应见任务工具：' + h.tools.join(','));
+  assert.deepEqual(h.tools.sort(), ['sa_task_cancel', 'sa_task_get', 'sa_task_list', 'sa_task_submit']);
+
+  const bad = await mcp.callTool('sa-task', 'sa_task_submit', { kind: 'refresh.run' }, { timeoutMs: 15000 });
+  assert.equal(bad.status, 'error');
+  assert.equal(bad.data.code, 'bad_kind');
+  const list = await mcp.callTool('sa-task', 'sa_task_list', {}, { timeoutMs: 15000 });
+  assert.equal(list.status, 'ok');
+  assert.equal(list.data.count, 0, '非法任务不应入队');
 });
 
 test('令牌桶：capacity 2 的 key 第 3 发 429 + Retry-After（?key= 变体鉴权同步覆盖）', async () => {

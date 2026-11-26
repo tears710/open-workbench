@@ -3,7 +3,7 @@
 /*
  * Open Workbench · MCP 服务 key 管理 CLI（零交互，可脚本化）
  *
- *   node scripts/mcpkeys.js add --name <名称> [--scopes live,snapshot,kb,report,meta] [--note <备注>]
+ *   node scripts/mcpkeys.js add --name <名称> [--scopes live,snapshot,kb,report,meta,task] [--note <备注>]
  *                                [--capacity 20] [--refill 0.2]
  *   node scripts/mcpkeys.js list [--json]
  *   node scripts/mcpkeys.js revoke <id|hint|完整 key|名称>

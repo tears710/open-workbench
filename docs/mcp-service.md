@@ -1,13 +1,13 @@
-# Open Workbench · MCP 服务（数据接口的只读封装）
+# Open Workbench · MCP 服务（只读数据面 + 白名单任务）
 
-把工作台的全部**只读数据面**封装成一个 MCP 服务，挂在本地桥（`scripts/bridge.js`）的
+把工作台的**只读数据面**封装成一个 MCP 服务，挂在本地桥（`scripts/bridge.js`）的
 `POST|DELETE /mcp/service` 上，供 Qoder / DeepSeek Harness / Codex 等外部智能体通过
-**API KEY** 接入。写操作（快照刷新、OKR 同步、凭据 / 账号 / 连接器管理、日周报发送）
-一律不暴露——key 只等于「这份工作台数据的只读权限」。
+**API KEY** 接入。除数据读取外，只有显式授予 `task` scope 的 key 能提交/查询/取消三类白名单长任务；
+快照刷新、OKR 同步、凭据 / 账号 / 连接器管理等写操作仍然一律不暴露。
 
 - 传输：零依赖自实现的 **Streamable HTTP 子集**（POST JSON-RPC 单端点 + `Mcp-Session-Id` 会话；GET SSE 第一期不做，405 + `Allow`，spec 允许）
 - 鉴权主门：`Authorization: Bearer owk_…`（`?key=` 兜底）；桥的 `X-Open-Workbench` 头对该路由豁免，Bearer 是唯一门——**不依赖回环信任**，为部署到 MacMini / 服务器留好口子（见「部署」节）
-- 目录：**20 个只读工具**，由 `scripts/lib/live/registry.js`（7 个 live 通道）与静态清单（快照 / 知识库 / 日周报 / 元信息）运行时生成，单一事实源
+- 目录：**24 个工具**（20 个只读 + 4 个任务面），由 `scripts/lib/live/registry.js`（7 个 live 通道）与静态清单（快照 / 知识库 / 日周报 / 元信息 / 任务）运行时生成，单一事实源
 - 开关：`config.json` → `mcp.service.enabled`（默认 `auto`＝有未吊销 key 即开，无则 404 隐藏）
 
 模块边界：[scripts/lib/mcpserver/](../scripts/lib/mcpserver/)（index / protocol / tools / keys / audit），
@@ -87,7 +87,7 @@ curl -sS -X POST http://127.0.0.1:8765/mcp/service -H "Authorization: Bearer $KE
 | `-32004` | 401 | API KEY 缺失或无效（带 `WWW-Authenticate: Bearer realm="open-workbench-mcp"`） |
 | `-32005` | 429 | 每 key 令牌桶限流（带 `Retry-After: 5`） |
 
-## 工具目录（20 个，全部只读）
+## 工具目录（24 个：20 只读 + 4 任务面）
 
 live 六工具直连 `/live` 网关（缓存 / 上游 MCP / 降级链与页面口径完全一致），返回统一包络
 `{ok, id, via: live|cache|stale|offline, at, ageMs, ttlMs, channel, data, note}`，`via` 标注数据新鲜度来源；
@@ -115,17 +115,39 @@ live 六工具直连 `/live` 网关（缓存 / 上游 MCP / 降级链与页面�
 | `sa_health_state` | meta | — | 三类健康快照（CLI / MCP / Cookie） |
 | `sa_freshness` | meta | — | 快照与 live 缓存新鲜度 |
 | `sa_catalog` | meta | — | 本服务目录自述（live 面 + 快照 + scope 清单） |
+| `sa_task_submit` | task | **kind**, ref?, priority?, by? | 提交白名单长任务（同 kind + ref 去重），返回 job.id |
+| `sa_task_get` | task | **id** | 查询 Agent 提交的长任务状态 / 进度 / 结果 |
+| `sa_task_cancel` | task | **id**, by? | 取消排队中 / 执行中的 Agent 任务 |
+| `sa_task_list` | task | state?, limit? | 列本机 Agent 任务（默认 20 条，≤50） |
 
 **明确不暴露**：`/sync-dry|confirm`、`/okr-progress`、auth / profile、AgentLoop 凭据、`/users`、
-MCP 连接器管理（`/mcp/server`）、`/live/auth`、`kb/config` PUT、`report/save|draft|send`、`notify/read|test`。
+MCP 连接器管理（`/mcp/server`）、`/live/auth`、`kb/config` PUT、`report/save|draft|send`、`notify/read|test`，
+以及任何未在下列白名单内的任务 kind。
 出站纪律：note / 错误串过 `redact()`，单次文本 ≤512KB。
+
+## 任务面（scope: task）
+
+外部 Agent 只能提交桥内**已注册执行器**的三类任务；资源租约由 kind 推导，调用方不能自选
+（避免占住 refresh / login 等共享写路径）：
+
+| kind | 资源 | 动作 |
+|---|---|---|
+| `reply.triage.run` | qodercli | 待回复候选 triage 全量重跑 |
+| `crs.scan` | dws | CRS 自动报备扫描 |
+| `report.weekly` | dws + qodercli | 双周报生成 / 发送（BUSY 时让路） |
+
+- 去重：同 `kind + ref` 的 queued / running 任务直接返回已有 job，吸收 Agent 重试风暴。
+- 隔离：`by` 统一加 `agent:` 前缀，`get / cancel / list` 只作用于 Agent 任务，本机页面任务不外露。
+- `ref` 只是 ≤200 字业务引用标签，正文与凭据不落 `jobs.json`；结果结构由执行器回写（≤4KB）。
+- 队列开关沿用 `OW_JOBS=off` / `jobs.mode:'off'`；关停时任务工具返回 `disabled`，只读面不受影响。
+- 突发流量由 key 的令牌桶兜底（`--capacity` / `--refill`），单 key 默认 20 次 / 0.2 次每秒。
 
 ## KEY 模型（多 key + scope + 审计）
 
 - 存储 `~/.open-workbench/mcp-keys.json`（0600，`config.secureWrite`）：只存 **sha256 哈希 + 前 8 位 hint**，明文仅 add 时输出一次；手工损坏容错（坏记录丢弃，不拖垮其余 key）
 - 热重载：桥按 mtime 缓存 key 文件，**CLI 吊销 / 新增下一请求即生效**，无需重启桥。
   `enabled=auto`（默认）下吊销**最后一枚**有效 key 后服务回到 404 隐藏（整个端点不可见）；要让端点恒在、吊销后恒 401，设 `mcp.service.enabled: true`
-- scope 五枚举 `live / snapshot / kb / report / meta`（缺省全量）：`tools/list` 按 scope 过滤，越权调用 403 + `-32003`
+- scope 六枚举 `live / snapshot / kb / report / meta / task`（缺省全量）：`tools/list` 按 scope 过滤，越权调用 403 + `-32003`
 - 限流：每 key 独立令牌桶（默认 capacity 20 / refill 0.2/s，`--capacity` / `--refill` 可调）；与页面 /live 面的桶分层
 - 审计 `~/.open-workbench/mcp-audit/current.jsonl`：每行 `{at, k(keyId), n(名称), m(方法), t(工具), ok, http, ms}`；
   401 失败尝试也记（`k:null`）；不含任何 key 材料；>2MB 轮转保 5 份
@@ -133,6 +155,7 @@ MCP 连接器管理（`/mcp/server`）、`/live/auth`、`kb/config` PUT、`repor
 
 ```bash
 node scripts/mcpkeys.js add --name deepseek --scopes snapshot,kb --note '只读快照与知识库'
+node scripts/mcpkeys.js add --name agent --scopes task --note '只允许提交白名单长任务'
 node scripts/mcpkeys.js list                      # 人读表格；--json 给脚本
 node scripts/mcpkeys.js revoke qoder              # id / hint / 完整 key / 名称皆可
 node scripts/mcpkeys.js audit --key 2 --limit 50  # 按 keyId 过滤追溯
@@ -146,10 +169,10 @@ node scripts/mcpkeys.js snippet --key owk_…       # 再出一次接入片段�
   Bearer 成为唯一主门，无 key 恒 401。
 - **浏览器跨源三重拦截**：无 key 401；CORS 预检 `Access-Control-Allow-Headers` 不回显 `Authorization`（跨源预检必失败）；
   非 `application/json` 的 Content-Type 415。再加上桥的 Origin 回环检查，网页侧无法静默拿到数据。
-- **只读红线**：工具目录是白名单制，写路由零接线；测试反向断言目录不含写面工具（`test/mcpserver_tools.test.js`）。
+- **只读红线**：工具目录是白名单制；写面只有 `task` scope 的 4 个任务工具，策略在 `scripts/lib/tasks/inbound.js`（kind 白名单 + 资源推导 + agent 隔离），测试反向断言数据面不含写工具、任务面不含其它写面（`test/mcpserver_tools.test.js`）。
 - **快照沙箱**：`vm.createContext({window:{}})` 求值自产 `data/*.js`，1s 超时，无 require / process；
   `path` 点取不穿透原型链。
-- **隐私边界（重要）**：一枚 key ＝ 授予该工作台**全部只读数据面**（客户画像 / OKR / 商务项目 / 知识库 / 日周报）。
+- **隐私边界（重要）**：一枚 key ＝ 授予该工作台**全部只读数据面**（客户画像 / OKR / 商务项目 / 知识库 / 日周报）；勾上 `task` 时另含三条白名单长任务的提交权。
   对外发放前用 `--scopes` 最小化、`revoke` 可随时收回，审计可逐次追溯。key 文件、审计日志都在 `~/.open-workbench/`（仓库外）。
 
 ## 部署（MacMini / 服务器）
