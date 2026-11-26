@@ -200,11 +200,8 @@
    * 域内可见页全隐藏时域入口一并隐藏；system 域 hidden 不进侧栏，统一由头像菜单与 ⌘K 承载。 */
   const MODULES = [
     { id: 'cockpit', t: '驾驶舱', ico: '◎', d: '今天先看什么：待办清单、经营盘面、今日行动与团队动向', pages: ['index', 'todo'] },
-    { id: 'customer', t: '客户经营', ico: '◈', d: '把客户往前推：客户全生命周期（含客户盘面）、方案工坊、拓新雷达与 AI 资讯', pages: ['lifecycle', 'presales', 'leads', 'ainews'] },
     { id: 'comm', t: '沟通协作', ico: '✉', d: '谁在等我：待回复、钉钉与微信三渠道', pages: ['msgcenter', 'dingtalk', 'wechat', 'reply-workflow'] },
-    { id: 'work', t: '汇报复盘', ico: '❒', d: '做了什么、怎么汇报：工作台账、日周报与团队周报', pages: ['workflow', 'report', 'team'] },
     { id: 'knowledge', t: '知识资产', ico: '▤', d: '找答案、找弹药：问答、知识库、本体图谱与案例库（下设工业软件 / 千问办公 / 案例索引）；IPD 等专题认知由插件市场按需安装', pages: ['ask', 'kb', 'ontology', 'cases', 'industry', 'qwc', 'intel', 'pet'] },
-    { id: 'goal', t: '目标战略', ico: '⊙', d: '方向与目标对齐：OKR、战略方向与我的学习', pages: ['okr', 'strategy', 'learn'] },
     { id: 'system', t: '系统', ico: '⚙', d: '环境入口 / 数据源 / 健康 / 日志合并为一个系统工作台（头像菜单 / ⌘K 可达）', pages: ['env', 'datasource', 'arch', 'health', 'logs', 'setup', 'profile', 'settings', 'access'], hidden: true }
   ];
   const MODULE_T = {};      /* 域 id → 域标题 */
@@ -242,17 +239,10 @@
   const PAGES = [
     { id: 'index', file: 'index.html', t: '驾驶舱', ico: '◎', grp: 'cockpit' },
     { id: 'todo', file: 'todo.html', t: '待办清单', ico: '☑', cap: 'todo', grp: 'cockpit' },
-    { id: 'lifecycle', file: 'lifecycle.html', t: '客户全生命周期', ico: '◇', grp: 'customer' },
-    { id: 'presales', file: 'presales.html', t: '方案工坊', ico: '✎', grp: 'customer' },
-    { id: 'leads', file: 'leads.html', t: '拓新雷达', ico: '⌖', cap: 'leads', grp: 'customer' },
-    { id: 'ainews', file: 'ainews.html', t: 'AI 资讯', ico: '✧', cap: 'ainews', grp: 'customer' },
     { id: 'msgcenter', file: 'msgcenter.html', t: '消息中心', ico: '✉', grp: 'comm' },
     { id: 'dingtalk', file: 'dingtalk.html', t: '钉钉办公', ico: '❖', cap: 'dingtalk', grp: 'comm' },
     { id: 'wechat', file: 'wechat.html', t: '微信办公', ico: '✆', cap: 'wechat', grp: 'comm' },
     { id: 'reply-workflow', file: 'reply-workflow.html', t: '回复工作流', ico: '⎇', tab: false, grp: 'comm' },
-    { id: 'workflow', file: 'workflow.html', t: '工作流蓝图', ico: '⌁', grp: 'work' },
-    { id: 'report', file: 'report.html', t: '日周报', ico: '❒', cap: 'report', grp: 'work' },
-    { id: 'team', file: 'team.html', t: '团队管理', ico: '⚑', cap: 'team', grp: 'work' },
     { id: 'ask', file: 'ask.html', t: '工作台问答', ico: '◐', grp: 'knowledge' },
     { id: 'kb', file: 'kb.html', t: '知识库', ico: '▤', cap: 'kb', grp: 'knowledge' },
     { id: 'ontology', file: 'ontology.html', t: '本体管理', ico: '⌬', cap: 'ontology', grp: 'knowledge' },
@@ -263,9 +253,6 @@
     { id: 'qwc', file: 'cases.html#/qwc', t: '千问办公', ico: '◫', cap: 'qwc', grp: 'knowledge', sub: 'cases' },
     { id: 'intel', file: 'cases.html#/intel', t: '案例索引', ico: '⌗', cap: 'intel', grp: 'knowledge', sub: 'cases' },
     { id: 'pet', file: 'pet.html', t: '小橙', ico: '◕', tab: false, grp: 'knowledge' },
-    { id: 'okr', file: 'okr.html', t: 'OKR 目标', ico: '⊙', cap: 'okr', grp: 'goal' },
-    { id: 'strategy', file: 'strategy.html', t: '战略方向', ico: '✦', grp: 'goal' },
-    { id: 'learn', file: 'learn.html', t: '我的学习', ico: '✎', grp: 'goal' },
     { id: 'env', file: 'env.html', t: '环境入口', ico: '⌂', grp: 'system' },
     { id: 'datasource', file: 'datasource.html', t: '数据源', ico: '⊞', grp: 'system' },
     { id: 'arch', file: 'arch.html', t: '数据流架构', ico: '⤳', tab: false, grp: 'system' },
@@ -613,7 +600,7 @@
   (function mergePluginRegistry() {
     const reg = CAPS && CAPS.registry;
     if (!reg || location.protocol === 'file:') return;
-    const sysAt = MODULES.findIndex(function (m) { return m.id === 'system'; });
+    let sysAt = MODULES.findIndex(function (m) { return m.id === 'system'; });
     (reg.modules || []).forEach(function (m) {
       if (MODULE_T[m.id]) return;
       MODULES.splice(sysAt >= 0 ? sysAt++ : MODULES.length, 0, { id: m.id, t: m.t, ico: m.ico, d: m.d || '', pages: [], plugin: m.plugin });

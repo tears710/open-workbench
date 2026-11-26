@@ -30,8 +30,8 @@ test('词典：中英双语声明，en-US 标题非空', () => {
 test('en-US 覆盖全部产品域与页面，且无过期 key', () => {
   const modules = idsOf('MODULES');
   const pages = idsOf('PAGES');
-  assert.ok(modules.length >= 7, '域数量异常：' + modules.length);
-  assert.ok(pages.length >= 30, '页面数量异常：' + pages.length);
+  assert.ok(modules.length >= 4, '域数量异常：' + modules.length);
+  assert.ok(pages.length >= 20, '页面数量异常：' + pages.length);
   for (const id of modules) assert.ok(DICT['en-US'].modules[id], '缺域翻译：' + id);
   for (const id of pages) assert.ok(DICT['en-US'].pages[id], '缺页面翻译：' + id);
   for (const id of Object.keys(DICT['en-US'].modules)) assert.ok(modules.includes(id), '多余域翻译：' + id);

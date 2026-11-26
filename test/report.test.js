@@ -14,6 +14,7 @@ const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'sa-report-root-'));
 process.env.OW_ROOT = tmpRoot;
 process.env.OW_HOME = fs.mkdtempSync(path.join(os.tmpdir(), 'sa-report-home-'));
 
+const P = require('./_pages');
 const report = require('../scripts/lib/report');
 
 function writeCfg(obj) {
@@ -216,7 +217,7 @@ test('act weekly-send：触发 weekly 触发器 / 冷却 / 未配置触发器 / 
 });
 
 test('report.js / bridge.js 周报立即生成接线：确认 → POST → 冷却 → 目录对账（不触发真实任务）', () => {
-  const page = fs.readFileSync(path.join(__dirname, '..', 'assets', 'pages', 'report.js'), 'utf8');
+  const page = P.readPageJs('report');
   assert.match(page, /btn\('rwSend'/, '周报任务卡片有「立即生成双周报」按钮');
   assert.match(page, /S\.bridge\.post\('\/report\/weekly-send'/, '走桥 POST');
   assert.match(page, /applyCool\('weekly-send', 5 \* 60 \* 1000\)/, '触发后 5 分钟冷却');
@@ -743,7 +744,7 @@ test('act ppl-ai：node 校验 / weekly 未配置 / fresh 透传', async () => {
 });
 
 test('report.js / bridge.js PPL AI + 右侧收起接线（不调真实模型）', () => {
-  const page = fs.readFileSync(path.join(__dirname, '..', 'assets', 'pages', 'report.js'), 'utf8');
+  const page = P.readPageJs('report');
   assert.match(page, /COL_KEY = 'sa\.report\.col'/);
   assert.match(page, /dataset\.col = k/);
   assert.match(page, /classList\.toggle\('is-col'/);

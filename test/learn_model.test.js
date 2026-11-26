@@ -13,6 +13,7 @@ const vm = require('node:vm');
 const root = path.join(__dirname, '..');
 const read = p => fs.readFileSync(path.join(root, p), 'utf8');
 const MODEL = require('../assets/models/learn-model.js');
+const P = require('./_pages');
 
 function loadData() {
   const sandbox = { window: {} };
@@ -248,12 +249,15 @@ test('导出：Markdown 带目标 / 节点 / 书签 / 笔记；JSON 只含归一
 });
 
 test('页面接线：导航归属目标战略、插件一对一、滚动与数据脚本就位', () => {
-  const core = read('assets/components/core.js');
-  const pagesBlock = core.match(/const PAGES = \[([\s\S]*?)\n  \];/);
-  assert.ok(pagesBlock, 'core.js 应存在 PAGES 数组');
-  assert.match(pagesBlock[1], /\{ id: 'learn', file: 'learn\.html', t: '我的学习'/, 'PAGES 应登记 learn');
-  const goal = core.match(/\{ id: 'goal',[\s\S]*?pages: \[([^\]]*)\]/);
-  assert.ok(goal && /'learn'/.test(goal[1]), '目标战略域应包含 learn 页');
+  const catalog = Object.values(require('fs').readdirSync(path.join(__dirname, '..', 'plugins')))
+    .map(d => path.join(__dirname, '..', 'plugins', d, 'plugin.json'))
+    .filter(fs.existsSync)
+    .map(f => JSON.parse(fs.readFileSync(f, 'utf8')));
+  const learnPack = catalog.filter(m => (m.pages || []).some(p => p.id === 'learn'))[0];
+  assert.ok(learnPack, '插件包应声明 learn 页');
+  const learnPage = learnPack.pages.filter(p => p.id === 'learn')[0];
+  assert.equal(learnPage.file, 'learn.html');
+  assert.equal(learnPage.module, 'goal', 'learn 归属目标战略域');
 
   const plugins = read('assets/models/plugins-model.js');
   assert.match(plugins, /\{ id: 'learn', core: false, guide: null, d: '/, '插件注册表应一对一登记 learn');
@@ -266,15 +270,15 @@ test('页面接线：导航归属目标战略、插件一对一、滚动与数�
     || /body:is\(\[data-page="ask"\],\[data-page="agents"\],\[data-page="agentloop"\]\) \.main\{/.test(css);
   assert.ok(knowsLearn, 'learn 页应走整页滚动，不被一屏壳锁死');
 
-  const html = read('pages/learn.html');
+  const html = P.readPage('learn');
   assert.match(html, /<body data-page="learn">/);
   assert.match(html, /\.\.\/assets\/css\/learn\.css/);
   assert.match(html, /\.\.\/assets\/data\/learn-books\.js/, '静态书目数据应随页加载');
   const modelAt = html.indexOf('../assets/models/learn-model.js');
-  const pageAt = html.indexOf('../assets/pages/learn.js');
+  const pageAt = html.indexOf('/assets/pages/learn.js');
   assert.ok(modelAt > 0 && pageAt > modelAt, '纯逻辑模型须先于页面脚本加载');
 
-  const page = read('assets/pages/learn.js');
+  const page = P.readPageJs('learn');
   assert.match(page, /S\.userKey\(KEY\)/, '个人数据按用户隔离');
   assert.match(page, /sa\.learn/);
   assert.match(page, /esc\(safeUrl\(b\.link\)\)/, '书目外链必须经 safeUrl');

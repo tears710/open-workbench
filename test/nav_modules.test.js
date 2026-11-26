@@ -45,11 +45,11 @@ const modules = parseModules();
 const pages = parsePages();
 const pageById = Object.fromEntries(pages.map(p => [p.id, p]));
 
-test('产品域：6 个核心可见域 + 1 个系统域，标题与 id 唯一（插件域运行期并入）', () => {
-  assert.equal(modules.length, 7, '核心应为 6 个产品域 + system');
+test('产品域：3 个核心可见域 + 1 个系统域，标题与 id 唯一（插件域运行期并入）', () => {
+  assert.equal(modules.length, 4, '核心应为 3 个产品域 + system');
   const visible = modules.filter(m => !m.hidden);
-  assert.deepEqual(visible.map(m => m.t), ['驾驶舱', '客户经营', '沟通协作', '汇报复盘', '知识资产', '目标战略']);
-  assert.ok(!modules.some(m => m.id === 'agent'), '数字员工域应迁出核心，由插件包声明');
+  assert.deepEqual(visible.map(m => m.t), ['驾驶舱', '沟通协作', '知识资产']);
+  for (const id of ['customer', 'work', 'goal', 'agent']) assert.ok(!modules.some(m => m.id === id), id + ' 域应迁出核心，由插件包声明');
   assert.equal(new Set(modules.map(m => m.id)).size, modules.length, '域 id 不可重复');
   assert.equal(new Set(modules.map(m => m.t)).size, modules.length, '域标题不可重复');
   for (const m of modules) {
@@ -101,7 +101,7 @@ test('域内 Tab：可见域至少有一个 Tab 页，system 运维四页合并�
   for (const id of ['setup', 'profile', 'settings']) {
     assert.equal(pageById[id].tab, false, '配置 / 身份页不应进系统 Tab 条：' + id);
   }
-  assert.ok(pages.filter(p => p.tab).length >= 21, '域内 Tab 页数量异常偏少');
+  assert.ok(pages.filter(p => p.tab).length >= 14, '域内 Tab 页数量异常偏少');
 });
 
 test('导航接线：boot 注入域内 Tab 条，头像菜单覆盖系统入口', () => {

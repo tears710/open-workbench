@@ -7,6 +7,7 @@ const path = require('node:path');
 
 const M = require('../assets/models/ledger-model');
 const root = path.join(__dirname, '..');
+const P = require('./_pages');
 const NOW = Date.UTC(2026, 10, 2, 12, 0, 0); // 2026-11-02
 const DAY = 86400000;
 
@@ -129,11 +130,11 @@ test('overview：团队负责人看全队，个人只看名下；KPI 与成员�
 });
 
 test('页面与刷新组接线：台账脚本、子 Tab、钉钉群深链、刷新器齐全', () => {
-  const html = fs.readFileSync(path.join(root, 'pages', 'lifecycle.html'), 'utf8');
+  const html = P.readPage('lifecycle');
   assert.match(html, /assets\/models\/ledger-model\.js/);
   assert.match(html, /data\/customer_ledger\.js/);
 
-  const page = fs.readFileSync(path.join(root, 'assets', 'pages', 'lifecycle.js'), 'utf8');
+  const page = P.readPageJs('lifecycle');
   assert.match(page, /id: 'ledger', t: '客户台账'/);
   assert.match(page, /data-ledger-view="overview"/);
   assert.match(page, /data-ledger-person=/);

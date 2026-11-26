@@ -12,13 +12,12 @@ const path = require('node:path');
 const root = path.join(__dirname, '..');
 const read = p => fs.readFileSync(path.join(root, p), 'utf8');
 const MODEL = require('../assets/models/atoms-model.js');
+const P = require('./_pages');
 const caps = require('../scripts/lib/caps');
 
 function parsePages() {
-  const core = read('assets/components/core.js');
-  const block = core.match(/const PAGES = \[([\s\S]*?)\n  \];/);
-  assert.ok(block, 'core.js 应存在 PAGES 数组');
-  return Array.from(block[1].matchAll(/\{ id: '([\w-]+)'/g)).map(m => m[1]);
+  const ids = P.pageIds();
+  return ids.filter(function (id, i) { return ids.indexOf(id) === i; });
 }
 
 test('原子注册表：id 唯一、影响页面真实存在、依赖能力真实存在', () => {
@@ -207,15 +206,15 @@ test('页面接线：使用原子的页面先加载模型与组件，再加载�
     ['lifecycle', 'lifecycle'], ['cases', 'cases'], ['dingtalk', 'dingtalk'], ['team', 'team'],
     ['leads', 'leads'], ['datasource', 'datasource'], ['settings', 'settings']];
   for (const [id, script] of pages) {
-    const html = read('pages/' + id + '.html');
+    const html = P.readPage(id);
     const a = html.indexOf('../assets/models/atoms-model.js');
     const b = html.indexOf('../assets/components/atoms.js');
-    const c = html.indexOf('../assets/pages/' + script + '.js');
+    const c = html.indexOf('/assets/pages/' + script + '.js');
     assert.ok(a >= 0 && b >= 0, id + ' 未加载原子层');
     assert.ok(a < b && b < c, id + ' 原子层加载顺序错误（模型 → 组件 → 页面）');
   }
   /* 页面不得再各自拼客户 chip / 案例卡 / 收件箱条目 */
   for (const [id, bad] of [['lifecycle', /data-cust="/], ['cases', /data-cust="/], ['msgcenter', /function dispatchHtml\(/]]) {
-    assert.doesNotMatch(read('assets/pages/' + id + '.js'), bad, id + ' 仍保留旧的手工标记');
+    assert.doesNotMatch(P.readPageJs(id), bad, id + ' 仍保留旧的手工标记');
   }
 });

@@ -4,20 +4,17 @@
 <meta charset="UTF-8" />
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; media-src 'self' data: blob: https:; connect-src 'self' http://127.0.0.1:* ws://127.0.0.1:* http://localhost:* ws://localhost:*; frame-src 'self' https:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>方案工坊 · 个人本体工作台</title>
+<title>AI 资讯 · 个人本体工作台</title>
 <link rel="stylesheet" href="../assets/css/app.css" />
-<link rel="stylesheet" href="../assets/css/presales.css" />
 <script src="../data/_site.js"></script>
 <script src="../data/_caps.js"></script>
 <script src="../data/health.js" onerror="window.__SA_HEALTH_ERR__=1"></script>
+<script src="../data/ai-news.js" onerror="window.__AINEWS_ERR__=1"></script>
+<script src="../data/ai-news-status.js" onerror="window.__AINEWS_STATUS_ERR__=1"></script>
 <script src="../data/data.js" onerror="window.__SA_DATA_ERR__=1"></script>
 <script src="../data/demo_alias.js" onerror="window.__DEMO_ALIAS_ERR__=1"></script>
-<script src="../data/sysstatus.js" onerror="window.__SYS_STATUS_ERR__=1"></script>
-<script src="../data/minutes.js" onerror="window.__MINUTES_ERR__=1"></script>
-<script src="../data/presales-classify.js" onerror="window.__PRESALES_CLASSIFY_ERR__=1"></script>
-<script src="../data/presales-runs.js" onerror="window.__PRESALES_RUNS_ERR__=1"></script>
 </head>
-<body data-page="presales">
+<body data-page="ainews">
 <div class="app">
   <aside class="side">
     <div class="brand">
@@ -41,7 +38,7 @@
         <button class="mbtn" id="mbtn" aria-label="打开导航" aria-expanded="false" title="导航">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h13"/></svg>
         </button>
-        <h2 id="title">方案工坊</h2>
+        <h2 id="title">AI 资讯</h2>
       </div>
       <div class="meta">
         <button class="kbtn" id="kbtn" aria-label="打开命令面板" title="命令面板（⌘K）">
@@ -55,28 +52,23 @@
 
     <div class="wrap">
       <section>
-        <p class="lead"><b>方案工坊</b><span class="ti" tabindex="0" aria-label="方案工坊说明" data-tip-html="#tip-ps-lead"></span></p>
-        <div id="tip-ps-lead" hidden>把钉钉 AI 听记整理成可交付的售前方案：全部听记统一入库（只取摘要、待办、参会人，不取转写原文）→ 本机模型提炼需求卡 → 你逐项核对确认 → 派给 Multica 解决方案小队或先用 Archify 拉出客户需求架构。云端派发是显式动作：勾选确认后才建单；需求卡与派发正文不含个人姓名与摘要原文。</div>
-        <div id="psNote"></div>
+        <div class="pg-head">
+          <p class="lead"><b>AI 资讯</b><span class="ti" tabindex="0" aria-label="AI 资讯说明" data-tip="来源：钉钉 AI 表格「拓新客户清单 / 原始数据」（lead-radar 抓取的外部信源）· 只读。&#10;&#10;过滤口径：AI 产业宽口径——大模型 / 智能体 / 算力与芯片 / AI 基础设施 / 具身智能 / 机器人 / 自动驾驶 / AI 公司融资并购 / 政策与研究；宏观、行情、财报与重复转载已剔除。&#10;&#10;表内「商机方向初判」是线索判定，不是 AI 相关性判定（AI 垂类信源的新闻普遍被标成「不相关」），因此本页不采用。点击标题打开原文。"></span></p>
+          <div class="dt-kstrip pg-kstrip" id="anKpis"></div>
+        </div>
+        <div id="anNote"></div>
 
-        <div class="ps-shell">
-          <aside class="card ps-rail">
-            <div class="ps-rail-h"><b>AI 听记</b><span id="psRailCount">—</span></div>
-            <div class="ps-tools">
-              <input id="psQ" type="search" placeholder="搜索会议标题 / 关键词…" aria-label="搜索听记" />
-              <div class="ps-chips" id="psChips"></div>
-              <div class="ps-cls" id="psCls"></div>
-            </div>
-            <div class="ps-list" id="psMinutes"></div>
-          </aside>
-
-          <div class="ps-main">
-            <div id="psDemoBar"></div>
-            <div id="psRuns"></div>
-            <div class="ps-steps" id="psSteps" role="tablist" aria-label="方案流程"></div>
-            <div id="psPanel"></div>
+        <div class="an-tools">
+          <div class="toolbar" id="anBar" style="margin-bottom:0"></div>
+          <div class="an-tools-r">
+            <select class="an-sel" id="an-src" aria-label="按信源筛选"></select>
+            <input class="ct-search an-q" id="an-q" placeholder="搜索标题 / 摘要 / 企业…" aria-label="搜索资讯">
           </div>
         </div>
+
+        <div class="an-feed" id="anFeed" aria-live="polite"></div>
+
+        <div class="note" id="anFoot"></div>
       </section>
     </div>
   </main>
@@ -87,6 +79,6 @@
 <script src="../assets/components/demo-mode.js"></script>
 <script src="../assets/i18n.js"></script>
 <script src="../assets/components/core.js"></script>
-<script src="../assets/pages/presales.js"></script>
+<script src="/plugin-asset/sales/assets/pages/ainews.js"></script>
 </body>
 </html>

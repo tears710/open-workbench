@@ -11,6 +11,7 @@ const vm = require('node:vm');
 
 const ROOT = path.join(__dirname, '..');
 const read = fp => fs.readFileSync(path.join(ROOT, fp), 'utf8');
+const P = require('./_pages');
 const MODEL = require('../assets/models/datasource-model');
 
 test('数据源登记：custusage 组 / custUsage 能力位 / 每日自动 / FBI 616045 通道行', () => {
@@ -59,13 +60,13 @@ test('用户空间：个人快照与 inbox/缓存随人切换', () => {
 });
 
 test('页面引脚本：lifecycle.html 在 cust_profiles 之后加载 cust_usage.js', () => {
-  const html = read('pages/lifecycle.html');
+  const html = P.readPage('lifecycle');
   assert.match(html, /data\/cust_profiles\.js[^]*data\/cust_usage\.js/, '顺序：客户池先于云资源用量');
   assert.match(html, /cust_usage\.js" onerror="window\.__CUST_USAGE_ERR__=1"/, '缺快照可观测');
 });
 
 test('lifecycle 页面契约：usage 子 Tab 受能力位与数据双重门控，深链与搜索接通', () => {
-  const js = read('assets/pages/lifecycle.js');
+  const js = P.readPageJs('lifecycle');
   assert.match(js, /function usageOn\(\) \{ return S\.capState\('custUsage'\) !== 'disabled' && !!usageData\(\); \}/, '能力位 + 数据双重门控');
   assert.match(js, /if \(usageOn\(\)\) blocks\.push\(\{\s*id: 'usage'/, '云资源用量作为独立子 Tab 挂入 D 阶段');
   assert.match(js, /\['board', 'card', 'ledger', 'usage', 'resledger', 'maas'\]/, '#grow:usage / #grow:resledger 深链白名单');

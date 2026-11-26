@@ -8,6 +8,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const ROOT = path.join(__dirname, '..');
+const P = require('./_pages');
 const read = fp => fs.readFileSync(path.join(ROOT, fp), 'utf8');
 
 function esc(s) {
@@ -269,7 +270,7 @@ test('T1.1：chips 以 custOpenable 判定（画像∪池），抽屉接 cust.ba
   assert.match(read('assets/models/atoms-model.js'), /function custChip\(key, opts\)/);
   const home = read('assets/pages/home.js');
   assert.match(home, /S\.atom\.custChip\(name/, '驾驶舱 chip 走原子组件');
-  const lifecycle = read('assets/pages/lifecycle.js');
+  const lifecycle = P.readPageJs('lifecycle');
   assert.match(lifecycle, /S\.atom\.custChip\(key/, '生命周期 chip 走原子组件');
   const cases = read('assets/pages/cases.js');
   assert.match(cases, /S\.atom\.caseCard|S\.atom\.custChip/, '案例页渲染走原子组件');
@@ -279,7 +280,7 @@ test('T1.1：chips 以 custOpenable 判定（画像∪池），抽屉接 cust.ba
  * okr.js 为 IIFE，纯函数切源求值（同 extractCoreFn 模式）；
  * LIVE/snapVal 以参数注入，验证对账基线的优先级与 gone 语义。 */
 function extractOkrFn(name, deps) {
-  const src = read('assets/pages/okr.js');
+  const src = P.readPageJs('okr');
   const m = src.match(new RegExp('function ' + name + '\\([\\s\\S]*?\\n  \\}'));
   assert.ok(m, 'okr.js 中存在 ' + name);
   return new Function(...Object.keys(deps || {}), 'return (' + m[0] + ');')(...Object.values(deps || {}));
@@ -319,7 +320,7 @@ test('T1.2：baseVal 对账基线——实时优先、目标消失 → gone、�
     if (field === 'targetValue' || field === 'unit') return (k.indicator || {})[field];
     return undefined;
   };
-  const src = read('assets/pages/okr.js');
+  const src = P.readPageJs('okr');
   const lnSrc = src.match(/function liveNode\([\s\S]*?\n  \}/)[0];
   const lvSrc = src.match(/function liveVal\([\s\S]*?\n  \}/)[0];
   const bvSrc = src.match(/function baseVal\([\s\S]*?\n  \}/)[0];
@@ -348,7 +349,7 @@ test('T1.2：baseVal 对账基线——实时优先、目标消失 → gone、�
 });
 
 test('T1.2：liveDrift 差异计数（变更/新增/快照多出）', () => {
-  const src = read('assets/pages/okr.js');
+  const src = P.readPageJs('okr');
   const dSrc = src.match(/function liveDrift\([\s\S]*?\n  \}/)[0];
   const OKR = { objectives: [
     { id: 'o1', title: 'O旧标题', desc: '', weight: 100, keyResults: [
@@ -376,13 +377,13 @@ test('T1.2：liveDrift 差异计数（变更/新增/快照多出）', () => {
 });
 
 test('T1.2：okr 页接线源码断言（live 条挂载 / syncStats 走 baseVal / need_auth 人工授权不自动续期）', () => {
-  const src = read('assets/pages/okr.js');
+  const src = P.readPageJs('okr');
   assert.match(src, /bind\(el, 'okr\.mine', \{ executorWorkNo: wn \}/, 'bind okr.mine 带工号');
   assert.match(src, /S\.loadLive\(\)\.then\(function \(\) \{ mountLiveBar\(\); \}\)/, '桥在线才动态加载 live.js 并挂载');
   assert.match(src, /const cur = baseVal\(e\.oId, e\.krId, e\.field\)/, 'syncStats 用对账基线');
   assert.match(src, /对账基线：/, '编辑条标注基线来源');
   assert.match(src, /data-lv-auth/, '快照回落 + need_auth 时保留「去授权」入口');
-  const html = read('pages/okr.html');
+  const html = P.readPage('okr');
   assert.match(html, /id="okrLiveBar"/, 'okr.html 有实时基线条挂载点');
   const gw = read('scripts/lib/live/index.js');
   assert.match(gw, /\{ \[ch\.paramKey\]: args \}/, '网关 paramKey 包裹（constArgs 留顶层）');
@@ -472,7 +473,7 @@ test('T1.3：接线源码断言（registry ppl.custPipe / 抽屉管线分区 / c
   assert.match(core, /'ppl\.custPipe', \{ customer: key \}/, 'bind 传客户短名');
   assert.match(core, /bizErrHtml\(r\.data\)/, 'T1.1 快照静默路径也过业务错误识别');
   assert.match(core, /insertAdjacentHTML\('afterbegin', err\)/, '业务错误保留快照内容（注记置顶，不整段替换）');
-  const cust = read('assets/pages/lifecycle.js');
+  const cust = P.readPageJs('lifecycle');
   assert.match(cust, /bind\(el, 'cust\.overview'/, '客户盘面（生命周期 D 阶段）bind 总览面');
   assert.match(cust, /S\.bizErrHtml\(d\) \|\| S\.overviewHtml\(d\)/, '总览渲染含业务错误识别');
   assert.match(cust, /id="custLiveBar"/, '客户盘面有实时条挂载点');
@@ -549,10 +550,10 @@ test('T2.2：/events SSE 桥端（X-Open-Workbench 豁免 + bus 扇出 + 消费�
   assert.match(wliv, /scanInstances/, 'LIVE 实例自动扫描发现');
   assert.match(wliv, /--watch/, 'LIVE 支持常驻监听模式');
   assert.match(wliv, /worklog_collect\.js/, 'LIVE 复用 collect 采集口径（sourceKey 同形）');
-  const wfHtml = read('pages/workflow.html');
+  const wfHtml = P.readPage('workflow');
   assert.match(wfHtml, /\..\/data\/worklog-live\.js/, 'workflow 页挂 LIVE 快照');
   assert.match(wfHtml, /id="wfLive"/, 'workflow 页有 LIVE 待复核区容器');
-  const wfJs = read('assets/pages/workflow.js');
+  const wfJs = P.readPageJs('workflow');
   assert.match(wfJs, /renderLive/, 'workflow 页渲染 LIVE 区');
   const bus = read('scripts/lib/live/bus.js');
   assert.match(bus, /text\/event-stream/, 'SSE Content-Type');
@@ -590,10 +591,8 @@ test('T2.2：前端 SSE 单例 + 钉钉页 LIVE 徽标（点击加载，不自�
  *   ③ 新接线（ppl.myProjects → lifecycle、dingtalk.recentDocs → dingtalk）源码断言，
  *      含 ping 门禁（file:// 纯快照阅读模式不出现实时区块）与归一/业务错误呈现。 */
 function frontendSources() {
-  const pages = fs.readdirSync(path.join(ROOT, 'assets/pages'))
-    .filter(f => f.endsWith('.js')).map(f => 'assets/pages/' + f);
-  /* 只查消费层：core.js（抽屉软补丁）+ pages/*.js；live.js 的 SNAPSHOT 映射不算页面消费 */
-  return ['assets/components/core.js'].concat(pages).map(read).join('\n');
+  /* 只查消费层：core.js（抽屉软补丁）+ 核心与插件包里的页面脚本；live.js 的 SNAPSHOT 映射不算页面消费 */
+  return read('assets/components/core.js') + '\n' + P.allPageSources();
 }
 
 test('防漂移：registry 每个面都有页面/抽屉层消费方（无消费方不进 registry）', () => {
@@ -619,7 +618,7 @@ test('防漂移：SNAPSHOT 快照回落映射 ⊆ registry 已注册面', () => 
 });
 
 test('接线源码断言：lifecycle 实时基线（ppl.myProjects）与 dingtalk 最近文档（recentDocs）', () => {
-  const lc = read('assets/pages/lifecycle.js');
+  const lc = P.readPageJs('lifecycle');
   assert.match(lc, /const PPL_ARGS = \{ pageSize: '50' \}/, '参数与网关缓存 key 一致');
   assert.match(lc, /S\.live\.get\('ppl\.myProjects', PPL_ARGS, \{ timeoutMs: 35000 \}\)/, 'lifecycle 拉取 ppl.myProjects');
   assert.match(lc, /S\.live\.revalidate\('ppl\.myProjects', PPL_ARGS\)/, '重试走 revalidate（force 跳过网关缓存）');
@@ -628,7 +627,7 @@ test('接线源码断言：lifecycle 实时基线（ppl.myProjects）与 dingtal
   assert.match(lc, /S\.bizErrHtml\(r\.data\)/, '业务错误如实呈现');
   assert.match(lc, /同名对照/, '跨系统口径只做同名对照，不做精确漂移断言');
   assert.match(lc, /S\.bridge\.ping\(\)\.then\(function \(on\) \{\n      if \(!on\) return;\n      S\.loadLive\(\)\.then\(function \(live\) \{\n        mountPplLive\(\);\n        initCrsEvents\(live\);/, 'ping 门禁：桥在线才挂载（并接 CRS 队列 SSE）');
-  assert.match(read('pages/lifecycle.html'), /class="lv-dock" id="pplLiveBar" hidden/, 'lifecycle.html 悬浮角标挂载点（默认隐藏）');
+  assert.match(P.readPage('lifecycle'), /class="lv-dock" id="pplLiveBar" hidden/, 'lifecycle.html 悬浮角标挂载点（默认隐藏）');
 
   const dt = read('assets/pages/dingtalk.js');
   assert.match(dt, /bind\(el, 'dingtalk\.recentDocs', \{\}/, 'dingtalk bind recentDocs');

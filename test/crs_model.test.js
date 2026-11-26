@@ -9,6 +9,7 @@ const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 
 const ROOT = path.join(__dirname, '..');
+const P = require('./_pages');
 const M = require(path.join(ROOT, 'assets', 'models', 'crs-model.js'));
 const F = require(path.join(ROOT, 'tools', 'fetch', 'crs_report_fetch.js'));
 
@@ -443,12 +444,12 @@ test('登记：crs 组 / 能力 / 快照 / 忽略项四处对齐', () => {
 });
 
 test('页面接线：lifecycle 引入模型与快照，D 阶段报备 Tab 挂 crs 能力门禁', () => {
-  const html = fs.readFileSync(path.join(ROOT, 'pages', 'lifecycle.html'), 'utf8');
+  const html = P.readPage('lifecycle');
   assert.match(html, /\.\.\/assets\/models\/crs-model\.js/);
   assert.match(html, /\.\.\/assets\/models\/crs-file-model\.js/);
   assert.match(html, /\.\.\/data\/crs_reports\.js/);
   assert.match(html, /\.\.\/data\/dingtalk-todos\.js/);
-  const page = fs.readFileSync(path.join(ROOT, 'assets', 'pages', 'lifecycle.js'), 'utf8');
+  const page = P.readPageJs('lifecycle');
   assert.match(page, /S\.cap\('crs'\)/);
   assert.match(page, /window\.OW_CRS/);
   /* 报备任务面板：草稿 / 入队 / 取消 / 重试只打本机桥，宿主命令写在提示里 */

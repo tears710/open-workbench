@@ -13,6 +13,7 @@ const zlib = require('node:zlib');
 
 const root = path.join(__dirname, '..');
 const read = p => fs.readFileSync(path.join(root, p), 'utf8');
+const P = require('./_pages');
 const EM = require('../assets/models/ebook-model.js');
 
 function zip(entries) {
@@ -203,12 +204,12 @@ test('lookupEntry / decodeUtf8 / formatBytes / 魔数', async () => {
 });
 
 test('页面接线：脚本顺序、IndexedDB、沙箱与 CSP、入口按钮', () => {
-  const html = read('pages/learn.html');
+  const html = P.readPage('learn');
   assert.match(html, /accept="\.epub,\.pdf/, '文件选择应限定 epub / pdf');
   const m = html.indexOf('../assets/models/ebook-model.js');
   const pt = html.indexOf('../assets/components/pdf-text.js');
   const r = html.indexOf('../assets/components/ebook-reader.js');
-  const p = html.indexOf('../assets/pages/learn.js');
+  const p = html.indexOf('/assets/pages/learn.js');
   assert.ok(m > 0 && pt > m && r > pt && p > r, '解析模块 → PDF 文字层 → 阅读器 → 页面脚本 顺序加载');
   for (const id of ['ebTitle', 'ebToc', 'ebStage', 'ebFrame', 'ebLoc']) {
     assert.match(html, new RegExp('id="' + id + '"'), '阅读器缺 #' + id);
@@ -218,7 +219,7 @@ test('页面接线：脚本顺序、IndexedDB、沙箱与 CSP、入口按钮', (
     assert.match(html, new RegExp('data-eb-act="' + act + '"'), '侧栏入口缺 ' + act);
   }
 
-  const page = read('assets/pages/learn.js');
+  const page = P.readPageJs('learn');
   assert.match(page, /sa-learn-ebooks/, '本机文件应存 IndexedDB');
   assert.match(page, /window\.indexedDB/);
   assert.match(page, /isEpubMagic/);

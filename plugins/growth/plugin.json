@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "id": "growth",
+  "name": "复盘与目标套件",
+  "version": "1.0.0",
+  "minCore": "2.0.0",
+  "description": "工作流蓝图、日周报、团队管理、OKR、战略方向与我的学习。面向团队复盘与目标对齐，按需安装，未安装时不占导航。",
+  "publisher": "open-workbench",
+  "tags": ["汇报", "复盘", "OKR"],
+  "modules": [
+    { "id": "work", "t": "汇报复盘", "ico": "❒", "d": "做了什么、怎么汇报：工作台账、日周报与团队周报" },
+    { "id": "goal", "t": "目标战略", "ico": "⊙", "d": "方向与目标对齐：OKR、战略方向与我的学习" }
+  ],
+  "pages": [
+    { "id": "workflow", "file": "workflow.html", "entry": "pages/workflow.html", "t": "工作流蓝图", "ico": "⌁", "module": "work", "requires": [] },
+    { "id": "report", "file": "report.html", "entry": "pages/report.html", "t": "日周报", "ico": "❒", "module": "work", "requires": ["report"] },
+    { "id": "team", "file": "team.html", "entry": "pages/team.html", "t": "团队管理", "ico": "⚑", "module": "work", "requires": ["team"] },
+    { "id": "okr", "file": "okr.html", "entry": "pages/okr.html", "t": "OKR 目标", "ico": "⊙", "module": "goal", "requires": ["okr"] },
+    { "id": "strategy", "file": "strategy.html", "entry": "pages/strategy.html", "t": "战略方向", "ico": "✦", "module": "goal", "requires": [] },
+    { "id": "learn", "file": "learn.html", "entry": "pages/learn.html", "t": "我的学习", "ico": "✎", "module": "goal", "requires": [] }
+  ],
+  "data": []
+}

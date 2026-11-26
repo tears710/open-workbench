@@ -7,6 +7,7 @@ const os = require('node:os');
 const path = require('node:path');
 
 const ROOT = path.join(__dirname, '..');
+const P = require('./_pages');
 const card = require(path.join(ROOT, 'scripts', 'lib', 'presales', 'card'));
 const store = require(path.join(ROOT, 'scripts', 'lib', 'presales', 'store'));
 const multica = require(path.join(ROOT, 'scripts', 'lib', 'presales', 'multica'));
@@ -363,11 +364,11 @@ test('客户关联：台账 / 案例 / 同客户听记一起回查，示例客�
 });
 
 test('装配：自动识别入口、分类筛选、关联记录与桥路由齐备', () => {
-  const page = fs.readFileSync(path.join(ROOT, 'assets', 'pages', 'presales.js'), 'utf8');
+  const page = P.readPageJs('presales');
   for (const s of ['data-act="classify"', "'/presales/classify'", '客户拜访', '内部沟通', '关联记录', 'assocBlock', 'pollClassify']) {
     assert.ok(page.indexOf(s) >= 0, '页面缺 ' + s);
   }
-  const html = fs.readFileSync(path.join(ROOT, 'pages', 'presales.html'), 'utf8');
+  const html = P.readPage('presales');
   assert.ok(html.indexOf('../data/presales-classify.js') >= 0, '页面未引入分类快照');
   assert.ok(html.indexOf('id="psCls"') >= 0, '页面缺识别状态容器');
   const idx = fs.readFileSync(path.join(ROOT, 'scripts', 'lib', 'presales', 'index.js'), 'utf8');

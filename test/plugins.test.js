@@ -113,7 +113,7 @@ test('HTTP：市场列表 → 安装 → 幂等 → 页面/资源可达 → 改�
   const cat = await req('GET', '/plugins');
   assert.equal(cat.status, 200);
   assert.equal(cat.json.ok, true);
-  assert.equal(cat.json.summary.total, 2, '目录：ipd + agentops');
+  assert.equal(cat.json.summary.total, 4, '目录：ipd + agentops + sales + growth');
   const ipd = cat.json.packs.filter(p => p.id === 'ipd')[0];
   assert.ok(ipd, '目录含 ipd');
   assert.equal(ipd.installed, false);
@@ -122,6 +122,16 @@ test('HTTP：市场列表 → 安装 → 幂等 → 页面/资源可达 → 改�
   assert.deepEqual(ops.modules.map(m => m.id), ['agent'], '数字员工包声明产品域');
   assert.deepEqual(ops.pages.map(p => p.id), ['dispatch', 'agents', 'agentloop']);
   assert.deepEqual(ops.pages.filter(p => p.id === 'agentloop')[0].requires, ['agentloop'], '页面依赖能力声明透出');
+  const sales = cat.json.packs.filter(p => p.id === 'sales')[0];
+  assert.ok(sales, '目录含客户经营包');
+  assert.deepEqual(sales.modules.map(m => m.id), ['customer'], '客户经营包声明产品域');
+  assert.deepEqual(sales.pages.map(p => p.id), ['lifecycle', 'presales', 'leads', 'ainews']);
+  assert.deepEqual(sales.pages.filter(p => p.id === 'leads')[0].requires, ['leads'], '客户经营页依赖透出');
+  const growth = cat.json.packs.filter(p => p.id === 'growth')[0];
+  assert.ok(growth, '目录含复盘目标包');
+  assert.deepEqual(growth.modules.map(m => m.id), ['work', 'goal'], '复盘目标包两个产品域');
+  assert.deepEqual(growth.pages.map(p => p.id), ['workflow', 'report', 'team', 'okr', 'strategy', 'learn']);
+  assert.deepEqual(growth.pages.filter(p => p.id === 'okr')[0].requires, ['okr'], '目标页依赖透出');
   assert.deepEqual(ipd.data, [{ name: 'outline', file: 'data/outline.json' }], '清单 data[] 透出到市场视图');
 
   const beforeInstall = await req('GET', '/plugin-data/ipd/outline');
