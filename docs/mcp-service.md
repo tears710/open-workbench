@@ -104,7 +104,7 @@ live 六工具直连 `/live` 网关（缓存 / 上游 MCP / 降级链与页面�
 | `sa_live_dingtalk_recentDocs` | live | force? | 钉钉近期文档 |
 | `sa_snapshot_list` | snapshot | — | 快照清单：文件 / mtime / 大小 / missing |
 | `sa_snapshot_read` | snapshot | **file**, path? | 读 `data/*.js` 快照（vm 沙箱求值；`path` 点路径取子树；512KB 截断指引用 path 细分） |
-| `sa_collections` | snapshot | kind?, present? | 统一数据目录：核心快照 / CSV-JSON 连接器 / IM 待办（文件、行数、是否就位，不含行内容） |
+| `sa_collections` | snapshot | kind?, present? | 统一数据目录：核心快照 / CSV-JSON 连接器 / IM 待办 / 插件数据集（文件、行数、是否就位，不含行内容） |
 | `sa_kb_search` | kb | **q**, sources?[] | 知识库联邦检索 |
 | `sa_kb_read` | kb | **source**, **id** | 读知识库文档 |
 | `sa_kb_list` | kb | **source**, space?, parent? | 列知识库目录 |

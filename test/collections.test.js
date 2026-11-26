@@ -73,6 +73,34 @@ test('im：已注册适配器的快照进目录，缺文件标 present:false', (
   assert.equal(again.collections[0].present, true);
 });
 
+test('plugin：仅列出已安装且启用插件的数据集，暴露 /plugin-data 读取路径', (t) => {
+  const root = tempRoot(t);
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'sa-collections-home-'));
+  t.after(() => fs.rmSync(home, { recursive: true, force: true }));
+  const pack = path.join(home, 'plugins', 'demo');
+  fs.mkdirSync(path.join(pack, 'data'), { recursive: true });
+  fs.writeFileSync(path.join(pack, 'plugin.json'), JSON.stringify({
+    schema: 1, id: 'demo', name: '演示包', version: '1.0.0', pages: [], data: [{ name: 'outline', file: 'data/outline.json' }]
+  }));
+  fs.writeFileSync(path.join(pack, '.open-workbench.json'), JSON.stringify({ id: 'demo', version: '1.0.0', installedAt: '2026-11-01T00:00:00.000Z' }));
+  fs.writeFileSync(path.join(pack, 'data', 'outline.json'), '{"items":[]}');
+  fs.mkdirSync(path.join(home, 'plugins', 'disabled'), { recursive: true });
+
+  const off = COLLECTIONS.list({ root, kind: 'plugin', home });
+  assert.deepEqual(off.collections, [], '未写启停状态（未启用）不进目录');
+
+  fs.writeFileSync(path.join(home, 'plugins', 'state.json'), JSON.stringify({ schema: 1, packs: { demo: { enabled: true } } }));
+  const r = COLLECTIONS.list({ root, kind: 'plugin', home });
+  assert.equal(r.collections.length, 1);
+  const c = r.collections[0];
+  assert.equal(c.id, 'plugin.demo.outline');
+  assert.equal(c.file, '/plugin-data/demo/outline');
+  assert.equal(c.pack, 'demo');
+  assert.equal(c.present, true);
+  assert.ok(c.bytes > 0);
+  assert.equal(COLLECTIONS.list({ root, home }).counts.plugin, 1);
+});
+
 test('过滤与入参：present 只留就位项；未知 kind / 缺 root 报错', (t) => {
   const root = tempRoot(t);
   fs.writeFileSync(path.join(root, DATASETS[0].file), 'x');

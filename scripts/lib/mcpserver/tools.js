@@ -13,6 +13,7 @@
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
+const config = require('../config');
 const userspace = require('../userspace');
 const TASKS = require('../tasks/inbound');
 const ROUTER = require('../router');
@@ -163,7 +164,7 @@ function buildTools(deps) {
   tools.push({
     name: 'sa_collections',
     scope: 'snapshot',
-    description: '统一数据目录：核心快照 / CSV-JSON 连接器 / IM 待办（文件、行数、是否就位，不含行内容）',
+    description: '统一数据目录：核心快照 / CSV-JSON 连接器 / IM 待办 / 插件数据集（文件、行数、是否就位，不含行内容）',
     inputSchema: {
       type: 'object',
       properties: {
@@ -172,7 +173,8 @@ function buildTools(deps) {
       }
     },
     run: async (args) => {
-      const r = COLLECTIONS.list(Object.assign({ root: deps.root }, args || {}));
+      const home = deps.home || config.paths().home;
+      const r = COLLECTIONS.list(Object.assign({ root: deps.root, home: home }, args || {}));
       return textResult(r, r.ok === false);
     }
   });

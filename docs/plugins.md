@@ -110,6 +110,7 @@ npm run plugins -- uninstall <id>         # 移入 .trash，可人工还原
 - 只读数据面（Extension API v1）：清单 `data[]` 声明的数据集走 `/plugin-data/<id>/<name>`，
   未声明的包内文件一律 404；仅 `.json` / `.js`、单文件 ≤ 1MB、安装/启停/卸载即生效。
   页面里 `<script src="/plugin-data/<id>/<name>">` 或 `fetch(...)` 均可，响应带 `nosniff`。
+  已启用包的数据集同时进入 MCP `sa_collections`（`kind=plugin`），外部 Agent 可先发现再经同一路径读取。
 - 页面内的核心资源用相对路径（如 `../assets/components/core.js` → `/assets/...`），
   包内资源用 `/plugin-asset/<id>/...` 绝对路径。
 - 注册表：桥把已启用包的 `modules` / `pages` 并入 `GET /caps` 的 `registry`，并写入 `data/_caps.js`；

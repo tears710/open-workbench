@@ -382,7 +382,7 @@ npx oxlint assets scripts    # 按需 lint（零依赖，无需安装）
 把只读数据面（7 个 live 通道 + 数据产物 + 知识库 + 日周报 + 健康新鲜度 + 统一数据目录 + Router-Worker 规划，22 个 `sa_*` 工具）
 封装成 MCP 服务挂在桥上，供 Qoder / DeepSeek Harness / Codex 等外部智能体经 **API KEY** 接入；
 另有 4 个 `task` scope 工具允许提交 / 查询 / 取消三类白名单长任务（`reply.triage.run` /
-`crs.scan` / `report.weekly`，同 kind + ref 去重、资源由类型推导）。`sa_collections` 汇总核心快照 / CSV-JSON 连接器 / IM 待办的
+`crs.scan` / `report.weekly`，同 kind + ref 去重、资源由类型推导）。`sa_collections` 汇总核心快照 / CSV-JSON 连接器 / IM 待办 / 插件数据集的
 元数据，`sa_router_plan` 只做「任务描述 → Worker」的确定性规划，不执行也不回显原文。刷新 / 同步 / 凭据 / 账号 /
 连接器管理等其它写操作不暴露。Streamable HTTP 子集、零依赖、默认
 `:8765/mcp/service`，`enabled=auto` 时无 key 即 404 隐藏；协议 / 错误码 / scope / 审计与部署细节见

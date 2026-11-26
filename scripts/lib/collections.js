@@ -2,10 +2,11 @@
 /*
  * Open Workbench · 统一数据集目录 v0（Unified Collections，只读）
  *
- * 把三类本地数据收进同一张清单，供 MCP / 页面 / 后续数据市场共用：
+ * 把四类本地数据收进同一张清单，供 MCP / 页面 / 后续数据市场共用：
  *   core       datasets.js 的高频数据集（schema 契约、全局变量、产出脚本）
  *   connector  通用 CSV / JSON 连接器产物（data/connectors.json 索引）
  *   im         已注册 IM 适配器的待办快照（data/<id>.json）
+ *   plugin     已安装且启用的插件包声明数据集（清单 data[]，经 /plugin-data/ 读取）
  *
  * 只回目录与元数据（文件 / 行数 / 字节 / mtime），不读行内容、不回显字段明细。
  * 每次调用实时 stat，不做缓存：目录小、开销低，且能立即反映刚导入的数据。
@@ -14,8 +15,9 @@ const fs = require('fs');
 const path = require('path');
 const DATASETS = require('./datasets').DATASETS;
 const im = require('./im');
+const PLUGINS = require('./plugins');
 
-const KINDS = ['core', 'connector', 'im'];
+const KINDS = ['core', 'connector', 'im', 'plugin'];
 const MAX_FIELDS = 64;
 
 function statOf(root, rel) {
@@ -62,6 +64,26 @@ function imList(root) {
   });
 }
 
+/* 插件只暴露清单 data[] 声明过的文件；未安装/停用的包不进目录 */
+function pluginList(home) {
+  if (!home) return [];
+  let packs = [];
+  try { packs = PLUGINS.activePacks({ home: home }); } catch { return []; }
+  const out = [];
+  for (const it of packs) {
+    const m = it.manifest;
+    for (const d of (Array.isArray(m.data) ? m.data : []).slice(0, 20)) {
+      const name = String(d.name || '').slice(0, 32);
+      if (!name) continue;
+      out.push(Object.assign({
+        kind: 'plugin', id: 'plugin.' + m.id + '.' + name, title: (m.name || m.id) + ' · ' + name,
+        file: '/plugin-data/' + m.id + '/' + name, pack: m.id, version: it.meta.version
+      }, statOf(it.dir, d.file)));
+    }
+  }
+  return out;
+}
+
 /* 入参校验：kind 枚举、present 只保留已就位项；未知 kind 直接报错而不是静默忽略 */
 function list(input) {
   const i = input || {};
@@ -73,6 +95,7 @@ function list(input) {
   if (kinds.indexOf('core') >= 0) all.push.apply(all, coreList(root));
   if (kinds.indexOf('connector') >= 0) all.push.apply(all, connectorList(root));
   if (kinds.indexOf('im') >= 0) all.push.apply(all, imList(root));
+  if (kinds.indexOf('plugin') >= 0) all.push.apply(all, pluginList(i.home ? String(i.home) : ''));
   const rows = i.present === true ? all.filter(x => x.present) : all;
   const counts = { total: rows.length, present: rows.filter(x => x.present).length };
   for (const k of KINDS) counts[k] = rows.filter(x => x.kind === k).length;

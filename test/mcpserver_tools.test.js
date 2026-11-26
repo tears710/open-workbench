@@ -46,6 +46,7 @@ function makeTools(livegw) {
     cfg: () => ({}),
     redact: s => String(s).replace(/SECRET/g, '***'),
     root: ROOT,
+    home: path.join(ROOT, 'owhome'),
     inbound: () => ({
       submit: a => (a && a.kind === 'reply.triage.run'
         ? { ok: true, job: { id: 'job_abcdefgh12', kind: a.kind, state: 'queued' }, dedupe: false }
@@ -243,6 +244,7 @@ test('sa_collections：统一目录按 kind 过滤，present 只留就位项', a
   const tools = makeTools();
   const tool = byName(tools, 'sa_collections');
   assert.equal(tool.scope, 'snapshot');
+  assert.ok(tool.inputSchema.properties.kind.enum.includes('plugin'));
   const all = JSON.parse((await tool.run({ kind: 'core' })).content[0].text);
   assert.equal(all.ok, true);
   assert.ok(all.collections.length >= 10);
