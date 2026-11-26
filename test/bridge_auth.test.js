@@ -91,6 +91,25 @@ test('/auth/status returns identity without cookies', async () => {
   assert.ok(!/"cookies"\s*:\s*\{/.test(r.text));
 });
 
+test('/metrics is header-gated and exposes only aggregate counts', async () => {
+  const no = await req('GET', '/metrics', { bridge: false });
+  assert.equal(no.status, 403);
+  const r = await req('GET', '/metrics');
+  assert.equal(r.status, 200);
+  const j = JSON.parse(r.text);
+  assert.equal(j.ok, true);
+  assert.equal(j.service, 'open-workbench-bridge');
+  assert.equal(j.version, 2);
+  assert.equal(typeof j.uptimeSec, 'number');
+  assert.equal(typeof j.busy, 'boolean');
+  assert.equal(j.auth, true);
+  assert.ok(j.stale && typeof j.stale.groups === 'number' && typeof j.stale.due === 'number');
+  assert.ok(j.jobs && typeof j.jobs.runs === 'number' && typeof j.jobs.queued === 'number');
+  assert.ok(!r.text.includes(SECRET));
+  assert.ok(!r.text.includes(home) && !r.text.includes(sroot));
+  assert.ok(!/cookie|token|secret|"root"|"user"/i.test(r.text));
+});
+
 test('/profile returns one masked shared session (legacy cookies migrated)', async () => {
   const r = await req('GET', '/profile');
   assert.equal(r.status, 200);

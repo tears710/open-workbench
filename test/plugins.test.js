@@ -25,6 +25,23 @@ test('清单契约：合法包通过，坏字段被逐条拦下', () => {
   const dup = JSON.parse(JSON.stringify(ok));
   dup.pages.push(Object.assign({}, dup.pages[0]));
   assert.ok(pluginLib.validate(dup).some(e => /重复/.test(e)), '页面 id 重复要报错');
+
+  const withData = JSON.parse(JSON.stringify(ok));
+  withData.data = [{ name: 'outline', file: 'data/outline.json' }];
+  assert.deepEqual(pluginLib.validate(withData), [], '合法 data[] 通过');
+  for (const d of [
+    [{ name: 'Bad Name', file: 'data/x.json' }],
+    [{ name: 'x', file: '../x.json' }],
+    [{ name: 'x', file: 'x.json' }],
+    [{ name: 'x', file: 'data/x.txt' }],
+    [{ name: 'x', file: '/data/x.json' }],
+    [{ name: 'x', file: 'data/x.json' }, { name: 'x', file: 'data/y.json' }],
+    'not-an-array'
+  ]) {
+    const m = JSON.parse(JSON.stringify(withData));
+    m.data = d;
+    assert.ok(pluginLib.validate(m).length > 0, JSON.stringify(d) + ' 应报错');
+  }
 });
 
 test('接线：导航合并插件注册表、设置页有插件市场、文档与包骨架齐全', () => {
@@ -41,7 +58,7 @@ test('接线：导航合并插件注册表、设置页有插件市场、文档�
   assert.match(st, /可升级|本地已修改/, '市场行展示升级与改动状态');
 
   const doc = fs.readFileSync(path.join(root, 'docs/plugins.md'), 'utf8');
-  for (const r of ['`/plugins`', '`/plugins/install`', '`/plugins/toggle`', '`/plugins/uninstall`', '/plugin-asset/']) {
+  for (const r of ['`/plugins`', '`/plugins/install`', '`/plugins/toggle`', '`/plugins/uninstall`', '/plugin-asset/', '/plugin-data/', '`data[]`']) {
     assert.ok(doc.includes(r), '文档应覆盖 ' + r);
   }
   for (const f of ['plugins/ipd/plugin.json', 'plugins/ipd/pages/ipd.html', 'plugins/ipd/assets/pages/ipd.js']) {
@@ -63,7 +80,7 @@ function req(method, p, body) {
     const text = await r.text();
     let json = null;
     try { json = JSON.parse(text); } catch (e) { /* 非 JSON */ }
-    return { status: r.status, text, json };
+    return { status: r.status, text, json, headers: r.headers };
   });
 }
 
@@ -100,6 +117,10 @@ test('HTTP：市场列表 → 安装 → 幂等 → 页面/资源可达 → 改�
   const ipd = cat.json.packs[0];
   assert.equal(ipd.id, 'ipd');
   assert.equal(ipd.installed, false);
+  assert.deepEqual(ipd.data, [{ name: 'outline', file: 'data/outline.json' }], '清单 data[] 透出到市场视图');
+
+  const beforeInstall = await req('GET', '/plugin-data/ipd/outline');
+  assert.equal(beforeInstall.status, 404, '未安装时数据面不可达');
 
   const first = await req('POST', '/plugins/install', { id: 'ipd' });
   assert.equal(first.status, 200);
@@ -113,6 +134,17 @@ test('HTTP：市场列表 → 安装 → 幂等 → 页面/资源可达 → 改�
   assert.equal(css.status, 200);
   const trav = await req('GET', '/plugin-asset/ipd/%2e%2e%2f%2e%2e%2fpackage.json');
   assert.equal(trav.status, 403, '路径穿越被拒');
+
+  const data = await req('GET', '/plugin-data/ipd/outline');
+  assert.equal(data.status, 200, '声明的数据集可读');
+  assert.match(data.headers.get('content-type') || '', /application\/json/);
+  assert.equal(JSON.parse(data.text).title, 'AI×IPD 认知库');
+  const undeclared = await req('GET', '/plugin-data/ipd/assets');
+  assert.equal(undeclared.status, 404, '未声明的数据集名一律 404');
+  const missing = await req('GET', '/plugin-data/ipd/nope');
+  assert.equal(missing.status, 404);
+  const sneaky = await req('GET', '/plugin-data/ipd/%2e%2e');
+  assert.ok(sneaky.status === 404 || sneaky.status === 403, '路径穿越被拒');
 
   const again = await req('POST', '/plugins/install', { id: 'ipd' });
   assert.equal(again.status, 200);
@@ -135,6 +167,8 @@ test('HTTP：市场列表 → 安装 → 幂等 → 页面/资源可达 → 改�
   assert.equal(off.json.enabled, false);
   const gone = await req('GET', '/ipd.html');
   assert.equal(gone.status, 404, '停用后页面不再托管');
+  const dataOff = await req('GET', '/plugin-data/ipd/outline');
+  assert.equal(dataOff.status, 404, '停用后数据面同样不可达');
   const capsOff = await req('GET', '/caps');
   assert.ok(!(capsOff.json.registry.pages || []).some(p => p.id === 'ipd'), '停用后注册表为空');
 

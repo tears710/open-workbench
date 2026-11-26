@@ -73,7 +73,8 @@
     "lint": "npx oxlint assets scripts",
     "remote:install": "bash skill/scripts/install-remote.sh",
     "role": "node tools/sync/role.js",
-    "learn:books": "node tools/fetch/learn_books.js"
+    "learn:books": "node tools/fetch/learn_books.js",
+    "sbom": "node scripts/sbom.js"
   },
   "license": "ISC"
 }

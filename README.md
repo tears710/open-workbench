@@ -41,13 +41,19 @@
   版本递增用 `npm run release:prepare -- <patch|minor|major|x.y.z>`，变更记录见 [CHANGELOG.md](CHANGELOG.md)。
 - **插件市场（外置页面包）**：核心只保留壳 / 桥 / 导航 / 能力判定，专题页面以 `plugins/<id>/plugin.json`
   声明并入导航与产品域；安装到 `~/.open-workbench/plugins`，重复安装幂等、本地改动默认拒绝覆盖、
-  卸载移入回收目录；页面经桥以 `/<id>.html` 托管、包内资源走 `/plugin-asset/<id>/`（白名单 + 穿越护栏）。
+  卸载移入回收目录；页面经桥以 `/<id>.html` 托管、包内资源走 `/plugin-asset/<id>/`（白名单 + 穿越护栏），
+  静态数据经清单 `data[]` 声明后走 `/plugin-data/<id>/<name>`（未声明一律 404，单文件 ≤ 1MB）。
   系统设置 → 插件市场可安装 / 升级 / 启停 / 卸载，详见 [外置插件包](docs/plugins.md)。
 - **Skill 分发**：`skill/` 可作为独立产物装进 Agent 技能目录，安装后记录版本与内容摘要，重复安装幂等、
   改过的文件默认拒绝覆盖（`--force` 放行）、卸载移入回收目录。`npm run skill:status|install|update|uninstall`，
   详见 [Skill 分发](docs/skill-distribution.md)。
 - **个人数据**：`data/` 只入库 `*.example`；`tools/*.json`、`~/.open-workbench/`、日志与截图均不入库。
   安全模型与漏洞上报见 [SECURITY.md](SECURITY.md)，贡献约束见 [CONTRIBUTING.md](CONTRIBUTING.md)。
+- **协作与治理**：方向见 [路线图](docs/roadmap.md)，决策方式见 [GOVERNANCE.md](GOVERNANCE.md)，
+  行为准则见 [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)；OpenSSF Scorecard 工作流与 `npm run sbom`
+  （CycloneDX，零运行时依赖时组件为空）随仓库提供。
+- **运维接口**：`GET /health` 探活；`GET /metrics` 给聚合计数（uptime / busy / 数据补刷 / 任务队列），
+  需 `X-Open-Workbench: 1`，不含路径与凭据。
 
 ## 三条主路径
 
@@ -339,6 +345,7 @@ npm run refresh       # 手动补刷数据（全量 / --only data|okr|cust|custf
 npm run okr-ai        # OKR AI 辅助建议 → data/okr_suggest.js（页面「采纳」进编辑层；需 LLM Key）
 npm run okr-sync      # OKR 编辑回写 CRD：dry-run 差异 → 人工确认 → PUT → 重拉数据
 npm run bridge        # 本地触发桥（可选）：启动后页面可直接触发刷新 / AI 建议 / 同步 CRD
+npm run sbom          # 生成 CycloneDX SBOM → dist/open-workbench-sbom.cdx.json（零依赖校验）
 npm run agent:install # 装 launchd 常驻桥（数据自动维护的前提；卸载用 agent:uninstall）
 npm run init          # 初始化（--reset 接手他人仓库时重置个人数据）
 node tools/credctl.js list   # 查看加密凭据条目（仅名称，不显示密码）

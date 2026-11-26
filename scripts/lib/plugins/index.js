@@ -24,6 +24,11 @@ const TRASH = '.trash';
 const ID_RE = /^[a-z][a-z0-9-]{1,31}$/;
 const FILE_RE = /^[a-z0-9][a-z0-9_-]{0,63}\.html$/;
 const CAP_RE = /^[a-z][A-Za-z0-9_-]{0,40}$/;
+const DATA_NAME_RE = /^[a-z][a-z0-9_-]{0,31}$/;
+const DATA_EXT = new Set(['.json', '.js']);
+const DATA_MAX = 1024 * 1024;
+/* 数据面只服务这两种类型；不复用 statics.TYPES，避免把 .json 加进根静态白名单 */
+const DATA_TYPE = { '.json': 'application/json; charset=utf-8', '.js': 'text/javascript; charset=utf-8' };
 const SKIP = new Set([META, 'node_modules', '.git', TRASH, '.DS_Store']);
 
 function homeOf(home) { return home || config.paths().home; }
@@ -113,6 +118,23 @@ function validate(m) {
     const entry = String(p.entry || ('pages/' + p.file));
     if (entry.indexOf('..') >= 0 || entry[0] === '/' || path.extname(entry) !== '.html') errs.push('页面 ' + p.id + ' 的 entry 非法');
   }
+
+  /* 只读数据面（Extension API v1）：只暴露清单声明过的静态数据文件，未声明的包内文件一律不可达 */
+  if (m.data != null && !Array.isArray(m.data)) errs.push('data 必须是数组');
+  const dataNames = new Set();
+  if (Array.isArray(m.data)) {
+    if (m.data.length > 20) errs.push('单包数据集不超过 20 个');
+    for (const d of m.data) {
+      if (!d || !DATA_NAME_RE.test(String(d.name || ''))) { errs.push('数据集 name 需小写字母开头、1–32 位字母数字或下划线/连字符'); continue; }
+      if (dataNames.has(d.name)) errs.push('数据集 name 重复：' + d.name);
+      dataNames.add(d.name);
+      const file = String(d.file || '');
+      const ext = path.extname(file).toLowerCase();
+      if (file.indexOf('..') >= 0 || file[0] === '/' || file.indexOf('data/') !== 0 || !DATA_EXT.has(ext)) {
+        errs.push('数据集 ' + d.name + ' 的 file 需为 data/ 下的 .json 或 .js');
+      }
+    }
+  }
   return errs;
 }
 
@@ -133,6 +155,14 @@ function inspect(dir) {
     const entry = path.join(abs, String(p.entry || ('pages/' + p.file)));
     if (entry.indexOf(abs + path.sep) !== 0) throw new Error('页面越界：' + p.file);
     if (!fs.existsSync(entry) || !fs.statSync(entry).isFile()) throw new Error('页面文件不存在：' + path.relative(abs, entry));
+  }
+  for (const d of manifest.data || []) {
+    const fp = path.join(abs, String(d.file));
+    if (fp.indexOf(abs + path.sep) !== 0) throw new Error('数据集越界：' + d.file);
+    let st;
+    try { st = fs.statSync(fp); } catch (e) { throw new Error('数据集文件不存在：' + d.file); }
+    if (!st.isFile()) throw new Error('数据集不是文件：' + d.file);
+    if (st.size > DATA_MAX) throw new Error('数据集超过 1MB：' + d.file);
   }
   return { dir: abs, manifest, digest: digestOf(files), files: files.length, size: files.reduce((n, f) => n + f.size, 0) };
 }
@@ -197,7 +227,7 @@ function list(options) {
     return Object.assign({
       id, name: cat.manifest.name, version: cat.manifest.version, description: cat.manifest.description || '',
       publisher: cat.manifest.publisher || '', tags: cat.manifest.tags || [], minCore: cat.manifest.minCore || '',
-      pages: cat.manifest.pages || [], modules: cat.manifest.modules || [],
+      pages: cat.manifest.pages || [], modules: cat.manifest.modules || [], data: cat.manifest.data || [],
       installed: !!got, installedVersion: got ? got.meta.version : '', enabled,
       updateAvailable: !!(got && updater.compareVersion(cat.manifest.version, got.meta.version) > 0),
       modified: !!(got && got.modified), error: cat.error || ''
@@ -208,7 +238,7 @@ function list(options) {
     packs.push({
       id: it.manifest.id, name: it.manifest.name, version: it.manifest.version, description: it.manifest.description || '',
       publisher: it.manifest.publisher || '', tags: it.manifest.tags || [], minCore: it.manifest.minCore || '',
-      pages: it.manifest.pages || [], modules: it.manifest.modules || [],
+      pages: it.manifest.pages || [], modules: it.manifest.modules || [], data: it.manifest.data || [],
       installed: true, installedVersion: it.meta.version, enabled: !!(state.packs[it.manifest.id] && state.packs[it.manifest.id].enabled),
       updateAvailable: false, modified: it.modified, error: '', orphan: true
     });
@@ -346,7 +376,7 @@ function activePacks(options) {
 
 function registry(options) {
   const packs = activePacks(options);
-  const modules = [], pages = [];
+  const modules = [], pages = [], datasets = [];
   for (const it of packs) {
     const m = it.manifest;
     for (const mod of m.modules || []) modules.push(Object.assign({}, mod, { plugin: m.id }));
@@ -356,11 +386,12 @@ function registry(options) {
         tab: p.tab !== false, plugin: m.id, requires: p.requires || []
       });
     }
+    for (const d of m.data || []) datasets.push({ plugin: m.id, name: d.name, url: '/plugin-data/' + m.id + '/' + d.name });
   }
   return {
     generatedAt: new Date().toISOString(),
     packs: packs.map(it => ({ id: it.manifest.id, name: it.manifest.name, version: it.manifest.version })),
-    modules, pages
+    modules, pages, datasets
   };
 }
 
@@ -425,10 +456,33 @@ function resolveAsset(rawUrl, options) {
   return { ok: true, abs: real, type: statics.TYPES[ext], size: st.size, id };
 }
 
+/* 只读数据面（v1）：URL 只按清单声明解析，未声明即 404 —— 包内其余文件不经此路可达 */
+function resolveData(rawUrl, options) {
+  let p;
+  try { p = decodeURIComponent(String(rawUrl || '').split('?')[0]); } catch (e) { return { ok: false, code: 400, note: 'URL 编码非法' }; }
+  const m = /^\/plugin-data\/([a-z][a-z0-9-]{1,31})\/([a-z][a-z0-9_-]{0,31})$/.exec(p);
+  if (!m) return { ok: false, code: 404, note: '未找到' };
+  const id = m[1], name = m[2];
+  const it = activePacks(options).filter(x => x.manifest.id === id)[0];
+  if (!it) return { ok: false, code: 404, note: '插件未安装或未启用：' + id };
+  const d = (it.manifest.data || []).filter(x => x.name === name)[0];
+  if (!d) return { ok: false, code: 404, note: '未声明的数据集：' + name };
+  const abs = path.resolve(it.dir, String(d.file));
+  if (abs.indexOf(it.dir + path.sep) !== 0) return { ok: false, code: 403, note: '越界' };
+  let real, st;
+  try { real = fs.realpathSync(abs); st = fs.statSync(real); } catch (e) { return { ok: false, code: 404, note: '未找到' }; }
+  const dirReal = fs.realpathSync(it.dir);
+  if (real.indexOf(dirReal + path.sep) !== 0) return { ok: false, code: 403, note: '越界（软链）' };
+  if (!st.isFile()) return { ok: false, code: 404, note: '未找到' };
+  if (st.size > DATA_MAX) return { ok: false, code: 413, note: '数据集超过 1MB' };
+  const ext = path.extname(real).toLowerCase();
+  return { ok: true, abs: real, type: DATA_TYPE[ext], size: st.size, id, name };
+}
+
 module.exports = {
   META, SCHEMA, TRASH, ID_RE,
   validate, readManifest, inspect, readMeta,
   catalogDir, installedDir, stateFile, list, install, toggle, uninstall,
   activePacks, registry, visibility,
-  resolvePage, resolveAsset, treeDigest
+  resolvePage, resolveAsset, resolveData, treeDigest
 };

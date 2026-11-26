@@ -2210,6 +2210,13 @@ async function handle(req, res) {
     /* 外置插件包：页面走根级 /<id>.html，资源走 /plugin-asset/<id>/...；
      * 只服务已安装且启用的包，护栏见 scripts/lib/plugins.resolvePage / resolveAsset */
     const pluginHome = config.paths().home;
+    /* 插件只读数据面（Extension API v1）：只认清单 data[] 声明的数据集；
+     * 与页面资源一样在自定义头检查之前（<script>/fetch 可能带不了头），护栏见 plugins.resolveData */
+    if (url.indexOf('/plugin-data/') === 0) {
+      const d = pluginLib.resolveData(url, { home: pluginHome });
+      if (!d.ok) return sendJson(req, res, d.code || 404, { ok: false, note: d.note });
+      return sendFile(req, res, m, d.abs, d.type, d.size);
+    }
     if (url.indexOf('/plugin-asset/') === 0) {
       const a = pluginLib.resolveAsset(url, { home: pluginHome });
       if (!a.ok) return sendJson(req, res, a.code || 404, { ok: false, note: a.note });
@@ -2687,6 +2694,30 @@ async function handle(req, res) {
       return sendJson(req, res, r.ok ? 200 : 409, r);
     }
 
+    /* 运维指标：只给聚合计数与状态，不含路径 / 用户名 / cookie 等敏感字段；
+     * 与其余 API 一样要 X-Open-Workbench 头（Prometheus 抓取可在 scrape_configs 配自定义 header）。 */
+    case 'GET /metrics': {
+      const upMs = Math.max(0, Date.now() - Date.parse(START_AT));
+      let stale = null, jobs = null;
+      try {
+        const r = staleSup.report();
+        stale = { enabled: !!r.enabled, halted: !!r.halted, groups: (r.groups || []).length, due: Number(r.dueCount || 0) };
+      } catch (e) { /* 巡检未启动时不挡指标 */ }
+      try {
+        const s = jobsW.state();
+        jobs = {
+          enabled: !!s.enabled, running: !!s.running, runs: Number(s.runs || 0), fails: Number(s.fails || 0),
+          queued: Number(s.queued || 0), runningJobs: Number(s.runningJobs || 0),
+          done: Number(s.done || 0), failed: Number(s.failed || 0), stalled: Number(s.stalled || 0)
+        };
+      } catch (e) { /* 队列未启动时不挡指标 */ }
+      return sendJson(req, res, 200, {
+        ok: true, service: 'open-workbench-bridge', version: BRIDGE_VERSION,
+        startedAt: START_AT, uptimeSec: Math.floor(upMs / 1000),
+        busy: !!BUSY, port: PORTS[portIdx], auth: !!profile.activeGet(),
+        actions: ACTIONS.length, stale, jobs, healthSnapshot: !!prevHealth()
+      });
+    }
     /* 三类健康检测：state 读快照（零子进程），check 现场重检并落快照 */
     case 'GET /health/state': return sendJson(req, res, 200, {
       ok: true, snapshot: prevHealth(), groups: MODEL.healthGroups(),

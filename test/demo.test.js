@@ -2,15 +2,16 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const demo = require('../scripts/demo');
 const snapshots = require('../scripts/lib/demo-snapshot');
 
 const ROOT = path.join(__dirname, '..');
 
-function dataState() {
-  return fs.readdirSync(path.join(ROOT, 'data')).map(function (f) {
-    const st = fs.statSync(path.join(ROOT, 'data', f));
+function dataState(dir) {
+  return fs.readdirSync(dir).map(function (f) {
+    const st = fs.statSync(path.join(dir, f));
     return f + ':' + st.size + ':' + st.mtimeMs;
   }).join('|');
 }
@@ -26,8 +27,15 @@ test('demo snapshot is synthetic and covers the 5-minute path', function () {
 });
 
 test('demo server serves pages and snapshots without touching data/', async function () {
-  const before = dataState();
-  const server = demo.createServer();
+  /* 独立临时根：不受本机常驻桥刷新 data/ 的干扰，写入判定才可信 */
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ow-demo-root-'));
+  fs.mkdirSync(path.join(tmp, 'pages'));
+  fs.mkdirSync(path.join(tmp, 'data'));
+  fs.copyFileSync(path.join(ROOT, 'pages', 'index.html'), path.join(tmp, 'pages', 'index.html'));
+  fs.writeFileSync(path.join(tmp, 'data', 'demo-only.js.example'), 'window.__X__ = 1;\n');
+  const dataDir = path.join(tmp, 'data');
+  const before = dataState(dataDir);
+  const server = demo.createServer({ root: tmp });
   await new Promise(function (resolve) { server.listen(0, '127.0.0.1', resolve); });
   const base = 'http://127.0.0.1:' + server.address().port;
   try {
@@ -42,6 +50,10 @@ test('demo server serves pages and snapshots without touching data/', async func
 
     const todo = await fetch(base + '/data/todo.js');
     assert.match(await todo.text(), /__TODO__/);
+
+    const example = await fetch(base + '/data/demo-only.js');
+    assert.strictEqual(example.status, 200);
+    assert.match(await example.text(), /__X__ = 1/, '未覆盖的数据集回落 data/*.example');
 
     const missing = await fetch(base + '/data/not-provided.js');
     assert.strictEqual(missing.status, 200);
@@ -61,5 +73,6 @@ test('demo server serves pages and snapshots without touching data/', async func
   } finally {
     await new Promise(function (resolve) { server.close(resolve); });
   }
-  assert.strictEqual(dataState(), before, 'demo server must not write data/');
+  assert.strictEqual(dataState(dataDir), before, 'demo server must not write data/');
+  fs.rmSync(tmp, { recursive: true, force: true });
 });

@@ -59,6 +59,9 @@ v1 明确不做：插件执行任意 Node 代码、注册桥路由、访问凭�
       "requires": ["kb"],
       "tab": true
     }
+  ],
+  "data": [
+    { "name": "outline", "file": "data/outline.json" }
   ]
 }
 ```
@@ -71,7 +74,10 @@ v1 明确不做：插件执行任意 Node 代码、注册桥路由、访问凭�
 - `pages[].module`：归属产品域 id；可引用核心域（如 `knowledge`），也可引用本包 `modules[]`。
 - `pages[].requires`：能力 id 数组，全部 `ok` 时页面可见（与 `caps` 同口径）。
 - `pages[].entry`：包内相对路径，禁止 `..`、绝对路径、非 `.html`。
-- 单包页面上限 20，页面 id / 模块 id 不得重复。
+- `data[]`（可选）：只读数据集声明。`name` 为 1–32 位小写字母数字/下划线/连字符且不重复；
+  `file` 必须是 `data/` 下的 `.json` 或 `.js`，禁止 `..` 与绝对路径；文件须存在且 ≤ 1MB。
+  这是 v1 的权限面：**只有声明的数据集能被页面读到**，其余包内文件不经数据面暴露。
+- 单包页面上限 20，页面 id / 模块 id 不得重复；数据集上限 20。
 
 ## 4. 安装、升级、启停、卸载
 
@@ -89,6 +95,9 @@ v1 明确不做：插件执行任意 Node 代码、注册桥路由、访问凭�
 - 页面 URL：`/<id>.html`（根级），由桥在静态层之前拦截，只服务「已安装且启用」的包。
 - 包内资源 URL：`/plugin-asset/<id>/<相对路径>`；扩展名白名单复用 `scripts/lib/statics.js`，
   拒绝 `..`、隐藏段、软链逃逸。
+- 只读数据面（Extension API v1）：清单 `data[]` 声明的数据集走 `/plugin-data/<id>/<name>`，
+  未声明的包内文件一律 404；仅 `.json` / `.js`、单文件 ≤ 1MB、安装/启停/卸载即生效。
+  页面里 `<script src="/plugin-data/<id>/<name>">` 或 `fetch(...)` 均可，响应带 `nosniff`。
 - 页面内的核心资源用相对路径（如 `../assets/components/core.js` → `/assets/...`），
   包内资源用 `/plugin-asset/<id>/...` 绝对路径。
 - 注册表：桥把已启用包的 `modules` / `pages` 并入 `GET /caps` 的 `registry`，并写入 `data/_caps.js`；
@@ -112,7 +121,8 @@ v1 明确不做：插件执行任意 Node 代码、注册桥路由、访问凭�
 1. `plugins/<id>/plugin.json` 按 §3 填写；`pages[].module` 先决定归入哪个产品域。
 2. 页面从核心页面复制骨架（引入 `../assets/components/core.js` 与自己的页面脚本），
    `<body data-page="<page id>">` 与清单一致。
-3. 包内资源放在 `assets/` 下，页面里引用 `/plugin-asset/<id>/...`。
+3. 包内资源放在 `assets/` 下，页面里引用 `/plugin-asset/<id>/...`；静态数据放 `data/` 并在清单 `data[]` 声明，
+   页面用 `/plugin-data/<id>/<name>` 读取。
 4. 在系统设置 → 插件市场安装；刷新任意页面查看导航与页面。
 5. 包变更后重新安装即升级；本地改动默认被保护。
 
@@ -121,6 +131,6 @@ v1 明确不做：插件执行任意 Node 代码、注册桥路由、访问凭�
 
 ## 8. 测试
 
-- `test/plugins.test.js`：清单校验、真实桥安装/幂等/改动保护/启停/卸载、页面与资源托管、穿越护栏。
+- `test/plugins.test.js`：清单校验（含 `data[]` 权限面）、真实桥安装/幂等/改动保护/启停/卸载、页面与资源托管、数据面护栏、穿越护栏。
 - `test/ipd_page.test.js`：示例包骨架与核心解耦断言。
 - 失败样例参考 `validate()` 的错误文案；新增字段需同步清单契约与测试。

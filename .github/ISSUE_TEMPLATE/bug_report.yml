@@ -1,0 +1,77 @@
+name: Bug 报告
+description: 报告可复现的缺陷（请先脱敏：工号、Cookie、客户名、内部链接、截图）
+title: '[bug] '
+labels: ['bug']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢反馈。提交前请确认：
+        - 已搜索 issue，没有重复；
+        - 已阅读仓库根目录 `SECURITY.md` 的安全模型（安全漏洞请走私密渠道，不要开公开 issue）；
+        - 内容不包含个人数据、凭据、客户信息或未脱敏截图。
+  - type: input
+    id: version
+    attributes:
+      label: 版本
+      description: `npm run update -- status` 或 package.json 中的版本
+      placeholder: 例：2.0.3
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: 平台
+      options:
+        - macOS (Apple Silicon)
+        - macOS (Intel)
+        - Windows
+        - Linux
+        - 其他
+    validations:
+      required: true
+  - type: dropdown
+    id: surface
+    attributes:
+      label: 涉及面
+      options:
+        - 页面 / 前端
+        - 本地桥（bridge）
+        - 数据采集 / 刷新
+        - 安装 / 升级 / 发布
+        - 插件
+        - 文档
+        - 其他
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤
+      description: 从干净状态开始，列出最小步骤；涉及页面请写明 URL 或桥地址
+      placeholder: |
+        1. npm run demo / npm start
+        2. 打开 ... 页面
+        3. 点击 ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 期望行为
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: 实际行为
+      description: 附脱敏后的报错或截图；控制台报错请贴文字
+    validations:
+      required: true
+  - type: textarea
+    id: env
+    attributes:
+      label: 其他环境信息
+      description: Node 版本、浏览器、是否使用内置演示数据、相关配置项（不要贴凭据）
+    validations:
+      required: false

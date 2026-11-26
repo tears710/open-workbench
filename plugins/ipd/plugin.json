@@ -18,5 +18,8 @@
       "module": "knowledge",
       "requires": []
     }
+  ],
+  "data": [
+    { "name": "outline", "file": "data/outline.json" }
   ]
 }

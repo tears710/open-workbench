@@ -268,6 +268,7 @@ npm run okr-sync           # data/okr_edits.json → 人工确认 → 回写 CRD
 | `GET /users` · `DELETE /users/:empId` | 用户空间；删除需 `{confirm:工号}`，不可删当前用户 |
 | `POST /refresh` | `{group?}` 组名白名单；`/refresh-okr` 为别名 |
 | `GET /logs/audit` | `?hours=1..168&events=50..2000`：现场解析 `~/.open-workbench/logs/`（末尾 2MB）+ 运行上下文（PID / 重启 / 熔断 / 刷新锁 / 各组 lastRun），按确定性规则归因并统一脱敏；桥内监控每 60s 物化 `data/logaudit.js`（0600，已 gitignore），`OW_LOGAUDIT=off` 关停。只读，不执行日志内容 |
+| `GET /metrics` | 运维指标（聚合计数，无路径 / 用户名 / Cookie）：`{uptimeSec, busy, auth, actions, stale:{enabled,halted,groups,due}, jobs:{runs,fails,queued,…}, healthSnapshot}`；需 `X-Open-Workbench: 1`，Prometheus 抓取在 `scrape_configs` 里配自定义 header |
 | `GET/HEAD /media/video/<token>` | 案例库「视频案例」流式播放：token = `sha1(挂载名/相对路径)` 前 12 位，URL 不出现真实路径；支持 HTTP Range（206 / 416 / HEAD，含 suffix range），`scripts/lib/videomount.js` realpath 双重越界守卫 + 扩展名白名单；带外站 `Origin` 的跨站请求拒绝（`<video>` 请求不带 Origin，且 file:// 页面的媒体请求本就是 `Sec-Fetch-Site: cross-site`，故以不可枚举 token 为主门）。GET/HEAD 免 `X-Open-Workbench` 头（`<video>` 无法带自定义头） |
 
 安全边界：命令白名单（不接收任意 shell）；仅 bind `127.0.0.1` + Host/Origin 双检查（挡其他网页借桥执行与 DNS rebinding）；

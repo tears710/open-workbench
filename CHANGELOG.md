@@ -8,6 +8,7 @@
 ### 发布概览
 
 - P0 基线加固：把「干净 clone 即可自证」补齐——CI 门禁、数据契约与内置只读演示。
+- P1/P2 起步：运维指标、插件只读数据面、无障碍冒烟，以及社区与供应链文件。
 
 ### 用户可见更新
 
@@ -17,11 +18,17 @@
 
 ### 开发者与治理更新
 
-- CI 四道门禁：三平台 × Node 22/24 全量测试、oxlint 0 error、数据契约（examples）、行覆盖率 ≥70%。
+- CI 四道门禁：三平台 × Node 22/24 全量测试、oxlint 0 error、数据契约（examples）、行覆盖率 ≥70%；另加 SBOM 冒烟。
 - 数据契约：`scripts/lib/datasets.js` 登记 10 个高频数据集（快照 / 全局变量 / 分组 / schema / 页面），
   `schemas/datasets/*.schema.json` 与 `npm run validate:data` 在测试与 CI 中校验模板与真实快照。
 - 补齐 `data/todo.js` / `todo.json` 模板并纳入用户空间切换清单，避免跨账号快照串用。
 - 新增 `scripts/demo.js` + `scripts/lib/demo-snapshot.js` 及其测试；`demo` 加入统一 CLI。
+- 桥新增 `GET /metrics`：聚合 uptime / busy / 数据补刷 / 任务队列计数，无路径与凭据，需桥请求头。
+- 插件 Extension API v1：清单 `data[]` 声明只读数据集，`/plugin-data/<id>/<name>` 仅暴露已声明文件
+  （扩展名白名单、≤1MB、安装/启停即时生效；未声明一律 404）。
+- 无障碍静态冒烟 `test/a11y.test.js`：lang / viewport、唯一 id、label 落点、控件与按钮名称、图片 alt、新窗口 rel。
+- 社区与治理：ISSUE/PR 模板、行为准则、治理规则、[路线图](docs/roadmap.md)、OpenSSF Scorecard 工作流。
+- 供应链：`npm run sbom` 生成 CycloneDX 1.5（零运行时依赖时组件为空，出现依赖即失败）。
 
 ## [2.0.0] - 2026-11-25
 

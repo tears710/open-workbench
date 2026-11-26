@@ -72,9 +72,9 @@ function sendFile(res, fp) {
   send(res, 200, MIME[path.extname(fp).toLowerCase()] || 'application/octet-stream', body);
 }
 
-function dataFile(name) {
+function dataFile(name, root) {
   if (DEMO.has(name)) return DEMO.get(name);
-  const fp = safeJoin(path.join(ROOT, 'data'), name);
+  const fp = safeJoin(path.join(root || ROOT, 'data'), name);
   if (!fp) return null;
   for (const candidate of [fp + '.example', fp]) {
     try {
@@ -84,7 +84,8 @@ function dataFile(name) {
   return null;
 }
 
-function createServer() {
+function createServer(opt) {
+  const root = (opt && opt.root) || ROOT;
   return http.createServer(function (req, res) {
     if (req.method !== 'GET' && req.method !== 'HEAD') {
       return send(res, 405, 'text/plain; charset=utf-8', 'Method not allowed', { Allow: 'GET, HEAD' });
@@ -97,7 +98,7 @@ function createServer() {
     }
     if (pathname === '/favicon.ico') { res.writeHead(204); return res.end(); }
     if (pathname === '/' || pathname === '/index.html') {
-      return sendFile(res, path.join(ROOT, 'pages', 'index.html'));
+      return sendFile(res, path.join(root, 'pages', 'index.html'));
     }
     if (/^\/[A-Za-z0-9_-]+\.html$/.test(pathname)) {
       res.writeHead(302, { Location: '/pages' + pathname });
@@ -106,7 +107,7 @@ function createServer() {
     if (pathname.startsWith('/data/')) {
       const name = pathname.slice('/data/'.length);
       if (!/^[A-Za-z0-9_.-]+$/.test(name)) return send(res, 404, 'text/plain; charset=utf-8', 'Not found');
-      const body = dataFile(name);
+      const body = dataFile(name, root);
       if (body == null) {
         /* 缺快照时给脚本一个空模块（而非 404 + text/plain），避免每个未覆盖的数据集都在
          * 控制台留 MIME / 404 噪音；页面本来就必须容忍数据源未接入。 */
@@ -118,7 +119,7 @@ function createServer() {
       return send(res, 200, MIME[path.extname(name).toLowerCase()] || 'text/javascript; charset=utf-8', body);
     }
     if (pathname.startsWith('/pages/') || pathname.startsWith('/assets/')) {
-      const fp = safeJoin(ROOT, pathname.slice(1));
+      const fp = safeJoin(root, pathname.slice(1));
       if (!fp) return send(res, 404, 'text/plain; charset=utf-8', 'Not found');
       return sendFile(res, fp);
     }
