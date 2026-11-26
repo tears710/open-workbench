@@ -27,7 +27,7 @@ function create(opts) {
   const keys = o.keys || keysMod;
   const serverInfo = o.serverInfo || { name: 'open-workbench', version: '2.0.0' };
   const instructions = o.instructions
-    || 'Open Workbench 数据面：live 通道（客户/OKR/项目/钉钉文档）、静态快照、知识库检索、日周报、健康元信息、Router-Worker 只读规划；写操作仅限 task scope 的白名单长任务（提交 / 查询 / 取消）。';
+    || 'Open Workbench 数据面：live 通道（客户/OKR/项目/钉钉文档）、静态快照、统一数据目录、知识库检索、日周报、健康元信息、Router-Worker 只读规划；写操作仅限 task scope 的白名单长任务（提交 / 查询 / 取消）。';
   const sessions = o.sessions || proto.sessionStore();
   const auditLog = o.auditLog || auditMod.create({ dir: o.auditDir });
   const tools = buildTools({

@@ -7,7 +7,7 @@
 
 - 传输：零依赖自实现的 **Streamable HTTP 子集**（POST JSON-RPC 单端点 + `Mcp-Session-Id` 会话；GET SSE 第一期不做，405 + `Allow`，spec 允许）
 - 鉴权主门：`Authorization: Bearer owk_…`（`?key=` 兜底）；桥的 `X-Open-Workbench` 头对该路由豁免，Bearer 是唯一门——**不依赖回环信任**，为部署到 MacMini / 服务器留好口子（见「部署」节）
-- 目录：**25 个工具**（21 个只读 + 4 个任务面），由 `scripts/lib/live/registry.js`（7 个 live 通道）与静态清单（快照 / 知识库 / 日周报 / 元信息 / 任务）运行时生成，单一事实源
+- 目录：**26 个工具**（22 个只读 + 4 个任务面），由 `scripts/lib/live/registry.js`（7 个 live 通道）与静态清单（快照 / 知识库 / 日周报 / 元信息 / 任务）运行时生成，单一事实源
 - 开关：`config.json` → `mcp.service.enabled`（默认 `auto`＝有未吊销 key 即开，无则 404 隐藏）
 
 模块边界：[scripts/lib/mcpserver/](../scripts/lib/mcpserver/)（index / protocol / tools / keys / audit），
@@ -87,7 +87,7 @@ curl -sS -X POST http://127.0.0.1:8765/mcp/service -H "Authorization: Bearer $KE
 | `-32004` | 401 | API KEY 缺失或无效（带 `WWW-Authenticate: Bearer realm="open-workbench-mcp"`） |
 | `-32005` | 429 | 每 key 令牌桶限流（带 `Retry-After: 5`） |
 
-## 工具目录（25 个：21 只读 + 4 任务面）
+## 工具目录（26 个：22 只读 + 4 任务面）
 
 live 六工具直连 `/live` 网关（缓存 / 上游 MCP / 降级链与页面口径完全一致），返回统一包络
 `{ok, id, via: live|cache|stale|offline, at, ageMs, ttlMs, channel, data, note}`，`via` 标注数据新鲜度来源；
@@ -104,6 +104,7 @@ live 六工具直连 `/live` 网关（缓存 / 上游 MCP / 降级链与页面�
 | `sa_live_dingtalk_recentDocs` | live | force? | 钉钉近期文档 |
 | `sa_snapshot_list` | snapshot | — | 快照清单：文件 / mtime / 大小 / missing |
 | `sa_snapshot_read` | snapshot | **file**, path? | 读 `data/*.js` 快照（vm 沙箱求值；`path` 点路径取子树；512KB 截断指引用 path 细分） |
+| `sa_collections` | snapshot | kind?, present? | 统一数据目录：核心快照 / CSV-JSON 连接器 / IM 待办（文件、行数、是否就位，不含行内容） |
 | `sa_kb_search` | kb | **q**, sources?[] | 知识库联邦检索 |
 | `sa_kb_read` | kb | **source**, **id** | 读知识库文档 |
 | `sa_kb_list` | kb | **source**, space?, parent? | 列知识库目录 |

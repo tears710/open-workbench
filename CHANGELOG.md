@@ -28,6 +28,8 @@
   资源由类型推导，本机任务不外露，其余写操作仍不开放。
 - Router-Worker v0：新增确定性路由库（`scripts/lib/router`）与只读工具 `sa_router_plan`，
   按任务描述匹配三类白名单 Worker；`router.off` 可关闭单个 Worker，规划不执行、不回显正文。
+- 统一数据目录 v0：新增 `scripts/lib/collections` 与 `sa_collections`，把核心快照、CSV / JSON
+  连接器与 IM 待办收进一张清单（文件 / 行数 / 是否就位，不含行内容），外部 Agent 可先发现再读取。
 - 团队空间 v1（只读）：`npm run share -- passwd|acl|serve --users <users.json>` 在只读快照上加账号登录、
   按文件 ACL 与登录限流（scrypt 口令、HttpOnly 会话、同源校验）；令牌仍可作管理员应急入口。
 - 界面语言（壳与导航）：`?lang=en-US` 或头像菜单切换英文，产品域名 / 页面标题 / 导航 Tab / 命令面板

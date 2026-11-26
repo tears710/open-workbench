@@ -239,6 +239,22 @@ test('sa_router_plan：只读规划命中 Worker，执行走任务面、不回�
   assert.equal(out.includes('客户机密'), false);
 });
 
+test('sa_collections：统一目录按 kind 过滤，present 只留就位项', async () => {
+  const tools = makeTools();
+  const tool = byName(tools, 'sa_collections');
+  assert.equal(tool.scope, 'snapshot');
+  const all = JSON.parse((await tool.run({ kind: 'core' })).content[0].text);
+  assert.equal(all.ok, true);
+  assert.ok(all.collections.length >= 10);
+  assert.equal(all.collections.every(x => x.kind === 'core'), true);
+  fs.writeFileSync(path.join(ROOT, 'data', 'todo.js'), 'window.__TODO__={}\n');
+  const present = JSON.parse((await tool.run({ kind: 'core', present: true })).content[0].text);
+  assert.ok(present.collections.some(x => x.file === 'data/todo.js' && x.present));
+  assert.equal(present.collections.every(x => x.present), true);
+  const bad = JSON.parse((await tool.run({ kind: 'nope' })).content[0].text);
+  assert.equal(bad.ok, false);
+});
+
 test('任务面：白名单长任务工具，策略结果原样出站', async () => {
   const tools = makeTools();
   assert.deepEqual(tools.filter(t => t.scope === 'task').map(t => t.name).sort(),

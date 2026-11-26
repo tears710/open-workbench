@@ -16,6 +16,7 @@ const vm = require('vm');
 const userspace = require('../userspace');
 const TASKS = require('../tasks/inbound');
 const ROUTER = require('../router');
+const COLLECTIONS = require('../collections');
 const { SCOPES } = require('./keys');
 
 const MAX_TEXT = 512 * 1024;
@@ -157,6 +158,22 @@ function buildTools(deps) {
         } catch (e) { return { file: rel, missing: true }; }
       });
       return textResult({ ok: true, files: rows, note: '缺失 = 未生成该快照' });
+    }
+  });
+  tools.push({
+    name: 'sa_collections',
+    scope: 'snapshot',
+    description: '统一数据目录：核心快照 / CSV-JSON 连接器 / IM 待办（文件、行数、是否就位，不含行内容）',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        kind: { type: 'string', enum: COLLECTIONS.KINDS.slice(), description: '只看某一类（可选）' },
+        present: { type: 'boolean', description: 'true 时只返回已就位的文件' }
+      }
+    },
+    run: async (args) => {
+      const r = COLLECTIONS.list(Object.assign({ root: deps.root }, args || {}));
+      return textResult(r, r.ok === false);
     }
   });
   tools.push({
