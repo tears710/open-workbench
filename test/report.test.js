@@ -216,18 +216,6 @@ test('act weekly-send：触发 weekly 触发器 / 冷却 / 未配置触发器 / 
   assert.match(un.obj.note, /weekly/);
 });
 
-test('report.js / bridge.js 周报立即生成接线：确认 → POST → 冷却 → 目录对账（不触发真实任务）', () => {
-  const page = P.readPageJs('report');
-  assert.match(page, /btn\('rwSend'/, '周报任务卡片有「立即生成双周报」按钮');
-  assert.match(page, /S\.bridge\.post\('\/report\/weekly-send'/, '走桥 POST');
-  assert.match(page, /applyCool\('weekly-send', 5 \* 60 \* 1000\)/, '触发后 5 分钟冷却');
-  assert.match(page, /'\/report\/weeklies\?fresh=1'/, '对账绕缓存拉目录');
-  assert.match(page, /if \(!base \|\| !base\.ok\)/, '目录读取失败不触发（避免误判生成结果）');
-  assert.match(page, /if \(!editing && ST\.doc && ST\.doc\.nodeId === hit\.nodeId\)/, '未编辑时自动刷新当前正文');
-  const bridge = fs.readFileSync(path.join(__dirname, '..', 'scripts', 'bridge.js'), 'utf8');
-  assert.match(bridge, /case 'POST \/report\/weekly-send': return locked\(req, res, 'report-weekly-send', \(\) => report\.act\('weekly-send', body\)\)/);
-});
-
 test('act：未配置返回 200 + unconfigured（页面据此给配置指引）', async () => {
   fs.rmSync(path.join(tmpRoot, 'tools', 'daily_report.json'));
   const r = await report.act('draft', {});
@@ -741,27 +729,6 @@ test('act ppl-ai：node 校验 / weekly 未配置 / fresh 透传', async () => {
   assert.equal(ok.code, 200);
   assert.equal(ok.obj.ok, true);
   assert.equal(gotFresh, true);
-});
-
-test('report.js / bridge.js PPL AI + 右侧收起接线（不调真实模型）', () => {
-  const page = P.readPageJs('report');
-  assert.match(page, /COL_KEY = 'sa\.report\.col'/);
-  assert.match(page, /dataset\.col = k/);
-  assert.match(page, /classList\.toggle\('is-col'/);
-  assert.match(page, /localStorage\.setItem\(COL_KEY/);
-  assert.match(page, /data-a="pplPick"/, '每条 PPL 有勾选框');
-  assert.match(page, /data-a="pplAiIns"/, '每条 PPL 有 AI 建议插入');
-  assert.match(page, /data-a="pplIns"/, '每条 PPL 保留手动插入');
-  assert.match(page, /function pplAiBlock/, 'AI 分析结果块');
-  assert.match(page, /pplAiInsAll/, '批量插入 AI 推荐');
-  assert.match(page, /pplInsSel/, '批量插入勾选项');
-  assert.match(page, /S\.bridge\.post\('\/report\/ppl-ai'/);
-  assert.match(page, /pplAiUsable\(\)/, 'AI 结果绑定正文 contentHash');
-  const css = fs.readFileSync(path.join(__dirname, '..', 'assets', 'css', 'report.css'), 'utf8');
-  assert.match(css, /\.rp-side \.card\.is-col > :not\(\.rp-h\)/);
-  assert.match(css, /\.rw-ai-text/);
-  const bridge = fs.readFileSync(path.join(__dirname, '..', 'scripts', 'bridge.js'), 'utf8');
-  assert.match(bridge, /case 'POST \/report\/ppl-ai': return locked\(req, res, 'report-ppl-ai', \(\) => report\.act\('ppl-ai', body\)\)/);
 });
 
 test('handle：/report/ppl-review 未配置 weekly 指引 + node 非法 400', async () => {

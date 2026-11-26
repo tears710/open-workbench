@@ -63,7 +63,7 @@ node tools/credctl.js verify                                  # 加解密 roundt
 | 条目 | 用途 | 何时需要 |
 |---|---|---|
 | `llm-api-key` | 百炼 Key（AI 兜底） | 仅本机无 QoderCLI 时；优先级 `OW_LLM_API_KEY` env > 此条目 |
-| `agentloop-sls` | AgentLoop 观测 AKSK | 用 agentloop.html 时，经页面「⚙ 凭据」或 credctl 写入 |
+| `agentloop-sls` | AgentLoop 观测 AKSK | 经 credctl 写入：`node tools/credctl set agentloop-sls` |
 | `aliyun-ak` | 阿里云 AK | 案例库 OSS 通道（凭据链第二优先级） |
 
 红线：让用户自己输入明文（stdin / 页面表单），**Agent 不经手、不回显、不写日志**。

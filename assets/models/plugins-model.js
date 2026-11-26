@@ -1,4 +1,4 @@
-/* Open Workbench · 内置插件注册表（7 个产品域的页面级开关；与 assets/models/datasource-model.js 的 caps 能力层叠加）
+/* Open Workbench · 内置插件注册表（核心页面的页面级开关；与 assets/models/datasource-model.js 的 caps 能力层叠加）
  *
  * 口径：插件 id == core.js PAGES 的页面 id（一对一）。页面可见性三层门禁：
  *   插件=off → 隐藏；插件=on → 强制可见；插件=auto（缺省）→ 跟随其控制能力的判定（无控制能力即常显）。
@@ -15,24 +15,11 @@
 
   const plugins = [
     { id: 'index', core: true, guide: null, d: '驾驶舱首屏：客户盘面 / 待办 / 战役指标总览' },
-    { id: 'workflow', core: false, guide: null, d: '四阶段九环节方法模型与标准输出' },
-    { id: 'strategy', core: false, guide: null, d: '战略方向提炼（人工维护 data/strategy.js）' },
-    { id: 'learn', core: false, guide: null, d: '我的学习：FY27 读书 3 本的进度、书签与笔记（本机存储，可导出）' },
-    { id: 'lifecycle', core: false, guide: null, d: '客户全生命周期：阶段推进与触达时间轴' },
-    { id: 'presales', core: false, guide: 'dws', d: '方案工坊：钉钉听记入库 → 本机提炼需求卡 → 人工确认 → Multica 小队 / Archify 架构' },
-    { id: 'leads', core: false, guide: 'aitable-leads', d: '拓新企业清单（钉钉 AI 表格存储）' },
-    { id: 'ainews', core: false, guide: null, d: 'AI 资讯：拓新原始数据新闻流（AI 宽口径过滤 + 标题去重）' },
-    { id: 'okr', core: false, guide: null, d: 'CRD OKR 原值与述职材料挂载' },
     { id: 'dingtalk', core: false, guide: 'dws', d: '钉钉会话 / 日历 / 日志 / 待办（DWS CLI）＋ 关系全景星图' },
     { id: 'todo', core: false, guide: null, d: '待办清单：@我 / 待回复 / 聊天任务 / 审批 / 任务 汇总，含日历视图' },
     { id: 'wechat', core: false, guide: null, d: '微信群-客户台账 / @我待办 / 与我有关（本机微信库解密，全程本地）' },
-    { id: 'report', core: false, guide: 'aitable-daily-report', d: '日报跟踪与双周报（钉钉 AI 表格存储）' },
-    { id: 'team', core: false, guide: 'dws', d: '团队管理：钉钉日志收件箱周报汇总与 AI 整体判断' },
     { id: 'msgcenter', core: false, guide: null, d: '站内通知聚合（仅 ⌘K / 账号菜单可达）' },
     { id: 'reply-workflow', core: false, guide: null, d: '回复工作流：按分类配专属要求/语气/上下文与引擎（消息中心与设置页可达）' },
-    { id: 'agents', core: false, guide: null, d: 'QoderWake 数字员工端点与席位' },
-    { id: 'agentloop', core: false, guide: null, d: 'AgentLoop 运行观测（SLS 日志）' },
-    { id: 'dispatch', core: false, guide: null, d: 'Agent 调度：经 magpie 切换各 Agent 模型、查看配额与用量、派发任务' },
     { id: 'kb', core: false, guide: null, d: '售前知识库检索（联邦源 + AI 总结）' },
     { id: 'ask', core: false, guide: null, d: '工作台范围问答：本体 / 知识库 / 关系 / 客户商机 / OKR / 案例 / 台账，回答带引用' },
     { id: 'pet', core: false, guide: null, d: '个人助手小橙：人设三文件 / 内置技能 / 分层记忆 / 每日复盘（全本机，不进域内 Tab，从桌宠 / ⌘K 进入）' },

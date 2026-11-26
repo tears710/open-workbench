@@ -4,7 +4,7 @@
 
 采用“钉钉 AI 表格为工作记录权威源，本地同步脚本生成静态快照，HTML 继续读取 `data/worklog.js`”的架构。
 
-不建议让 `workflow.html` 直接请求 AI 表格接口。当前工作台要求 `file://` 双击可用，而 AI 表格查询依赖钉钉登录态；浏览器直连同时存在 CORS、登录态、凭据暴露和离线不可用问题。保留静态快照契约，可以在动态维护、离线可用和安全之间取得平衡。
+不建议让页面直接请求 AI 表格接口。当前工作台要求 `file://` 双击可用，而 AI 表格查询依赖钉钉登录态；浏览器直连同时存在 CORS、登录态、凭据暴露和离线不可用问题。保留静态快照契约，可以在动态维护、离线可用和安全之间取得平衡。
 
 ```
 钉钉 AI 表格（人工维护 / 自动追加）
@@ -23,7 +23,7 @@ tools/sync/aitable_worklog_sync.js
        └── data/worklog.js                window.__WORKLOG__
                     │
                     ▼
-workflow.html / lifecycle.html（file:// 与 HTTP 均可）
+页面（file:// 与 HTTP 均可）
 ```
 
 更新时效建议：默认每小时自动同步，AI 表格编辑后也可手动执行 `npm run refresh -- --only worklog`。如果以后需要分钟级展示，可增加本地后台代理，但 HTML 仍只访问本地 `/api/worklog`，不直接访问钉钉接口。
@@ -135,7 +135,7 @@ window.__WORKLOG_STATUS__ = {
 };
 ```
 
-`workflow.html` 同时加载 `data/worklog-status.js`；成功和失败都可原子更新这个小文件，历史数据快照只在完整成功后更新。
+页面同时加载 `data/worklog-status.js`；成功和失败都可原子更新这个小文件，历史数据快照只在完整成功后更新。
 
 ## 4. 同步脚本设计
 
@@ -150,7 +150,7 @@ window.__WORKLOG_STATUS__ = {
 | `data/worklog-status.js` + `.example` | 同步健康旁路，失败时不污染旧业务快照 |
 | `test/aitable_worklog_sync.test.js` | 分页、字段映射、hash、冲突、tombstone、降级门禁测试 |
 
-同时修改 `package.json`、`scripts/refresh.js`、`scripts/init.js`、`.gitignore`、`workflow.html`、`assets/pages/workflow.js`、README 与架构文档；移除 `workflow.html` 中“836 项”的硬编码，所有数量改读快照。
+同时修改 `package.json`、`scripts/refresh.js`、`scripts/init.js`、`.gitignore`、README 与架构文档；数量一律读快照，不在代码里硬编码。
 
 建议命令：
 
@@ -193,7 +193,7 @@ AI 表格接口调用规则：
 可选实时模式（非首期）：
 
 ```
-workflow.html → http://127.0.0.1:<port>/api/worklog → 本地同步服务 → AI 表格
+页面 → http://127.0.0.1:<port>/api/worklog → 本地同步服务 → AI 表格
                     └─失败回退 data/worklog.js
 ```
 

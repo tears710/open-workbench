@@ -1,6 +1,6 @@
 # ops — 钉群 AI 运营概要
 
-**requires**: `bin:dws` + `session:dws` + `config:lifecycle.ops.groups` + `bin:qodercli|cred:llm-api-key`；展示于 `dingtalk.html` 运营分区
+**requires**: `bin:dws` + `session:dws` + `config:lifecycle.ops.groups` + `bin:qodercli|cred:llm-api-key`（无页面，快照 / MCP 消费）
 
 ## 开通步骤
 

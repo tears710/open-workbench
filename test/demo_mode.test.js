@@ -327,7 +327,7 @@ test('core.js 窄桥接：boot 回调模块、SA 导出转发、抽屉 hash 写�
   assert.match(src, /demo: DM\.set, demoOn: DM\.on, demoLearn: DM\.learn, demoText: DM\.text/, 'SA 导出转发模块契约');
   assert.match(src, /encodeURIComponent\(DM\.on\(\) \? DM\.alias\('c', key\) : key\)/, '客户抽屉 hash 写别名，地址栏不外露真名');
   assert.match(src, /const real = DM\.unalias\('c', key\); if \(real\) key = real;/, '路由解析时把别名换回真名');
-  assert.match(src, /if \(DM\.on\(\)\) \{ location\.href = 'lifecycle\.html#grow:board'; return; \}/, '⌘K 跳客户池不预填真名（搜索框 value / sessionStorage 盖不住）');
+  assert.doesNotMatch(src, /'(?:lifecycle|team|report|okr|workflow|presales|leads|strategy|learn|dispatch|agents|agentloop|ainews)\.html/, '不残留已移除页面的跳转');
 });
 
 test('页面接线：引 core.js 的页面都先引 demo_alias.js / demo-model.js / demo-mode.js', () => {

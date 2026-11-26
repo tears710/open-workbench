@@ -129,26 +129,3 @@ test('overview：团队负责人看全队，个人只看名下；KPI 与成员�
   assert.equal(ov.teamActions[0].pri, 'P0');
 });
 
-test('页面与刷新组接线：台账脚本、子 Tab、钉钉群深链、刷新器齐全', () => {
-  const html = P.readPage('lifecycle');
-  assert.match(html, /assets\/models\/ledger-model\.js/);
-  assert.match(html, /data\/customer_ledger\.js/);
-
-  const page = P.readPageJs('lifecycle');
-  assert.match(page, /id: 'ledger', t: '客户台账'/);
-  assert.match(page, /data-ledger-view="overview"/);
-  assert.match(page, /data-ledger-person=/);
-  assert.match(page, /dingtalk\.html\?q=/);
-  assert.match(page, /\['board', 'card', 'ledger', 'usage', 'resledger', 'maas'\]/, '深层链接应允许 #grow:ledger / #grow:usage / #grow:resledger');
-
-  const ds = require('../assets/models/datasource-model');
-  assert.ok(ds.groupIds().includes('ledger'));
-  assert.ok(ds.caps.some(c => c.id === 'ledger' && c.grp === 'ledger'));
-
-  const refresh = fs.readFileSync(path.join(root, 'scripts', 'refresh.js'), 'utf8');
-  assert.match(refresh, /ledger: refreshLedger/);
-  assert.match(refresh, /customer_ledger_fetch\.js/);
-
-  const dt = fs.readFileSync(path.join(root, 'assets', 'pages', 'dingtalk.js'), 'utf8');
-  assert.match(dt, /URLSearchParams\(location\.search\)\.get\('q'\)/);
-});

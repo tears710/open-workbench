@@ -21,9 +21,6 @@ v1 明确不做：插件执行任意 Node 代码、注册桥路由、访问凭�
 | id | 名称 | 说明 |
 |---|---|---|
 | `ipd` | AI×IPD 认知库 | 专题认知页；内容源仍由核心 `npm run ipd` 生成 |
-| `agentops` | 数字员工与 AgentLoop | `dispatch` / `agents` / `agentloop` 三页与「数字员工」产品域；依赖本机 QoderWake daemon 与 SLS 日志 |
-| `sales` | 客户经营 | `lifecycle` / `presales` / `leads` / `ainews` 四页与「客户经营」产品域；客户盘面数据仍由核心刷新链路生成 |
-| `growth` | 汇报复盘与目标 | `workflow` / `report` / `team` / `okr` / `strategy` / `learn` 六页，声明「汇报复盘」与「目标战略」两个产品域 |
 
 新包放进 `plugins/<id>/` 即出现在市场目录；`npm run plugins -- validate <id>` 校验清单与文件，
 `install <id>` 安装到 `~/.open-workbench/plugins` 并即时并入导航（页面可见性由清单 `requires` + 页级开关 `off` 共同决定）。

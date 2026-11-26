@@ -1,4 +1,4 @@
-/* Open Workbench · 述职进展回填模型（okr.html「⇪ 述职回填 CRD」）
+/* Open Workbench · 述职进展回填模型（脚本 / 快照消费）
  * 纯函数、无 DOM：页面（assets/pages/okr.js）与 node --test 共用。
  * 输入为 data/okr.js 快照原样对象；从 mount.evidence 按 O 聚合：
  *   ① O 级进展草稿——claim＋实测数字＋判定＋口径缺口，忠实述职原文，不推算百分比；

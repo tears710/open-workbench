@@ -1,6 +1,6 @@
 # okr — OKR（CRD）
 
-**requires**: `bin:python3` + `session:oa`；页面 `okr.html`；刷新组 `okr`
+**requires**: `bin:python3` + `session:oa`；刷新组 `okr`（无页面，快照 / MCP `okr.mine` 消费）
 
 ## 开通步骤
 
@@ -15,9 +15,9 @@
 ## 验证
 
 - `npm run doctor -- --json` → `caps[okr].state === 'ok'`；
-- `okr.html` 出现导航且周期数据渲染。
+- `data/okr.js` 快照存在且 `generatedAt` 为本次刷新时间（或 MCP `okr.mine` 能读到周期与目标）。
 
 ## 说明
 
 - 财年周期动态定位（阿里财年 4 月起算）；跨周期回看用 `OW_OKR_PERIOD=FY26 npm run refresh -- --only okr` 覆盖。
-- KR 进度在线编辑走页面「编辑层」→ bridge `sync-dry` / `sync-confirm`（写 CRD 前逐项人工确认）。
+- 本机编辑产物落 `data/okr_edits.json`（`from` 记导出时快照原值）；`npm run okr-sync` 先 dry-run 展示差异，逐项人工确认后才写 CRD。

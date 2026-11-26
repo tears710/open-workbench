@@ -33,7 +33,7 @@ test('数据源登记：custusage 组 / custUsage 能力位 / 每日自动 / FBI
   const s = src[0];
   assert.equal(s.via, 'tools/fetch/cust_usage_fetch.py');
   assert.deepEqual(s.globals, ['__CUST_USAGE__']);
-  assert.deepEqual(s.pages, ['lifecycle']);
+  assert.deepEqual(s.pages, [], '生命周期页已移除，来源不再声明页面消费方');
   assert.match(s.cmd, /--only custusage/);
   assert.match(s.api, /616045/, '接口写明 FBI 看板 id');
   assert.match(s.note, /未覆盖|臆造/, '注明安全/大数据未覆盖口径');
@@ -57,53 +57,6 @@ test('用户空间：个人快照与 inbox/缓存随人切换', () => {
   assert.ok(files.some(x => x.endsWith(path.join('data', 'cust_usage.js.example'))), '示例文件归档');
   assert.ok(U.EXTRA_FILES.includes('tools/inbox/cust_usage.json'), 'inbox 产物随人');
   assert.ok(U.EXTRA_FILES.includes('tools/inbox/cust_usage_cache.json'), '同数据日缓存随人');
-});
-
-test('页面引脚本：lifecycle.html 在 cust_profiles 之后加载 cust_usage.js', () => {
-  const html = P.readPage('lifecycle');
-  assert.match(html, /data\/cust_profiles\.js[^]*data\/cust_usage\.js/, '顺序：客户池先于云资源用量');
-  assert.match(html, /cust_usage\.js" onerror="window\.__CUST_USAGE_ERR__=1"/, '缺快照可观测');
-});
-
-test('lifecycle 页面契约：usage 子 Tab 受能力位与数据双重门控，深链与搜索接通', () => {
-  const js = P.readPageJs('lifecycle');
-  assert.match(js, /function usageOn\(\) \{ return S\.capState\('custUsage'\) !== 'disabled' && !!usageData\(\); \}/, '能力位 + 数据双重门控');
-  assert.match(js, /if \(usageOn\(\)\) blocks\.push\(\{\s*id: 'usage'/, '云资源用量作为独立子 Tab 挂入 D 阶段');
-  assert.match(js, /\['board', 'card', 'ledger', 'usage', 'resledger', 'maas'\]/, '#grow:usage / #grow:resledger 深链白名单');
-  assert.match(js, /id="cu-q"/, '矩阵搜索框');
-  assert.match(js, /usageTableRows\(usageQuery\)/, '输入即过滤（不整块重渲染）');
-  assert.match(js, /S\.fmtPct\(r\.ecs_vcpu_d\)/, '日环比按比例值格式化');
-  assert.match(js, /uHasRes/, '「有资源客户」按真实分量判定，不按资源类型数');
-  assert.match(js, /明细表没有按客户的用量列/, '安全列如实标未覆盖');
-  assert.match(js, /接口返回该列全为空值/, '大数据列如实标未覆盖');
-  assert.match(js, /未采集 ' \+ gap \+ ' 户/, '覆盖不足如实标注');
-  /* 资源台账：周 / 月 / 季度环比 + 逐户趋势；只读取快照里的 wow / mom / qoq / trend，不在页面重算 */
-  assert.match(js, /id: 'resledger'/, '资源台账作为独立子 Tab 挂入 D 阶段');
-  assert.match(js, /function resLedgerPanel\(\)/, '台账面板');
-  assert.match(js, /id="rl-q"/, '台账搜索');
-  assert.match(js, /id="rl-down"/, '只看提醒下降');
-  assert.match(js, /r\.wowAlert/, '提醒口径由抓取器写入，页面只读');
-  assert.match(js, /wowBaseDate/, '展示对比数据日');
-  assert.match(js, /周环比待累积/, '缺历史基数如实提示，不推算');
-  assert.match(js, /左右滑动查看全部列/, '窄屏横向滚动提示');
-  assert.match(js, /\[data-cu-period\],\[data-rl-period\]/, '矩阵 / 台账三期切换事件');
-  assert.match(js, /data-' \+ pid \+ '-period/, '矩阵 / 台账周期按钮按作用域生成');
-  assert.match(js, /RES_PERIODS/, '周 / 月 / 季度口径单一出处');
-  assert.match(js, /function periodCell\(/, '按选定周期取环比');
-  assert.match(js, /function trendSpark\(/, '逐户趋势折线');
-  assert.match(js, /cu-trendcell/, '趋势列');
-  assert.match(js, /momBaseDate/, '月环比基线展示');
-  assert.match(js, /qoqBaseDate/, '季度环比基线展示');
-  assert.match(js, /近期趋势/, '行内趋势图列名');
-  assert.match(js, /function trendHeadTip\(\)/, '趋势列表头短标题 + 完整口径提示');
-  assert.match(js, /class="ctbl cu-table"/, '两张表用紧凑列宽，保证趋势列在桌面首屏可见');
-  assert.match(js, /function periodCell\(r, k, pid\)/, '按指定周期取数，判定不拿周环比顶替月 / 季');
-  assert.match(js, /periodMicroDown\(r\)/, '台账判定跟随选定周期');
-  assert.doesNotMatch(js, /wowMicroDown\(r\)/, '不再用周环比判定月 / 季台账');
-  /* 这一段只消费快照字段：不得出现把估算值乘系数充数的写法 */
-  const seg = js.slice(js.indexOf('云资源用量（七大件）'), js.indexOf('function renderGrow'));
-  assert.ok(seg.length > 3000, '定位到云资源用量实现段');
-  assert.doesNotMatch(seg, /Math\.(round|random)\([^)]*\)\s*\*\s*\d+/, '不拿推算数字充数');
 });
 
 test('抓取器红线：只读接口、按 GC 分区、缓存合并、不打印 cookie 值', () => {

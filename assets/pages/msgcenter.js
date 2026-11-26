@@ -485,8 +485,7 @@
       + '</div>';
     const st = c.crsDraft;
     if (st && st.id) {
-      return head + '<div class="rp-act"><span class="tag green">已生成报备草稿</span>'
-        + '<a class="btn xs" href="lifecycle.html#grow:maas" title="到客户运营 D·MaaS 报备核对字段、确认并加入队列">去客户运营确认</a></div>';
+      return head + '<div class="rp-act"><span class="tag green">已生成报备草稿</span></div>';
     }
     if (st && st.err) {
       return head + '<div class="rp-err">' + esc(st.err) + '</div>'

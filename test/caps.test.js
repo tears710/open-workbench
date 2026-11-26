@@ -304,18 +304,13 @@ test('pagesVisible: only ok-gated pages visible, disabled does not count, all-un
   const allDir = fullCtx(t);
   const all = caps.evaluate(okBase(allDir), probesStub);
   const pagesAll = Object.fromEntries(caps.pagesVisible(all).map(p => [p.id, p.visible]));
-  assert.equal(pagesAll.okr, true);
-  assert.equal(pagesAll.customers, true);
-  assert.equal(pagesAll.leads, true);
   assert.equal(pagesAll.dingtalk, true);
-  assert.equal(pagesAll.agents, true);
-  assert.equal(pagesAll.agentloop, true);
   assert.equal(pagesAll.kb, true);
 
-  const okrOff = Object.assign({}, okBase(allDir), { cfg: Object.assign({}, okBase(allDir).cfg, { features: { okr: 'off' } }) });
-  const pagesOff = Object.fromEntries(caps.pagesVisible(caps.evaluate(okrOff, probesStub)).map(p => [p.id, p.visible]));
-  assert.equal(pagesOff.okr, false);
-  assert.equal(pagesOff.customers, true);
+  const dingtalkOff = Object.assign({}, okBase(allDir), { cfg: Object.assign({}, okBase(allDir).cfg, { features: { dingtalk: 'off' } }) });
+  const pagesOff = Object.fromEntries(caps.pagesVisible(caps.evaluate(dingtalkOff, probesStub)).map(p => [p.id, p.visible]));
+  assert.equal(pagesOff.dingtalk, false);
+  assert.equal(pagesOff.kb, true);
 });
 
 test('frontend caps contract is present (core gate + datasource refresh home + settings two-level switches)', () => {

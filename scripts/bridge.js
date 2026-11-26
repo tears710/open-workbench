@@ -1714,9 +1714,8 @@ function actCrsQueue(body) {
       id: 'crs-job-' + r.job.id,
       kind: 'reminder',
       title: '报备任务待执行 · ' + String(f.customerName || f.customerKey || '客户').slice(0, 40) + ' / ' + String(f.model || '').slice(0, 30),
-      summary: '已人工确认入队；由宿主按 crs 自动报备提示词认领执行（validate → 建单 → 提交）。页面：客户运营 D·MaaS 报备',
+      summary: '已人工确认入队；由宿主按 crs 自动报备提示词认领执行（validate → 建单 → 提交）',
       source: 'CRS 报备',
-      link: 'lifecycle.html#grow:maas',
       at: new Date().toISOString()
     });
   } catch (e) { /* 提醒是旁路，失败不影响入队 */ }

@@ -1,9 +1,8 @@
 # Open Workbench（Solution Architect Workbench）
 
-纯静态多页站：**零依赖、零构建**。左栏按核心产品域组织（驾驶舱 / 沟通协作 / 知识资产），
-域内页面以 Tab 切换；客户经营、汇报复盘、目标战略、数字员工等专题域由插件包声明（安装后并入左栏）。
-核心页手写 HTML 覆盖驾驶舱、待办、沟通协作（钉钉 / 微信）、知识资产、环境入口、系统健康等；插件页覆盖客户全生命周期、售前线索、
-工作流与周报、OKR 与战略、数字员工与 AgentLoop。页面经 `<script src="data/*.js">` 读本地数据产物，file:// 双击即开，无查询无等待。
+纯静态多页站：**零依赖、零构建**。左栏按核心产品域组织（驾驶舱 / 沟通协作 / 知识资产），域内页面以 Tab 切换。
+核心页手写 HTML 覆盖驾驶舱、待办、沟通协作（钉钉 / 微信）、知识资产、环境入口、系统健康等；专题页面由插件包扩展
+（仓库随附 `plugins/ipd`）。页面经 `<script src="data/*.js">` 读本地数据产物，file:// 双击即开，无查询无等待。
 
 数据**由本地常驻服务自动维护**：`scripts/bridge.js` 以 launchd LaunchAgent 常驻，桥内过期监督器按各组 TTL 巡检，
 发现过期自动补刷（`scripts/lib/live/stale.js`），页面侧不再出现「快照 / 待刷新」这类词，也不需要人工干预；
@@ -53,9 +52,7 @@
   卸载移入回收目录；页面经桥以 `/<id>.html` 托管、包内资源走 `/plugin-asset/<id>/`（白名单 + 穿越护栏），
   静态数据经清单 `data[]` 声明后走 `/plugin-data/<id>/<name>`（未声明一律 404，单文件 ≤ 1MB）。
   系统设置 → 插件市场可安装 / 升级 / 启停 / 卸载（无界面时用 `npm run plugins -- list|install|disable|uninstall`），详见 [外置插件包](docs/plugins.md)。
-  顶栏右上角常驻「插件市场」按钮，任意页面一键直达市场。仓库随附四个包：`plugins/ipd`（AI×IPD 认知库）、
-  `plugins/agentops`（数字员工与 AgentLoop，依赖本机 QoderWake daemon / SLS 日志）、`plugins/sales`（客户经营：生命周期 / 售前 / 线索 / AI 情报）、
-  `plugins/growth`（汇报复盘与目标：工作流 / 周报 / 团队 / OKR / 战略 / 学习）。
+  顶栏右上角常驻「插件市场」按钮，任意页面一键直达市场。仓库随附 `plugins/ipd`（AI×IPD 认知库）。
 - **Skill 分发**：`skill/` 可作为独立产物装进 Agent 技能目录，安装后记录版本与内容摘要，重复安装幂等、
   改过的文件默认拒绝覆盖（`--force` 放行）、卸载移入回收目录。`npm run skill:status|install|update|uninstall`，
   详见 [Skill 分发](docs/skill-distribution.md)。
@@ -78,8 +75,7 @@ Finder 双击 `pages/index.html`（或 pages/ 下任意页面）即可——不�
 名称替换后真名不在 DOM 里（原文只存内存、退出时还原），截图 / 录屏可安全外发；但**数值只是视觉模糊、真值仍在 DOM**，且跨域 iframe 与新开的外部页面盖不住，故演示时不要把屏幕控制权交出去。
 词典由 `npm run refresh` 在末尾生成到 `data/demo_alias.js`（全站统一，含真实客户名故不入库），缺失时退回按本页已加载快照现收。实现与已知边界见[架构文档](docs/architecture.md)。
 
-页面：`index.html`（驾驶舱 · 今日行动队列）· `todo.html`（待办清单：钉钉 @我 / 待回复 / 聊天任务 / 钉钉待办 / Devata 审批与任务汇成一条清单，含日历视图）· `dingtalk.html`（钉钉会话与聊天待办 · 关系全景星图子 Tab）· `wechat.html`（微信办公）· `cases.html`（案例库三库同页）· `ontology.html`（本体管理）· `env.html`（环境入口）等核心页。插件页随对应包分发、安装后并入左栏：`workflow.html`（四阶段九环节 + 历史工作分类）· `strategy.html`（战略方向：人工维护的内部会议提炼，data/strategy.js 不入 git，未配置时空态指引）· `lifecycle.html`（拓新→客户→PPL→售前；C/D 阶段低频板收进子 Tab，D 持续经营下设客户盘面 / 客户经营卡 / 客户台账 / 云资源用量 / 资源台账 / MaaS 资源报备）· `okr.html`（OKR）·
-数字员工三页（`agents.html` 本地 / ECS / MacMini 三端 Tab 内嵌 QoderWake Console，桥在线时整页经 http 同站打开以持久登录态，ECS 经根挂载反代免 Basic Auth；`agentloop.html` SLS CreateTicket 免登嵌入 Pilot 事件日志 / Trace 检索；`dispatch.html` Agent 调度）随 `plugins/agentops` 包分发 ·
+页面：`index.html`（驾驶舱 · 今日行动队列）· `todo.html`（待办清单：钉钉 @我 / 待回复 / 聊天任务 / 钉钉待办 / Devata 审批与任务汇成一条清单，含日历视图）· `dingtalk.html`（钉钉会话与聊天待办 · 关系全景星图子 Tab）· `wechat.html`（微信办公）· `ontology.html`（本体管理）· `env.html`（环境入口）等核心页；插件页随对应包分发、安装后并入左栏（当前仓库随附 `ipd.html`）。
 `logs.html`（日志审计：本地桥日志异常聚合 / 趋势 / 自动原因归因，含日志流与日志源上下文，桥在线实时读取、离线读快照）·
 `cases.html`（案例库：三个案例库同页——topbar 下的库切换条（`.modtabs.sub`）直接切「案例库 / AI×工业软件 / 千问办公」，切库只改 hash（`#/cases` · `#/industry` · `#/qwc`）不重载，各库筛选态与页签原地保留，价值头与顶栏标题跟着换；能力关闭的库整块不出。① 解决方案案例库：Code 平台 Aone Pages + OSS 发布桶的 HTML-PPT / 方案页，按平台 / 类型 / 客户 / 可见范围筛选；案例卡照千问办公的字段版式直出——客户 / 类型 / 渠道丸、目录内页面清单与访问渠道链接都可点，不必先进详情抽屉，抽屉里是全量页面与按需预览；「视频案例」tab 挂载本地视频目录，经桥 Range 流式播放、OSS 同前缀出对外链接；`local.dirs` 把 `pages/` 下的本地产物（如架构图归档）直接挂成案例卡，链接相对 `pages/`、不产生对外分享链接；「构建历程」tab 为工作台自身的对外案例页——静态内容、不依赖案例快照，口径面向客户 / 高管：结论先行、阶段时间线、人与 AI 的协作节奏、架构一页图、四个取舍、可迁移经验与边界。② AI×工业软件（`#/industry`）：8 个方向的历史工作沉淀（Qoder 会话头尾片段自动发现，人工口径以 `tools/industry.json` 为准）、行业案例、沙龙现场视频（独立挂载、桥内 Range 播放，演示模式不外放）；每段工作的会话产物（md / html / pdf / 图片）在详情内直接预览——真身走桥 `/artifact/<token>`，HTML 进 CSP sandbox，Office 走下载，绝对路径只在本机 `data/artifacts.index.json`；演示模式隐藏产物。③ 千问办公（`#/qwc`）：官方案例弹药库 Excel 的两份表＋同层素材树的本地镜像——场景实践带提示词 / 还原产物 / 效果 GIF / 操作视频，最佳实践带 PPT / 案例卡 / 逐字稿，素材统一走桥 `/artifact/<token>`，同组多图可在弹层内前后翻看；Excel 之外的本地案例（企业案例合集 PDF、客户汇报 PPT、Demo 包）按 `tools/qwc-extras.json` 登记为「本机补充」条目并入同一个库，PDF 用 `#page` 定位到案例页，卡片带「本机补充」标记；演示模式不展示、不播放。②③ 未配置时给接入指引，插件关闭时整块隐藏。视图脚本在 `assets/components/industry-view.js` / `qwc-view.js`，由 `assets/pages/cases.js` 这个切换壳 init——一页只 boot 一次）· `ontology.html`（本体管理：个人本体工作台，钉钉 / 微信语义网的人物·群组·未消解实体治理，数据由 `scripts/lib/ontology` 物化到 `data/ontology.js`）· `wechat.html`（微信办公：微信侧办公数据视图）· `setup.html`（接入向导：首次配置分步引导）。
 `env.html`（环境入口）、`datasource.html`（数据源管理）、`health.html`（系统健康）、`logs.html`（日志审计）、`setup.html`（接入向导）、`profile.html`（个人中心 / 登录 / OA 会话凭据）与 `settings.html`（系统设置）为系统类页面，不进侧栏。头像菜单只留日常高频项：个人中心（含会话凭据失效红标）/ 环境入口 / 数据源 / 系统健康 / 系统设置；低频的日志审计、访问与设备与接入向导收进系统设置的「系统工具」页签（⌘K 也可达），接入向导在配置完成前额外出现在头像菜单；首启场景由接入向导横幅兜底。
@@ -237,7 +233,7 @@ npm run refresh                  # 再拉真实数据
 | `data/maas_insights.js` | `__MAAS_INSIGHTS__` | MaaS 使用客户观测结论（外部产出，本站只消费）：按 severity 进驾驶舱行动队列；`status=unconfigured` 时整类隐藏 |
 | `data/crs_reports.js` | `__CRS_REPORTS__` | CRS MaaS 资源报备（百炼 SFM）报备单台账：客户 / 模型 / RPM·TPM 申请值 / 审批与交付状态 / 期望上量，口径＝本人 SA·BTE 跟进客户。原始单据只能由 Qoder 宿主调 `crs_demand_mcp` 产出（本机自持 token 恒 403），经 `--ingest` 裁剪写 inbox `tools/inbox/crs_reports.json` 后由 refresh 归一。报备写入另走「人工确认 → 本机队列 → Qoder 宿主执行」，本站只自动建草稿、不直连 CRS。inbox 缺失即整块隐藏 |
 | `data/datamate.js` | `__DATAMATE__` | DataMate 客户维度归因产出（外部产出，本站只消费）：客户 × 产品（Qoder / QoderCN / 千问办公）Agent 数量 + MaaS 收入归因，驾驶舱首屏消费；`status=unconfigured` 时整块隐藏 |
-| `data/strategy.js` | `__STRATEGY__` | 战略方向（人工维护，内部会议纪要的个人提炼）：主线 / 支柱 / 范式转变 / 行动项，独立页 strategy.html 消费（stats 关键数字与 plans 阶段计划仅保留在契约中、页面不展示，避免经营数字外泄）；`status=unconfigured` 时页面显示空态指引 |
+| `data/strategy.js` | `__STRATEGY__` | 战略方向（人工维护，内部会议纪要的个人提炼）：主线 / 支柱 / 范式转变 / 行动项；当前无页面消费方，快照保留备查（stats 关键数字与 plans 阶段计划仅保留在契约中，避免经营数字外泄） |
 | `data/demo_alias.js` | `__DEMO_ALIAS__` | 演示模式全站脱敏词典（refresh 末尾由 `scripts/lib/demo_alias.js` 用 `data/` 全量快照 + 本体生效图生成）：`entities` 每项是同一家企业的各种叫法（短名 / 法人全称 / CRM 名 / 派生简称，共用一个别名编号），`projects` 为项目名。各页在 `core.js` 之前引入——页面各自只引自己那份快照，运行时现收会因页面而异（日周报 / 知识库 / 消息中心页快照稀疏 → 漏名）。含真实客户名故不入库；缺失时退回按本页快照现收 |
 | `data/wechat_qr.js` | `__SA_WECHAT_QR__` | 微信公众号二维码树（右下角微信图标，悬停展开取景窗）：`url` 填公众号链接（原二维码解码内容），`core.js` 全站统一注入 `assets/components/qr-tree.js`（页面零 script 行），按月份把季节编码进 ICQR Magic Tree（tree.icqr.com）分享参数并 iframe 嵌入，点击树就地 3D⇄2D 摊平为可扫平面码；演示模式整组隐藏。链接由系统设置「公众号」分区维护（桥 GET|PUT /wechat-qr）；缺失或 `url` 为空时不渲染 |
 | `data/ledger/YYYY-MM-DD.jsonl` | —（桥内 `GET /freshness` 的 `ledger` 段） | 统一 Trigger 账本（append-only、0600、`OW_LEDGER=off` 关停、HOST_ONLY 永不同步）：只记判定结论与元数据——reply 每轮/每条判定、stale pick/熔断/补刷、today 扫描摘要与通知指纹、crs 状态迁移、observe 干跑 would_act、看门狗结论；正文永不过 redact（`scripts/lib/ledger.js`） |
@@ -264,11 +260,8 @@ pages/                  20 个核心页面入口（双击 pages/index.html file:
   驾驶舱         index 驾驶舱
   沟通协作       msgcenter 消息中心 / dingtalk 钉钉办公 / wechat 微信办公
   知识资产       ask 工作台问答 / kb 知识库 / ontology 本体管理 / cases 案例库（下设 industry AI×工业软件 / qwc 千问办公，二级 Tab）
-插件包声明的产品域（安装后由桥物化的注册表并入左栏；包未安装时页面 404、导航不出现）：
-  客户经营       lifecycle 客户全生命周期（含客户盘面） / presales 方案工坊 / leads 拓新雷达 / ainews AI 资讯（plugins/sales）
-  汇报复盘       workflow 工作流蓝图 / report 日周报 / team 团队管理（plugins/growth）
-  目标战略       okr OKR 目标 / strategy 战略方向 / learn 我的学习（plugins/growth）
-  数字员工       dispatch Agent 调度 / agents 数字员工 / agentloop AgentLoop（plugins/agentops）
+插件页（安装后由桥物化的注册表并入左栏；包未安装时页面 404、导航不出现）：
+  ipd  AI×IPD 认知库（plugins/ipd，挂入知识资产域）
 系统入口（不进侧栏，头像菜单 / ⌘K 可达）：env 环境入口 / datasource 数据源 / health 系统健康 / logs 日志审计
   四页归入隐藏的 system 域，域内以「系统」标签 Tab 切换；setup 接入向导 / profile 个人中心 / settings 系统设置
   仍为独立单页（一次性状态机与配置面板，不需要常驻工作台）
@@ -290,9 +283,9 @@ scripts/mcpkeys.js      MCP 服务 key 管理（add / list / revoke / audit / sn
 scripts/lib/            config.js（配置解析）· profile.js（用户 profile）· userspace.js（数据归属与切换）· caps.js（能力发现）· logaudit.js（日志审计与异常归因）· live/（桥内实时通道）· kb / notify / report / lifecycle / ontology / ontology-mcp/（功能模块）· ledger.js（统一 Trigger 账本）· admit.js（公共准入闸）· observe.js（observe 干跑模式）· jobs.js + live/jobs.js（长任务队列与资源租约调度）· watchdog.js（进度看门狗）· demo_alias.js（演示模式全站脱敏词典生成）· sls.js / agentloop.js（SLS 签名 / CreateTicket 免登）· wakeproxy.js（ECS 网关反代：Basic Auth 桥侧注入 + WS 透传）· mcpserver/（MCP 服务端：协议 / 工具目录 / key / 审计）
 scripts/init.js         example 铺设 + 凭据库初始化
 docs/architecture.md    架构与数据契约
-docs/ia-refactor.md     信息架构重构（历史设计稿）：7 产品域 / 系统 Tab 工作台 / 原子能力层（客户经营、复盘目标、数字员工现已迁出插件包）
+docs/ia-refactor.md     信息架构重构（历史设计稿）：7 产品域 / 系统 Tab 工作台 / 原子能力层（客户经营、复盘目标、数字员工页面已移除，数据侧能力保留）
 docs/plugins.md         外置插件包：清单契约 / 安装升级启停卸载 / 页面托管与护栏
-plugins/<id>/           外置插件包市场目录（plugin.json + pages/ + assets/），示例 plugins/ipd、plugins/agentops、plugins/sales、plugins/growth
+plugins/<id>/           外置插件包市场目录（plugin.json + pages/ + assets/），示例 plugins/ipd
 docs/archive/            一次性 spec 归档（历史方案快照，现状以 architecture.md 为准）
 ```
 
@@ -374,14 +367,11 @@ node tools/credctl.js list   # 查看加密凭据条目（仅名称，不显示�
 npx oxlint assets scripts    # 按需 lint（零依赖，无需安装）
 ```
 
-**OKR 编辑闭环**：`okr.html` 开启「✎ 编辑」本地修改 O/KR（存本机浏览器）→「⇩ 导出待同步」产出
-`data/okr_edits.json` → `npm run okr-sync` 逐项过目（CRD 当前值 / 冲突项单独确认）→ 回写 CRD →
-自动重拉数据，页面编辑项标记「已同步」后可一键清除。AI 建议同理：只展示、逐条采纳、仍走人工确认回写。
+**OKR 回写闭环**：本机编辑产物落 `data/okr_edits.json` → `npm run okr-sync` 逐项过目（CRD 当前值 / 冲突项单独确认）→
+回写 CRD → 自动重拉数据。AI 建议同理：`npm run okr-ai` 只产建议快照，人工确认后才进入回写。
 
-**页面直连（可选）**：`npm run bridge` 启动本地触发桥（仅本机回环 + 命令白名单，默认端口 8765、
-占用自动顺延）后，`okr.html` 自动探测到桥，「↻ 立即更新 / ⟳ 生成建议 / ⇪ 同步到 CRD」按钮直接在
-页面执行——同步的 dry-run 差异表与逐项勾选确认（冲突项默认不勾）也在页面内完成；桥退出后页面零请求、
-自动降级回终端命令模式。
+**本地触发桥（可选）**：`npm run bridge` 启动本地触发桥（仅本机回环 + 命令白名单，默认端口 8765、
+占用自动顺延）后，数据刷新 / 任务队列 / MCP 服务经桥暴露；页面侧只读快照，零外部请求。
 
 ## MCP 服务（只读数据面 + 白名单任务）
 

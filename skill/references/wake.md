@@ -1,7 +1,8 @@
 # wake / presales — 数字员工（QoderWake）与售前知识
 
-**wake requires**: 本地 daemon 端口文件 `~/.qoderwake/run/daemon.port` **或** `tools/lifecycle.json` 的 `wake.endpoints`；页面 `agents.html`
-**presales requires**: 售前快照组（Obsidian 库 / 钉钉 Wiki 经 daemon 探测）；agents.html 售前分区
+**wake requires**: 本地 daemon 端口文件 `~/.qoderwake/run/daemon.port` **或** `tools/lifecycle.json` 的 `wake.endpoints`
+**presales requires**: 售前快照组（Obsidian 库 / 钉钉 Wiki 经 daemon 探测）
+（数字员工页面已移除，能力保留在 daemon 探测、快照与桥侧反代）
 
 ## 开通步骤
 
@@ -19,10 +20,8 @@
 
 ## 验证
 
-- agents.html 顶部 daemon chip「在线 :19820」（或对应端口）；
-- 三端 Tab 切换正常，Console/Wakers/Knowledge/Conversations 内嵌加载正常；不可达时显示「无法加载」提示条（fetch 探测，8s 超时）；
-- 桥在线时 file:// 双击打开会自动跳到 `http://127.0.0.1:8765/agents.html`（同站，登录态持久，不再每次重新授权）；
-- `caps[wake].state === 'ok'`。
+- 本地 daemon `curl -s 127.0.0.1:19820/api/health` 返回在线；远端端点按 `tools/lifecycle.json` 可达且鉴权通过；
+- `caps[wake].state === 'ok'`；`data/sa_data.js` 的 `daemons` 段反映本次探测结果。
 
 ## 说明
 

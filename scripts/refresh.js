@@ -635,7 +635,7 @@ function custUsageNotify(data) {
       kind: 'cust',
       title: '云资源周环比下降：' + (r.name || r.cid),
       summary: parts.join(' · ') + ' · 对比 ' + wowDate(data.wowBaseDate) + '（' + (Number(data.wowDays) || 7) + ' 天前）',
-      source: '云资源台账', link: 'lifecycle.html#grow:resledger'
+      source: '云资源台账'
     };
   });
 }
@@ -647,7 +647,7 @@ function leadsDiffNotify(prevRows, nextRows) {
     id: 'lead-' + String(x.id), kind: 'lead',
     title: '新线索：' + (x.name || '未命名'),
     summary: [bucketText[x.bucket] || x.relState || '', x.summary || ''].filter(Boolean).join(' · '),
-    source: '拓新雷达', link: 'leads.html', at: x.signalAt || undefined
+    source: '拓新雷达', at: x.signalAt || undefined
   }));
 }
 function custDiffNotify(prevProfiles, nextProfiles) {
@@ -663,7 +663,7 @@ function custDiffNotify(prevProfiles, nextProfiles) {
         id: 'cust-' + strHash(String(key)) + '-' + strHash(String(nv.layerLabel)), kind: 'cust',
         title: '客户分层变化：' + key + ' → ' + nv.layerLabel,
         summary: '价值分层由「' + ov.layerLabel + '」调整为「' + nv.layerLabel + '」（鲲鹏客户画像）',
-        source: '客户画像', link: 'lifecycle.html#grow:board'
+        source: '客户画像'
       });
     }
   }

@@ -9,6 +9,7 @@ const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 
 const ROOT = path.join(__dirname, '..');
+const SELF = 'test/' + path.basename(__filename);
 const P = require('./_pages');
 const M = require(path.join(ROOT, 'assets', 'models', 'crs-model.js'));
 const F = require(path.join(ROOT, 'tools', 'fetch', 'crs_report_fetch.js'));
@@ -443,35 +444,6 @@ test('登记：crs 组 / 能力 / 快照 / 忽略项四处对齐', () => {
   assert.match(refresh, /function refreshCrs\(/);
 });
 
-test('页面接线：lifecycle 引入模型与快照，D 阶段报备 Tab 挂 crs 能力门禁', () => {
-  const html = P.readPage('lifecycle');
-  assert.match(html, /\.\.\/assets\/models\/crs-model\.js/);
-  assert.match(html, /\.\.\/assets\/models\/crs-file-model\.js/);
-  assert.match(html, /\.\.\/data\/crs_reports\.js/);
-  assert.match(html, /\.\.\/data\/dingtalk-todos\.js/);
-  const page = P.readPageJs('lifecycle');
-  assert.match(page, /S\.cap\('crs'\)/);
-  assert.match(page, /window\.OW_CRS/);
-  /* 报备任务面板：草稿 / 入队 / 取消 / 重试只打本机桥，宿主命令写在提示里 */
-  assert.match(page, /window\.OW_CRS_FILE/);
-  assert.match(page, /'\/crs\/view'/);
-  assert.match(page, /'\/crs\/draft\/queue'/);
-  assert.match(page, /'\/crs\/job\/cancel'/);
-  assert.match(page, /'\/crs\/job\/retry'/);
-  assert.match(page, /qoderwake_crs_autofile_prompt\.txt/);
-  /* 扩容续报：台账行只建草稿，仍走 /crs/draft + 人工确认入队 */
-  assert.match(page, /doCrsRenew/);
-  assert.match(page, /data-crs-act="renew"/);
-  assert.match(page, /crsRenewNote/);
-  /* 本页不直连 CRS：写操作工具名一律不出现 */
-  for (const w of ['crs-demand-save-with-item', 'crs-demand-submit', 'crs-demand-plan-cancel', 'crs-demand-plan-revert']) {
-    assert.equal(page.includes(w), false, '页面不应引用写操作 ' + w);
-  }
-});
-
-/* 护栏：fetcher 与模型层都不碰写操作工具（CRS 写只在前端由人执行）。
- * 本文件自身以拼接方式持有这些名字，豁免自扫描。 */
-const SELF = 'test/crs_model.test.js';
 test('只读红线：仓库内 CRS 写操作工具零引用', () => {
   /* git ls-files 会列出「已删未暂存」的路径，读盘前必须过滤，否则 ENOENT */
   const files = execFileSync('git', ['-C', ROOT, 'ls-files'], { encoding: 'utf8' })

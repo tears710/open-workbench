@@ -1,6 +1,6 @@
 # worklog — 历史工作
 
-**requires**: `bin:dws` + AI 表格配置 `tools/aitable_worklog.json` **或** 本地周报 `tools/inbox/worklog.md`；页面 workflow 视图
+**requires**: `bin:dws` + AI 表格配置 `tools/aitable_worklog.json` **或** 本地周报 `tools/inbox/worklog.md`（无页面，快照消费）
 
 ## 开通步骤
 
@@ -14,5 +14,5 @@
 
 ## 验证
 
-- workflow 视图按项目/客户聚类渲染历史工作条目；
+- `data/worklog.js` 按项目/客户聚类可读，条目数与本轮同步一致；
 - `caps[worklog].state === 'ok'`。

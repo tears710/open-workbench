@@ -363,16 +363,3 @@ test('客户关联：台账 / 案例 / 同客户听记一起回查，示例客�
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
 
-test('装配：自动识别入口、分类筛选、关联记录与桥路由齐备', () => {
-  const page = P.readPageJs('presales');
-  for (const s of ['data-act="classify"', "'/presales/classify'", '客户拜访', '内部沟通', '关联记录', 'assocBlock', 'pollClassify']) {
-    assert.ok(page.indexOf(s) >= 0, '页面缺 ' + s);
-  }
-  const html = P.readPage('presales');
-  assert.ok(html.indexOf('../data/presales-classify.js') >= 0, '页面未引入分类快照');
-  assert.ok(html.indexOf('id="psCls"') >= 0, '页面缺识别状态容器');
-  const idx = fs.readFileSync(path.join(ROOT, 'scripts', 'lib', 'presales', 'index.js'), 'utf8');
-  assert.match(idx, /p === '\/presales\/classify'/);
-  assert.match(idx, /classify: classifyView\(\)/);
-  assert.match(idx, /startClassify\(\);/, '打开页面应能自动开跑识别');
-});

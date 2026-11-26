@@ -1,5 +1,5 @@
 // Open Workbench · 战略方向（模板；真实文件 data/strategy.js 人工维护、不入 git，来源一般是内部会议纪要的个人提炼）
-// headline 与 pillars 至少有一项才渲染；status=unconfigured 时 strategy.html 显示空态指引
+// headline 与 pillars 至少有一项才算已维护；无页面消费方，快照保留备查
 // 页面展示 headline/paths/pillars/shifts/actions；stats 关键数字与 plans 阶段计划仅保留在契约中，页面不展示
 // stats[]: { n, l, s? } · pillars[]: { tag, t, d, color: b|blue|green|purple|amber } · shifts[]: { from, to }
 // plans[]: { t, d } · actions[]: { t, href?, go? } · readMore: { t, href } · source: { title, date, href }

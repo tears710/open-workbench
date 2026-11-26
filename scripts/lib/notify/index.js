@@ -342,7 +342,7 @@ async function reminderTick(opts) {
     o.observe.wouldAct('report.reminder', '日报提交提醒（' + id + '）');
     return { ok: true, fired: false, reason: 'observe' };
   }
-  const enq = enqueue(root, { id, kind: 'reminder', title: '今日日报还未提交', summary: '到点提醒 · 每日至多一次；打开日周报页查看与提交', source: '提醒', link: 'report.html' });
+  const enq = enqueue(root, { id, kind: 'reminder', title: '今日日报还未提交', summary: '到点提醒 · 每日至多一次；请在截止前完成提交', source: '提醒' });
   if (!enq.ok) return { ok: false, fired: false, note: enq.note };
   const r = await processOutbox(Object.assign({}, o, { root: root, cfg: cfg }));
   return { ok: true, fired: true, id: id, added: r.added };

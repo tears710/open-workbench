@@ -22,10 +22,10 @@ const SCOPES = [
   { id: 'ontology', label: '本体', desc: '人物、客户、商机、目标、群组与关系边', page: 'ontology.html', network: false },
   { id: 'kb', label: '知识库', desc: '钉钉 / Obsidian / 百炼 / 阿里云官方文档（经本地桥检索）', page: 'kb.html', network: true },
   { id: 'relations', label: '协作关系', desc: '协作关系表：角色、负责域、是否已对接', page: 'dingtalk.html#rel', network: false },
-  { id: 'customers', label: '客户与商机', desc: '客户画像、GAAP 与 PPL 商机', page: 'lifecycle.html#grow:board', network: false },
-  { id: 'okr', label: 'OKR', desc: '目标、关键结果与完成口径', page: 'okr.html', network: false },
+  { id: 'customers', label: '客户与商机', desc: '客户画像、GAAP 与 PPL 商机', page: '', network: false },
+  { id: 'okr', label: 'OKR', desc: '目标、关键结果与完成口径', page: '', network: false },
   { id: 'cases', label: '案例与拓新', desc: '方案案例、拓新雷达线索', page: 'cases.html', network: false },
-  { id: 'work', label: '工作台账', desc: '历史工作、日报结论、资源报备', page: 'workflow.html', network: false }
+  { id: 'work', label: '工作台账', desc: '历史工作、日报结论、资源报备', page: '', network: false }
 ];
 const SCOPE_MAP = new Map(SCOPES.map(s => [s.id, s]));
 
@@ -325,7 +325,7 @@ function customersDocs(root) {
     if (row.gaapD != null) bits.push('昨日 GAAP：' + wan(row.gaapD));
     if (row.gaapDRate != null) bits.push('昨日环比：' + (Number(row.gaapDRate) * 100).toFixed(2) + '%');
     if (p.value && p.value.layerLabel) bits.push('价值分层：' + p.value.layerLabel);
-    docs.push(makeDoc('customers', row.ecid || row.name, row.name, bits, 'lifecycle.html#grow:board', { meta: '客户' }));
+    docs.push(makeDoc('customers', row.ecid || row.name, row.name, bits, '', { meta: '客户' }));
   }
   const ppl = readGlobals(root, 'data/ppl.js') || {};
   const pl = ppl.__PPL__ && Array.isArray(ppl.__PPL__.rows) ? ppl.__PPL__.rows : [];
@@ -339,7 +339,7 @@ function customersDocs(root) {
     if (x.expectedGaapStartDate) bits.push('预计 GAAP 开始：' + x.expectedGaapStartDate);
     if (x.businessManager) bits.push('客户经理：' + x.businessManager);
     if (x.poolName) bits.push('客户池：' + x.poolName);
-    docs.push(makeDoc('customers', 'ppl:' + (x.projectId || x.projectName), x.projectName, bits, 'lifecycle.html', { meta: '商机' }));
+    docs.push(makeDoc('customers', 'ppl:' + (x.projectId || x.projectName), x.projectName, bits, '', { meta: '商机' }));
   }
   return docs;
 }
@@ -363,7 +363,7 @@ function okrDocs(root) {
     if (ob.desc) bits.push('说明：' + ob.desc);
     const krs = (ob.keyResults || []).map(k => (k.idx || 'KR') + ' ' + (k.title || '')).filter(Boolean);
     if (krs.length) bits.push('关键结果：' + krs.join('；'));
-    docs.push(makeDoc('okr', 'okr:' + (ob.id || ob.idx), title, bits, 'okr.html', { meta: '目标' }));
+    docs.push(makeDoc('okr', 'okr:' + (ob.id || ob.idx), title, bits, '', { meta: '目标' }));
     for (const k of ob.keyResults || []) {
       const kbits = ['OKR 关键结果', '所属目标：' + title];
       if (k.typeLabel) kbits.push('类型：' + k.typeLabel);
@@ -371,7 +371,7 @@ function okrDocs(root) {
       if (k.targetLabel) kbits.push('目标：' + k.targetLabel);
       else if (k.target != null) kbits.push('目标：' + k.target + (k.unit || ''));
       if (k.progress != null) kbits.push('进度：' + k.progress + '%');
-      docs.push(makeDoc('okr', 'okr:' + (k.id || (ob.idx + '-' + k.idx)), (ob.idx || 'O') + '-' + (k.idx || 'KR') + ' ' + (k.title || ''), kbits, 'okr.html', { meta: '关键结果' }));
+      docs.push(makeDoc('okr', 'okr:' + (k.id || (ob.idx + '-' + k.idx)), (ob.idx || 'O') + '-' + (k.idx || 'KR') + ' ' + (k.title || ''), kbits, '', { meta: '关键结果' }));
     }
   }
   return docs;
@@ -412,7 +412,7 @@ function caseDocs(root) {
     if (lv.length) bits.push('产品切入：' + lv.join(' / '));
     if (x.points) bits.push('合作要点：' + x.points);
     if (x.approach) bits.push('建联方式：' + x.approach);
-    docs.push(makeDoc('cases', 'lead:' + (x.id || x.name), x.name, bits, 'leads.html', { meta: '拓新线索' }));
+    docs.push(makeDoc('cases', 'lead:' + (x.id || x.name), x.name, bits, '', { meta: '拓新线索' }));
   }
   return docs;
 }
@@ -432,7 +432,7 @@ function workDocs(root) {
     if (x.sourceChannel) bits.push('渠道：' + x.sourceChannel);
     if (x.deliverable) bits.push('交付物：' + x.deliverable);
     if (x.note) bits.push('备注：' + x.note);
-    docs.push(makeDoc('work', 'work:' + (x.recordId || x.sourceKey || x.title), x.title, bits, 'workflow.html', { meta: '工作台账' }));
+    docs.push(makeDoc('work', 'work:' + (x.recordId || x.sourceKey || x.title), x.title, bits, '', { meta: '工作台账' }));
   }
   const d = readGlobals(root, 'data/aitable_daily.js') || {};
   const day = d.__AITABLE_DAILY__;
@@ -467,7 +467,7 @@ function workDocs(root) {
     if (x.scenario) bits.push('场景：' + x.scenario);
     if (x.approvalStatusDesc) bits.push('审批：' + x.approvalStatusDesc);
     if (x.deliveryStatusDesc) bits.push('交付：' + x.deliveryStatusDesc);
-    docs.push(makeDoc('work', 'crs:' + (x.demandPlanId || x.demandName), x.customerName + ' · ' + (x.demandName || '资源报备'), bits, 'lifecycle.html', { meta: '资源报备' }));
+    docs.push(makeDoc('work', 'crs:' + (x.demandPlanId || x.demandName), x.customerName + ' · ' + (x.demandName || '资源报备'), bits, '', { meta: '资源报备' }));
   }
   return docs;
 }

@@ -1,6 +1,6 @@
 /* 驾驶舱：Agent & MaaS 日报（钉钉 AI 表格「Agent&MaaS日报」快照）· 右栏：客户机会挖掘（钉群 AI 扫描）
  * · 今日任务（桥 /reply/tasks）· 本周重点客户安排 · 客户群 @我 · 团队动向。
- * 战略方向在独立页 strategy.html（assets/pages/strategy.js）。
+ * 驾驶舱数据口径：客户机会、今日任务、本周安排与团队动向。
  * 金额为日报口径万元，与战役 / BI 口径不可相加；规则在 assets/models/cockpit-model.js，口径见 docs/cockpit-revamp-spec.md。 */
 (function () {
   'use strict';
@@ -633,7 +633,7 @@
     }).join('');
     const rest = e.dealTotal > e.deals.length
       ? '<div class="wk-more">另有 ' + (e.dealTotal - e.deals.length) + ' 个项目'
-        + (e.dealPotential ? '（含 ' + e.dealPotential + ' 个潜在商机）' : '') + ' · <a href="lifecycle.html">生命周期页 ›</a></div>'
+        + (e.dealPotential ? '（含 ' + e.dealPotential + ' 个潜在商机）' : '') + '</div>'
       : '';
     return '<div class="wk-ev"><div class="wk-t">' + esc(e.time) + '</div><div class="wk-m">'
       + '<div class="wk-ti">' + custChip({ cust: e.cust }) + esc(e.title) + '</div>'
@@ -717,8 +717,7 @@
       h += '<div class="tm-sum"><span class="tag ' + (v.stale ? 'amber' : 'green') + '">'
         + (v.stale ? '上期判断' : '整体判断') + '</span> ' + esc(v.overall) + '</div>';
     }
-    h += '<div class="qlist">' + v.items.map(tmItem).join('') + '</div>'
-      + '<div class="tk-note"><a href="team.html">团队管理页看全量周报 ›</a></div>';
+    h += '<div class="qlist">' + v.items.map(tmItem).join('') + '</div>';
     document.getElementById('teamFeed').innerHTML = h;
   }
 
@@ -905,8 +904,7 @@
       plans.push('<div class="qrow"><div class="qi"><div class="qm"><div class="qa"><span class="tag green">跟进建议</span> ' + esc(a) + '</div></div></div></div>');
     });
     if (plans.length) h.push('<div class="cd-sec"><h4>后续规划（' + plans.length + '）</h4><div class="card qlist">' + plans.join('') + '</div></div>');
-    h.push('<div class="dd-foot">再深一层：' + S.atom.custChip(v.cust, { label: '客户画像 ›' })
-      + ' <a class="cchip na" href="lifecycle.html">生命周期页 ›</a></div>');
+    h.push('<div class="dd-foot">再深一层：' + S.atom.custChip(v.cust, { label: '客户画像 ›' }) + '</div>');
     return h.join('');
   }
 

@@ -11,7 +11,7 @@ window.__SA_LEARN__ = {
     "kr": "KR2",
     "source": "OKR · O5 / KR2",
     "note": "AI Agent 架构 · 工业软件 / 数字孪生 · 技术管理；题材由 SA 小组 TL 与同学共同商定",
-    "href": "okr.html"
+    "href": ""
   },
   "books": [
     {

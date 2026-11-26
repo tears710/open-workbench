@@ -281,7 +281,7 @@
           + '<div class="tsub">下次：' + esc(j.nextAt || '—') + '</div>'
           + '<div class="tsub mono">' + esc(j.id) + '</div></div></div>';
       }).join('') + '</div>'
-        + '<div class="tsub" style="margin-top:8px">编辑排程 / 触发条件需在 ECS 上改 QoderWake automation（<code>qoderwake automation</code>）；日周报正文与手动触发见 <a href="report.html">日周报页 →</a></div>';
+        + '<div class="tsub" style="margin-top:8px">编辑排程 / 触发条件需在 ECS 上改 QoderWake automation（<code>qoderwake automation</code>）</div>';
     } else if (SCH.remote) {
       inner = '<div class="tsub">' + esc((SCH.remote && SCH.remote.note) || '未配置远端日报任务（daily_report.json remote 段）；不影响本机定时任务。') + '</div>';
     } else {

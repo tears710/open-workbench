@@ -23,7 +23,7 @@
   const TTL = M.FRESH_TTL || {};
   const PAGE = {};
   (S.PAGES || []).forEach(function (p) { PAGE[p.id] = p; });
-  const LEGACY = { customers: { id: 'customers', t: '客户盘面', file: 'lifecycle.html#grow:board' } };
+  const LEGACY = {};
   const HK_NAME = {};
   (S.HEALTH_KEYS || []).forEach(function (h) { HK_NAME[h.k] = h.name || h.k; });
   const MANUAL = '__manual';

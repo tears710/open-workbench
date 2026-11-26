@@ -1,6 +1,6 @@
 # custfiles — 客户文件清单
 
-**requires**: `cap:cust` + `bin:dws` + `file:tools/aitable_custfiles.json`；展示于 `lifecycle.html#grow:board` 客户盘面与经营卡
+**requires**: `cap:cust` + `bin:dws` + `file:tools/aitable_custfiles.json`（无页面，快照消费）
 
 ## 开通步骤
 
@@ -11,5 +11,5 @@
 
 ## 验证
 
-- lifecycle 客户盘面 / 经营卡的触达时间轴出现「本地文件」分组与清单；
+- `data/cust_files.js` 快照就位，按客户归档的文件清单与触达时间可读；
 - `caps[custfiles].state === 'ok'`。

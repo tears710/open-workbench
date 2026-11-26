@@ -158,10 +158,10 @@ async function main() {
   const base = 'http://127.0.0.1:' + port;
   const paths = [
     ['驾驶舱：今日经营与 AI 日报', '/pages/index.html'],
-    ['客户经营：客户全生命周期与资源用量', '/pages/lifecycle.html'],
     ['待办：@我 / 待回复 / 审批 / 任务', '/pages/todo.html'],
     ['案例库：方案与客户案例', '/pages/cases.html'],
-    ['团队周报：成员进展与 AI 判断', '/pages/team.html']
+    ['钉钉：会话、待办与关系全景', '/pages/dingtalk.html'],
+    ['系统健康：数据源与桥接状态', '/pages/health.html']
   ];
   console.log('Open Workbench · 只读演示（内置合成数据，不含真实客户/同事信息）');
   console.log('  地址：' + base + '/pages/index.html');

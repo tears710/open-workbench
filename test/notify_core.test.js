@@ -283,7 +283,7 @@ test('reminderTick：未提交才提醒、同日指纹只一次、已提交跳�
   assert.equal(r1.fired, true);
   const inbox = JSON.parse(fs.readFileSync(notify.inboxFile(rootDir), 'utf8'));
   assert.equal(inbox.items[0].id, 'rmd-daily-2026-10-13');
-  assert.equal(inbox.items[0].link, 'report.html');
+  assert.ok(!inbox.items[0].link, '日周报页已移除，提醒不挂落地页');
   const r2 = await notify.reminderTick(ctx);
   assert.equal(r2.fired, false);
   assert.equal(r2.reason, 'already', '同日指纹不重复');

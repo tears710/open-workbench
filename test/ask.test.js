@@ -72,13 +72,13 @@ test('retrieve：七类快照各自可检索，引用带范围/标题/落地页'
   const cases = [
     { q: '云网络方向可以找谁协作', scope: 'relations', want: '张三', href: 'dingtalk.html#rel' },
     { q: 'KR 风险', scope: 'ontology', want: '张三', href: 'ontology.html' },
-    { q: '山东有哪些客户', scope: 'customers', want: '甲客户有限公司', href: 'lifecycle.html#grow:board' },
-    { q: '甲客户 模型调用 商机', scope: 'customers', want: '甲客户-模型调用', href: 'lifecycle.html' },
-    { q: 'OKR 目标', scope: 'okr', want: 'O1 云收入增长', href: 'okr.html' },
+    { q: '山东有哪些客户', scope: 'customers', want: '甲客户有限公司', href: '' },
+    { q: '甲客户 模型调用 商机', scope: 'customers', want: '甲客户-模型调用', href: '' },
+    { q: 'OKR 目标', scope: 'okr', want: 'O1 云收入增长', href: '' },
     { q: '制造行业方案', scope: 'cases', want: '制造行业 Agent 方案', href: 'cases.html' },
-    { q: '山东融资线索', scope: 'cases', want: '乙科技', href: 'leads.html' },
-    { q: 'POC 验收', scope: 'work', want: '甲客户 POC 验收', href: 'workflow.html' },
-    { q: '资源报备 并发', scope: 'work', want: '甲客户 · 模型扩容', href: 'lifecycle.html' }
+    { q: '山东融资线索', scope: 'cases', want: '乙科技', href: '' },
+    { q: 'POC 验收', scope: 'work', want: '甲客户 POC 验收', href: '' },
+    { q: '资源报备 并发', scope: 'work', want: '甲客户 · 模型扩容', href: '' }
   ];
   for (const c of cases) {
     const r = await retrieval.retrieve(root, c.q, [c.scope], { history: [] });

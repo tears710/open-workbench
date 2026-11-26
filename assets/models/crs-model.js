@@ -1,4 +1,4 @@
-/* Open Workbench · CRS MaaS 资源报备模型（lifecycle.html 与 tools/fetch/crs_report_fetch.js 共用；UMD，浏览器挂 window.OW_CRS）
+/* Open Workbench · CRS MaaS 资源报备模型（msgcenter.html 与 tools/fetch/crs_report_fetch.js 共用；UMD，浏览器挂 window.OW_CRS）
  * 快照契约 window.__CRS_REPORTS__ = { fetchedAt, status, note, source, scope, scopeDesc, window:{days,start},
  *   inboxFetchedAt, inboxAgeDays, total, count, linkTemplate, plans[] }
  * plan = { demandPlanId, deliveryPlanId, demandId, bpid, cid, uid, customerName, demandName, model,

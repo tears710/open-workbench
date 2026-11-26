@@ -1,6 +1,6 @@
 # llm — AI 通道（okrAi / ops 共用）
 
-**requires**: `bin:qodercli|cred:llm-api-key`（二选一）；服务：okr.html AI 建议、钉钉群运营概要
+**requires**: `bin:qodercli|cred:llm-api-key`（二选一）；服务：OKR AI 建议（`npm run okr-ai`）、钉钉群运营概要
 
 ## 通道选择（scripts/lib/ai.js 统一）
 
@@ -13,7 +13,7 @@
 ## 验证
 
 - `npm run doctor` → `okrAi` / `ops` 就绪（QoderCLI 存在即可，不依赖 Key）；
-- OKR 页点「AI 建议」→ `npm run okr-ai` 产出建议（**花钱动作，仅人工点击触发**）；
+- `npm run okr-ai` 产出建议快照（**花钱动作，仅人工触发**）；
 - `llm-api-key` 凭据同时供 dashscope 健康检测使用（有 Key 才检测）。
 
 ## 说明

@@ -203,8 +203,8 @@ test('设置页：能力与页面是「域 → 能力」两级，保存一次提
 
 test('页面接线：使用原子的页面先加载模型与组件，再加载页面脚本', () => {
   const pages = [['index', 'home'], ['msgcenter', 'msgcenter'], ['profile', 'profile'],
-    ['lifecycle', 'lifecycle'], ['cases', 'cases'], ['dingtalk', 'dingtalk'], ['team', 'team'],
-    ['leads', 'leads'], ['datasource', 'datasource'], ['settings', 'settings']];
+    ['cases', 'cases'], ['dingtalk', 'dingtalk'],
+    ['datasource', 'datasource'], ['settings', 'settings']];
   for (const [id, script] of pages) {
     const html = P.readPage(id);
     const a = html.indexOf('../assets/models/atoms-model.js');
@@ -214,7 +214,7 @@ test('页面接线：使用原子的页面先加载模型与组件，再加载�
     assert.ok(a < b && b < c, id + ' 原子层加载顺序错误（模型 → 组件 → 页面）');
   }
   /* 页面不得再各自拼客户 chip / 案例卡 / 收件箱条目 */
-  for (const [id, bad] of [['lifecycle', /data-cust="/], ['cases', /data-cust="/], ['msgcenter', /function dispatchHtml\(/]]) {
+  for (const [id, bad] of [['cases', /data-cust="/], ['msgcenter', /function dispatchHtml\(/]]) {
     assert.doesNotMatch(P.readPageJs(id), bad, id + ' 仍保留旧的手工标记');
   }
 });

@@ -45,7 +45,7 @@ test('所有静态壳在 core.js 前加载 i18n', () => {
     if (!fs.existsSync(dir)) continue;
     for (const f of fs.readdirSync(dir)) if (f.endsWith('.html')) files.push('plugins/' + d + '/pages/' + f);
   }
-  assert.ok(files.length >= 30, '页面数量异常：' + files.length);
+  assert.ok(files.length >= 20, '页面数量异常：' + files.length);
   for (const rel of files) {
     const s = fs.readFileSync(path.join(root, rel), 'utf8');
     const i18n = s.indexOf('<script src="../assets/i18n.js"></script>');

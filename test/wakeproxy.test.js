@@ -181,16 +181,3 @@ test('close: 收尾后端口释放（同池可复用）', async () => {
   px = again; /* test.after 里再关一次，幂等由 close 的 try 兜住 */
 });
 
-test('页面接线源码断言：ECS 内嵌按 /health.proxies 走根挂载代理、file:// 改经桥 http 同站打开、AgentLoop 票据自动续期与桥自动重连', () => {
-  const agents = fs.readFileSync(path.join(ROOT, 'plugins', 'agentops', 'assets', 'pages', 'agents.js'), 'utf8');
-  assert.match(agents, /health\.proxies/, 'ECS 内嵌必须经 /health.proxies 发现代理端口');
-  assert.match(agents, /127\.0\.0\.1:' \+ px\.port/, 'iframe base 必须指向根挂载监听');
-  /* 会话 Cookie 为 SameSite=Lax：file:// 下 iframe 跨站不持久，整页须改经桥 http 同站打开 */
-  assert.match(agents, /location\.replace\(S\.bridge\.state\(\)\.base/, 'file:// 且桥在线时必须整页改经桥 http 打开');
-  assert.match(agents, /wakeFrames/, '三端 Tab 必须内嵌 Console iframe');
-  const al = fs.readFileSync(path.join(ROOT, 'plugins', 'agentops', 'assets', 'pages', 'agentloop.js'), 'utf8');
-  assert.match(al, /function scheduleTicket\(/, '必须存在票据续期排程');
-  assert.match(al, /mountViews\(tk\)[\s\S]{0,80}scheduleTicket\(tk\)/, '挂载视图后必须排程续期');
-  assert.match(al, /refreshTicket\(true\)/, '排程到点走自动续期');
-  assert.match(al, /waitBridge|bridgeWait/, '桥离线必须自动重连');
-});

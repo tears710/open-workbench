@@ -113,25 +113,10 @@ test('HTTP：市场列表 → 安装 → 幂等 → 页面/资源可达 → 改�
   const cat = await req('GET', '/plugins');
   assert.equal(cat.status, 200);
   assert.equal(cat.json.ok, true);
-  assert.equal(cat.json.summary.total, 4, '目录：ipd + agentops + sales + growth');
+  assert.equal(cat.json.summary.total, 1, '目录：仅 ipd');
   const ipd = cat.json.packs.filter(p => p.id === 'ipd')[0];
   assert.ok(ipd, '目录含 ipd');
   assert.equal(ipd.installed, false);
-  const ops = cat.json.packs.filter(p => p.id === 'agentops')[0];
-  assert.ok(ops, '目录含数字员工包');
-  assert.deepEqual(ops.modules.map(m => m.id), ['agent'], '数字员工包声明产品域');
-  assert.deepEqual(ops.pages.map(p => p.id), ['dispatch', 'agents', 'agentloop']);
-  assert.deepEqual(ops.pages.filter(p => p.id === 'agentloop')[0].requires, ['agentloop'], '页面依赖能力声明透出');
-  const sales = cat.json.packs.filter(p => p.id === 'sales')[0];
-  assert.ok(sales, '目录含客户经营包');
-  assert.deepEqual(sales.modules.map(m => m.id), ['customer'], '客户经营包声明产品域');
-  assert.deepEqual(sales.pages.map(p => p.id), ['lifecycle', 'presales', 'leads', 'ainews']);
-  assert.deepEqual(sales.pages.filter(p => p.id === 'leads')[0].requires, ['leads'], '客户经营页依赖透出');
-  const growth = cat.json.packs.filter(p => p.id === 'growth')[0];
-  assert.ok(growth, '目录含复盘目标包');
-  assert.deepEqual(growth.modules.map(m => m.id), ['work', 'goal'], '复盘目标包两个产品域');
-  assert.deepEqual(growth.pages.map(p => p.id), ['workflow', 'report', 'team', 'okr', 'strategy', 'learn']);
-  assert.deepEqual(growth.pages.filter(p => p.id === 'okr')[0].requires, ['okr'], '目标页依赖透出');
   assert.deepEqual(ipd.data, [{ name: 'outline', file: 'data/outline.json' }], '清单 data[] 透出到市场视图');
 
   const beforeInstall = await req('GET', '/plugin-data/ipd/outline');
@@ -202,20 +187,4 @@ test('HTTP：市场列表 → 安装 → 幂等 → 页面/资源可达 → 改�
   assert.ok(fs.readdirSync(path.join(home, 'plugins', '.trash')).length >= 1, '卸载移入回收目录');
   const after = await req('GET', '/ipd.html');
   assert.equal(after.status, 404);
-
-  /* 数字员工包：安装后页面由桥托管、产品域并入注册表、停用即整体下线 */
-  const inst = await req('POST', '/plugins/install', { id: 'agentops' });
-  assert.equal(inst.status, 200);
-  assert.equal(inst.json.action, 'created');
-  for (const f of ['dispatch.html', 'agents.html', 'agentloop.html']) {
-    const r = await req('GET', '/' + f);
-    assert.equal(r.status, 200, f + ' 由桥托管');
-  }
-  const ag = await req('GET', '/dispatch.html');
-  assert.match(ag.text, /plugin-asset\/agentops\/assets\/pages\/dispatch\.js/, '页面脚本走插件资源路由');
-  const reg = (await req('GET', '/caps')).json.registry;
-  assert.ok(reg.modules.some(m => m.id === 'agent' && m.plugin === 'agentops'), '注册表含数字员工域');
-  assert.ok(reg.pages.every(p => p.plugin === 'agentops'), '页面归属插件');
-  await req('POST', '/plugins/toggle', { id: 'agentops', enabled: false });
-  assert.equal((await req('GET', '/dispatch.html')).status, 404, '停用后下线');
 });

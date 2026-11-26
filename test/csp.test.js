@@ -32,7 +32,7 @@ const NEEDLES = [
 ];
 
 test('every page ships one tightened CSP meta before any script', () => {
-  assert.ok(FILES.length >= 30, '页面数量异常：' + FILES.length);
+  assert.ok(FILES.length >= 20, '页面数量异常：' + FILES.length);
   for (const rel of FILES) {
     const s = fs.readFileSync(path.join(root, rel), 'utf8');
     const metas = [...s.matchAll(/<meta http-equiv="Content-Security-Policy" content="([^"]+)">/g)];

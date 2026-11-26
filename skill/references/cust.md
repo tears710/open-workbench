@@ -1,6 +1,6 @@
 # cust — 客户池与画像
 
-**requires**: `bin:python3` + `module:kunpeng_ecid` + `session:oa` + `config:devata.*` + `file:tools/cust_map.json`；页面 `lifecycle.html#grow:board`（D 持续经营 · 客户盘面）；刷新组 `cust`
+**requires**: `bin:python3` + `module:kunpeng_ecid` + `session:oa` + `config:devata.*` + `file:tools/cust_map.json`；刷新组 `cust`（无页面，快照 / MCP 消费）
 
 ## 开通步骤
 
@@ -18,7 +18,7 @@
 
 ## 验证
 
-- `caps[cust].state === 'ok'`；`lifecycle.html#grow:board` 客户明细表与画像抽屉（点客户名）渲染，含价值分层/组织招聘等鲲鹏数据。
+- `caps[cust].state === 'ok'`；`data/cust_profiles.js` / `data/cust_pool.js` 快照就位，含价值分层 / 组织招聘等鲲鹏数据，MCP 客户工具可读。
 
 ## 说明
 

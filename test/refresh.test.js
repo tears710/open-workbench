@@ -49,7 +49,7 @@ test('leadsDiffNotify only reports ids missing from the previous snapshot baseli
   assert.equal(items[0].id, 'lead-c');
   assert.equal(items[0].kind, 'lead');
   assert.match(items[0].title, /新线索：丙/);
-  assert.equal(items[0].link, 'leads.html');
+  assert.ok(!items[0].link, '拓新雷达页已移除，条目不再挂落地页');
   assert.ok(items[0].summary.includes('可以关联'), '通知带上可动性档位');
   assert.ok(items[0].summary.includes('一句话'));
 });
@@ -82,7 +82,7 @@ test('custUsageNotify：逐户周环比下降一条，id 含数据日幂等，�
   assert.equal(items.length, 2, '只报达到提醒阈值且有 wowAlert 的客户');
   assert.equal(items[0].id, 'custusage-20261114-a', '按最大降幅排序');
   assert.equal(items[0].kind, 'cust');
-  assert.equal(items[0].link, 'lifecycle.html#grow:resledger', '站内深链落到资源台账');
+  assert.ok(!items[0].link, '资源台账页已移除，条目不再挂站内深链');
   assert.match(items[0].title, /甲/);
   assert.match(items[0].summary, /ECS 100→80 核（-20.0%）/);
   assert.match(items[0].summary, /2026-11-07/);

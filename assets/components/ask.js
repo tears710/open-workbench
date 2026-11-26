@@ -258,7 +258,7 @@
       ? '<a class="ext" href="' + S.esc(S.safeUrl(c.url)) + '" target="_blank" rel="noopener">原文</a>' : '';
     return '<div class="ask-citecard" data-citecard="' + S.esc(c.n) + '">'
       + '<span class="cn">' + S.esc(c.n) + '</span>'
-      + '<div class="cb"><a class="ct" href="' + S.esc(href) + '"><b>' + S.esc(c.title) + '</b></a>'
+      + '<div class="cb">' + (href ? '<a class="ct" href="' + S.esc(href) + '"><b>' + S.esc(c.title) + '</b></a>' : '<span class="ct"><b>' + S.esc(c.title) + '</b></span>')
       + (meta ? '<span class="cm">' + meta + '</span>' : '')
       + (c.snippet ? '<span class="cs">' + S.esc(c.snippet) + '</span>' : '')
       + '</div>' + ext

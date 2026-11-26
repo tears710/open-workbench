@@ -1,6 +1,6 @@
 # agentloop — AgentLoop 观测
 
-**requires**: `~/.loongsuite-pilot/config.json` 或 `config:agentloop.views` + `cred:agentloop-sls` + `bridge`；页面 `agentloop.html`
+**requires**: `~/.loongsuite-pilot/config.json` 或 `config:agentloop.views` + `cred:agentloop-sls` + `bridge`（无页面，走桥 `/agentloop*` 接口）
 
 ## 开通步骤
 
@@ -14,7 +14,7 @@
 
 ## 验证
 
-- agentloop.html 视图渲染，SLS 免登嵌入无「票据过期」死循环；
+- `GET /agentloop` 返回 ok，`GET /agentloop/ticket` 能出票且到期前自动续期；
 - `caps[agentloop].state === 'ok'`。
 
 ## 说明

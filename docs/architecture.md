@@ -21,14 +21,8 @@ pages/ 静态页（file:// 双击 pages/index.html 直开，零查询零等待�
 | 页面 | 职责 | 数据源 |
 |---|---|---|
 | `index.html` | 驾驶舱（只读，双栏）：左栏 = Agent & MaaS 日报（钉钉 AI 表格「Agent&MaaS日报」快照，按数据日期分区 T+1 更新：KPI 带（合计/MaaS/Agent 日 GAAP+环比、席位结构、双战役客户数）+ 千问办公使用与积分（席位使用率＝当日活跃席位 ÷ 在用席位、分配率、积分消耗与多日趋势）+ 汇总（结论与建议 + 双战役客户表）/ MaaS（客户·模型变化 TOP10 + 新上量放量 + 场景归因卡）/ Agent（产品变化 + 客户 TOP10 + 席位结构卡）三板块 Tab，按表自身「板块」维度组织）；右栏 = 客户机会挖掘（群聊 AI 机会清单：按 S2 轨道筛选、原话证据逐字校验、匹配度排序，模型在 `assets/models/opportunity-model.js`；默认落点，无快照时退回今日任务）+ 今日任务 + 本周重点客户安排（未来 7 天客户日程逐场关联该客户 PPL 商机，在谈阶段优先取 3 条）+ 客户群 @我 + 团队动向。规则在 `assets/models/cockpit-model.js`（`aiterview` / `weekPlan` / `todoFeed`，与本地桥偏好校验、`test/cockpit_model.test.js` 共用），需求见 `docs/archive/cockpit-revamp-spec.md`（§11 为 v1.3） | `__AITABLE_DAILY__`（`npm run refresh -- --only aitable`，可选，日报整块）+ `__DINGTALK__`（`calendarEvents` 周安排；客户群 @我）+ `__OPS__`（战略机会板块，缺失则整块隐藏）+ `__PPL__`（周安排商机关联）+ `__CUST_PROFILES__`（客户名解析）+ `__OKR__` + `__SYS_STATUS__`；未开通的来源整块/整类隐藏 |
-| `workflow.html` | SA 四阶段九环节：标准输出/SOP/工具、历史投入分布、重复模式、客户覆盖与路线图 | `OW_WORKFLOW` + `__WORKLOG__` |
-| `lifecycle.html` | 客户全生命周期：拓新 / 客户 / PPL / 售前；hash 深链与 Tab 懒渲染。阶段内低频板收进子 Tab：C 赢单交付＝商机漏斗 / 交付中 / PPL 明细三 Tab，D 持续经营＝客户盘面 / 客户经营卡 / 客户台账 / 云资源用量 / 资源台账 / MaaS 资源报备六 Tab（沉淀入口与群运营信号已下线，ops 快照仍供 CRS 缺口判定）；A 识别机会仅留潜在商机 / 画像客户读数与外部拓新雷达卡。客户盘面（原独立页 customers.html 迁入）：池口径读数条 + 述职分层 + 战役口径榜单（Agent / MaaS TOP5）+ 重点关注 + 明细表 + 客户画像抽屉（含「相关案例」区）。客户台账：总览（KPI / 团队 Action / 成员风险卡 / 客户×责任人矩阵）与员工维度（健康分 / 信号 / AI 研判依据 / P0–P2 Action / 客户分布 / 可筛选事项明细）；研判规则在 `assets/models/ledger-model.js`，客户名接画像、客户群深链 `dingtalk.html?q=…`。云资源用量：客户 × 七大件保有量矩阵（弹性计算 / 存储 / 网络 / 安全 / 数据库 / 云原生 / 大数据）+ 读数条 + ECS 日环比异动 + 池内「有收入但明细无资源」缺口，每格主值下挂选定周期的周 / 月 / 季度环比、行末给逐户趋势折线，安全与大数据如实标未覆盖。资源台账：客户 × 七大件同一份明细的台账视图，逐户给周 / 月 / 季度环比（7 / 30 / 90 天基线，缺基数/基数为 0 不推算）+ 行内趋势折线、KPI 读数条（三期下降户数 / 对比数据日 / 覆盖户数）与下降提醒清单，支持搜索与「只看周提醒下降」；达阈值客户由刷新器写消息中心（`custusage-<数据日>-<cid>`，按客户 × 数据日幂等，深链 `lifecycle.html#grow:resledger`） | `__CUST_POOL__` + `__CUST_PROFILES__` + `__CUST_USAGE__` + `__CAMPAIGN__` + `__CASES__` + `__PPL__` + `__PRESALES__` + `__OPS__` + `__WORKLOG__` + `__CUSTOMER_LEDGER__` + `__DINGTALK__`（客户群匹配） |
-| `okr.html` | OKR 全景：KPI / 目标地图 / 作战态势 / 差距 / 述职挂载 | `__OKR__` |
-| `leads.html` | 拓新雷达（侧栏）：池外 AI 创业公司线索——单行读数条（总数 / 可以关联 / 待核验 / 本团队已跟 / 已被销售占用 / 优先区域，口径进悬浮提示）、**重点行动** Tab 默认落地：归属可动性漏斗（点击档位跳明细筛选）→ 本周该动（可以关联 + 待核验，逐行给优先级 / 能打的产品线 / 建联方式 / 判定证据时点）→ 产品线进攻名单（MaaS / Qoder / 千问办公 / Agent 席位分段切换，按可动性分组，每组 6 条可跳全量）、**线索明细**（档位 / 区域 / 赛道 / 产品线 / 建联方式 / 排序 / 搜索，产品切入为四格等级矩阵）、**分布与口径**（四条产品线等级堆叠条 + 建联 / 赛道 / 区域分布）、详情抽屉（怎么动：建联建议 + 归属证据 / 产品切入等级条 + 合作要点 / 拓新信号 / 企业主体，CID 命中客户池时可跳客户画像）；不合成综合分；未配置时只显示接入指引，生命周期「识别机会」Tab 的外部拓新雷达卡同步隐藏 | `__LEADS__` + `__LEADS_STATUS__` + `__CUST_POOL__`（池内判定） |
 | `cases.html` | 解决方案案例库（侧栏，能力 `cases`）：已发布 HTML-PPT / 方案页的元数据盘面——KPI（总数 / 近 30 天更新 / 关联客户 / 可对外分享）、平台 × 可见范围 × 类型 × 客户四维筛选 + 关键词搜索、案例卡（类型 / 渠道徽标 / 客户 chip / 更新时间 / 页数 / 打开 · 复制对外链接 · 详情）、详情抽屉（复用 `#cust-drawer`，`#/case/<id>` 深链：访问渠道逐条链接 + 按需 iframe 预览 + 目录内页面 + 客户跳转）；「对外」链接才给复制入口，POC 类对外材料复制前二次确认；预览被 XFO / CSP / 安全网关拦截或超时（9s）降级为「新窗口打开」；未配置时只显示接入指引。「视频案例」tab（未配置 `videos.dirs` 时整 tab 隐藏）：16:9 门面卡（案例集 chip / 时长 / 大小 / 日期）+ 案例集筛选与搜索，模态播放走桥 `/media/video/<token>`（Range 可拖），桥离线回落同前缀 OSS 直连，OSS 交叉命中的卡片额外给对外分享链接（`#/vid/<id>` 深链）；演示模式不发起任何视频请求，只显示「真实客户素材不外放」占位 | `__CASES__`（含 `videos` 段）+ `OW_CASES` 查询模型 / `__CUST_PROFILES__` 判定客户 chip 是否有画像 |
 | `dingtalk.html` | 钉钉办公：会话盘面 KPI / 客户&BTE 相关会话矩阵 / 近期活跃群 / 聊天待办工作项；「关系全景」子 Tab 承载力导向星图（原 env.html Tab2，`#rel` hash 深链直达、首次激活才挂载） | `__DINGTALK__`（客户名单取自 `__CUST_POOL__` 口径的快照内嵌）+ `__RELATIONS__` + `__ONTOLOGY__` + `__PPL__` + `__WORKLOG__` + `__OKR__`（星图层） |
-| `agents.html` | 数字员工：单行工具条（标题 / 三端 Tab / 视图 Tab / 状态 / 全屏合并，逐级媒体查询收紧、≤1320 换行）+ QoderWake Console iframe 内嵌（懒加载保活，Tab 行外置 `wakeFrames({bare:true})`）铺满主区 + 全屏操作台。**免重复授权**：daemon 会话 Cookie 为 HttpOnly + SameSite=Lax，file:// 下 iframe 属跨站上下文、Cookie 带不上也存不住（每次打开重走外部登录），故桥在线时整页 `location.replace` 到桥 http（`127.0.0.1:8765/agents.html`，与 Console 同站，Cookie 正常持久）；ECS Tab 桥在线时内嵌走根挂载反代（`scripts/lib/wakeproxy.js`：桥启动时按 lifecycle.json 带凭据端点各起一个 127.0.0.1:8770–8779 专属监听，请求路径原样透传、credctl 条目桥侧注入 Basic Auth、30x Location 相对化、WebSocket upgrade 透传，端口表经 `/health.proxies` 下发），切 Tab 即免 Basic Auth，桥离线回退直连 + 「↗」手动认证一次；认证 / 口径文案收敛为 icon 悬浮 | `__SA_DATA__.daemons` + `__PRESALES__.endpoints` |
-| `agentloop.html` | AgentLoop 观测（侧栏，需本地桥）：Pilot 上报的两个 SLS 项目经 `CreateTicket` 免登票据 iframe 嵌入 SLS 检索页（事件日志 / Trace 检索，`hideTopbar/hideSidebar` 隐藏外壳），嵌入区满高铺满主区（同 agents 页 flex 链），「全屏操作」进入沉浸操作台（`body.agfs` + 原生全屏，CSS 沉浸不移动 iframe DOM 以保活会话，Esc / 悬浮按钮退出，「切回工作台」回驾驶舱）；桥侧 `GET /agentloop`（状态）/ `PUT /agentloop/credentials`（AKSK 加密入库）/ `DELETE`（清除）/ `POST /agentloop/test`（逐 logstore 连通 + 出票）/ `GET /agentloop/ticket`（24h 票据，内存缓存，test 复用主票）；三重降级：桥离线 → 终端指引，未配置 → 页内表单，出票失败 → 错误卡；嵌入视图 `agentloop.VIEWS` 从 `config.agentloop.views`（或 pilotConfig 上报配置兜底）解析，无视图时 test/ticket 返回 unconfigured；同账号新出其他票据会挤占配额使本页票据提前失效（TicketUnavailable），点「⟳ 刷新票据」恢复；到期前 6 分钟自动续票重挂（失败每 5 分钟重试），桥离线每 15s 自动重连起桥即接续，两项均免手动 | bridge `/agentloop*`（`scripts/lib/sls.js` 经典 HMAC-SHA1 签名 + `scripts/lib/agentloop.js`） |
 | `env.html` | 环境入口（系统入口，头像菜单 / ⌘K 进入）：一屏不滚的紧凑总控——按环境归属五组（内网数据与研发 / 公网协作与模型 / ECS 自部署 / 本地服务与通道 / 多账号快速登录）＋ 个人分组（`config.entries`，未配置不出现），两列面板（CSS columns，`main` 满高 flex + 内容区仅在窗口过矮时内部滚动）平铺；平台行整行即入口（图标 · 名称 / 健康 / 认证 / 直达 ＋ 描述 · 探活说明，异常状态把修复说明提行标色，完整探活 / 修复口径与链接全文在悬停提示），轻量入口为紧凑链接片；宽高双档媒体查询（高 ≤830px / 宽 ≤1420px 自动收紧一档）保住「一屏完整展示」；状态经 `SA.healthState()` 推断，零现场请求；关系全景星图已迁至 `dingtalk.html#rel`，本页不再设页级 Tab（单内容一屏） | `OW_DATASOURCE.envSections` + `__SA_DATA__` + `__SYS_STATUS__` + `__PPL__` + `__PRESALES__` + `__OPS__`（仅供状态列） |
 | `datasource.html` | 数据源管理（不进侧栏，头像菜单 / ⌘K 进入）：八类通道管理卡（凭据续期 / 配置位置 / 触发命令 / 护栏）+ 九刷新组管理（状态 / 源数 / 终端命令 / 本地桥在线一键 `POST /refresh {group}`、离线降级为终端命令、执行期间互斥；**全站刷新动作的唯一入口**，头部链至设置页「数据刷新」做启用与超时配置）+ 40 个源的取数通道总表（脚本 → 接口 → 快照 → 消费页面 → 状态）+ 数据契约与口径 | `OW_DATASOURCE`（静态注册表，含 channels.mgmt / groups）+ `__SA_DATA__` + `__SYS_STATUS__` + `__PPL__` + `__PRESALES__` + `__OPS__`（后四者仅供「状态」列经 `SA.healthState()` 推断）+ `SA.bridge.ping()` / `SA.refreshMine(group)` |
 | `health.html` | 系统健康（不进侧栏，头像菜单 / ⌘K 进入）：只回答「现在还能不能取到数」——**会话与 Cookie 直连**（当前账号与共享 OA 登录态状态：在线取 `/profile` lastCheck 与快照 Cookie 层**谁新用谁**，避免自相矛盾；下接逐平台判活 · 覆盖能力 · 浏览器续期入口）/ CLI 登录态（身份 · 有效期 · 检测方式 · 修复命令；个人中心旧「本机授权」只读卡已并入此处）/ MCP 连接器（Qoder 连接器口径卡片：传输徽标 · 状态 · 工具数可展开 · 来源与「未加载」告警 · 重新检测 / 接入生效宿主 / 启停 / 配置片段 · 添加连接器）/ Agent 应用 / 凭据托管清单；快照 `_owner` 与当前用户不一致时提示条。**旧三类之外不再检测**：Chrome CDP、QoderWake daemon、自定义服务探针、案例库已移出本页（状态仍在 `env.html` / `datasource.html` 经 `SA.healthState()` 可查，也不再计入顶栏徽标）。数据源清单在 `datasource.html`，环境入口目录在 `env.html` | `__SA_HEALTH__`（主源）+ `__SA_DATA__` + `__SYS_STATUS__`（兜底）+ `__PPL__` + `__PRESALES__` + `__OPS__` |
@@ -41,11 +35,11 @@ pages/ 静态页（file:// 双击 pages/index.html 直开，零查询零等待�
 - `assets/css/app.css`：暗色主题 token（CSS 变量）+ 导航/chip/card/pill/cmdk 组件样式。
 - `assets/components/core.js`：快照引用契约（页面 `<head>` 里 `<script src="data/*.js">` 静态引入，加载失败置错误标记走降级）、右上角统一数据新鲜度（`#topFresh` 徽标 + `SA.setFresh(items)` 页面口径 / `FRESH_GROUPS` 自动收录，悬浮经 `#sa-tip` 展开逐源明细）、导航与 cmdk、客户画像抽屉，以及共享 `SA.wakeFrames()` iframe Tab 管理。导航分两层：左栏渲染 `MODULES`（7 个产品域，`system` 域 hidden），域内页面由 `initModuleTabs()` 在 topbar 下注入 `.modtabs` 横向 Tab 条；hidden 域的 Tab 条带「系统」标签（环境入口 / 数据源 / 系统健康 / 日志审计四页合并为系统工作台）；`PAGES[].tab:false` 的配置/助手/系统页不进 Tab 条，仅头像菜单与 ⌘K 可达。可见性由插件层 `pageVisible()` 单点判定，域内页面全隐藏时域入口一并隐藏；原子能力由 `atomState()` / `atomEnabled(id)` 读 `__SA_CAPS__.atoms`，旧快照缺 `atoms` 段时一律视为开启（与接入前行为一致）。
 - `assets/models/atoms-model.js` / `assets/components/atoms.js`：**原子能力层**。模型层（UMD，浏览器挂 `window.OW_ATOMS_MODEL`，Node 可 `require`）登记 `cust-profile` / `case-card` / `msg-item` / `refresh-group` 四个能力的 id、依赖、消费页与数据契约（客户 chip 归一化、案例卡、消息条目与 `dingtalk://` 深链白名单、刷新结果归一）；组件层导出 `SA.atom.*`，先查 `SA.atomEnabled(id)`，关闭时降级为纯文本 / 空态 / 禁用按钮，页面不再各自拼装这些块。
-- `SA.wakeFrames(container, {base,tabs,key})`：iframe 首次切换时懒加载，切换后以 `display:none` 保活；端点不可嵌入时降级为“新窗口打开”。`agents.html` 与生命周期售前 Tab 共用。
+- `SA.wakeFrames(container, {base,tabs,key})`：iframe 首次切换时懒加载，切换后以 `display:none` 保活；端点不可嵌入时降级为“新窗口打开”。供插件页内嵌外部控制台时复用。
 - `assets/pages/<page>.js`：各页纯函数渲染，无任何对 `/api` 或实时 polling 的依赖。
 - `assets/models/cases-model.js`：案例库 UMD 模型层（浏览器挂 `window.OW_CASES`，Node 侧 `tools/fetch/cases_fetch.js` 与测试共用）：类型推断、HTML 头部元数据提取、跨源合并键、`query/stats/byCustomer/shareUrl` 查询 API。
 - `assets/models/workflow-model.js` / `assets/models/datasource-model.js`：UMD 静态模型层（浏览器挂 `window.OW_WORKFLOW` / `window.OW_DATASOURCE`，Node 侧可 `require`，与工具脚本和测试共用一份）。前者是四阶段九环节方法模型与 `pplStageMap`；后者是数据源注册表（八类取数通道含 `mgmt` 管理要点 / 九刷新组 / 40 个源 / 环境入口目录 `envSections`——平台配置矩阵与环境入口分组合并、按内网 / 公网 / ECS / 本地 / 多账号五组重分），`datasource.html` 与 `env.html` 的全部内容都出自它。
-- 页面偏好沿用 localStorage（如 `sa.agentsTab`）；生命周期 Tab 不记忆上次选择（无 hash 时固定默认 D 持续经营），支持 `lifecycle.html#grow` / `#land` 等 hash 深链。
+- 页面偏好沿用 localStorage（如 `sa.ipdTab`），页面级 Tab 深链沿用 `#<tab>` 约定。
   个人数据类 key 按用户隔离：`SA.userKey(base)` → `<base>:<工号>`（`sa.okrEdits:<工号>`、`sa.prefs:<工号>`），首次登录迁移旧全局值；界面偏好类保持全局。
 - 用户区（core.js 注入，HTML 无需改动）：`.topbar .meta` 末尾头像胶囊 `.ubtn` + 下拉菜单 `.umenu`（悬浮 120ms 开 / 移出 250ms 关、点击固定、Esc 关、方向键导航、ARIA menu）；
   头像三级降级 `avatar`（work.example.com/photo/<工号>.220x220.jpg）→ `avatarAlt`（CRD avatarUrl）→ 花名首字。
@@ -218,24 +212,24 @@ field 与编辑层同枚举（o: title/desc/weight；kr: title/weight/targetValu
 **AI 只产建议不碰数据**：模型输出经 id/field 白名单校验（防编造目标），页面上逐条「采纳」进本地编辑层。
 AI 通道复用 `scripts/lib/ai.js`：优先 QoderCLI（免 Key），无则退 `tools/lifecycle.json` 的 `ops.llm`（baseUrl/model/cred）＋ `OW_LLM_API_KEY`／credctl。
 
-### data/okr_edits.json（页面导出 → okr-sync 输入）
+### data/okr_edits.json（本机编辑产物 → okr-sync 输入）
 
-`okr.html`「⇩ 导出待同步」下载产物（个人数据，gitignore）：
+本机编辑工具 / 脚本导出的待同步产物（个人数据，gitignore）：
 `{exportedAt, baseSnapshotAt, edits[]}`，每条 `{kind: o|kr, oId, krId, field, from, to}`。
 `from` 记录导出时的快照原值，供写通道做冲突检测（CRD 当前值 ≠ from 时默认跳过）。
 
-### OKR 本地编辑与 CRD 回写（okr.html ↔ npm run okr-sync）
+### OKR 本地编辑与 CRD 回写（npm run okr-sync）
 
 ```bash
-npm run okr-ai             # LLM 生成建议 → data/okr_suggest.js（页面展示，逐条采纳）
+npm run okr-ai             # LLM 生成建议 → data/okr_suggest.js（人工逐条确认）
 npm run okr-sync           # data/okr_edits.json → 人工确认 → 回写 CRD → 重拉快照
 ```
 
-数据流（三层分离，页面仍零外部请求）：
+数据流（三层分离）：
 
-1. **页面编辑层**：✎ 编辑写 localStorage（`sa.okrEdits:<工号>`，未登录时为 `sa.okrEdits`），渲染时 overlay 叠加在快照上（标题/描述/权重/数值目标，显示「✎ 已编辑」标记）；「⇩ 导出待同步」落 `data/okr_edits.json`；
-2. **建议层**：`okr-ai` 读快照 + 未同步编辑 → LLM 建议快照；页面采纳 = 写入编辑层；
-3. **回写层**：`okr-sync` 调 `tools/sync/okr_write.py`（dry-run 先 find 展示差异 → 确认后 `--confirm` PUT `/api/v3/objective/user/update`，字段映射与 `fetch_okr.py` 的 build() 互逆：title/oDescription/weight/krNumIndex.targetValue|unit）→ 重拉 `refresh --only okr` → 页面检测编辑值 == 新快照值，标记「已同步」并可清除编辑层。
+1. **编辑层**：本机编辑产物落 `data/okr_edits.json`（`from` 为导出时快照原值）；
+2. **建议层**：`okr-ai` 读快照 + 未同步编辑 → LLM 建议快照，人工逐条确认；
+3. **回写层**：`okr-sync` 调 `tools/sync/okr_write.py`（dry-run 先 find 展示差异 → 确认后 `--confirm` PUT `/api/v3/objective/user/update`，字段映射与 `fetch_okr.py` 的 build() 互逆：title/oDescription/weight/krNumIndex.targetValue|unit）→ 重拉 `refresh --only okr` → 比对编辑值与新快照，一致即视为已同步。
 
 **红线：对外部系统的写必须逐项人工确认。** dry-run 默认不落笔；CRD 当前值与导出原值不同的「冲突项」单独逐项确认并加 `--accept-conflicts` 才覆盖；PUT 不做会话重试（避免写半次重放）。
 
@@ -327,7 +321,7 @@ Phase 1 影子同步：本地 QoderWake “SA数据中枢”把上述客户快�
 - **降级**：结果为空或较上次骤减时拒绝覆盖旧快照，只把 `cust_files_status.js` 写为 degraded；
 - **依赖**：需要 `cust` 组快照已存在。两组在 refresh 中并行，rename 原子性保证最坏读到上一轮池键集。
 
-生命周期页 D 持续经营的客户经营卡把它作为触达时间轴第六源（`本地文件`）：目录名可点开该目录的文件明细。
+已移除的客户经营卡曾把它作为触达时间轴第六源（`本地文件`）：目录名可点开该目录的文件明细。
 所有自由文本字段写入前经 `redact()` 脱敏。
 
 ### data/dingtalk.js → `window.__DINGTALK__`
@@ -611,7 +605,7 @@ MacMini  runtime: 联网组 + 全量桥 worker + serve.js(登录页 / 设备权�
 
 - **前端同源桥**：`serve.js` 在 HTML 注入 `window.OW_REMOTE=1`、`window.OW_BRIDGE_BASE='/bridge'` 与当前设备权限；
   `core.js` 有 base 时只探同源 `/bridge/health`，不再盲探访问者自己的 `127.0.0.1:8765–8769`。
-  依赖本机 daemon 的「数字员工」页隐藏；账号菜单与右上角远程徽标直达 `access.html` 设备台账。
+  账号菜单与右上角远程徽标直达 `access.html` 设备台账。
 - **访问控制**：本地账号登录页 + HttpOnly 会话；设备台账持久化 `access.json`（只存令牌摘要）。
   本机回环登录默认可写，远端设备默认只读，写权限逐台授予；可信设备可免密，注销/kick 立即清会话与信任。
 - **服务边界**：`bridge.js` 仍只 bind `127.0.0.1`；`serve.js` 对外只暴露登录后的静态与反代，

@@ -54,9 +54,9 @@ const DATASETS = [
     global: '__OKR__',
     group: 'okr',
     producer: 'tools/fetch/fetch_okr.py',
-    page: 'pages/okr.html',
+    page: '',
     schema: 'schemas/datasets/okr.schema.json',
-    description: 'CRD 目标与 KR 原值；述职挂载证据另见页面。'
+    description: 'CRD 目标与 KR 原值；述职挂载证据另见快照 / 工具产出。'
   },
   {
     id: 'team',
@@ -66,7 +66,7 @@ const DATASETS = [
     global: '__TEAM__',
     group: 'team',
     producer: 'scripts/refresh.js',
-    page: 'pages/team.html',
+    page: '',
     schema: 'schemas/datasets/team.schema.json',
     description: '钉钉日志收件箱归一后的成员进展与 AI 判断。'
   },
@@ -102,7 +102,7 @@ const DATASETS = [
     global: '__CUST_USAGE__',
     group: 'custusage',
     producer: 'tools/fetch/cust_usage_fetch.py',
-    page: 'pages/lifecycle.html',
+    page: '',
     schema: 'schemas/datasets/cust_usage.schema.json',
     description: '七大件保有量按客户明细与同比 / 环比 / 趋势。'
   },
