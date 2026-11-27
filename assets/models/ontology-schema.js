@@ -70,12 +70,15 @@
       ]
     },
     group: {
-      label: '群', key: 'group:dt:<cid> / group:wx:<wxid 群>', sources: ['dingtalk', 'wechat'],
+      label: '群 / 私聊会话', key: 'group:dt:<cid> / group:wx:<wxid 群|私聊对端>', sources: ['dingtalk', 'wechat'],
       properties: [
-        { key: 'name', label: '群名', type: P.str, required: true },
+        { key: 'name', label: '群名 / 对端名', type: P.str, required: true },
         { key: 'platform', label: '平台', type: P.str, enum: ['dingtalk', 'wechat'] },
+        { key: 'single', label: '私聊会话', type: P.bool },
         { key: 'memberCount', label: '成员数', type: P.num },
         { key: 'msgCount7', label: '近窗消息数', type: P.num },
+        { key: 'msgWin', label: '构建窗口消息数', type: P.num },
+        { key: 'scopeWindow', label: '构建窗口（天，0=全量）', type: P.num },
         { key: 'awaiting', label: '@我待回', type: P.num }
       ]
     },

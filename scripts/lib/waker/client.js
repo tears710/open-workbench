@@ -15,6 +15,7 @@ const { execFile } = require('child_process');
 
 const DEF = Object.freeze({
   quickMs: 30000,
+  readMs: 20000,
   sessionMs: 300000,
   waitSeconds: 240,
   maxBuffer: 16 * 1024 * 1024
@@ -67,10 +68,26 @@ function findStringByKeys(v, keys, depth) {
   return '';
 }
 
+function firstArray(raw, keys) {
+  if (Array.isArray(raw)) return raw;
+  if (raw && typeof raw === 'object') {
+    for (const k of keys || []) if (Array.isArray(raw[k])) return raw[k];
+    if (Array.isArray(raw.data)) return raw.data;
+    if (Array.isArray(raw.items)) return raw.items;
+  }
+  return [];
+}
+function needId(v, label) {
+  const id = String(v || '').trim();
+  if (!id) throw new Error(label + ' 为空');
+  return id;
+}
+
 function create(opts) {
   const o = opts || {};
   const bin = discover(o.bin);
   const quickMs = Number(o.quickMs) || DEF.quickMs;
+  const readMs = Number(o.readMs) || DEF.readMs;
   const sessionMs = Number(o.sessionMs) || DEF.sessionMs;
 
   function run(args, timeoutMs) {
@@ -103,7 +120,14 @@ function create(opts) {
     try { return JSON.parse(text.slice(from)); } catch (e) { throw new Error('qoderwake 返回 JSON 解析失败'); }
   }
 
-  async function status() {
+  /* 状态查询要起两次 CLI（status + version），单次可达数秒；页面频繁刷新会放大，
+   * 所以 10s 内复用结果，并发请求合并到同一个在途调用。 */
+  const STATUS_TTL_MS = 10000;
+  let statusCache = null;
+  let statusAt = 0;
+  let statusP = null;
+
+  async function statusOnce() {
     const st = { installed: !!bin, running: false, reachable: false, version: '', agents: 0, sessions: 0, error: '' };
     if (!bin) { st.error = '未找到 qoderwake（QODERWAKE_BIN / ~/.qoderwake / PATH）'; return st; }
     try {
@@ -125,6 +149,17 @@ function create(opts) {
         try { st.version = oneLine(await run(['version'], quickMs), 60); } catch (e2) { /* 版本不可得不影响状态 */ }
       }
     }
+  }
+
+  function status(opts) {
+    const fresh = !!(opts && opts.fresh);
+    if (!fresh && statusCache && Date.now() - statusAt < STATUS_TTL_MS) return Promise.resolve(statusCache);
+    if (statusP) return statusP;
+    statusP = statusOnce().then(st => {
+      statusCache = st; statusAt = Date.now(); statusP = null;
+      return st;
+    }, e => { statusP = null; throw e; });
+    return statusP;
   }
 
   async function listWakers() {
@@ -151,17 +186,19 @@ function create(opts) {
     if (d.title) args.push('--title', String(d.title).slice(0, 120));
     if (d.message) args.push('--message', String(d.message));
     if (d.model) args.push('--model', String(d.model));
+    if (d.model && d.reasoningEffort) args.push('--reasoning-effort', String(d.reasoningEffort));
     const raw = await runJSON(args, sessionMs);
     const id = findStringByKeys(raw, ['sessionId', 'session_id'], 0);
     if (!id) throw new Error('QoderWake 未返回 sessionId');
     return id;
   }
 
-  async function sendSession(sessionId, message, model) {
+  async function sendSession(sessionId, message, model, reasoningEffort) {
     const sid = String(sessionId || '').trim();
     if (!sid) throw new Error('sessionId 为空');
     const args = ['session', 'send', '--session-id', sid, '--message', String(message || ''), '--json'];
     if (model) args.push('--model', String(model));
+    if (model && reasoningEffort) args.push('--reasoning-effort', String(reasoningEffort));
     await runJSON(args, sessionMs);
     return true;
   }
@@ -219,14 +256,14 @@ function create(opts) {
     let baseline = Number(q.baseline) || 0;
     if (sid) {
       try {
-        await sendSession(sid, q.message, q.model);
+        await sendSession(sid, q.message, q.model, q.reasoningEffort);
       } catch (e) {
         sid = '';
         baseline = 0;
       }
     }
     if (!sid) {
-      sid = await createSession({ wakerId, title: q.title, message: q.message, model: q.model });
+      sid = await createSession({ wakerId, title: q.title, message: q.message, model: q.model, reasoningEffort: q.reasoningEffort });
       baseline = 0;
     }
     const seconds = Math.max(30, Math.min(Number(q.timeoutSeconds) || DEF.waitSeconds, 900));
@@ -252,6 +289,92 @@ function create(opts) {
     return { text: res.text, sessionId: sid, sequence: Math.max(res.sequence, baseline) };
   }
 
+  /* ---- 只读原生命令：观测/装配用，全部 --format json 优先，不写任何东西 ---- */
+
+  async function runText(args, timeoutMs) {
+    return String(await run(args, timeoutMs || readMs)).trim();
+  }
+
+  async function getWaker(wakerId) {
+    const id = needId(wakerId, 'wakerId');
+    const raw = await runJSON(['waker', 'get', '--waker-id', id, '--resources', '--format', 'json'], readMs);
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error('QoderWake 未返回 Waker 详情');
+    return raw;
+  }
+
+  /* persona 三文件 + MEMORY.md：只取内容与校验和，绝对路径不出本层。 */
+  async function contextFiles(wakerId) {
+    const id = needId(wakerId, 'wakerId');
+    const raw = await runJSON(['waker', 'context', '--waker-id', id, '--format', 'json'], readMs);
+    return firstArray(raw, ['files', 'context']).map(f => ({
+      name: String((f && f.name) || '').trim(),
+      content: String((f && f.content) || ''),
+      checksum: String((f && f.checksum) || '').trim(),
+      version: Number(f && f.version) || 0,
+      lastModified: String((f && f.lastModified) || '').trim()
+    })).filter(f => f.name);
+  }
+
+  async function memoryShow(wakerId) {
+    return runText(['memory', 'show', '--waker-id', needId(wakerId, 'wakerId')], readMs);
+  }
+
+  async function memoryLifecycle(wakerId) {
+    return runText(['memory', 'lifecycle', 'inspect', '--waker-id', needId(wakerId, 'wakerId')], readMs);
+  }
+
+  async function skillList(wakerId) {
+    const id = needId(wakerId, 'wakerId');
+    const raw = await runJSON(['skill', 'list', '--waker-id', id, '--format', 'json'], readMs);
+    return firstArray(raw, ['skills']).map(s => ({
+      id: String((s && (s.skillId || s.id)) || '').trim(),
+      name: String((s && s.name) || '').trim(),
+      version: String((s && s.version) || '').trim(),
+      source: String((s && s.source) || '').trim(),
+      enabled: !!(s && s.enabled),
+      mutableByAgent: !!(s && s.mutableByAgent)
+    })).filter(s => s.id);
+  }
+
+  async function skillDiff(d) {
+    const q = d || {};
+    const args = ['skill', 'diff', '--waker-id', needId(q.wakerId, 'wakerId'), '--json'];
+    if (q.skillId) args.push('--skill-id', String(q.skillId));
+    if (q.version) args.push('--version', String(q.version));
+    if (q.from) args.push('--from', String(q.from));
+    if (q.to) args.push('--to', String(q.to));
+    return runJSON(args, readMs);
+  }
+
+  async function channelList(wakerId) {
+    const args = ['channel', 'list', '--format', 'json'];
+    if (wakerId) args.push('--waker-id', String(wakerId));
+    return firstArray(await runJSON(args, readMs), ['channels']);
+  }
+
+  async function groupList() {
+    return firstArray(await runJSON(['group', 'list', '--format', 'json'], readMs), ['groups']);
+  }
+
+  async function messagesList(convId, o2) {
+    const q = o2 || {};
+    const args = ['messages', 'list', '--format', 'json'];
+    if (Number(q.afterSeq) > 0) args.push('--after-seq', String(Math.floor(Number(q.afterSeq))));
+    if (Number(q.limit) > 0) args.push('--limit', String(Math.floor(Number(q.limit))));
+    args.push(needId(convId, 'convId'));
+    return firstArray(await runJSON(args, readMs), ['messages']);
+  }
+
+  async function runsList(convId) {
+    return firstArray(await runJSON(['runs', 'list', '--format', 'json', needId(convId, 'convId')], readMs), ['runs']);
+  }
+
+  async function automationList(wakerId) {
+    const args = ['automation', 'list', '--format', 'json'];
+    if (wakerId) args.push('--waker-id', String(wakerId));
+    return firstArray(await runJSON(args, readMs), ['automations']);
+  }
+
   return {
     bin,
     installed: !!bin,
@@ -262,7 +385,19 @@ function create(opts) {
     waitSession,
     sessionEvents,
     extractReply,
-    ask
+    ask,
+    runText,
+    getWaker,
+    contextFiles,
+    memoryShow,
+    memoryLifecycle,
+    skillList,
+    skillDiff,
+    channelList,
+    groupList,
+    messagesList,
+    runsList,
+    automationList
   };
 }
 

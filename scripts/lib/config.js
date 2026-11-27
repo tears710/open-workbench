@@ -126,8 +126,34 @@ function defaults() {
     /* 常驻 worker 节奏键（数据源页「定时任务」tab 编辑；DEF 全集在各 worker 文件，此处只登记页面可改项）：
      * wechatLive=微信快照同步（lib/live/wechat.js，OW_WECHAT_SYNC）、
      * dingtalkTaskAi=钉钉待办 AI 提炼（lib/live/taskai.js，OW_TASK_AI）、
-     * dingtalkDttask=钉钉当日台账推送（lib/live/dttask.js，OW_DTTASK） */
-    wechatLive: { mode: 'auto', intervalMs: 60000 },
+     * dingtalkDttask=钉钉当日台账推送（lib/live/dttask.js，OW_DTTASK）
+     * wechatLive 默认 20s 只是兜底：真实时靠 fs.watch 盯 db_storage，库文件一变就补一轮（防抖 1s / 最小间隔 5s） */
+    wechatLive: { mode: 'auto', intervalMs: 20000 },
+    /* 微信接入（scripts/lib/wechat/）：appPath/containerPath 为空 = 按候选自动定位（OW_WX_APP / OW_WX_CONTAINER 可覆盖）；
+     * scanIntervalMs = 本机环境巡检（微信客户端/容器/账号目录变化，仅比对签名，不读聊天内容）；
+     * send = macOS UI 自动化发送通道（AppleScript 驱动本机微信），默认关，打开需页面二次确认；
+     * disclosure = 自动回复是否追加 AI 披露（默认开，与 twin H4 同口径）。 */
+    wechat: {
+      appPath: '', containerPath: '', scanIntervalMs: 30000,
+      send: { enabled: false, disclosure: true }
+    },
+    /* Waker 接管自动回复（scripts/lib/waker/auto.js，OW_WAKER_AUTO）：默认 off。
+     * 触发由 wechat-sync 事件驱动、intervalMs 兜底；只回最近 maxAgeSec 的消息，
+     * 单会话 cooldownSec/maxPerHour 与全局 maxPerDay 限频，命中报价/承诺一律转人工。 */
+    wakerAuto: {
+      mode: 'off', intervalMs: 120000, maxAgeSec: 600,
+      maxPerHour: 20, maxPerDay: 200, cooldownSec: 30, idleMinSec: 30, idleMaxWaitSec: 120
+    },
+    /* Waker 拟稿通道（scripts/lib/waker/client.js）：微信回复走快模型、低推理，控制拟稿时长；
+     * timeoutSeconds 是等 Waker 出答复的上限，超时按「未产出答复」处理，下一轮重试。 */
+    waker: { model: 'fast', reasoningEffort: 'low', timeoutSeconds: 90 },
+    /* Harness 执行器（scripts/lib/harness/）：首期执行仍走 qca，qoderwake 只读观测与装配提案；
+     * observeTtlMs 是观测缓存时长（页面刷新不放大 CLI 压力）。 */
+    harness: { observeTtlMs: 60000 },
+    /* 只读装配提案（scripts/lib/waker/assemble.js）：可生成/审批/驳回；写回一律 409，首期不开放。 */
+    wakerAssemble: { enabled: true },
+    /* QoderWake 引导：下载/文档链接由部署方填写（仅 https），页面只展示不内嵌 */
+    qoderwake: { downloadUrl: '', docsUrl: '' },
     dingtalkTaskAi: { mode: 'auto', intervalMs: 300000 },
     dingtalkDttask: { mode: 'auto', intervalMs: 600000 },
     /* TTL 过期监督器（lib/live/stale.js，OW_STALE）：自动补刷的巡检节奏与限额。
@@ -444,6 +470,13 @@ function resolved() {
     /* CRS 报备缺口扫描节奏（数据源页「定时任务」tab 编辑 mode/intervalMs；
      * 没有任何自动入队/自动提交键——这是有意的） */
     crsAi: eff.crsAi || {},
+    /* 微信接入（wechat.html「接入微信」/「AI 分身」）：路径、发送通道开关、接管节奏、QoderWake 下载入口 */
+    wechat: eff.wechat || {},
+    wakerAuto: eff.wakerAuto || {},
+    waker: eff.waker || {},
+    harness: eff.harness || {},
+    wakerAssemble: eff.wakerAssemble || {},
+    qoderwake: eff.qoderwake || {},
     setup: eff.setup || { done: false, v: 1, steps: {}, completedAt: null },
     brand: eff.brand || {},
     groups: GROUPS
@@ -780,7 +813,7 @@ function sanitize(patch) {
       const iv = n(seg.intervalMs, lo, hi); if (iv != null) o.intervalMs = iv;
       return Object.keys(o).length ? o : null;
     };
-    const wl = modeIv(patch.wechatLive, 30000, 3600000); if (wl) out.wechatLive = wl;
+    const wl = modeIv(patch.wechatLive, 10000, 3600000); if (wl) out.wechatLive = wl;
     const ta = modeIv(patch.dingtalkTaskAi, 60000, 3600000); if (ta) out.dingtalkTaskAi = ta;
     const dt = modeIv(patch.dingtalkDttask, 60000, 3600000); if (dt) out.dingtalkDttask = dt;
     const st = modeIv(patch.stale, 60000, 3600000);
@@ -1012,6 +1045,74 @@ function sanitize(patch) {
       if (Object.keys(so).length) po.skills = so;
     }
     if (Object.keys(po).length) out.pet = po;
+  }
+  /* 微信接入：路径只收绝对路径或 ~/ 开头（不接受相对路径与 URL）；发送通道只收开关与披露开关 */
+  if (patch && patch.wechat && typeof patch.wechat === 'object' && !Array.isArray(patch.wechat)) {
+    const w = patch.wechat, o = {};
+    const pathOk = v => typeof v === 'string' && v.length <= 300 && !/[\0\r\n]/.test(v) && (/^\//.test(v) || /^~\//.test(v));
+    for (const k of ['appPath', 'containerPath']) {
+      if (typeof w[k] !== 'string') continue;
+      const v = w[k].trim();
+      if (!v) o[k] = '';
+      else if (pathOk(v)) o[k] = v;
+    }
+    const n = (v, lo, hi) => (v != null && v !== '' && isFinite(Number(v)) ? Math.min(Math.max(Math.round(Number(v)), lo), hi) : null);
+    const si = n(w.scanIntervalMs, 5000, 600000); if (si != null) o.scanIntervalMs = si;
+    if (w.send && typeof w.send === 'object' && !Array.isArray(w.send)) {
+      const sv = {};
+      if (typeof w.send.enabled === 'boolean') sv.enabled = w.send.enabled;
+      if (typeof w.send.disclosure === 'boolean') sv.disclosure = w.send.disclosure;
+      if (Object.keys(sv).length) o.send = sv;
+    }
+    if (Object.keys(o).length) out.wechat = o;
+  }
+  /* Waker 接管：mode off/auto（on 视同 auto），节奏与限频逐项夹紧 */
+  if (patch && patch.wakerAuto && typeof patch.wakerAuto === 'object' && !Array.isArray(patch.wakerAuto)) {
+    const a = patch.wakerAuto, o = {};
+    if (['auto', 'on', 'off'].indexOf(a.mode) >= 0) o.mode = a.mode === 'on' ? 'auto' : a.mode;
+    const n = (v, lo, hi) => (v != null && v !== '' && isFinite(Number(v)) ? Math.min(Math.max(Math.round(Number(v)), lo), hi) : null);
+    const iv = n(a.intervalMs, 15000, 3600000); if (iv != null) o.intervalMs = iv;
+    const ma = n(a.maxAgeSec, 30, 3600); if (ma != null) o.maxAgeSec = ma;
+    const mh = n(a.maxPerHour, 1, 60); if (mh != null) o.maxPerHour = mh;
+    const md = n(a.maxPerDay, 1, 1000); if (md != null) o.maxPerDay = md;
+    const cs = n(a.cooldownSec, 0, 600); if (cs != null) o.cooldownSec = cs;
+    const idl = n(a.idleMinSec, 0, 600); if (idl != null) o.idleMinSec = idl;
+    const imw = n(a.idleMaxWaitSec, 0, 1800); if (imw != null) o.idleMaxWaitSec = imw;
+    if (Object.keys(o).length) out.wakerAuto = o;
+  }
+  /* Waker 拟稿通道：模型名只收安全字符；推理档位枚举；超时夹在 30-600 秒 */
+  if (patch && patch.waker && typeof patch.waker === 'object' && !Array.isArray(patch.waker)) {
+    const w = patch.waker, o = {};
+    if (typeof w.model === 'string') {
+      const v = w.model.trim();
+      if (!v) o.model = '';
+      else if (/^[A-Za-z0-9._:\/-]{1,60}$/.test(v)) o.model = v;
+    }
+    if (['low', 'medium', 'high', 'xhigh', 'max'].indexOf(w.reasoningEffort) >= 0) o.reasoningEffort = w.reasoningEffort;
+    const n = (v, lo, hi) => (v != null && v !== '' && isFinite(Number(v)) ? Math.min(Math.max(Math.round(Number(v)), lo), hi) : null);
+    const ts = n(w.timeoutSeconds, 30, 600); if (ts != null) o.timeoutSeconds = ts;
+    if (Object.keys(o).length) out.waker = o;
+  }
+  /* Harness 观测缓存：5 秒 - 10 分钟，夹紧即可 */
+  if (patch && patch.harness && typeof patch.harness === 'object' && !Array.isArray(patch.harness)) {
+    const n = (v, lo, hi) => (v != null && v !== '' && isFinite(Number(v)) ? Math.min(Math.max(Math.round(Number(v)), lo), hi) : null);
+    const ttl = n(patch.harness.observeTtlMs, 5000, 600000);
+    if (ttl != null) out.harness = { observeTtlMs: ttl };
+  }
+  /* 装配提案：只收布尔开关；写回没有配置项（首期硬关闭） */
+  if (patch && patch.wakerAssemble && typeof patch.wakerAssemble === 'object' && !Array.isArray(patch.wakerAssemble)) {
+    if (typeof patch.wakerAssemble.enabled === 'boolean') out.wakerAssemble = { enabled: patch.wakerAssemble.enabled };
+  }
+  /* QoderWake 链接：仅 https，空串 = 清除（回落未配置） */
+  if (patch && patch.qoderwake && typeof patch.qoderwake === 'object' && !Array.isArray(patch.qoderwake)) {
+    const q = patch.qoderwake, o = {};
+    for (const k of ['downloadUrl', 'docsUrl']) {
+      if (typeof q[k] !== 'string') continue;
+      const v = q[k].trim();
+      if (!v) o[k] = '';
+      else if (/^https:\/\/[^\s"'<>]{4,300}$/.test(v)) o[k] = v;
+    }
+    if (Object.keys(o).length) out.qoderwake = o;
   }
   return out;
 }

@@ -184,10 +184,28 @@ const petSvc = require('./lib/pet').create({
   save: patch => config.save(patch)
 });
 /* Waker 微信接入（2026-11-26）：/waker/* 绑定 QoderWake Waker 到本人微信群聊/单聊；
- * P0 只出草稿（不发送）。绑定库在 OW_HOME/waker.db，草稿正文只驻进程内存。 */
+ * 默认只出草稿；打开会话接管 + 全局发送通道后，/waker/auto 的 worker 会自动拟稿并发送。
+ * 绑定与回复明细在本机 OW_HOME/waker.db（0600，明细供审计、不上传）；发送用草稿仍驻进程内存。 */
 const wakerSvc = require('./lib/waker').create({
   root: ROOT_DIR,
+  cfgFn: () => config.load(),
   log: m => console.log('  [' + stamp() + '] ' + m)
+});
+/* QoderWake 只读观测（/harness/observe）与装配提案（/twins/:id/proposals）：
+ * 与 Waker 服务共用 client；观测有 TTL 缓存，正文不落库、不进日志。twin 桥单例先建，
+ * 保证 HTTP 面与群事件面共用同一 drafts Map。 */
+const wakerObserveSvc = require('./lib/waker/observe').create({
+  client: wakerSvc.client,
+  ttlMs: (function () { try { return Number(((config.load() || {}).harness || {}).observeTtlMs) || undefined; } catch (e) { return undefined; } })(),
+  log: { info: () => {}, warn: m => console.log('  [' + stamp() + '] waker.observe ' + m) }
+});
+twinSvc.getDefault({
+  root: ROOT_DIR,
+  wakerClient: wakerSvc.client,
+  observe: wakerObserveSvc,
+  assembleEnabled: function () {
+    try { const w = (config.load() || {}).wakerAssemble; return !(w && w.enabled === false); } catch (e) { return true; }
+  }
 });
 const askSvc = ask.create({ root: ROOT_DIR, pet: petSvc });
 /* /live 网关实例：缓存放 ROOT/data/live-cache（已 gitignore，随用户空间隔离走 OW_ROOT） */
@@ -211,6 +229,24 @@ const mcpsvc = require('./lib/mcpserver').create({
 });
 /* 进程内事件总线（T2.2）：evhost 的 im-event / host-status → GET /events SSE 扇出 */
 const bus = require('./lib/live/bus').create();
+/* 微信接入（/wechat/locate + /wechat/keys/*）：本机资源扫描、密钥六步向导、发送通道探测。
+ * 扫描只读；向导与发送的写动作都在 OW_HOME/wx/（0600）。 */
+const wechatSvc = require('./lib/wechat').create({
+  root: ROOT_DIR,
+  cfg: () => config.load(),
+  bus: bus,
+  sender: wakerSvc.sender,
+  log: m => console.log('  [' + stamp() + '] ' + m)
+});
+/* Waker 接管自动回复：微信同步事件驱动 + 定时兜底；默认 off（config.wakerAuto.mode） */
+const wakerAutoSvc = require('./lib/waker/auto').create({
+  root: ROOT_DIR,
+  waker: wakerSvc,
+  bus: bus,
+  cfg: () => config.load(),
+  log: m => console.log('  [' + stamp() + '] ' + m)
+});
+wakerSvc.setAuto(wakerAutoSvc);
 /* 统一 Trigger 账本（P0）：data/ledger/YYYY-MM-DD.jsonl append-only 判定结论（只记元数据，
  * 正文永不过 redact，HOST_ONLY 永不同步）。公共准入闸 admit：reply.notify 等规则层的
  * 权威判定（OW_ADMIT=off 逃生舱）。 */
@@ -1006,7 +1042,7 @@ function freshnessView() {
       return { file: rel, mtimeMs: Math.round(st.mtimeMs), agoMs: Math.max(0, now - Math.round(st.mtimeMs)) };
     } catch (e) { return null; /* 缺失 = 未刷新过，不报错 */ }
   }).filter(Boolean);
-  return { ok: true, now: new Date(now).toISOString(), busy: BUSY, snapshots, live: livegw.cache.list(), events: evhost.state(), consumer: consumer.state(), today: todayScan.state(), taskAi: taskAi.state(), dttask: dttask.state(), worklogLive: wlive.state(), wechat: wxSync.state(), stale: staleSup.state(), reply: replyW.state(), triage: triageW.state(), crs: crsW.state(), replyEngine: replySuggest.state(ROOT_DIR, { cfg: ((config.load() || {}).replyAi || {}).suggest, waker: wakerSvc }), ledger: ledgerSvc.stats(), admit: admitSvc.state(), observe: observeSvc.stats(), jobs: jobsW.state(), watchdog: watchdogW.state(), waker: wakerSvc.state() };
+  return { ok: true, now: new Date(now).toISOString(), busy: BUSY, snapshots, live: livegw.cache.list(), events: evhost.state(), consumer: consumer.state(), today: todayScan.state(), taskAi: taskAi.state(), dttask: dttask.state(), worklogLive: wlive.state(), wechat: wxSync.state(), stale: staleSup.state(), reply: replyW.state(), triage: triageW.state(), crs: crsW.state(), replyEngine: replySuggest.state(ROOT_DIR, { cfg: ((config.load() || {}).replyAi || {}).suggest, waker: wakerSvc }), ledger: ledgerSvc.stats(), admit: admitSvc.state(), observe: observeSvc.stats(), jobs: jobsW.state(), watchdog: watchdogW.state(), waker: wakerSvc.state(), wechatScan: wechatSvc.state(), wakerAuto: wakerAutoSvc.state() };
 }
 
 /* ---------------- 动作实现：定时任务汇总（数据源页「定时任务」tab） ----------------
@@ -1137,16 +1173,18 @@ function actWorklogLivePut(body) {
  * GET 只读快照摘要与同步状态；PUT action=refresh 对活容器重解密变化库并重建；
  * PUT action=bind 写人工群-客户绑定（tools/wechat_groups.json）后重建。
  * 数据全程本机：密钥与解密库在 ~/.open-workbench/wx/（0600），仓库内只有 data/wechat.js|json（gitignore）。 */
-const WX_BIND_FILE = path.join(ROOT_DIR, 'tools', 'wechat_groups.json');
 const WX_SNAP_FILE = path.join(ROOT_DIR, 'data', 'wechat.json');
 const WX_STATE_FILE = path.join(ROOT_DIR, 'data', 'wechat.state.json');
 const WX_KEYS_FILE = path.join(os.homedir(), '.open-workbench', 'wx', 'keys.json');
+const wxScope = require('./lib/wechat/scope');
 function wxReadJson(fp) { try { return JSON.parse(fs.readFileSync(fp, 'utf8')); } catch (e) { return null; } }
 function wechatView() {
   const snap = wxReadJson(WX_SNAP_FILE);
   const state = wxReadJson(WX_STATE_FILE);
   const keys = wxReadJson(WX_KEYS_FILE);
-  const bindings = wxReadJson(WX_BIND_FILE);
+  const doc = wxScope.read(ROOT_DIR);
+  const bindings = doc.bindings;
+  const scopes = wxScope.summary(doc.scopes);
   const hasKeys = !!(keys && keys.keys && Object.keys(keys.keys).length);
   /* 快照摘要而非全文：全量走 data/wechat.js 静态加载，桥只给状态与统计 */
   return {
@@ -1157,10 +1195,12 @@ function wechatView() {
       lastRunAt: state.lastRunAt, status: state.status, decrypted: state.decrypted,
       skipped: state.skipped, changed: state.changed, note: state.note, keysAt: state.keysAt
     } : null,
+    scopes: scopes,
     meta: {
       keys: hasKeys, keysAt: (keys && keys.generatedAt) || null,
       matched: keys && hasKeys ? (keys.matched + '/' + keys.total) : null,
-      bindings: bindings && bindings.bindings ? Object.keys(bindings.bindings).length : 0,
+      bindings: Object.keys(bindings).length,
+      scopes: Object.keys(scopes).length,
       bindFile: 'tools/wechat_groups.json',
       fixHint: hasKeys ? 'node tools/wxkey/sync.js'
         : 'node tools/wxkey/wxmac.js doctor → prepare --yes --kill → capture → verify → decrypt → restore'
@@ -1180,6 +1220,49 @@ function runWxSync() {
       });
   });
 }
+/* 本机快照索引：客户触发构建只接受快照里真实存在的会话（不把任意键写进个人配置） */
+function wxSnapIndex() {
+  const snap = wxReadJson(WX_SNAP_FILE);
+  const groups = {}, singles = {};
+  ((snap && snap.groups) || []).forEach(g => { if (g && g.id) groups[String(g.id)] = g; });
+  ((snap && snap.singles) || []).forEach(s => { if (s && s.id) singles[String(s.id)] = s; });
+  return { snap, groups, singles };
+}
+/* 客户必须在本体立户（生效图里有同名/画像键/别名），否则绑定写进去也落不出边 */
+function wxCustResolves(key) {
+  const eff = wxReadJson(path.join(ROOT_DIR, 'data', 'ontology_effective.json'));
+  if (!eff || !eff.objects) return { known: false, ok: true };
+  const objs = Array.isArray(eff.objects) ? eff.objects : Object.values(eff.objects);
+  const ok = objs.some(o => o && o.type === 'customer' &&
+    (o.name === key || o.profileKey === key || (Array.isArray(o.aliases) && o.aliases.indexOf(key) >= 0)));
+  return { known: true, ok: ok };
+}
+function runOntologyBuild() {
+  return new Promise(resolve => {
+    execFile(process.execPath, [path.join(ROOT_DIR, 'scripts', 'lib', 'ontology', 'index.js'), 'build'],
+      { timeout: 180000, cwd: ROOT_DIR, maxBuffer: 8 * 1024 * 1024 },
+      (e, stdout) => resolve(e ? { ok: false, note: String(e.message || e).slice(0, 160) } : (lastJson(stdout) || { ok: false, note: '本体构建无输出' })));
+  });
+}
+function wxScopeBody(src) {
+  const custKey = String(src.custKey || '').trim();
+  if (!custKey) return { error: 'custKey 必填' };
+  if (custKey.length > 40 || /[\n\r"<>]/.test(custKey)) return { error: 'custKey 含非法字符或过长' };
+  const idx = wxSnapIndex();
+  if (!idx.snap || !Object.keys(idx.groups).length) return { error: '本机还没有微信快照：先到「接入微信」接好并刷新一次' };
+  const uniq = arr => Array.from(new Set((Array.isArray(arr) ? arr : []).map(x => String(x || '').trim()).filter(Boolean)));
+  const groups = uniq(src.groups);
+  const singles = uniq(src.singles);
+  if (groups.length > 200 || singles.length > 200) return { error: '圈选会话过多（上限 200）' };
+  const badGroup = groups.filter(id => !wxScope.isRoomId(id) || !idx.groups[id])[0];
+  if (badGroup) return { error: '群不在本机快照内或 id 非法：' + badGroup.slice(0, 64) };
+  const badSingle = singles.filter(id => !wxScope.isWxId(id) || !idx.singles[id])[0];
+  if (badSingle) return { error: '私聊不在本机快照内或 id 非法：' + badSingle.slice(0, 64) };
+  if (!groups.length && !singles.length) return { error: '至少圈选一个群或一个私聊' };
+  const c = wxCustResolves(custKey);
+  if (c.known && !c.ok) return { error: '客户「' + custKey + '」未在本体立户（先补齐客户池/画像，或从下拉列表里选）' };
+  return { custKey, groups, singles, windowDays: wxScope.windowOf(src.windowDays) };
+}
 async function actWechatPut(body) {
   const src = (body && typeof body === 'object' && !Array.isArray(body)) ? body : {};
   const action = String(src.action || '');
@@ -1197,22 +1280,63 @@ async function actWechatPut(body) {
     if (custKeys.some(x => x.length > 40 || /[\n\r"<>]/.test(x)))
       return { code: 400, obj: { ok: false, note: 'custKeys 含非法字符或过长' } };
     const note = String(src.note || '').replace(/[\n\r]/g, ' ').slice(0, 120);
-    const cur = wxReadJson(WX_BIND_FILE) || {};
-    const bindings = Object.assign({}, (cur.bindings && typeof cur.bindings === 'object') ? cur.bindings : {});
-    if (custKeys.length) bindings[id] = { custKeys: custKeys, note: note };
-    else delete bindings[id];   /* 空数组 = 撤销人工绑定，回落群名自动推断 */
-    const tmp = WX_BIND_FILE + '.tmp-' + process.pid + '-' + Date.now().toString(16);
-    fs.writeFileSync(tmp, JSON.stringify({ bindings: bindings }, null, 2) + '\n', 'utf8');
-    fs.chmodSync(tmp, 0o600);
-    fs.renameSync(tmp, WX_BIND_FILE);
+    const doc = wxScope.read(ROOT_DIR);
+    if (custKeys.length) doc.bindings[id] = { custKeys: custKeys, note: note };
+    else delete doc.bindings[id];   /* 空数组 = 撤销人工绑定，回落群名自动推断 */
+    wxScope.write(ROOT_DIR, doc);
     const r = await runWxSync();
     /* 绑定即时进生效图：群→客户边在本体层（ontology.html 图谱/实体360/MCP 同源），失败不阻断绑定本身 */
-    const ont = await new Promise(resolve => {
-      execFile(process.execPath, [path.join(ROOT_DIR, 'scripts', 'lib', 'ontology', 'index.js'), 'build'],
-        { timeout: 120000, cwd: ROOT_DIR, maxBuffer: 4 * 1024 * 1024 },
-        (e, stdout) => resolve(e ? { ok: false, note: String(e.message || e).slice(0, 120) } : lastJson(stdout)));
-    });
+    const ont = await runOntologyBuild();
     return { code: r.ok ? 200 : 500, obj: Object.assign({ note: r.note, bound: custKeys, id: id, sync: r.r, ontology: ont }, wechatView()) };
+  }
+  /* 客户触发构建：圈选群聊/私聊 + 窗口 → 绑定入 L2 输入 → 重建快照与本体生效图（ontology.html 同源可见） */
+  if (action === 'build') {
+    const b = wxScopeBody(src);
+    if (b.error) return { code: 400, obj: { ok: false, note: b.error } };
+    const doc = wxScope.read(ROOT_DIR);
+    const addedBindings = [];
+    b.groups.forEach(id => {
+      const cur = doc.bindings[id] || { custKeys: [], note: '' };
+      const keys = Array.isArray(cur.custKeys) ? cur.custKeys.slice() : [];
+      if (keys.indexOf(b.custKey) < 0) { keys.push(b.custKey); addedBindings.push(id); }
+      doc.bindings[id] = Object.assign({}, cur, { custKeys: keys });
+    });
+    doc.scopes[b.custKey] = {
+      groups: b.groups, singles: b.singles, windowDays: b.windowDays,
+      at: new Date().toISOString(), addedBindings: addedBindings
+    };
+    wxScope.write(ROOT_DIR, doc);
+    const r = await runWxSync();
+    const ont = await runOntologyBuild();
+    return {
+      code: r.ok ? 200 : 500,
+      obj: Object.assign({
+        ok: r.ok, note: r.note,
+        custKey: b.custKey,
+        scope: { groups: b.groups, singles: b.singles, windowDays: b.windowDays },
+        sync: r.r, ontology: ont
+      }, wechatView())
+    };
+  }
+  if (action === 'unbuild') {
+    const custKey = String(src.custKey || '').trim();
+    if (!custKey) return { code: 400, obj: { ok: false, note: 'custKey 必填' } };
+    const doc = wxScope.read(ROOT_DIR);
+    const sc = doc.scopes[custKey];
+    if (!sc) return { code: 404, obj: { ok: false, note: '该客户没有构建记录' } };
+    /* 只回收构建时自己加的绑定键，手工绑定不动 */
+    (Array.isArray(sc.addedBindings) ? sc.addedBindings : []).forEach(id => {
+      const cur = doc.bindings[id];
+      if (!cur || !Array.isArray(cur.custKeys)) return;
+      const keys = cur.custKeys.filter(k => k !== custKey);
+      if (keys.length) doc.bindings[id] = Object.assign({}, cur, { custKeys: keys });
+      else delete doc.bindings[id];
+    });
+    delete doc.scopes[custKey];
+    wxScope.write(ROOT_DIR, doc);
+    const r = await runWxSync();
+    const ont = await runOntologyBuild();
+    return { code: r.ok ? 200 : 500, obj: Object.assign({ ok: r.ok, note: r.note, sync: r.r, ontology: ont }, wechatView()) };
   }
   return { code: 400, obj: { ok: false, note: '未知 action：' + action.slice(0, 30) } };
 }
@@ -2342,8 +2466,10 @@ async function handle(req, res) {
   if (await kb.handle({ m, url, u, body, redact, root: ROOT_DIR, onSaved: rematerializeCaps, send: (code, obj) => sendJson(req, res, code, obj) })) return;
   if (await report.handle({ m, url, u, body, redact, send: (code, obj) => sendJson(req, res, code, obj) })) return;
   if (await notify.handle({ m, url, u, body, redact, send: (code, obj) => sendJson(req, res, code, obj) })) return;
-  /* Waker 微信接入：绑定/会话清单/试拟草稿；不做发送 */
+  /* Waker 微信接入：绑定/会话清单/草稿/发送/接管 */
   if (await wakerSvc.handle({ m, url, u, body, redact, send: (code, obj) => sendJson(req, res, code, obj) })) return;
+  /* 微信本机资源与密钥向导：/wechat/locate、/wechat/keys/*、/wechat/send/* */
+  if (await wechatSvc.handle({ m, url, u, body, redact, send: (code, obj) => sendJson(req, res, code, obj) })) return;
   /* 分身配置与审计按 owner / 值班人收口；未登录的本机回环请求沿用桥的本地信任模型 */
   const twinActor = (function () { const a = profile.activeProfile(); return a && a.empId ? String(a.empId) : ''; })();
   if (await twinSvc.handle({ m, url, u, body, redact, root: ROOT_DIR, actor: twinActor, headers: req.headers, send: (code, obj) => sendJson(req, res, code, obj) })) return;
@@ -2928,6 +3054,12 @@ server.on('listening', () => {
     const c = wxSync.state();
     console.log('  微信 LIVE 同步：变化库重解密每 ' + Math.round(c.cadenceMs / 1000) + 's · data/wechat.js（OW_WECHAT_SYNC=off 关停；未取密钥不空转）');
   }
+  wechatSvc.startWatch();
+  /* 预热 QoderWake 状态（CLI 冷启动可达数秒），让首次打开微信页不必等 */
+  try { wakerSvc.client.status().catch(() => {}); } catch (e) { /* 预热失败不影响启动 */ }
+  if (wakerAutoSvc.start()) {
+    console.log('  微信接管：Waker 自动回复每 ' + Math.round(wakerAutoSvc.state().cadenceMs / 1000) + 's 检一轮（默认 off · /waker/auto 或 config.wakerAuto.mode=auto 开启）');
+  }
   if (taskAi.start()) {
     const c = taskAi.state();
     console.log('  任务标题提炼：每 ' + Math.round(c.cadenceMs / 1000) + 's 检一轮（有未提炼任务才调模型 · OW_TASK_AI=off 关停）');
@@ -3005,7 +3137,7 @@ server.on('listening', () => {
   console.log('[' + stamp() + '] ── Open Workbench · 本地触发桥 ──────────────────────');
   console.log('  http://127.0.0.1:' + PORTS[portIdx] + '   （仅本机回环；Ctrl-C 退出）· GET / 即站点首页（npm start --open）');
   console.log('  动作白名单：okr-ai / refresh / sync-dry / sync-confirm · 账号 / 个人中心 / 系统设置');
-  console.log('  微信分身：/waker/* 绑定 QoderWake Waker（P0 只出草稿，无发送通道）· 绑定库 ' + path.basename(String(wakerSvc.state().store.file || '')));
+  console.log('  微信分身：/waker/* 绑定 QoderWake Waker（草稿 / 接管发送）· /wechat/* 本机扫描与密钥向导 · 绑定库 ' + path.basename(String(wakerSvc.state().store.file || '')));
   console.log('  当前用户：' + (a ? a.empId : '未登录（页面右上角「登录」→ 个人中心）') + ' · 用户空间 ' + config.paths().home);
   console.log('  桥退出后页面自动降级为终端命令提示，纯静态行为不受影响。');
   /* 多实例遮蔽护栏：pid 文件记录在册实例；旧桥仍存活时提示（它可能占着默认端口，
@@ -3039,7 +3171,7 @@ function cleanupPid() {
   if (WAKE_PROXIES) { try { WAKE_PROXIES.close(); } catch (e) { /* 已闭 */ } }
 }
 /* SIGTERM 是 launchd 停桥走的路径，必须与 SIGINT 同样停全所有常驻 worker（含微信同步与过期监督器） */
-const stopAll = () => { evhost.stop(); consumer.stop(); twinFeed.stop(); todayScan.stop(); taskAi.stop(); dttask.stop(); wlive.stop(); wxSync.stop(); staleSup.stop(); replyW.stop(); triageW.stop(); crsW.stop(); jobsW.stop(); watchdogW.stop(); petSvc.stop(); wakerSvc.close(); if (LOGAUDIT) LOGAUDIT.stop(); };
+const stopAll = () => { evhost.stop(); consumer.stop(); twinFeed.stop(); todayScan.stop(); taskAi.stop(); dttask.stop(); wlive.stop(); wxSync.stop(); staleSup.stop(); replyW.stop(); triageW.stop(); crsW.stop(); jobsW.stop(); watchdogW.stop(); petSvc.stop(); wakerAutoSvc.stop(); wechatSvc.close(); wakerSvc.close(); if (LOGAUDIT) LOGAUDIT.stop(); };
 process.on('SIGINT', () => { stopAll(); cleanupPid(); process.exit(0); });
 process.on('SIGTERM', () => { stopAll(); cleanupPid(); process.exit(0); });
 process.on('exit', () => { stopAll(); cleanupPid(); });

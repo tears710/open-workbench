@@ -156,6 +156,8 @@
         id: gp.id, type: 'group', platform: gp.platform || '', name: gp.name || String(gp.id),
         memberCount: Number(gp.memberCount) || 0, msgCount7: Number(gp.msgCount7) || 0,
         msgAll: Number(gp.msgAll) || 0, msgD30: Number(gp.msgD30) || 0, mineAll: Number(gp.mineAll) || 0,
+        single: !!gp.single,
+        scopeWindow: Number(gp.scopeWindow) || 0, msgWin: Number(gp.msgWin) || 0,
         lastMsgAt: gp.lastMsgAt || '', custKeys: Array.isArray(gp.custKeys) ? gp.custKeys : [],
         tags: Array.isArray(gp.tags) ? gp.tags : []
       });

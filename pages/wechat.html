@@ -14,6 +14,8 @@
 <script src="../data/sysstatus.js" onerror="window.__SYS_STATUS_ERR__=1"></script>
 <script src="../data/cust_profiles.js" onerror="window.__CUST_PROFILES_ERR__=1"></script>
 <script src="../data/wechat.js" onerror="window.__SA_WECHAT_ERR__=1"></script>
+<link rel="stylesheet" href="../assets/css/glass.css" />
+<script src="../assets/components/glass.js"></script>
 </head>
 <body data-page="wechat">
 <div class="app">
@@ -54,17 +56,18 @@
     <div class="wrap">
       <section>
         <p class="lead"><b>微信办公</b><span class="ti" tabindex="0" aria-label="微信办公说明" data-tip-html="#tip-wx-lead"></span></p>
-        <div id="tip-wx-lead" hidden>微信群聊与「与我有关」消息流。数据来自<b>本机微信加密库的本地解密</b>：密钥由 <code>tools/wxkey</code> 在本机抓取（重签副本 + LLDB 断点 <code>CCKeyDerivationPBKDF</code>），SQLCipher 4 逐页解密后提取，<b>全程不出本机、不联网</b>。解密库与密钥留在 <code>~/.open-workbench/wx/</code>（密钥文件 0600），仓库内只落页面数据 <code>data/wechat.js</code>（已 gitignore）。群→客户绑定优先取人工配置 <code>tools/wechat_groups.json</code>，其次复用钉钉侧同一套 <code>cust_map.json</code> 群名推断口径。<b>免打扰群也在内</b>：多数群默认开了免打扰，所以不走系统通知而直接读库。数据由本地服务自动维护（微信 LIVE 同步按节奏重解密变化库）。</div>
+        <div id="tip-wx-lead" hidden>看这台电脑上的微信群聊、谁在找你、哪些 @ 还没回。<b>数据只从本机微信里读，不上传任何地方，也不影响你正常用微信。</b><br/>第一次用：去「<b>接入微信</b>」按三步点一下，接好之后会自动更新，不用天天管。<br/><b>技术口径</b>：密钥由 <code>tools/wxkey</code> 在本机抓取（重签副本 + LLDB 断点 <code>CCKeyDerivationPBKDF</code>），SQLCipher 4 逐页解密后提取；密钥与解密库只在 <code>~/.open-workbench/wx/</code>（密钥 0600），仓库里只有页面数据 <code>data/wechat.js</code>（已 gitignore）。群→客户优先取 <code>tools/wechat_groups.json</code>，其次复用钉钉侧 <code>cust_map.json</code> 的群名推断。免打扰群也计入。</div>
 
-        <div class="sec-h"><h3>微信盘面<span class="ti" tabindex="0" aria-label="微信盘面说明" data-tip="活跃判定：窗口内有消息即活跃&#10;@我 判定：消息 source 的 atuserlist 含我的 wxid&#10;指标悬停看口径"></span></h3><span class="hint" id="wxWindowHint">统计窗口 · —</span></div>
+        <div class="sec-h"><h3>一眼看盘面<span class="ti" tabindex="0" aria-label="盘面说明" data-tip="活跃＝这段时间里有消息&#10;@我＝消息里点了你的名字（群 @）&#10;每个数字悬停都能看到口径"></span></h3><span class="hint" id="wxWindowHint">统计窗口 · —</span></div>
 
       <div class="pt-root" id="wxRoot">
         <div class="ptabs">
           <div class="dt-kstrip" id="wxKpis"></div>
           <button type="button" class="tabbtn pt-tab active" data-tab="ledger">群聊</button>
-          <button type="button" class="tabbtn pt-tab" data-tab="mine">与我有关</button>
-          <button type="button" class="tabbtn pt-tab" data-tab="todos">@我待办</button>
-          <button type="button" class="tabbtn pt-tab" data-tab="waker">分身绑定</button>
+          <button type="button" class="tabbtn pt-tab" data-tab="mine">找我的</button>
+          <button type="button" class="tabbtn pt-tab" data-tab="todos">@我待回</button>
+          <button type="button" class="tabbtn pt-tab" data-tab="waker">AI 分身</button>
+          <button type="button" class="tabbtn pt-tab" data-tab="setup">接入微信</button>
           <button type="button" class="tabbtn pt-tab" data-tab="graph">关系图谱</button>
           <span class="pt-sp"></span>
           <button type="button" class="tipchip" id="wxNoteChip" aria-label="数据口径 · 来源与隐私边界" data-tip-html="#wxNote"><span class="ti" aria-hidden="true"></span></button>
@@ -72,34 +75,49 @@
 
         <div class="ppanel fill active" data-panel="ledger">
           <div class="sec-h"><h3>群聊<span class="ti" tabindex="0" aria-label="群聊说明" data-tip-html="#tip-wx-ledger"></span></h3><span class="hint" id="wx-ledger-hint">— 个群</span></div>
-          <div id="tip-wx-ledger" hidden>每个微信群一行：归属客户（<b>已确认</b>＝人工绑定，<b>自动</b>＝群名命中客户名单/别名，<b>待确认</b>＝未命中，需人工判定）、成员数、近 7/30 天与统计窗口内消息数、窗口内活跃人数（去重发言者）、我发言数、@我 累计与是否未回复、是否免打扰、最后消息时间。点行展开看群公告、最近 @我 明细，并可就地绑定客户（写 <code>tools/wechat_groups.json</code>，需本地桥在线）。<b>默认只看与客户有关或近 30 天活跃的群</b>，其余收在「全部」里。</div>
+          <div id="tip-wx-ledger" hidden>一行一个群。先看有没有人 @你、最近聊得多不多。<b>点一行</b>能看到群公告、最近谁 @了你，也可以顺手把这个群归到某个客户名下。<br/><b>客户标记</b>：<b>已确认</b>＝你亲手绑的；<b>自动</b>＝群名和客户名单对上了；<b>待确认</b>＝没对上，需要你判断。<br/><b>默认只显示客户群和近 30 天活跃的群</b>，其余收在「所有群」里。数字是近 7 天 / 近 30 天的消息条数；绑定的客户写在 <code>tools/wechat_groups.json</code>（需本地服务在线）。</div>
           <div class="wx-filters" id="wxLedgerFilters"></div>
           <div id="wxLedger"></div>
         </div>
 
         <div class="ppanel fill" data-panel="mine">
-          <div class="sec-h"><h3>与我有关<span class="ti" tabindex="0" aria-label="与我有关说明" data-tip-html="#tip-wx-mine"></span></h3><span class="hint" id="wx-mine-hint">—</span><span id="wx-mine-live"></span></div>
-          <div id="tip-wx-mine" hidden>时间倒序的「需要我看一眼」流，两类来源：<b>@我</b>（群消息 <code>source</code> 的 <code>atuserlist</code> 含我的 wxid，免打扰群同样计入）与<b>单聊未回</b>（最后一条不是我发的，且近 30 天内）。带客户标记的行说明该群已绑定客户。红点＝该会话仍有未读。摘要为消息短摘（富媒体只给类型与标题），完整正文请回微信客户端看。</div>
+          <div class="sec-h"><h3>找我的<span class="ti" tabindex="0" aria-label="找我的说明" data-tip-html="#tip-wx-mine"></span></h3><span class="hint" id="wx-mine-hint">—</span><span id="wx-mine-live"></span></div>
+          <div id="tip-wx-mine" hidden>把「需要你看一眼」的消息按时间倒着排。两类：<b>群里 @你</b>（免打扰群也算）和<b>私聊里你还没回</b>（对方最后一条，近 30 天内）。<br/>红点＝这个会话还有未读。这里只给一句短摘要，想看全的正文，点开微信原会话。<br/><b>技术口径</b>：@我 取消息 <code>source.atuserlist</code> 含我的 wxid；私聊未回取单聊里最后一条非我发出且近 30 天的会话。</div>
           <div class="wx-filters" id="wxMineFilters"></div>
           <div id="wxMine"></div>
         </div>
 
         <div class="ppanel fill" data-panel="todos">
-          <div class="sec-h"><h3>@我未回复待办<span class="ti" tabindex="0" aria-label="待办说明" data-tip-html="#tip-wx-todos"></span></h3><span class="hint" id="wx-todos-hint">—</span></div>
-          <div id="tip-wx-todos" hidden>规则：某群<b>最后一次 @我</b> 之后我在该群没有发过言 → 记为待办。紧急度按距今天数：<b>高</b> ≤2 天 / <b>中</b> ≤7 天 / <b>低</b> ≤30 天 / <b>过期</b> &gt;30 天（过期多是已线下处理，留作回溯）。点行跳到该群在列表里的位置看上下文。</div>
+          <div class="sec-h"><h3>还没回的 @<span class="ti" tabindex="0" aria-label="待办说明" data-tip-html="#tip-wx-todos"></span></h3><span class="hint" id="wx-todos-hint">—</span></div>
+          <div id="tip-wx-todos" hidden>只列一件事：某个群<b>最后一次 @你之后，你还没在这个群里说过话</b>。<br/>按拖了多久分组：<b>急</b> ＝ 2 天内 / <b>中</b> ＝ 7 天内 / <b>低</b> ＝ 30 天内 / <b>更早</b> ＝ 超过 30 天（多数已经线下处理过，留个记录）。<br/>点一行会跳到群聊列表里的那个群，方便你看上下文。</div>
           <div id="wxTodos"></div>
         </div>
 
         <div class="ppanel fill" data-panel="waker">
-          <div class="sec-h"><h3>分身绑定<span class="ti" tabindex="0" aria-label="分身绑定说明" data-tip-html="#tip-wx-waker"></span></h3><span class="hint" id="wx-waker-hint">—</span></div>
-          <div id="tip-wx-waker" hidden>把 <b>QoderWake 的 Waker</b> 绑定到本人的群聊/单聊：绑定后，该会话在<b>意向待回复</b>里的建议回复改由这个 Waker 以我的身份拟稿。<br/><b>只出草稿，不自动发送</b>：草稿只在本地生成，复制或到微信客户端手动发出，发不发由我决定。<b>AI 参与已披露</b>：分身拟稿属于 AI 辅助，对外沟通仍由本人负责，重要承诺（价格/合同/交期）须人工复核。员工身份与技能以 QoderWake 为事实源，本页只做绑定与触发，不存取其凭据；首次绑定只看最新若干条消息，不回溯全量历史。</div>
+          <div class="sec-h"><h3>AI 分身<span class="ti" tabindex="0" aria-label="AI 分身说明" data-tip-html="#tip-wx-waker"></span></h3><span class="hint" id="wx-waker-hint">—</span></div>
+          <div id="tip-wx-waker" hidden>给一个群或私聊配一个 AI 帮手（QoderWake 的 Waker），让它<b>照着你的语气先写好回复</b>。<br/><b>默认只写草稿</b>：你复制或看一眼再自己发，不会自动发出去。<br/><b>想让它直接发</b>：要打开两个开关——这个会话的「自动回复」，加上页面上方的「允许直接发到微信」。两个都开才会真发；每次发送前还会再问你一次，报价、承诺类内容会拦下转人工。<br/>只处理 10 分钟内的新消息，单会话 30 秒冷却、每小时最多 20 条、每天最多 200 条，随时能关。<b>发出去的回复会带 AI 披露</b>，重要承诺仍由你本人负责。<br/><b>技术口径</b>：员工身份与技能以 QoderWake 为事实源，本页只做绑定与触发，不存取其凭据；首次绑定只看最新若干条消息，不回溯全量历史。每次回复的内容明细只留在这台电脑的 <code>~/.open-workbench/waker.db</code>（权限 0600），不上传。</div>
+          <div id="wxHarness"></div>
+          <div id="wxProposal"></div>
+          <div id="wxTakeover"></div>
           <div class="wx-filters" id="wxWakerFilters"></div>
           <div id="wxWaker"></div>
+          <div id="tip-wx-runs" hidden>每个会话行下方的「执行记录」按时间列出 AI 在这里写过的每一条回复：对方问什么、AI 原稿是什么、实际发出或待发的正文、命中哪条报价/承诺规则、谁在什么时候做了什么。点开某条可以<b>放行发送、重发、拦截、标记人工处理</b>，也可以记录「已确认发出 / 已确认未发」的对账结论。<br/><b>拦截</b>只改状态、保留原稿与命中原因，适合留证据；<b>重发</b>会新建一条记录，原记录不动；<b>放行发送</b>会用当前正文真发一次，并再过一遍报价/承诺规则。<br/><b>隐私</b>：明细只在本机 <code>~/.open-workbench/waker.db</code>（0600），不上传、不进日志；删除绑定不会删除历史明细。</div>
+        </div>
+
+        <div class="ppanel fill" data-panel="setup">
+          <div class="sec-h"><h3>接入微信<span class="ti" tabindex="0" aria-label="接入说明" data-tip-html="#tip-wx-setup"></span></h3><span class="hint" id="wx-setup-hint">—</span></div>
+          <div id="tip-wx-setup" hidden>三步把微信接进来，全程在这台电脑上完成，不上传：<br/><b>1 找到微信</b> → <b>2 获取钥匙</b>（下面会带着走 6 个小步骤，中途微信会退出一次，结束自动恢复）→ <b>3 装上 AI 帮手</b>（想让它帮你写回复时再装）。<br/>只在你亲手点按钮时才动手；密钥和解密副本只存在本机 <code>~/.open-workbench/wx/</code>（0600），不进仓库、不联网。任何时候都能中断。</div>
+          <div class="wx-filters" id="wxSetupFilters"></div>
+          <div id="wxSetupLocate"></div>
+          <div id="wxSetupWizard"></div>
+          <div id="wxSetupWake"></div>
         </div>
 
         <div class="ppanel fill" data-panel="graph">
           <div class="sec-h"><h3>关系图谱<span class="ti" tabindex="0" aria-label="图谱说明" data-tip-html="#tip-wx-graph"></span></h3><span class="hint" id="wx-graph-hint">—</span></div>
-          <div id="tip-wx-graph" hidden>以我为心的确定性径向布局（统一引擎，不做力学模拟）：内环＝已绑定客户（经本体绑定关系），中环＝群，外环＝跨群出现的人（按共同群数取前 N）。连线粗细＝消息量；群点大小＝消息量、虚边＝未绑定客户、琥珀圈＝@我未回复。悬停看明细。数据单源＝个人本体生效图（群身份/客户绑定），本页列表提供分钟级热态覆盖；全量关系探索（含钉钉侧）在<b>本体管理 → 关系图谱</b>。</div>
+          <div id="tip-wx-graph" hidden>一眼看清你和客户、群、人怎么连在一起：<b>里圈</b>是客户，<b>中圈</b>是群，<b>外圈</b>是同时在好几个群里出现的人。<br/>线越粗＝消息越多；群点越大＝越活跃；<b>虚线</b>＝还没归到客户名下的群；<b>琥珀圈</b>＝有你还没回的 @。鼠标停上去看明细。<br/><b>按客户构建</b>：选一个客户，圈定相关的群聊和私聊，再选聊天记录窗口，构建后自动写进本体（<b>本体管理</b>同源可见）。<br/><b>技术口径</b>：以我为心的确定性径向布局（不做力学模拟），数据单源＝个人本体生效图，本页提供分钟级热态覆盖；含钉钉侧的全量关系在<b>本体管理 → 关系图谱</b>。</div>
+          <div id="wxBuild"></div>
+          <div id="tip-wx-build" hidden>构建只做三件事：<b>1</b> 把圈选的群绑定到该客户；<b>2</b> 把圈选的私聊合成为「私聊会话」节点（对端人 + 未回状态）；<b>3</b> 用选定的时间窗计算入图消息量。<br/>不复制聊天正文、不上传；范围存在 <code>tools/wechat_groups.json</code>（0600），本体生效图随后重建，<b>本体管理</b>里能直接看到这些群/私聊与客户的连接。<br/>时间窗只影响统计口径：<b>近 7 天 / 近 30 天 / 整个快照窗口</b>（解密快照约 90 天）。私聊只展示与客户的关联与未回信号，不进入 AI 分身或自动回复。</div>
           <div class="wx-filters" id="wxGraphFilters"></div>
           <div id="wxGraph"></div>
         </div>
@@ -107,11 +125,11 @@
       </section>
 
       <div id="wxNote" hidden>
-        <b>数据来源</b>：本机微信 4.1.15 的 SQLCipher 4 加密库（<code>db_storage/</code> 下 23 个库）。密钥在本机抓取，解密与提取全部本地完成，<b>零网络上传</b>。<br/>
-        <b>落盘边界</b>：密钥 <code>~/.open-workbench/wx/keys.json</code>（0600）、解密库 <code>~/.open-workbench/wx/decrypted/</code>、图谱产物 <code>~/.open-workbench/wx/out/</code> 均在仓库外；仓库内只有页面数据 <code>data/wechat.js|json</code>，已 gitignore 并按用户隔离（切换登录用户时归档/移除）。<br/>
-        <b>隐私</b>：落盘数据含群名、成员显示名与消息短摘要（他人内容），仅限本机自用；对外分享材料须先脱敏。<br/>
-        <b>时效</b>：本地数据是<b>解密时刻的截面</b>。微信 4.1 的 WAL 帧是非标准加密结构，未 checkpoint 的最新消息读不到，因此实时性取决于微信自身落盘时机。<br/>
-        <b>合规</b>：仅处理本人账号、本机数据。微信加密机制处于持续对抗演进中，客户端升级可能导致密钥口径失效——失效时页面会给修复指引而不是空白。
+        <b>一句话</b>：只读你这台电脑上的微信，解密和整理都在本机完成，<b>不上传、不联网</b>。<br/>
+        <b>存在哪</b>：钥匙 <code>~/.open-workbench/wx/keys.json</code>（0600）、解密副本 <code>~/.open-workbench/wx/decrypted/</code>、图谱产物 <code>~/.open-workbench/wx/out/</code>，都在仓库外；仓库里只有页面数据 <code>data/wechat.js|json</code>（已 gitignore，按登录用户隔离）。<br/>
+        <b>隐私</b>：本机数据含群名、成员显示名与消息短摘要（他人的话），只供你自己看；对外分享前先脱敏。<br/>
+        <b>时效</b>：看到的是<b>上一次解密的截面</b>。微信没写到磁盘的最新消息读不到，所以偶尔会差一两分钟。<br/>
+        <b>安全</b>：只处理你本人的账号和本机数据；不修改原版微信（动的是临时副本，结束即还原）。微信升级可能导致取钥匙的方法失效——失效时页面会给修复指引，不会变空白。
       </div>
     </div>
   </main>

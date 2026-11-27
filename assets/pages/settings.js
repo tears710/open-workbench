@@ -419,8 +419,14 @@
       render();
     });
   }
-  function custorgClear() {
-    if (!confirm('清空全部客户组织架构数据？该操作不可恢复。')) return;
+  async function custorgClear() {
+    const ok = await OWGlass.confirm({
+      title: '清空客户组织架构数据？',
+      message: '全部客户组织架构数据将被清除，该操作不可恢复。',
+      okText: '清空',
+      tone: 'danger'
+    });
+    if (!ok) return;
     ST.busy = 'custorg'; ST.msg.custorg = null; render();
     S.bridge.post('/custorg/clear', {}).then(function (j) {
       ST.busy = '';
@@ -946,10 +952,27 @@
       render();
     });
   }
-  function pkAction(act, id, opt) {
+  async function pkAction(act, id, opt) {
     const o = opt || {};
-    if (act === 'uninstall' && !window.confirm('卸载插件「' + id + '」？\n文件会移入 ~/.open-workbench/plugins/.trash，可人工还原。')) return;
-    if (o.force && !window.confirm('「' + id + '」安装后被改动过，覆盖安装会丢弃这些本地修改。继续？')) return;
+    if (act === 'uninstall') {
+      const ok = await OWGlass.confirm({
+        title: '卸载插件「' + id + '」？',
+        message: '文件会移入 ~/.open-workbench/plugins/.trash，可人工还原。',
+        okText: '卸载',
+        tone: 'danger'
+      });
+      if (!ok) return;
+    }
+    if (o.force) {
+      const ok = await OWGlass.confirm({
+        title: '覆盖安装「' + id + '」？',
+        message: '安装后被改动过，覆盖安装会丢弃这些本地修改。',
+        okText: '覆盖安装',
+        tone: 'danger'
+      });
+      if (!ok) return;
+    }
+    if (ST.busy) return;
     ST.busy = 'market:' + id;
     ST.msg.market = null;
     render();
@@ -963,9 +986,16 @@
       render();
     });
   }
-  function delUser(id) {
+  async function delUser(id) {
     const u = ((ST.users && ST.users.users) || []).filter(function (x) { return x.empId === id; })[0];
-    const typed = window.prompt('将删除 ' + ((u && u.nick) || id) + '（' + id + '）的本地 profile 与数据归档，不可恢复。\n请输入工号确认：');
+    const typed = await OWGlass.prompt({
+      title: '删除本地用户数据',
+      message: '将删除 ' + ((u && u.nick) || id) + '（' + id + '）的本地 profile 与数据归档，不可恢复。请输入工号确认：',
+      label: '工号',
+      placeholder: id,
+      okText: '删除',
+      tone: 'danger'
+    });
     if (typed == null) return;
     if (typed.trim() !== id) { ST.msg.users = { ok: false, t: '工号不一致，已取消' }; render(); return; }
     ST.busy = 'users'; render();
@@ -976,7 +1006,7 @@
     });
   }
 
-  root.addEventListener('click', function (e) {
+  root.addEventListener('click', async function (e) {
     const t = e.target.closest('button,a');
     if (!t) return;
     if (t.dataset.a === 'reping') { load(); return; }
@@ -1005,7 +1035,13 @@
     }
     if (t.dataset.promptsTake != null) {
       /* 采纳其他 tab 的改动：覆盖本地清单并重渲，未保存的编辑随之丢弃（按钮文案已明示） */
-      if (!confirm('载入其他页面的改动？你当前未保存的提示词编辑会丢失。')) return;
+      const ok = await OWGlass.confirm({
+        title: '载入其他页面的改动？',
+        message: '你当前未保存的提示词编辑会丢失。',
+        okText: '载入',
+        tone: 'danger'
+      });
+      if (!ok) return;
       if (ST.promptsConflict) ST.cfg.prompts = ST.promptsConflict;
       if (ST.promptsConflictHash) ST.cfg.promptsHash = ST.promptsConflictHash;
       ST.promptsConflict = null; ST.promptsConflictHash = null;
@@ -1025,7 +1061,7 @@
     if (t.dataset.login) { e.preventDefault(); S.gotoLogin(); return; }
   });
   /* 版本与升级：apply/rollback 是异步独立进程，先回 202，再轮询恢复 */
-  function updAction(action) {
+  async function updAction(action) {
     if (ST.busy) return;
     if (action === 'check') {
       ST.busy = 'update'; ST.msg.update = null; render();
@@ -1042,9 +1078,13 @@
       const v = ST.updCheck && ST.updCheck.available ? ST.updCheck.latest : '';
       if (!v) return;
       const auto = !!(ST.upd && ST.upd.serviceInstalled);
-      if (!window.confirm('将升级到 ' + v + (auto
-        ? '：升级期间本地桥会重启，页面短暂不可用。继续？'
-        : '：升级期间本地桥需手动重启，完成后按提示操作。继续？'))) return;
+      const ok = await OWGlass.confirm({
+        title: '升级到 ' + v + '？',
+        message: auto ? '升级期间本地桥会重启，页面短暂不可用。' : '升级期间本地桥需手动重启，完成后按提示操作。',
+        okText: '开始升级'
+      });
+      if (!ok) return;
+      if (ST.busy) return;
       ST.busy = 'update'; ST.msg.update = null; render();
       S.bridge.post('/update/apply', { version: v }).then(function (j) {
         ST.busy = '';
@@ -1057,7 +1097,14 @@
       return;
     }
     if (action === 'rollback') {
-      if (!window.confirm('回滚会用上次升级的备份覆盖代码文件（data 与个人配置保留）。继续？')) return;
+      const ok = await OWGlass.confirm({
+        title: '回滚到上一版本？',
+        message: '会用上次升级的备份覆盖代码文件（data 与个人配置保留）。',
+        okText: '回滚',
+        tone: 'danger'
+      });
+      if (!ok) return;
+      if (ST.busy) return;
       ST.busy = 'update'; ST.msg.update = null; render();
       S.bridge.post('/update/rollback', {}).then(function (j) {
         ST.busy = '';

@@ -176,6 +176,54 @@ test('端到端 build：钉钉在 + 微信过门禁 → 物化双产物；钉钉
   if (stat.sourceStatus.wechat.ok) assert.ok(graph.objects['group:wx:room9'], '微信群入图');
 });
 
+test('客户触发构建入本体：圈选群/私聊 → bindsCustomer 与 single 会话物化', (t) => {
+  const wxDir = fs.mkdtempSync(path.join(os.tmpdir(), 'wxscope-graph-'));
+  t.after(() => fs.rmSync(wxDir, { recursive: true, force: true }));
+  fs.writeFileSync(path.join(wxDir, 'graph_data.json'), JSON.stringify({
+    generatedAt: new Date().toISOString(),
+    nodes: Array.from({ length: 60 }, (_, i) => ({ id: 'w' + i, name: '微友' + i, type: 'person' }))
+      .concat([{ id: 'room1', name: '客户甲项目群', type: 'group', memberCount: 8 }]),
+    links: Array.from({ length: 60 }, (_, i) => ({ source: 'w0', target: 'w' + i, type: 'member' }))
+  }));
+
+  const dir = withRoot(t, {
+    'data/wechat.js': 'window.__SA_WECHAT__=' + JSON.stringify({
+      updatedAt: '2026-11-27T00:00:00.000Z',
+      groups: [{ id: 'room1', custKeys: [], atMe: { all: 1, unreplied: true }, msg: { d7: 2, d30: 3, all: 9 }, mine: { all: 1 }, memberCount: 8 }],
+      singles: [{ id: 'wxid_a', name: '王芳', msg: { d7: 2, d30: 4, all: 8 }, lastMsgAt: 1760000000, unreplied: true, unread: 1 }]
+    }) + ';',
+    'tools/wechat_groups.json': JSON.stringify({
+      bindings: {},
+      scopes: { 客户甲: { groups: ['room1'], singles: ['wxid_a'], windowDays: 7, at: '2026-11-01T00:00:00.000Z', addedBindings: ['room1'] } }
+    }),
+    'data/ppl.js': 'window.__PPL__ = {"rows":[{"projectId":1,"projectName":"P1","customerName":"客户甲","cid":1,"projectStage":1,"projectStageNameCn":"潜在商机","projectPrice":100000}]};',
+    'data/entity_alias.js': 'window.__ENTITY_ALIAS__={"customers":{},"ignore":[]};',
+    'data/okr.json': JSON.stringify({ user: { nick: '我' }, objectives: [] })
+  });
+  const stat = ontologyCli.build({
+    cfg: { ontology: { wechatDir: wxDir } },
+    probes: { appExists: true, running: true } /* 端侧探针桩：只验构建语义，不依赖本机微信 */
+  });
+  assert.equal(stat.ok, true);
+  assert.equal(stat.sourceStatus.wechat.ok, true);
+  assert.equal(stat.sourceStatus.wechat.scopes, 1);
+  assert.match(stat.sourceStatus.wechat.note, /客户构建 1/);
+
+  const graph = JSON.parse(fs.readFileSync(path.join(dir, 'data', 'ontology_graph.json'), 'utf8'));
+  const cust = Object.keys(graph.objects).map(k => graph.objects[k]).filter(o => o.type === 'customer' && o.name === '客户甲')[0];
+  assert.ok(cust, '客户在池中立户');
+  const r1 = graph.objects['group:wx:room1'];
+  assert.ok(r1 && r1.custKeys.indexOf('客户甲') >= 0, '圈选群落 custKeys');
+  assert.ok(graph.links.some(l => l.type === 'bindsCustomer' && l.from === 'group:wx:room1' && l.to === cust.id), '群→客户边入本体');
+  const single = graph.objects['group:wx:wxid_a'];
+  assert.ok(single && single.single === true, '私聊合成 single 会话');
+  assert.equal(single.scopeWindow, 7);
+  assert.equal(single.msgWin, 2);
+  assert.ok(graph.links.some(l => l.type === 'awaitingMe' && l.from === 'group:wx:wxid_a' && l.count === 1), '未回私聊进待回信号');
+  assert.ok(graph.links.some(l => l.type === 'bindsCustomer' && l.from === 'group:wx:wxid_a' && l.to === cust.id));
+  assert.ok(graph.links.some(l => l.type === 'activeIn' && l.to === 'group:wx:wxid_a'), '对端人活跃边入图');
+});
+
 test('快照解析：cust_profiles.js 多全局仍能读池/画像，PPL 缺 ECID 按名称归一', (t) => {
   withRoot(t, {
     'data/cust_profiles.js': [

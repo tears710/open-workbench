@@ -663,7 +663,7 @@
   function rpIssue() {
     if (!RP.gotData) return null;
     if (rpOff()) {
-      return { level: 'bad', label: '本机模型不可用', note: '未检测到本机 QoderCLI，「待回复」整块已隐藏。该能力只走本机模型，不会改走云端。<br>装好后（<code>bins.qodercli</code>）刷新本页即恢复；或到微信页「分身绑定」把 Waker 绑到会话，由 Waker 拟稿。' };
+      return { level: 'bad', label: '本机模型不可用', note: '未检测到本机 QoderCLI，「待回复」整块已隐藏。该能力只走本机模型，不会改走云端。<br>装好后（<code>bins.qodercli</code>）刷新本页即恢复；或到微信页「AI 分身」把帮手绑到会话，让它先写回复。' };
     }
     if (RP.engine && !RP.engine.qodercli) {
       return { level: 'warn', label: '仅 Waker 可拟稿', note: '未检测到本机 QoderCLI：只有已绑定 Waker 的微信会话能出草稿，其余会话展开会失败。' };
@@ -829,28 +829,39 @@
   /* 发送到钉钉：真发消息，所以确认框里把会话名与整段正文都摊给人看，确认后才发。
    * 服务端按会话指纹挡重复提交；回 already_sent 时再问一次，明确要重发才带 force。
    * 勾选的 @求助对象随请求带上（send 侧只认带 openDingTalkId 的条目，正文末尾补 @ 占位符）。 */
-  function doSend(id, force) {
+  async function doSend(id, force) {
     const it = RP.items.filter(function (x) { return x.id === id; })[0];
     const c = RP.cache[id];
-    if (!it || !c || !c.text) { rpFlash('请先生成建议再发送', true); return Promise.resolve(null); }
+    if (!it || !c || !c.text) { rpFlash('请先生成建议再发送', true); return null; }
     const ats = (c.atList || []).filter(x => x.dtId && rpAtSel(id, c).has(x.name))
       .map(x => ({ name: x.name, dtId: x.dtId }));
     if (!force) {
-      const tip = '以我本人身份发送到钉钉「' + it.convName + '」'
-        + (RP.send && RP.send.aiTag === false ? '' : '（消息带钉钉 AI 角标）')
-        + (ats.length ? '\n并在群里 @ ' + ats.map(x => x.name).join('、') : '') + '：\n\n' + c.text + '\n\n确认发送？';
-      if (!window.confirm(tip)) return Promise.resolve(null);
+      const ok = await OWGlass.confirm({
+        title: '发送到钉钉「' + it.convName + '」？',
+        message: '以我本人身份发送'
+          + (RP.send && RP.send.aiTag === false ? '' : '（消息带钉钉 AI 角标）')
+          + (ats.length ? '，并在群里 @ ' + ats.map(x => x.name).join('、') : '')
+          + '：\n\n' + c.text,
+        okText: '确认发送'
+      });
+      if (!ok) return null;
     }
     RP.sendingId = id;
     paintCard(id);
     const body = { id: id, text: c.text };
     if (ats.length) body.at = ats;
     if (force) body.force = true;
-    return S.bridge.post('/reply/send', body, 60000).then(function (j) {
+    return S.bridge.post('/reply/send', body, 60000).then(async function (j) {
       RP.sendingId = '';
       if (!j || !j.ok) {
         if (j && j.code === 'already_sent' && !force) {
-          if (window.confirm((j.note || '这条会话已发过同样内容') + '\n\n仍要再发一次？')) return doSend(id, true);
+          const retry = await OWGlass.confirm({
+            title: '这条会话已发过同样内容',
+            message: (j.note || '服务端按会话指纹挡住了重复提交。') + '\n\n仍要再发一次？',
+            okText: '再发一次',
+            tone: 'danger'
+          });
+          if (retry) return doSend(id, true);
           paintCard(id);
           return null;
         }

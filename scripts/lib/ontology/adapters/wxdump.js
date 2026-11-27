@@ -67,6 +67,8 @@ function loadGraph(dir) {
         msgCount7: Number(n.msg7 || n.msgCount7 || (n.metrics && (n.metrics.msg7 || n.metrics.d7)) || 0),
         lastMsgAt: n.lastMsgAt || (n.metrics && n.metrics.lastAt) || '',
         awaiting: Number(n.atMe || n.awaiting || (n.metrics && n.metrics.atMe) || 0),
+        custKeys: Array.isArray(n.custKeys) ? n.custKeys.map(String) : [],
+        custStatus: n.customerStatus === 'confirmed' ? 'confirmed' : '',
         tags: Array.isArray(n.tags) ? n.tags : []
       });
     } else if (cat === 'org') orgs.push(id);
@@ -125,24 +127,127 @@ function load(dir) {
 
 /* data/wechat.js（分钟级 live 快照）按 chatroom id 并入 wx pack：
  * custKeys 人工/自动绑定入本体（图谱群→客户边），@我待回与窗口消息量做权重；
+ * scopes（客户触发构建范围，tools/wechat_groups.json）把圈选的群/私聊落 confirmed，
+ * 私聊合成 single 会话对象（群形态复用既有成员/待回/绑定链接，不新增对象类型）；
  * 快照缺失时保持适配器原值。 */
-function mergeLive(wxPack, wxSnap) {
-  if (!wxPack || !Array.isArray(wxPack.groups)) return wxPack;
-  if (!wxSnap || !Array.isArray(wxSnap.groups)) return wxPack;
-  const liveById = {};
-  wxSnap.groups.forEach(g => { if (g && g.id) liveById[String(g.id)] = g; });
-  wxPack.groups.forEach(g => {
-    const live = liveById[String(g.id || '').replace(/^group:wx:/, '')];
-    if (!live) return;
-    g.custKeys = Array.isArray(live.custKeys) ? live.custKeys : [];
-    g.custStatus = live.customerStatus || '';
-    const at = live.atMe || {};
-    g.awaiting = at.unreplied ? (Number(at.all) || 0) : 0;
-    g.msgAll = Number(live.msg && live.msg.all) || 0;
-    g.msgD30 = Number(live.msg && live.msg.d30) || 0;
-    g.mineAll = Number(live.mine && live.mine.all) || 0;
+function normWindow(v) {
+  const n = Number(v);
+  return n === 7 || n === 0 ? n : 30;
+}
+/* data/wechat.js 的时间戳是秒；graph 侧是 ISO 串——统一成 ISO 供页面展示 */
+function isoAt(v) {
+  const x = Number(v);
+  return v && isFinite(x) && x > 1e9 ? new Date(x * 1000).toISOString() : String(v || '');
+}
+function winMsg(metrics, days) {
+  const m = metrics || {};
+  if (days === 7) return Number(m.d7) || 0;
+  if (days === 30) return Number(m.d30) || 0;
+  return Number(m.dWin != null ? m.dWin : m.all) || 0;
+}
+function latestWindow(map, raw, custKey, days, at) {
+  const k = String(raw || '');
+  if (!k) return;
+  const e = map[k] || (map[k] = { custKeys: [], days: days, at: at });
+  if (e.custKeys.indexOf(custKey) < 0) e.custKeys.push(custKey);
+  if (String(at || '') >= String(e.at || '')) { e.at = at || ''; e.days = days; }
+}
+/* 客户触发构建：圈选的会话并入 wx pack（group 与 single 同一形态，single 打标） */
+function applyScopes(wxPack, wxSnap, scopes) {
+  const selGroups = {}, selSingles = {};
+  Object.keys(scopes || {}).forEach(custKey => {
+    const s = scopes[custKey] || {};
+    const days = normWindow(s.windowDays);
+    const at = s.at || '';
+    (Array.isArray(s.groups) ? s.groups : []).forEach(id => latestWindow(selGroups, id, custKey, days, at));
+    (Array.isArray(s.singles) ? s.singles : []).forEach(id => latestWindow(selSingles, id, custKey, days, at));
+  });
+  if (!Object.keys(selGroups).length && !Object.keys(selSingles).length) return wxPack;
+
+  wxPack.groups = wxPack.groups || [];
+  wxPack.persons = wxPack.persons || [];
+  wxPack.activeIn = wxPack.activeIn || [];
+  const byId = {};
+  wxPack.groups.forEach(g => { if (g && g.id) byId[g.id] = g; });
+  const liveById = {}, snapGroupById = {}, snapSingleById = {};
+  ((wxSnap && wxSnap.groups) || []).forEach(g => { if (g && g.id) { liveById[String(g.id)] = g; snapGroupById[String(g.id)] = g; } });
+  ((wxSnap && wxSnap.singles) || []).forEach(s => { if (s && s.id) snapSingleById[String(s.id)] = s; });
+
+  /* 圈选群：快照里有但 graph 缺的群补进 pack（不因源产物稀疏丢圈选） */
+  Object.keys(selGroups).forEach(raw => {
+    const id = 'group:wx:' + raw;
+    if (byId[id]) return;
+    const live = liveById[raw] || snapGroupById[raw] || {};
+    const g = {
+      id: id, platform: 'wechat', name: live.name || raw,
+      memberCount: Number(live.memberCount) || 0,
+      msgCount7: Number(live.msg && live.msg.d7) || 0,
+      lastMsgAt: isoAt(live.lastMsgAt), awaiting: 0, tags: []
+    };
+    wxPack.groups.push(g); byId[id] = g;
+  });
+  Object.keys(selGroups).forEach(raw => {
+    const g = byId['group:wx:' + raw], sel = selGroups[raw];
+    g.custKeys = Array.from(new Set((g.custKeys || []).concat(sel.custKeys)));
+    g.custStatus = 'confirmed';
+    g.scopeWindow = sel.days;
+    const live = liveById[raw];
+    g.msgWin = winMsg(live && live.msg, sel.days);
+  });
+
+  /* 圈选私聊：合成 single 会话（group 形态）+ 对端人 + 活跃边，身份按 wxid 立户 */
+  Object.keys(selSingles).forEach(raw => {
+    const sel = selSingles[raw];
+    const snap = snapSingleById[raw];
+    if (!snap && wxSnap) return; /* 快照已刷新且会话不在：不凭旧范围伪造 */
+    const s = snap || { id: raw, name: raw, msg: {}, lastMsgAt: '', unreplied: false };
+    const id = 'group:wx:' + raw;
+    let g = byId[id];
+    if (!g) {
+      g = { id: id, platform: 'wechat', name: s.name || raw, memberCount: 2, tags: [] };
+      wxPack.groups.push(g); byId[id] = g;
+    }
+    g.single = true;
+    g.name = s.name || g.name || raw;
+    g.memberCount = 2;
+    g.msgCount7 = Number(s.msg && s.msg.d7) || 0;
+    g.msgAll = Number(s.msg && s.msg.all) || 0;
+    g.msgD30 = Number(s.msg && s.msg.d30) || 0;
+    g.mineAll = Number(g.mineAll) || 0;
+    g.lastMsgAt = s.lastMsgAt ? isoAt(s.lastMsgAt) : '';
+    g.awaiting = s.unreplied ? 1 : 0;
+    g.custKeys = Array.from(new Set((g.custKeys || []).concat(sel.custKeys)));
+    g.custStatus = 'confirmed';
+    g.scopeWindow = sel.days;
+    g.msgWin = winMsg(s.msg, sel.days);
+    const pid = 'person:wx:' + raw;
+    if (!wxPack.persons.some(p => p && p.id === pid))
+      wxPack.persons.push({ id: pid, platform: 'wechat', role: 'contact', name: s.name || raw, nick: '', org: '', tags: [] });
+    if (!wxPack.activeIn.some(a => a && a.person === pid && a.group === id))
+      wxPack.activeIn.push({ person: pid, group: id, basis: 'fact', source: 'wechat', msgCount7: g.msgCount7 });
+    if (!wxPack.belongsTo) wxPack.belongsTo = [];
   });
   return wxPack;
 }
 
-module.exports = { load, mergeLive, parseCsv };
+function mergeLive(wxPack, wxSnap, scopes) {
+  if (!wxPack || !Array.isArray(wxPack.groups)) return wxPack;
+  if (wxSnap && Array.isArray(wxSnap.groups)) {
+    const liveById = {};
+    wxSnap.groups.forEach(g => { if (g && g.id) liveById[String(g.id)] = g; });
+    wxPack.groups.forEach(g => {
+      const live = liveById[String(g.id || '').replace(/^group:wx:/, '')];
+      if (!live) return;
+      if (Array.isArray(live.custKeys)) g.custKeys = live.custKeys.slice();
+      g.custStatus = live.customerStatus || g.custStatus || '';
+      const at = live.atMe || {};
+      g.awaiting = at.unreplied ? (Number(at.all) || 0) : 0;
+      g.msgAll = Number(live.msg && live.msg.all) || 0;
+      g.msgD30 = Number(live.msg && live.msg.d30) || 0;
+      g.mineAll = Number(live.mine && live.mine.all) || 0;
+    });
+  }
+  return applyScopes(wxPack, wxSnap, scopes);
+}
+
+module.exports = { load, mergeLive, applyScopes, parseCsv };

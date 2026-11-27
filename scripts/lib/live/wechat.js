@@ -5,25 +5,33 @@
  * 每 intervalMs 跑一次 tools/wxkey/sync.js：对活容器里 mtime/size 变化的加密库整库重解密
  * （23 库全量仅 0.2s，无需省），再重建 data/wechat.js 快照。微信 4.1 的 WAL 帧是非标准加密结构、
  * 不可增量解密，所以「实时」的粒度＝微信自身 checkpoint 的时机；无变化时一轮约 0.3s。
+ * 新消息真正落盘时由 fs.watch 盯 db_storage（防抖 + 最小间隔）立刻补一轮，intervalMs 只做兜底，
+ * 执行记录才能「收到就出现」而不是等下一个轮询周期。
  * 成功后 bus.emit('wechat-sync', 元数据)：只出计数与时间，不出群名与正文；
  * 页面收到后重读 data/wechat.js 局部重渲染，不整页刷新（保护筛选与输入态）。
  *
  * 护栏：
  *   - 全局 BUSY（refresh / 绑定保存等长任务）期间让路；
- *   - 单飞：上一轮未结束不起新轮；
+ *   - 单飞：上一轮未结束不起新轮（watch 事件先挂起，跑完立刻补）；
  *   - 失败指数退避（intervalMs 起、封顶 maxBackoffMs），成功即回常规节奏；
  *   - 未取过密钥（no_keys）或微信容器不在（no_container）时不空转：记状态、按长退避重试，页面给修复指引；
- *   - config wechatLive.mode:'off' 或 OW_WECHAT_SYNC=off → 不启动（单测据此不拉起真实解密）。
+ *   - config wechatLive.mode:'off' 或 OW_WECHAT_SYNC=off → 不启动（单测据此不拉起真实解密）；
+ *   - fs.watch 不可用/目录不存在 → 只靠轮询，不报错。
  */
+const fs = require('fs');
 const path = require('path');
 const { execFile } = require('child_process');
 
 const DEF = Object.freeze({
   mode: 'auto',
-  intervalMs: 60000,
+  intervalMs: 20000,
   startDelayMs: 5000,
   timeoutMs: 300000,
-  maxBackoffMs: 600000
+  maxBackoffMs: 600000,
+  /* 实时触发：微信库文件一变化就补一轮；防抖合并写入风暴，最小间隔防止连续打字时无限重解密 */
+  watch: true,
+  watchDebounceMs: 1000,
+  minWatchGapMs: 5000
 });
 
 function runSyncScript(options) {
@@ -51,10 +59,13 @@ function create(opts) {
   const clearTimeoutFn = o.clearTimeoutFn || clearTimeout;
   const nowFn = o.now || (() => Date.now());
   const runner = typeof o.runner === 'function' ? o.runner : runSyncScript;
+  const watchFn = o.watch === false ? null : (typeof o.watch === 'function' ? o.watch : fs.watch);
 
   const conf = () => Object.assign({}, DEF, cfg().wechatLive || {});
   let timer = null, running = false, stopping = false;
   let fails = 0, runs = 0, skippedBusy = 0, nextAt = null;
+  /* fs.watch 实时触发：watchers 盯各账号 db_storage；watchTimer 做防抖，pendingWatch 记「跑的时候又变了」 */
+  let watchers = [], watchDirs = [], watchTimer = null, pendingWatch = false, watchEvents = 0, lastWatchRunAt = 0;
   let last = {
     status: 'not_started', at: null, okAt: null, error: null, ms: null,
     changed: 0, decrypted: 0, messages: 0, groups: 0, todos: 0, atMe30: 0
@@ -77,6 +88,53 @@ function create(opts) {
     return Math.min(conf().maxBackoffMs, conf().intervalMs * Math.pow(2, Math.min(4, fails)));
   }
 
+  /* 盯微信账号的 db_storage：消息落盘（含 -wal）就触发补一轮。
+   * 目录解析失败/不存在/平台不支持递归 watch 时不报错，安静退回轮询。 */
+  function watchTargets() {
+    if (Array.isArray(o.watchDirs)) return o.watchDirs.slice();
+    try {
+      const locate = require('../../../tools/wxkey/locate');
+      const r = locate.resolve({ cfg: (cfg() || {}).wechat || {}, workDir: o.workDir });
+      return (r.accounts || [])
+        .map(a => path.join(a.dir, 'db_storage'))
+        .filter(d => { try { return fs.statSync(d).isDirectory(); } catch (e) { return false; } });
+    } catch (e) { return []; }
+  }
+  function startWatch() {
+    if (!watchFn || watchers.length || !conf().watch) return false;
+    watchDirs = watchTargets();
+    for (const d of watchDirs) {
+      try {
+        const w = watchFn(d, { recursive: true, persistent: false }, onWatchEvent);
+        if (w && typeof w.on === 'function') w.on('error', () => { /* 目录被移走等：交给轮询 */ });
+        if (w && typeof w.unref === 'function') w.unref();
+        watchers.push(w);
+      } catch (e) { /* 单个目录失败不影响其它 */ }
+    }
+    return watchers.length > 0;
+  }
+  function stopWatch() {
+    for (const w of watchers) { try { w.close(); } catch (e) { /* 已关 */ } }
+    watchers = [];
+    if (watchTimer) { clearTimeoutFn(watchTimer); watchTimer = null; }
+    pendingWatch = false;
+  }
+  function onWatchEvent() {
+    watchEvents += 1;
+    if (watchTimer || stopping || !enabled()) return;
+    const c = conf();
+    const wait = Math.max(0, Number(c.minWatchGapMs) - (nowFn() - lastWatchRunAt));
+    watchTimer = setTimeoutFn(fireWatch, Math.max(Number(c.watchDebounceMs) || 0, wait));
+    if (watchTimer && typeof watchTimer.unref === 'function') watchTimer.unref();
+  }
+  function fireWatch() {
+    watchTimer = null;
+    if (stopping || !enabled()) return;
+    if (running) { pendingWatch = true; return; }
+    lastWatchRunAt = nowFn();
+    tick();
+  }
+
   async function tick() {
     if (timer) { clearTimeoutFn(timer); timer = null; }
     nextAt = null;
@@ -85,6 +143,7 @@ function create(opts) {
     if (running) return schedule(c.intervalMs);
     const busy = busyFn();
     if (busy) { skippedBusy += 1; return schedule(c.intervalMs); }
+    if (!watchers.length && c.watch) startWatch();
 
     running = true; runs += 1;
     const startedAt = nowFn();
@@ -116,18 +175,24 @@ function create(opts) {
         error: String((e && e.message) || e).slice(0, 200), ms: nowFn() - startedAt
       });
       schedule(backoff());
-    } finally { running = false; }
+    } finally {
+      running = false;
+      /* 跑的时候库文件又变了：不等下一个周期，立刻补一轮 */
+      if (pendingWatch && !stopping) { pendingWatch = false; schedule(500); }
+    }
   }
 
   function start() {
     if (!enabled()) return false;
     if (timer || running) return true;
+    startWatch();
     schedule(conf().startDelayMs);
     return true;
   }
   function stop() {
     stopping = true;
     if (timer) { clearTimeoutFn(timer); timer = null; }
+    stopWatch();
     nextAt = null;
     return true;
   }
@@ -135,7 +200,8 @@ function create(opts) {
     return Object.assign({
       runs: runs, skippedBusy: skippedBusy,
       nextAt: nextAt ? new Date(nextAt).toISOString() : null,
-      cadenceMs: conf().intervalMs, enabled: enabled()
+      cadenceMs: conf().intervalMs, enabled: enabled(),
+      watch: { on: watchers.length > 0, dirs: watchDirs.length, events: watchEvents }
     }, last);
   }
   return { start, stop, state, DEF };

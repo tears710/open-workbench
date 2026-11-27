@@ -23,6 +23,46 @@ if (a[0] === 'waker' && a[1] === 'list') {
     { agentId: 'agent-1', employeeId: 'emp-1', name: '帮哥', executionLocation: 'local', machine: { online_status: 'online' } },
     { agentId: 'agent-2', name: '小助', executionLocation: 'remote' }
   ]));
+} else if (a[0] === 'waker' && a[1] === 'get') {
+  if (process.env.FAKE_READ_FAIL === '1') { process.stderr.write('waker not found'); process.exit(1); }
+  process.stdout.write(JSON.stringify({
+    scope: 'local-waker',
+    observedAt: '2026-11-27T00:00:00.000Z',
+    waker: { agentId: 'agent-1', name: '帮哥', employeeType: 'group_qa_assistant' },
+    skills: { status: 'read', data: [] }
+  }));
+} else if (a[0] === 'waker' && a[1] === 'context') {
+  process.stdout.write(JSON.stringify([
+    { name: 'IDENTITY.md', path: '/secret/home/.qoderwake/IDENTITY.md', content: '你叫帮哥。', version: 2, lastModified: '2026-11-26T00:00:00.000Z', checksum: 'cs-identity' },
+    { name: 'PERSONA.md', content: '先结论后依据。', checksum: 'cs-persona' }
+  ]));
+} else if (a[0] === 'memory' && a[1] === 'show') {
+  process.stdout.write('SCOPE: agent (agent-1)\\nLABEL: Agent Memory\\nVIEW: index\\n\\n## INDEX\\n\\nFILE: MEMORY.md\\n# 记忆索引\\n');
+} else if (a[0] === 'memory' && a[1] === 'lifecycle') {
+  process.stdout.write('SCOPE: agent (agent-1)\\nDAILY_FILES: 3\\nBLOCKS: 5\\nBYTES: 1024\\nEXPIRED: 1\\n');
+} else if (a[0] === 'skill' && a[1] === 'list') {
+  process.stdout.write(JSON.stringify([
+    { skillId: 'wake-dws-cli', agentId: 'agent-1', name: 'Wake DWS CLI', version: '1.0.0', source: 'built-in', enabled: true, mutableByAgent: false },
+    { skillId: 'my-skill', name: '我的技能', source: 'user', enabled: false, mutableByAgent: true }
+  ]));
+} else if (a[0] === 'skill' && a[1] === 'diff') {
+  process.stdout.write(JSON.stringify({ skillId: arg('--skill-id'), from: arg('--from'), to: arg('--to'), lines: ['+ 新规则'] }));
+} else if (a[0] === 'channel' && a[1] === 'list') {
+  process.stdout.write(JSON.stringify([
+    { channelId: 'dingtalk-1', provider: 'dingtalk', status: 'running' }
+  ]));
+} else if (a[0] === 'group' && a[1] === 'list') {
+  process.stdout.write('[]');
+} else if (a[0] === 'messages' && a[1] === 'list') {
+  process.stdout.write(JSON.stringify({ messages: [
+    { seq: 1, convId: a[a.length - 1], text: '你好' }
+  ] }));
+} else if (a[0] === 'runs' && a[1] === 'list') {
+  process.stdout.write(JSON.stringify([{ runId: 'run-1', convId: a[a.length - 1], status: 'done' }]));
+} else if (a[0] === 'automation' && a[1] === 'list') {
+  process.stdout.write(JSON.stringify({ automations: [
+    { automationId: 'auto-1', name: '日报初稿', enabled: true }
+  ] }));
 } else if (a[0] === 'session' && a[1] === 'create') {
   process.stdout.write(JSON.stringify({ sessionId: 'sess-new', ok: true }));
 } else if (a[0] === 'session' && a[1] === 'send') {
@@ -116,8 +156,60 @@ test('ask：会话失效自动新建；事件拉取失败回 events_failed', asy
   }
 });
 
-test('extractReply：优先 result，缺失回落最后一条 assistant', function () {
-  const C = clientMod.create({ bin: '/nonexistent/qoderwake' });
+test('只读原生命令：详情/上下文/记忆/技能/通道/群/消息/runs/automation', async function () {
+  const logFile = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'sa-wake-log-')), 'calls.txt');
+  const C = clientMod.create({ bin: fakeBin(logFile) });
+
+  const w = await C.getWaker('agent-1');
+  assert.strictEqual(w.waker.employeeType, 'group_qa_assistant');
+
+  const files = await C.contextFiles('agent-1');
+  assert.deepStrictEqual(files.map(f => f.name), ['IDENTITY.md', 'PERSONA.md']);
+  assert.strictEqual(files[0].checksum, 'cs-identity');
+  assert.strictEqual(files[0].path, undefined, '不应把绝对路径透出适配层');
+  assert.strictEqual(files[1].version, 0);
+
+  const mem = await C.memoryShow('agent-1');
+  assert.ok(mem.indexOf('FILE: MEMORY.md') > -1);
+  const lc = await C.memoryLifecycle('agent-1');
+  assert.ok(lc.indexOf('DAILY_FILES: 3') > -1);
+
+  const skills = await C.skillList('agent-1');
+  assert.strictEqual(skills.length, 2);
+  assert.strictEqual(skills[0].id, 'wake-dws-cli');
+  assert.strictEqual(skills[1].enabled, false);
+  assert.strictEqual(skills[1].mutableByAgent, true);
+
+  const diff = await C.skillDiff({ wakerId: 'agent-1', skillId: 'my-skill', from: 'v1', to: 'v2' });
+  assert.strictEqual(diff.skillId, 'my-skill');
+
+  const chans = await C.channelList('agent-1');
+  assert.strictEqual(chans[0].provider, 'dingtalk');
+  assert.deepStrictEqual(await C.groupList(), []);
+  const msgs = await C.messagesList('conv-1', { limit: 20 });
+  assert.strictEqual(msgs[0].convId, 'conv-1');
+  const runs = await C.runsList('conv-1');
+  assert.strictEqual(runs[0].runId, 'run-1');
+  assert.strictEqual(runs[0].convId, 'conv-1', 'convId 必须在选项之后');
+  const autos = await C.automationList('agent-1');
+  assert.strictEqual(autos[0].name, '日报初稿');
+
+  await assert.rejects(() => C.getWaker(''), e => e.message.indexOf('wakerId') > -1);
+  await assert.rejects(() => C.messagesList(''), e => e.message.indexOf('convId') > -1);
+});
+
+test('只读命令失败：翻译成 cli_error，不吞错', async function () {
+  const logFile = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'sa-wake-log-')), 'calls.txt');
+  const C = clientMod.create({ bin: fakeBin(logFile) });
+  process.env.FAKE_READ_FAIL = '1';
+  try {
+    await assert.rejects(() => C.getWaker('agent-1'), e => e.code === 'cli_error' && /waker not found/.test(e.message));
+  } finally {
+    delete process.env.FAKE_READ_FAIL;
+  }
+});
+
+test('extractReply：优先 result，缺失回落最后一条 assistant', function () {  const C = clientMod.create({ bin: '/nonexistent/qoderwake' });
   assert.strictEqual(C.installed, false);
   const r = C.extractReply([
     { sequence_num: 1, event_type: 'assistant', payload: { message: { content: [{ type: 'text', text: '第一段' }] } } },

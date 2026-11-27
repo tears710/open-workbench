@@ -192,9 +192,17 @@
       + '<div class="pf-row"><button class="btn danger sm" type="button" data-acc="logout">退出当前设备</button><span class="rs">退出后返回登录页</span></div></div>';
   }
 
-  function deviceAction(id, action, payload, question) {
+  async function deviceAction(id, action, payload, question) {
     if (ST.busy) return;
-    if (question && !confirm(question)) return;
+    if (question) {
+      const ok = await OWGlass.confirm({
+        title: action === 'kick' ? '注销设备' : action === 'name' ? '重命名设备' : '权限变更',
+        message: question,
+        okText: '继续',
+        tone: action === 'kick' ? 'danger' : 'default'
+      });
+      if (!ok) return;
+    }
     ST.busy = action; ST.msg = null; render();
     request('/devices/' + encodeURIComponent(id) + '/' + action, payload).then(function (j) {
       ST.busy = '';
@@ -228,8 +236,14 @@
     });
   }
 
-  function logout() {
-    if (!confirm('退出当前设备？本设备的会话与免密信任会立即失效。')) return;
+  async function logout() {
+    const ok = await OWGlass.confirm({
+      title: '退出当前设备？',
+      message: '本设备的会话与免密信任会立即失效。',
+      okText: '退出设备',
+      tone: 'danger'
+    });
+    if (!ok) return;
     fetch('/logout', { method: 'POST', credentials: 'same-origin', headers: { 'X-SA-Access': '1' } })
       .then(function (r) { return r.json().catch(function () { return {}; }); })
       .then(function (j) {
@@ -239,7 +253,7 @@
       .catch(function () { ST.msg = { ok: false, t: '访问服务不可达，未退出' }; render(); });
   }
 
-  root.addEventListener('click', function (e) {
+  root.addEventListener('click', async function (e) {
     const b = e.target.closest('[data-acc]');
     if (!b) return;
     const act = b.dataset.acc;
@@ -262,7 +276,7 @@
     } else if (act === 'kick') {
       deviceAction(id, 'kick', {}, '注销「' + dev.name + '」？该设备全部会话与免密信任会立即失效。');
     } else if (act === 'name') {
-      const name = prompt('设备名称', dev.name);
+      const name = await OWGlass.prompt({ title: '设备名称', label: '显示名称', value: dev.name, okText: '保存' });
       if (name == null) return;
       deviceAction(id, 'name', { name: name }, '');
     }

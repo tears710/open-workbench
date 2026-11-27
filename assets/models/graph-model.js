@@ -191,7 +191,7 @@
           r: Math.max(4, Math.min(11, 3 + Math.log(1 + (aw ? aw * 8 : num(x.msgCount7))) * 1.4)) + (bd ? 1 : 0),
           color: PLATFORM_COLOR[x.platform] || '#64748b', hot: aw > 0, bound: !!bd,
           data: {
-            platform: x.platform, awaiting: aw, msgCount7: num(x.msgCount7), memberCount: num(x.memberCount),
+            platform: x.platform, single: !!x.single, awaiting: aw, msgCount7: num(x.msgCount7), memberCount: num(x.memberCount),
             custKeys: x.custKeys || [], custs: bd ? bd.slice() : [], openTasks: openByGroup[x.id] || 0
           }
         });
@@ -270,6 +270,7 @@
       if (!l) return {
         custKeys: x.custKeys || [], awaiting: awMap[x.id] || 0,
         msgAll: num(x.msgAll), msgD30: num(x.msgD30), mineAll: num(x.mineAll),
+        msgWin: num(x.msgWin), scopeWindow: num(x.scopeWindow),
         memberCount: num(x.memberCount), unread: 0
       };
       const at = l.atMe || {};
@@ -277,7 +278,8 @@
         custKeys: Array.isArray(l.custKeys) ? l.custKeys : [],
         awaiting: at.unreplied ? (num(at.all)) : 0,
         msgAll: num(l.msg && l.msg.all), msgD30: num(l.msg && l.msg.d30),
-        mineAll: num(l.mine && l.mine.all), memberCount: num(l.memberCount), unread: num(l.unread)
+        mineAll: num(l.mine && l.mine.all), msgWin: num(x.msgWin), scopeWindow: num(x.scopeWindow),
+        memberCount: num(l.memberCount), unread: num(l.unread)
       };
     }
 
@@ -289,6 +291,14 @@
     const inScope = r => scope === 'all' ? true : scope === 'active' ? active(r) : related(r);
     let view = rows.filter(inScope);
     if (custFilter) view = view.filter(r => r.live.custKeys.indexOf(custFilter) >= 0);
+    /* 客户触发构建的范围（tools/wechat_groups.json scopes）：只画圈选中的群/私聊 */
+    const build = opts.build || null;
+    if (build) {
+      const sel = {};
+      (build.groups || []).forEach(id => { sel['group:wx:' + String(id)] = true; });
+      (build.singles || []).forEach(id => { sel['group:wx:' + String(id)] = true; });
+      if (Object.keys(sel).length) view = view.filter(r => sel[r.g.id]);
+    }
 
     /* 客户内环：经本体 bindsCustomer 链接（群→客户边），不做名称拼接 */
     const custNodes = new Map(); /* customer id → node */
@@ -316,9 +326,13 @@
       .concat(Array.from(custNodes.values()))
       .concat(view.map(r => ({
         id: r.g.id, kind: 'group', oid: r.g.id, label: r.g.name || r.g.id, name: r.g.name || r.g.id,
-        r: Math.max(4, Math.min(11, 3 + Math.log(1 + r.live.msgAll) * 1.6)),
+        r: Math.max(4, Math.min(11, 3 + Math.log(1 + (r.live.msgWin || r.live.msgAll)) * 1.6)),
         color: '#64748b', hot: r.live.awaiting > 0, bound: related(r),
-        data: { platform: 'wechat', awaiting: r.live.awaiting, msgAll: r.live.msgAll, msgD30: r.live.msgD30, memberCount: r.live.memberCount, custKeys: r.live.custKeys, unread: r.live.unread, lastMsgAt: r.g.lastMsgAt || '' }
+        data: {
+          platform: 'wechat', single: !!r.g.single, awaiting: r.live.awaiting, msgAll: r.live.msgAll, msgD30: r.live.msgD30,
+          msgWin: r.live.msgWin, scopeWindow: r.live.scopeWindow, mineAll: r.live.mineAll,
+          memberCount: r.live.memberCount, custKeys: r.live.custKeys, unread: r.live.unread, lastMsgAt: r.g.lastMsgAt || ''
+        }
       })))
       .concat(people.map(pid => {
         const p = objs[pid] || {};
@@ -338,6 +352,7 @@
       stats: {
         cust: custNodes.size,
         groups: view.length,
+        singles: view.filter(r => r.g.single).length,
         unbound: view.filter(r => !related(r)).length,
         people: people.length,
         awaiting: view.filter(r => r.live.awaiting > 0).length

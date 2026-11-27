@@ -426,10 +426,18 @@
     }
     return Promise.resolve(legacyCopy(t));
   }
-  function onCopy(id, btn) {
+  async function onCopy(id, btn) {
     const c = BY_ID[id], url = c && share(c);
     if (!url) return;
-    if (c.pocPublic && !confirm('这是 POC 类材料且发布在对外渠道。口径红线「POC 不对客」——确认要复制对外链接？')) return;
+    if (c.pocPublic) {
+      const ok = await OWGlass.confirm({
+        title: '复制 POC 对外链接？',
+        message: '这是 POC 类材料且发布在对外渠道。口径红线「POC 不对客」——确认要复制对外链接？',
+        okText: '仍要复制',
+        tone: 'danger'
+      });
+      if (!ok) return;
+    }
     copyText(url).then(function (ok) {
       const old = btn.textContent;
       btn.textContent = ok ? '已复制' : '复制失败';

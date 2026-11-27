@@ -545,7 +545,7 @@
 
   /* ---------------- 事件 ---------------- */
   function wire() {
-    ROOT.addEventListener('click', function (e) {
+    ROOT.addEventListener('click', async function (e) {
       const row = e.target.closest('tr[data-uid]');
       const t = e.target.closest('button');
       if (row && !t) { ST.sel = row.dataset.uid || null; renderEntities(); return; }
@@ -569,8 +569,8 @@
         return;
       }
       if (t.dataset.done) {
-        if (window.confirm('标记该待办为已完成？'))
-          act('entity.setProp', { uid: t.dataset.done, props: { status: 'done' } }, '待办完成');
+        const ok = await OWGlass.confirm({ title: '标记待办为已完成？', message: '该实体状态将变更为 done。', okText: '标记完成' });
+        if (ok) act('entity.setProp', { uid: t.dataset.done, props: { status: 'done' } }, '待办完成');
         return;
       }
       if (t.dataset.ogLayout) {
@@ -582,15 +582,25 @@
       if (t.dataset.type !== undefined) { ST.type = ST.type === t.dataset.type ? null : t.dataset.type; renderEntities(); return; }
       if (t.dataset.retract) {
         const parts = t.dataset.retract.split('|');
-        if (window.confirm('撤销该链接（link.retract）？'))
-          act('link.retract', { fromUid: idToUid(parts[1]), toUid: idToUid(parts[2]), type: parts[0] });
+        const ok = await OWGlass.confirm({
+          title: '撤销该链接？',
+          message: '将执行 link.retract，撤销后关系从生效图移除。',
+          okText: '撤销',
+          tone: 'danger'
+        });
+        if (ok) act('link.retract', { fromUid: idToUid(parts[1]), toUid: idToUid(parts[2]), type: parts[0] });
         return;
       }
       if (t.dataset.pick) {
         const uid = t.dataset.pick;
         if (ST.picker && ST.picker.mode === 'merge') {
-          if (window.confirm('当前实体将被并入所选目标；其源键重指目标 uid（可经 split 还原）。确认 merge？'))
-            act('entity.merge', { uid: uid, fromUid: ST.sel });
+          const ok = await OWGlass.confirm({
+            title: '确认合并实体？',
+            message: '当前实体将被并入所选目标；其源键重指目标 uid（可经 split 还原）。',
+            okText: '合并',
+            tone: 'danger'
+          });
+          if (ok) act('entity.merge', { uid: uid, fromUid: ST.sel });
           ST.picker = null; renderEntities(); return;
         }
         if (ST.picker) { act('link.assert', { fromUid: ST.sel, toUid: uid, type: ST.picker.linkType }); ST.picker = null; }
@@ -613,9 +623,22 @@
         act('entity.create', { type: type, props: Object.assign({ name: name }, org ? { org: org } : {}) }, '新建实体');
         return;
       }
-      if (a === 'rename') { const v = window.prompt('新名称'); if (v && v.trim()) act('entity.rename', { uid: ST.sel, name: v.trim() }, '重命名'); return; }
+      if (a === 'rename') {
+        const v = await OWGlass.prompt({ title: '重命名实体', label: '新名称', value: '', okText: '重命名' });
+        if (v && v.trim()) act('entity.rename', { uid: ST.sel, name: v.trim() }, '重命名');
+        return;
+      }
       if (a === 'retag') { act('entity.retag', { uid: ST.sel, type: document.getElementById('ontRetag').value }, '改类型'); return; }
-      if (a === 'archive') { if (window.confirm('归档后该实体与其链接从生效图移除（可经审计回溯）。确认？')) act('entity.archive', { uid: ST.sel }, '归档'); return; }
+      if (a === 'archive') {
+        const ok = await OWGlass.confirm({
+          title: '归档该实体？',
+          message: '归档后该实体与其链接从生效图移除（可经审计回溯）。',
+          okText: '归档',
+          tone: 'danger'
+        });
+        if (ok) act('entity.archive', { uid: ST.sel }, '归档');
+        return;
+      }
       if (a === 'merge') { ST.picker = { mode: 'merge', q: '', selfUid: ST.sel }; renderEntities(); return; }
       if (a === 'assert') { ST.picker = { mode: 'link', q: '', linkType: document.getElementById('ontLinkType').value }; renderEntities(); return; }
       if (a === 'pickcancel') { ST.picker = null; renderEntities(); return; }
@@ -628,7 +651,12 @@
       if (a === 'split') {
         const ops = ((ST.state.overlay || {}).opsList || []).filter(op => op.op === 'entity.merge' && op.uid === ST.sel);
         const keys = (ops[0] && ops[0].absorbedKeys) || [];
-        const v = window.prompt('拆分：输入要还原的源键（逗号分隔，可选：' + keys.join(' / ') + '）');
+        const v = await OWGlass.prompt({
+          title: '拆分实体',
+          message: '输入要还原的源键（逗号分隔，可选：' + keys.join(' / ') + '）。',
+          label: '源键',
+          okText: '拆分'
+        });
         if (v && v.trim()) act('entity.split', { uid: ST.sel, absorbedKeys: v.split(/[,，]/).map(s => s.trim()).filter(Boolean) }, '拆分');
         return;
       }

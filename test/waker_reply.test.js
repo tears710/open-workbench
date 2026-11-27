@@ -65,8 +65,8 @@ function fakeWaker(binding, o) {
   return {
     calls: calls,
     bindingFor: (convId) => (binding && convId === binding.chatId ? binding : null),
-    draftFor: async (item, msgs, extra) => {
-      calls.push({ item: item, msgs: msgs, extra: extra });
+    draftFor: async function () {
+      calls.push({ argc: arguments.length, d: arguments[0] });
       if (opt.fail) return { ok: false, code: opt.fail, note: 'Waker 不可用' };
       return { ok: true, text: SENT_WAKER, waker: { agentId: 'agent-1', name: '帮哥' }, ms: 12, sessionId: 'sess-1', fp: 'f' };
     }
@@ -87,7 +87,11 @@ test('绑定 Waker 后：走 Waker 拟稿，不调本机模型，结果带 waker
   assert.deepStrictEqual(r.waker, { agentId: 'agent-1', name: '帮哥' });
   assert.strictEqual(ai.calls.length, 0, '有绑定就不该再调 QoderCLI');
   assert.strictEqual(waker.calls.length, 1);
-  assert.strictEqual(waker.calls[0].extra.maxChars, 200);
+  assert.strictEqual(waker.calls[0].argc, 1, 'draftFor 只接收一个对象参数');
+  assert.strictEqual(waker.calls[0].d.convId, 'wxid_s1');
+  assert.strictEqual(waker.calls[0].d.kind, 'private');
+  assert.strictEqual(waker.calls[0].d.msgs.length, 2);
+  assert.strictEqual(waker.calls[0].d.maxChars, 200);
 
   const saved = reply.load(root).items.filter(x => x.id === target.id)[0];
   assert.strictEqual(saved.state.suggested, 'ready');

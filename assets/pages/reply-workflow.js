@@ -254,8 +254,14 @@
       render();
     }).catch(function (e) { ST.busy = ''; flash('保存失败：' + errNote(e), true); render(); });
   }
-  function delWf(id) {
-    if (!window.confirm('删除分类「' + id + '」？已按它分类的会话会在下一轮重判。')) return;
+  async function delWf(id) {
+    const ok = await OWGlass.confirm({
+      title: '删除分类「' + id + '」？',
+      message: '已按它分类的会话会在下一轮重判。',
+      okText: '删除',
+      tone: 'danger'
+    });
+    if (!ok) return;
     S.bridge.post('/reply/workflow/del', { id: id }).then(function (j) {
       if (!j || !j.ok) throw new Error((j && j.note) || '删除失败');
       ST.state = j.state;
@@ -263,8 +269,14 @@
       render();
     }).catch(function (e) { flash('删除失败：' + errNote(e), true); });
   }
-  function resetWf(id) {
-    if (!window.confirm('恢复「' + id + '」为内置默认？关键词 / 判据 / 要求 / 引擎配置全部回到出厂（含停用云端出机）。')) return;
+  async function resetWf(id) {
+    const ok = await OWGlass.confirm({
+      title: '恢复「' + id + '」为内置默认？',
+      message: '关键词 / 判据 / 要求 / 引擎配置全部回到出厂（含停用云端出机）。',
+      okText: '恢复默认',
+      tone: 'danger'
+    });
+    if (!ok) return;
     S.bridge.post('/reply/workflow/reset', { id: id }).then(function (j) {
       if (!j || !j.ok) throw new Error((j && j.note) || '恢复失败');
       ST.state = j.state;

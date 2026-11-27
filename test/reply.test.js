@@ -1481,8 +1481,9 @@ test('页面：钉钉才出发送按钮、发送前必确认；微信只有复�
   assert.ok(src.indexOf("href=\"weixin://\"") >= 0, '微信侧只给唤起客户端，不给发送');
   assert.strictEqual(src.indexOf("channel === 'wechat' && rpCanSend()"), -1, '微信侧不得出现发送按钮');
   const sendFn = src.slice(src.indexOf('function doSend('), src.indexOf('function onRpClick('));
-  assert.ok(sendFn.indexOf('window.confirm') >= 0, '发送前必须人工确认');
-  assert.ok(sendFn.indexOf('window.confirm') < sendFn.indexOf("'/reply/send'"), '确认必须在请求之前');
+  const confirmAt = Math.max(sendFn.indexOf('OWGlass.confirm'), sendFn.indexOf('window.confirm'));
+  assert.ok(confirmAt >= 0, '发送前必须人工确认');
+  assert.ok(confirmAt < sendFn.indexOf("'/reply/send'"), '确认必须在请求之前');
   assert.ok(sendFn.indexOf('c.text') >= 0, '发出去的必须是页面上那段文本');
   assert.ok(sendFn.indexOf('already_sent') >= 0, '被服务端挡下时要能强制重发');
   /* 深链只认 dingtalkConvUrl 那个形态，未经校验的串绝不进 href；消息明细渲染已下沉到原子组件，

@@ -11,6 +11,9 @@ const path = require('path');
 const store = require('./store');
 
 function build() {
+  const props = store.listProposals({ limit: 500 });
+  const propCount = { pending: 0, approved: 0, rejected: 0 };
+  props.forEach(p => { propCount[p.status] = (propCount[p.status] || 0) + 1; });
   const twins = store.listTwins().map(t => {
     const bindings = store.listBindings({ twinId: t.id }).filter(b => b.status !== 'left');
     const mounts = bindings.reduce((n, b) => n + store.listMounts(b.id).length, 0);
@@ -22,6 +25,7 @@ function build() {
       currentVersion: t.currentVersion || '', versionCount: t.versionCount,
       bindingCount: t.bindingCount, mountCount: mounts,
       capability: { itemCount: latest ? latest.items.length : 0, sensStats: sens },
+      pendingProposals: props.filter(p => p.twinId === t.id && p.status === 'pending').length,
       updatedAt: new Date(t.updatedAt).toISOString()
     };
   });
@@ -34,7 +38,8 @@ function build() {
     generatedAt: new Date().toISOString(),
     note: '脱敏元数据快照：不含问答正文、挂载明细、群名与凭据',
     twins: twins,
-    groupCount: Object.keys(groups).reduce((n, k) => n + groups[k], 0)
+    groupCount: Object.keys(groups).reduce((n, k) => n + groups[k], 0),
+    harness: { proposals: propCount }
   };
 }
 

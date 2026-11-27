@@ -84,10 +84,17 @@
       renderGuide();
     });
   }
-  function runAct(stepId) {
+  async function runAct(stepId) {
     const s = (ST.guide.steps || []).filter(function (x) { return x.id === stepId; })[0];
     if (!s) return;
-    if (s.needConfirm && !window.confirm(s.confirm || '确认执行该动作？')) return;
+    if (s.needConfirm) {
+      const ok = await OWGlass.confirm({
+        title: '确认执行此步骤？',
+        message: s.confirm || '确认执行该动作？',
+        okText: '执行'
+      });
+      if (!ok) return;
+    }
     ST.busy = stepId; setStatus(stepId, { state: 'running' }); renderGuide();
     S.bridge.post('/guide/act', { guide: ST.guide.id, step: stepId, confirm: true }, 600000).then(function (j) {
       ST.busy = '';

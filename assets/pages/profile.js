@@ -709,7 +709,7 @@
   }
 
   /* ---------------- 事件 ---------------- */
-  root.addEventListener('click', function (e) {
+  root.addEventListener('click', async function (e) {
     const t = e.target.closest('button, a');
     if (!t || t.disabled) return;
     const d = t.dataset;
@@ -720,7 +720,14 @@
       if (S.atom && !S.atom.enabled('refresh-group')) return;
       const g = d.refresh;
       const G = GROUPS.filter(function (x) { return x.g === g; })[0];
-      if (!g && !confirm('用你的身份重新拉取全部数据？（耗时数分钟，期间其他动作需等待）')) return;
+      if (!g) {
+        const ok = await OWGlass.confirm({
+          title: '重新拉取全部数据？',
+          message: '会用你的身份重新拉取全部数据，耗时数分钟，期间其他动作需等待。',
+          okText: '开始刷新'
+        });
+        if (!ok) return;
+      }
       busyRun('refresh:' + g, S.atom.refreshGroup(g), function (j) {
         ST.outTag = (g ? (G ? G.t : g) : '全部') + ' · ' + (j && j.ok ? '刷新完成，2 秒后重新加载页面' : '刷新失败：' + noteOf(j));
         ST.out = (j && j.output) || '';
@@ -736,18 +743,38 @@
       case 'verify': testSession('verify'); break;
       case 'sessTest': testSession(); break;
       case 'sessEdit': drawerOpen(); break;
-      case 'sessDel':
-        if (!confirm('清除本机保存的 OA 会话 Cookie？' + (ST.prof.source.mode === 'manual' ? '\n手工模式下清除后将无法取数。' : '\n清除后回落到浏览器登录态。'))) return;
+      case 'sessDel': {
+        const ok = await OWGlass.confirm({
+          title: '清除 OA 会话 Cookie？',
+          message: '清除本机保存的 OA 会话 Cookie。' + (ST.prof.source.mode === 'manual' ? '手工模式下清除后将无法取数。' : '清除后回落到浏览器登录态。'),
+          okText: '清除',
+          tone: 'danger'
+        });
+        if (!ok) return;
         S.bridge.del('/profile/session', {}, 10000).then(function (j) { if (!j || !j.ok) alert('清除失败：' + noteOf(j)); else applyView(j); render(); });
         break;
+      }
       case 'switch':
       case 'logout': {
         const u = S.user();
         const isSwitch = d.a === 'switch';
-        if (!confirm(isSwitch ? '切换账号：先退出 ' + (u.nick || u.empId) + '，再用另一个浏览器 profile / OA 链接或另一组 Cookie 登录。继续？'
-          : '退出登录 ' + (u.nick || u.empId) + '（' + u.empId + '）？\n本地 profile 默认保留，再次登录可复用。')) return;
+        const ok = await OWGlass.confirm({
+          title: isSwitch ? '切换账号' : '退出登录',
+          message: isSwitch
+            ? '先退出 ' + (u.nick || u.empId) + '，再用另一个浏览器 profile / OA 链接或另一组 Cookie 登录。'
+            : '退出登录 ' + (u.nick || u.empId) + '（' + u.empId + '）？本地 profile 默认保留，再次登录可复用。',
+          okText: isSwitch ? '退出并切换' : '退出登录',
+          tone: 'danger'
+        });
+        if (!ok) return;
         const hasManual = !!(ST.prof && ST.prof.session && ST.prof.session.set);
-        const purge = !isSwitch && hasManual && confirm('是否同时清除本机保存的 OA 会话 Cookie？（身份与数据归档保留）\n确定 = 清除，取消 = 保留');
+        const purge = !isSwitch && hasManual && await OWGlass.confirm({
+          title: '同时清除 OA 会话 Cookie？',
+          message: '身份与数据归档保留，仅清除本机保存的 OA 登录态。',
+          okText: '清除会话',
+          cancelText: '保留',
+          tone: 'danger'
+        });
         S.bridge.post('/auth/logout', { purge: purge }, 10000).then(function (j) {
           if (!j || !j.ok) { alert('退出失败：' + noteOf(j)); return; }
           S.setUser(null); S.setSessionState('');

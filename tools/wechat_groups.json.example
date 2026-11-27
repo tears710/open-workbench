@@ -1,6 +1,9 @@
 {
-  "$comment": "微信群 → 客户人工绑定模板。复制为 tools/wechat_groups.json 后填写；此文件为个人数据，不入仓库。bindings 的键是 chatroom id（形如 12345678901@chatroom，取自微信办公页群行的「ID」或 data/wechat.json 的 groups[].id）；custKeys 用 tools/cust_map.json 里的客户简称，可多个。人工绑定优先于群名自动推断，命中后 customerStatus=confirmed；留空即回落到自动推断（matched/pending）。",
+  "$comment": "微信群 → 客户人工绑定 + 客户触发构建范围模板。复制为 tools/wechat_groups.json 后填写；此文件为个人数据，不入仓库。bindings 的键是 chatroom id（形如 12345678901@chatroom，取自微信办公页群行的「ID」或 data/wechat.json 的 groups[].id）；custKeys 用 tools/cust_map.json 里的客户简称，可多个。人工绑定优先于群名自动推断，命中后 customerStatus=confirmed；留空即回落到自动推断（matched/pending）。scopes 由「微信办公 → 关系图谱 → 按客户构建」写入：groups 是圈选的群 id，singles 是私聊对端的 wxid（data/wechat.json 的 singles[].id），windowDays ∈ 7/30/0（0=整个解密快照窗口），本体构建据此把会话以 confirmed 绑定并入图（私聊合成为 single 会话对象，不复制正文）。",
   "bindings": {
     "12345678901@chatroom": { "custKeys": ["示例客户"], "note": "项目群：客户 + 集成商 + 我方" }
+  },
+  "scopes": {
+    "示例客户": { "groups": ["12345678901@chatroom"], "singles": ["wxid_example"], "windowDays": 30, "at": "2026-11-27T00:00:00.000Z", "addedBindings": ["12345678901@chatroom"] }
   }
 }

@@ -41,9 +41,36 @@ test('页面装配：导航 / 插件 / 能力 / 桥路由 / 刷新组 全部登�
   for (const id of ['ledger', 'mine', 'todos', 'graph']) {
     assert.match(html, new RegExp('data-tab="' + id + '"'), 'wechat.html 缺视图 ' + id);
   }
+  /* 接入与密钥（本机定位 + 六步向导 + QoderWake 引导）与分身接管的挂载点 */
+  assert.match(html, /data-tab="setup"/, 'wechat.html 缺「接入与密钥」页签');
+  assert.match(html, /data-panel="setup"/, 'wechat.html 缺 setup 面板');
+  for (const id of ['wxSetupLocate', 'wxSetupWizard', 'wxSetupWake']) {
+    assert.match(html, new RegExp('id="' + id + '"'), 'wechat.html 缺 ' + id);
+  }
+  assert.match(html, /id="wxTakeover"/, 'wechat.html 缺接管卡片挂载点');
+  assert.match(html, /id="tip-wx-runs"/, 'wechat.html 缺回复明细口径说明');
+  assert.doesNotMatch(html, /id="wxWakerRuns"/, '执行记录已迁到会话行下方，页底不应再有 wxWakerRuns 挂载点');
+  assert.match(bridge, /const wechatSvc = require\('\.\/lib\/wechat'\)\.create/, '桥未挂微信接入服务（locate/wizard/sender）');
+  assert.match(bridge, /const wakerAutoSvc = require\('\.\/lib\/waker\/auto'\)\.create/, '桥未挂 Waker 接管 worker');
+  assert.match(bridge, /\/wechat\/locate/, '桥缺 /wechat/locate 登记');
   const page = read('assets/pages/wechat.js');
+  assert.match(page, /data-wk-runs=/, '页面缺会话行下方的「执行记录」入口');
+  assert.match(page, /function wakerPollRuns\(/, '页面缺执行记录轮询（收到消息要马上看到状态）');
+  assert.match(page, /received: \['blue', '已收到'\]/, '页面缺「已收到」状态：消息一到就该显示，不等模型返回');
   assert.match(page, /wechat-sync/, '页面未订阅 wechat-sync 实时事件');
   assert.match(page, /tools\/wxkey\/wxmac\.js/, '空态未给取密钥修复指引');
+  for (const route of ['/wechat/keys/job', '/waker/send', '/waker/bindings/auto', '/waker/runs/send', '/waker/runs/resend', '/waker/runs/block']) {
+    assert.ok(page.indexOf(route) >= 0, '页面缺 ' + route + ' 调用');
+  }
+  /* 客户触发构建：圈选门禁在桥侧校验，页面只提交 id+窗口；构建后重载生效图（本体管理同源） */
+  assert.match(html, /id="wxBuild"/, 'wechat.html 缺按客户构建挂载点');
+  assert.match(html, /id="tip-wx-build"/, 'wechat.html 缺构建口径说明');
+  assert.match(page, /action: 'build'/, '页面缺 action=build');
+  assert.match(page, /action: 'unbuild'/, '页面缺 action=unbuild');
+  assert.match(page, /GM\.wxRadialView\(eff, \{[^}]*build: build/, '图谱未把构建范围传给 wxRadialView');
+  assert.match(page, /ontology_effective\.js\?t=/, '构建后未重载本体生效图');
+  assert.match(bridge, /action === 'build'/, '桥缺 PUT /wechat action=build');
+  assert.match(bridge, /action === 'unbuild'/, '桥缺 PUT /wechat action=unbuild');
 });
 
 test('护栏：gitignore 覆盖、example 形状与空态一致、userspace 三张清单登记', () => {
@@ -80,6 +107,7 @@ test('LIVE worker：未就绪不空转、单飞与退避、状态只出计数', 
   const w = live.create({
     root: path.join(__dirname, '..'),
     now: () => now,
+    watch: false,
     setTimeoutFn: (fn, ms) => { const t = { fn, ms, at: now + ms }; timers.push(t); return t; },
     clearTimeoutFn: t => { if (t) t.dead = true; },
     busyFn: () => busy,
@@ -109,4 +137,37 @@ test('LIVE worker：未就绪不空转、单飞与退避、状态只出计数', 
   assert.equal(emitted.length, 1, 'BUSY 让路不应推事件');
   w.stop();
   assert.equal(w.state().nextAt, null, 'stop 后不应再排下一轮');
+});
+
+test('LIVE worker：库文件一变就补一轮（fs.watch 防抖触发，轮询只是兜底）', async () => {
+  const live = require('../scripts/lib/live/wechat.js');
+  const timers = [];
+  const watched = [];
+  const closed = [];
+  let runs = 0;
+  const w = live.create({
+    root: path.join(__dirname, '..'),
+    now: () => 10000,
+    watchDirs: ['/tmp/ow-wx-db_storage'],
+    watch: (dir, opts, cb) => { watched.push({ dir: dir, opts: opts, cb: cb }); return { close: () => closed.push(dir) }; },
+    setTimeoutFn: (fn, ms) => { const t = { fn, ms, dead: false }; timers.push(t); return t; },
+    clearTimeoutFn: t => { if (t) t.dead = true; },
+    runner: async () => { runs += 1; return { ok: true, status: 'ok', changed: 1, decrypted: 1, messages: 1 }; }
+  });
+  assert.equal(w.start(), true);
+  assert.equal(watched.length, 1, '启动时就开始盯 db_storage');
+  assert.equal(watched[0].dir, '/tmp/ow-wx-db_storage');
+  assert.equal(watched[0].opts.recursive, true, '账号库目录要递归盯（消息库在子目录）');
+  assert.equal(w.state().watch.on, true);
+
+  watched[0].cb({ eventType: 'change', filename: 'message/message_0.db-wal' });
+  const deb = timers[timers.length - 1];
+  assert.equal(deb.ms, live.DEF.watchDebounceMs, '变化先防抖，避免写入风暴');
+  await deb.fn();
+  await new Promise(r => setImmediate(r));
+  assert.equal(runs, 1, 'watch 触发应立刻补一轮，不等 intervalMs');
+  assert.equal(w.state().watch.events, 1);
+
+  w.stop();
+  assert.deepEqual(closed, ['/tmp/ow-wx-db_storage'], 'stop 后关掉 watcher');
 });

@@ -52,12 +52,20 @@ test('启停与删除', function () {
   assert.strictEqual(db.getBinding('wxid_x'), null);
 });
 
-test('问答复元数据：同消息哈希只留一行，失败不写正文', function () {
+test('回复明细：同消息哈希只留一行，失败可被成功后覆盖且保留内容', function () {
   const db = fresh();
   db.upsertBinding({ chatId: 'wxid_y', chatName: 'Y', kind: 'private', wakerAgentId: 'w1', wakerName: 'A', now: 1 });
-  db.recordRun({ bindingId: 'wxid_y', chatId: 'wxid_y', wakerAgentId: 'w1', msgHash: 'h1', state: 'error', errorCode: 'timeout', latencyMs: 900, at: 10 });
+  db.recordRun({
+    bindingId: 'wxid_y', chatId: 'wxid_y', chatName: 'Y', kind: 'private', wakerAgentId: 'w1', msgHash: 'h1',
+    state: 'error', errorCode: 'timeout', latencyMs: 900, origin: 'auto', trigger: 'all',
+    inboundText: '客户问：周四能交付吗？', context: [{ t: 1, mine: false, name: '客户', text: '客户问：周四能交付吗？' }], at: 10
+  });
   assert.strictEqual(db.counts().errors, 1);
-  db.recordRun({ bindingId: 'wxid_y', chatId: 'wxid_y', wakerAgentId: 'w1', msgHash: 'h1', state: 'draft', latencyMs: 400, sessionId: 's1', at: 20 });
+  db.recordRun({
+    bindingId: 'wxid_y', chatId: 'wxid_y', wakerAgentId: 'w1', msgHash: 'h1', state: 'draft',
+    latencyMs: 400, sessionId: 's1', origin: 'auto', trigger: 'all',
+    draftText: 'AI 原稿', finalText: 'AI 原稿（带披露）', at: 20
+  });
   const c = db.counts();
   assert.strictEqual(c.errors, 0, '同一消息重试成功后覆盖失败行');
   assert.strictEqual(c.drafts, 1);
@@ -66,5 +74,41 @@ test('问答复元数据：同消息哈希只留一行，失败不写正文', fu
   const runs = db.listRuns(10);
   assert.strictEqual(runs.length, 1);
   assert.strictEqual(runs[0].state, 'draft');
+  assert.strictEqual(runs[0].inboundText, '客户问：周四能交付吗？', '问题正文用于审计');
+  assert.strictEqual(runs[0].draftText, 'AI 原稿');
+  assert.strictEqual(runs[0].finalText, 'AI 原稿（带披露）');
+  assert.strictEqual(runs[0].context.length, 1);
   assert.ok(!/h1/.test(JSON.stringify(runs)), '运行记录不回传消息哈希');
+
+  const ev = db.addRunEvent({ runId: runs[0].id, action: 'drafted', actor: 'auto', note: '拟稿', at: 21 });
+  assert.ok(ev.id);
+  assert.strictEqual(db.listRunEvents(runs[0].id)[0].action, 'drafted');
+  const upd = db.updateRun(runs[0].id, { state: 'blocked', resolution: 'confirmed_failed', resolutionNote: '人工确认' });
+  assert.strictEqual(upd.state, 'blocked');
+  assert.strictEqual(upd.resolution, 'confirmed_failed');
+  assert.strictEqual(upd.inboundText, '客户问：周四能交付吗？', '改状态不动正文');
+});
+
+test('回复明细：UPSERT 返回被覆盖那一行的 id（不给事件挂错行），列表按更新时间排序', function () {
+  const db = fresh();
+  db.upsertBinding({ chatId: 'wxid_z', chatName: 'Z', kind: 'private', wakerAgentId: 'w1', wakerName: 'A', now: 1 });
+  const first = db.recordRun({
+    bindingId: 'wxid_z', chatId: 'wxid_z', wakerAgentId: 'w1', msgHash: 'h0', state: 'sent', origin: 'auto', at: 10
+  });
+  assert.ok(first > 0);
+  const older = db.recordRun({
+    bindingId: 'wxid_z', chatId: 'wxid_z', wakerAgentId: 'w1', msgHash: 'h1', state: 'draft', origin: 'auto', at: 20
+  });
+  const again = db.recordRun({
+    bindingId: 'wxid_z', chatId: 'wxid_z', wakerAgentId: 'w1', msgHash: 'h1', state: 'sent', origin: 'auto', at: 30
+  });
+  assert.strictEqual(again, older, '同一条消息重试返回同一行，不拿旧连接上的 lastInsertRowid');
+  assert.notStrictEqual(again, first);
+
+  db.addRunEvent({ runId: again, action: 'auto_send', actor: 'auto', note: '自动发送成功', at: 31 });
+  assert.strictEqual(db.listRunEvents(again)[0].action, 'auto_send');
+  assert.strictEqual(db.listRunEvents(first).length, 0, '事件不挂到别的消息行上');
+
+  const runs = db.listRuns(10);
+  assert.strictEqual(runs[0].id, again, '刚更新的行排最前，审计列表看得到状态变化');
 });

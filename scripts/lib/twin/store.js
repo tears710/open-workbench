@@ -24,8 +24,10 @@ try { ({ DatabaseSync } = require('node:sqlite')); } catch (e) { /* Node < 22.5�
 const config = require('../config');
 
 /* 建表脚本幂等（IF NOT EXISTS）；user_version 供运维核对库结构版本。
- * 后续增量变更按 PRAGMA user_version 判断是否需要 ALTER，不做破坏性重建。 */
-const SCHEMA_VERSION = 1;
+ * v2 起：binding.harness / session_map.backend / twin_version.harness_profile_id，
+ * 以及 harness_profile / observation / observation_cursor / proposal。
+ * 增量变更只 ALTER 加列，不做破坏性重建；open() 先 migrate 再写版本号。 */
+const SCHEMA_VERSION = 2;
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS twin(
@@ -53,6 +55,7 @@ CREATE TABLE IF NOT EXISTS twin_version(
   policy_json     TEXT,
   run_json        TEXT,
   hash            TEXT NOT NULL,
+  harness_profile_id TEXT,
   created_by      TEXT,
   created_at      INTEGER NOT NULL,
   published_at    INTEGER NOT NULL,
@@ -101,6 +104,7 @@ CREATE TABLE IF NOT EXISTS binding(
   status         TEXT NOT NULL,
   fail_streak    INTEGER NOT NULL DEFAULT 0,
   config_rev     INTEGER NOT NULL DEFAULT 1,
+  harness        TEXT NOT NULL DEFAULT 'qca',
   created_at     INTEGER NOT NULL,
   updated_at     INTEGER NOT NULL
 );
@@ -136,7 +140,8 @@ CREATE TABLE IF NOT EXISTS session_map(
   cloud_session_id TEXT,
   last_event_id   TEXT,
   last_active_at  INTEGER,
-  state           TEXT
+  state           TEXT,
+  backend         TEXT NOT NULL DEFAULT 'qca'
 );
 CREATE TABLE IF NOT EXISTS qa(
   id                TEXT PRIMARY KEY,
@@ -169,6 +174,62 @@ CREATE TABLE IF NOT EXISTS audit_event(
 );
 CREATE INDEX IF NOT EXISTS idx_audit_twin ON audit_event(twin_id, at);
 CREATE INDEX IF NOT EXISTS idx_audit_binding ON audit_event(binding_id, at);
+CREATE TABLE IF NOT EXISTS harness_profile(
+  id                  TEXT PRIMARY KEY,
+  twin_id             TEXT NOT NULL,
+  name                TEXT,
+  backend             TEXT NOT NULL,
+  agent_ref           TEXT,
+  model               TEXT,
+  params_json         TEXT,
+  data_class_ceiling  TEXT,
+  tool_policy_json    TEXT,
+  fallback_json       TEXT,
+  hash                TEXT NOT NULL,
+  status              TEXT NOT NULL,
+  created_at          INTEGER NOT NULL,
+  updated_at          INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_harness_twin ON harness_profile(twin_id);
+CREATE TABLE IF NOT EXISTS observation(
+  scope_kind   TEXT NOT NULL,
+  scope_id     TEXT NOT NULL,
+  backend      TEXT NOT NULL,
+  fetched_at   INTEGER NOT NULL,
+  ttl_ms       INTEGER NOT NULL,
+  status       TEXT NOT NULL,
+  hash         TEXT,
+  payload_json TEXT,
+  error_code   TEXT,
+  PRIMARY KEY(scope_kind, scope_id, backend)
+);
+CREATE TABLE IF NOT EXISTS observation_cursor(
+  scope_kind   TEXT NOT NULL,
+  scope_id     TEXT NOT NULL,
+  backend      TEXT NOT NULL,
+  cursor       TEXT,
+  updated_at   INTEGER NOT NULL,
+  PRIMARY KEY(scope_kind, scope_id, backend)
+);
+CREATE TABLE IF NOT EXISTS proposal(
+  id                 TEXT PRIMARY KEY,
+  twin_id            TEXT NOT NULL,
+  binding_id         TEXT,
+  backend            TEXT NOT NULL,
+  kind               TEXT NOT NULL,
+  base_hash          TEXT,
+  target_json        TEXT,
+  diff_json          TEXT,
+  status             TEXT NOT NULL,
+  created_by         TEXT,
+  created_at         INTEGER NOT NULL,
+  decided_at         INTEGER,
+  decided_by         TEXT,
+  apply_result_json  TEXT,
+  snapshot_ref       TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_proposal_twin ON proposal(twin_id, created_at);
+CREATE INDEX IF NOT EXISTS idx_proposal_status ON proposal(status);
 `;
 
 const CACHE = new Map();
@@ -179,6 +240,31 @@ function dbFile(opts) {
   if (process.env.OW_TWIN_DB) return process.env.OW_TWIN_DB;
   return path.join(config.paths().home, 'twins.db');
 }
+function columns(db, table) {
+  try { return db.prepare('PRAGMA table_info(' + table + ')').all().map(r => String(r.name)); } catch (e) { return []; }
+}
+function ensureColumn(db, table, name, ddl) {
+  if (columns(db, table).indexOf(name) > -1) return false;
+  db.exec('ALTER TABLE ' + table + ' ADD COLUMN ' + name + ' ' + ddl);
+  return true;
+}
+
+/* 幂等迁移：旧库只加列，不重建；返回本次实际变更，便于测试与运维核对。 */
+function migrate(db) {
+  const from = Number(db.prepare('PRAGMA user_version').get().user_version) || 0;
+  const changed = [];
+  if (ensureColumn(db, 'binding', 'harness', "TEXT NOT NULL DEFAULT 'qca'")) changed.push('binding.harness');
+  if (ensureColumn(db, 'session_map', 'backend', "TEXT NOT NULL DEFAULT 'qca'")) changed.push('session_map.backend');
+  if (ensureColumn(db, 'twin_version', 'harness_profile_id', 'TEXT')) changed.push('twin_version.harness_profile_id');
+  if (from !== SCHEMA_VERSION) db.exec('PRAGMA user_version = ' + SCHEMA_VERSION);
+  return { from: from, to: SCHEMA_VERSION, changed: changed };
+}
+
+function openFresh(db) {
+  db.exec(SCHEMA);
+  migrate(db);
+  return db;
+}
 function open(opts) {
   if (!DatabaseSync) throw new Error('分身本地库需要 Node.js >= 22.5（当前 ' + process.version + '，缺少 node:sqlite）');
   const o = opts || {};
@@ -186,16 +272,14 @@ function open(opts) {
   if (fp === ':memory:') {
     if (CACHE.has(fp)) return CACHE.get(fp);
     const mem = new DatabaseSync(':memory:');
-    mem.exec(SCHEMA);
-    mem.exec('PRAGMA user_version = ' + SCHEMA_VERSION);
+    openFresh(mem);
     CACHE.set(fp, mem);
     return mem;
   }
   if (CACHE.has(fp)) return CACHE.get(fp);
   fs.mkdirSync(path.dirname(fp), { recursive: true, mode: 0o700 });
   const db = new DatabaseSync(fp);
-  db.exec(SCHEMA);
-  db.exec('PRAGMA user_version = ' + SCHEMA_VERSION);
+  openFresh(db);
   try { fs.chmodSync(fp, 0o600); } catch (e) { /* 只读挂载等场景忽略 */ }
   CACHE.set(fp, db);
   return db;
@@ -208,7 +292,8 @@ function reset(opts) {
   const db = open(opts);
   db.exec('DELETE FROM audit_event; DELETE FROM qa; DELETE FROM session_map; DELETE FROM mount_snapshot;'
     + ' DELETE FROM binding_mount; DELETE FROM binding; DELETE FROM context_item;'
-    + ' DELETE FROM context_pack; DELETE FROM twin_version; DELETE FROM twin;');
+    + ' DELETE FROM context_pack; DELETE FROM twin_version; DELETE FROM twin;'
+    + ' DELETE FROM proposal; DELETE FROM harness_profile; DELETE FROM observation; DELETE FROM observation_cursor;');
   return db;
 }
 
@@ -288,10 +373,17 @@ function deleteTwin(id) {
   try {
     db.prepare('DELETE FROM audit_event WHERE twin_id=?').run(tid);
     db.prepare('DELETE FROM qa WHERE twin_id=?').run(tid);
+    db.prepare('DELETE FROM proposal WHERE twin_id=?').run(tid);
+    db.prepare('DELETE FROM harness_profile WHERE twin_id=?').run(tid);
+    db.prepare("DELETE FROM observation WHERE scope_kind='twin' AND scope_id=?").run(tid);
+    db.prepare("DELETE FROM observation_cursor WHERE scope_kind='twin' AND scope_id=?").run(tid);
     for (const b of db.prepare('SELECT id FROM binding WHERE twin_id=?').all(tid)) {
       db.prepare('DELETE FROM session_map WHERE binding_id=?').run(b.id);
       db.prepare('DELETE FROM mount_snapshot WHERE binding_id=?').run(b.id);
       db.prepare('DELETE FROM binding_mount WHERE binding_id=?').run(b.id);
+      db.prepare("DELETE FROM observation WHERE scope_kind='binding' AND scope_id=?").run(b.id);
+      db.prepare("DELETE FROM observation_cursor WHERE scope_kind='binding' AND scope_id=?").run(b.id);
+      db.prepare('DELETE FROM proposal WHERE binding_id=?').run(b.id);
       db.prepare('DELETE FROM binding WHERE id=?').run(b.id);
     }
     for (const p of db.prepare('SELECT id FROM context_pack WHERE twin_id=?').all(tid)) {
@@ -361,8 +453,8 @@ function rowVersion(r) {
   return {
     id: r.id, twinId: r.twin_id, version: r.version, model: r.model || '', system: r.system || '',
     contextPackId: r.context_pack_id, toolset: json(r.toolset_json, []), policy: json(r.policy_json, {}),
-    runtime: json(r.run_json, {}), hash: r.hash, createdBy: r.created_by || '',
-    createdAt: r.created_at, publishedAt: r.published_at
+    runtime: json(r.run_json, {}), hash: r.hash, harnessProfileId: r.harness_profile_id || '',
+    createdBy: r.created_by || '', createdAt: r.created_at, publishedAt: r.published_at
   };
 }
 function publishVersion(d) {
@@ -387,11 +479,11 @@ function publishVersion(d) {
       ins.run(it.id, packedId, d.version, it.kind, it.ref, it.name || '', JSON.stringify(it.scope || {}),
         it.sensitivity, it.refreshable ? 1 : 0, Number(it.charCount) || 0);
     }
-    db.prepare('INSERT INTO twin_version(id,twin_id,version,model,system,context_pack_id,toolset_json,policy_json,run_json,hash,created_by,created_at,published_at)'
-      + ' VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)').run(
+    db.prepare('INSERT INTO twin_version(id,twin_id,version,model,system,context_pack_id,toolset_json,policy_json,run_json,hash,harness_profile_id,created_by,created_at,published_at)'
+      + ' VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)').run(
       id, String(d.twinId), d.version, d.model, d.system, packedId,
       JSON.stringify(d.toolset || []), JSON.stringify(d.policy || {}), JSON.stringify(d.runtime || {}),
-      hash, str(d.createdBy, 64), now, now);
+      hash, d.harnessProfileId ? String(d.harnessProfileId) : null, str(d.createdBy, 64), now, now);
     db.prepare('UPDATE twin SET current_version=?, status=?, updated_at=? WHERE id=?')
       .run(d.version, d.status || 'published', now, String(d.twinId));
     if (frozen) { /* draft 包保留，供继续编辑 */ }
@@ -423,6 +515,7 @@ function rowBinding(r) {
     mode: r.mode, trigger: r.trigger, keywords: json(r.keywords, []), oncallUid: r.oncall_uid || '',
     quietHours: r.quiet_hours || '', rateLimit: r.rate_limit || 0, maxReplyChars: r.max_reply_chars || 0,
     status: r.status, failStreak: r.fail_streak || 0, configRev: r.config_rev || 1,
+    harness: r.harness || 'qca',
     createdAt: r.created_at, updatedAt: r.updated_at
   };
 }
@@ -430,12 +523,13 @@ function createBinding(d) {
   const db = open();
   const now = Date.now();
   const id = uid('bind');
-  db.prepare('INSERT INTO binding(id,twin_id,version,channel,conv_id,conv_name,cust_keys,group_type,mode,trigger,keywords,oncall_uid,quiet_hours,rate_limit,max_reply_chars,status,fail_streak,config_rev,created_at,updated_at)'
-    + ' VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)').run(
+  db.prepare('INSERT INTO binding(id,twin_id,version,channel,conv_id,conv_name,cust_keys,group_type,mode,trigger,keywords,oncall_uid,quiet_hours,rate_limit,max_reply_chars,status,fail_streak,config_rev,harness,created_at,updated_at)'
+    + ' VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)').run(
     id, String(d.twinId), String(d.version), str(d.channel || 'dingtalk', 20), str(d.convId, 120),
     str(d.convName, 120), JSON.stringify(d.custKeys || []), d.groupType, d.mode, d.trigger,
     JSON.stringify(d.keywords || []), str(d.oncallUid, 64), str(d.quietHours, 40),
-    Number(d.rateLimit) || 0, Number(d.maxReplyChars) || 0, 'active', 0, 1, now, now);
+    Number(d.rateLimit) || 0, Number(d.maxReplyChars) || 0, 'active', 0, 1,
+    str(d.harness || 'qca', 20) || 'qca', now, now);
   return getBinding(id);
 }
 function getBinding(id) {
@@ -533,19 +627,19 @@ function getSession(bindingId) {
   return {
     bindingId: r.binding_id, cloudAgentId: r.cloud_agent_id || '', cloudEnvId: r.cloud_env_id || '',
     cloudSessionId: r.cloud_session_id || '', lastEventId: r.last_event_id || '',
-    lastActiveAt: r.last_active_at, state: r.state || ''
+    lastActiveAt: r.last_active_at, state: r.state || '', backend: r.backend || 'qca'
   };
 }
 function putSession(bindingId, s) {
   const db = open();
   const now = Date.now();
-  db.prepare('INSERT INTO session_map(binding_id,cloud_agent_id,cloud_env_id,cloud_session_id,last_event_id,last_active_at,state)'
-    + ' VALUES(?,?,?,?,?,?,?) ON CONFLICT(binding_id) DO UPDATE SET'
+  db.prepare('INSERT INTO session_map(binding_id,cloud_agent_id,cloud_env_id,cloud_session_id,last_event_id,last_active_at,state,backend)'
+    + ' VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(binding_id) DO UPDATE SET'
     + ' cloud_agent_id=excluded.cloud_agent_id, cloud_env_id=excluded.cloud_env_id,'
     + ' cloud_session_id=excluded.cloud_session_id, last_event_id=excluded.last_event_id,'
-    + ' last_active_at=excluded.last_active_at, state=excluded.state').run(
+    + ' last_active_at=excluded.last_active_at, state=excluded.state, backend=excluded.backend').run(
     String(bindingId), str(s.cloudAgentId, 120), str(s.cloudEnvId, 120), str(s.cloudSessionId, 120),
-    str(s.lastEventId, 120), s.lastActiveAt || now, str(s.state, 20));
+    str(s.lastEventId, 120), s.lastActiveAt || now, str(s.state, 20), str(s.backend || 'qca', 20) || 'qca');
   return getSession(bindingId);
 }
 
@@ -622,6 +716,129 @@ function lockThread(bindingId, state, at) {
   db.prepare('UPDATE session_map SET state=?,last_active_at=? WHERE binding_id=?').run(state, ts, String(bindingId));
 }
 
+/* ---------------- Harness 配置档 ---------------- */
+function rowHarness(r) {
+  if (!r) return null;
+  return {
+    id: r.id, twinId: r.twin_id, name: r.name || '', backend: r.backend, agentRef: r.agent_ref || '',
+    model: r.model || '', params: json(r.params_json, {}), dataClassCeiling: r.data_class_ceiling || '',
+    toolPolicy: json(r.tool_policy_json, {}), fallback: json(r.fallback_json, {}),
+    hash: r.hash, status: r.status, createdAt: r.created_at, updatedAt: r.updated_at
+  };
+}
+function createHarnessProfile(d) {
+  const db = open();
+  const now = Date.now();
+  const id = uid('hp');
+  const hash = d.hash || sha({
+    backend: d.backend, agentRef: d.agentRef, model: d.model, params: d.params,
+    dataClassCeiling: d.dataClassCeiling, toolPolicy: d.toolPolicy
+  });
+  db.prepare('INSERT INTO harness_profile(id,twin_id,name,backend,agent_ref,model,params_json,data_class_ceiling,tool_policy_json,fallback_json,hash,status,created_at,updated_at)'
+    + ' VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)').run(
+    id, String(d.twinId), str(d.name, 60), str(d.backend, 30), str(d.agentRef, 120), str(d.model, 60),
+    JSON.stringify(d.params || {}), str(d.dataClassCeiling, 40), JSON.stringify(d.toolPolicy || {}),
+    JSON.stringify(d.fallback || {}), hash, str(d.status || 'draft', 20), now, now);
+  return getHarnessProfile(id);
+}
+function getHarnessProfile(id) {
+  return rowHarness(open().prepare('SELECT * FROM harness_profile WHERE id=?').get(String(id)));
+}
+function listHarnessProfiles(twinId) {
+  return open().prepare('SELECT * FROM harness_profile WHERE twin_id=? ORDER BY created_at DESC').all(String(twinId)).map(rowHarness);
+}
+
+/* ---------------- 观测 ---------------- */
+/* payload 只允许计数/时间/ID 等摘要；调用方负责不塞正文，这里再做一次长度兜底。 */
+const OBSERVATION_PAYLOAD_MAX = 8000;
+function rowObservation(r) {
+  if (!r) return null;
+  return {
+    scopeKind: r.scope_kind, scopeId: r.scope_id, backend: r.backend, fetchedAt: r.fetched_at,
+    ttlMs: r.ttl_ms, status: r.status, hash: r.hash || '', payload: json(r.payload_json, {}),
+    errorCode: r.error_code || ''
+  };
+}
+function putObservation(d) {
+  const payload = JSON.stringify(d.payload || {});
+  open().prepare('INSERT INTO observation(scope_kind,scope_id,backend,fetched_at,ttl_ms,status,hash,payload_json,error_code)'
+    + ' VALUES(?,?,?,?,?,?,?,?,?) ON CONFLICT(scope_kind,scope_id,backend) DO UPDATE SET'
+    + ' fetched_at=excluded.fetched_at, ttl_ms=excluded.ttl_ms, status=excluded.status,'
+    + ' hash=excluded.hash, payload_json=excluded.payload_json, error_code=excluded.error_code').run(
+    String(d.scopeKind), String(d.scopeId), String(d.backend || 'qoderwake'),
+    Number(d.fetchedAt) || Date.now(), Number(d.ttlMs) || 60000, str(d.status || 'ok', 20),
+    d.hash ? String(d.hash) : sha(payload), payload.slice(0, OBSERVATION_PAYLOAD_MAX),
+    d.errorCode ? str(d.errorCode, 60) : null);
+  return getObservation(d.scopeKind, d.scopeId, d.backend);
+}
+function getObservation(scopeKind, scopeId, backend) {
+  return rowObservation(open().prepare('SELECT * FROM observation WHERE scope_kind=? AND scope_id=? AND backend=?')
+    .get(String(scopeKind), String(scopeId), String(backend || 'qoderwake')));
+}
+function putObservationCursor(d) {
+  open().prepare('INSERT INTO observation_cursor(scope_kind,scope_id,backend,cursor,updated_at)'
+    + ' VALUES(?,?,?,?,?) ON CONFLICT(scope_kind,scope_id,backend) DO UPDATE SET'
+    + ' cursor=excluded.cursor, updated_at=excluded.updated_at').run(
+    String(d.scopeKind), String(d.scopeId), String(d.backend || 'qoderwake'),
+    str(d.cursor, 200), Number(d.updatedAt) || Date.now());
+  return getObservationCursor(d.scopeKind, d.scopeId, d.backend);
+}
+function getObservationCursor(scopeKind, scopeId, backend) {
+  const r = open().prepare('SELECT * FROM observation_cursor WHERE scope_kind=? AND scope_id=? AND backend=?')
+    .get(String(scopeKind), String(scopeId), String(backend || 'qoderwake'));
+  return r ? { scopeKind: r.scope_kind, scopeId: r.scope_id, backend: r.backend, cursor: r.cursor || '', updatedAt: r.updated_at } : null;
+}
+
+/* ---------------- 装配提案 ---------------- */
+function rowProposal(r) {
+  if (!r) return null;
+  return {
+    id: r.id, twinId: r.twin_id, bindingId: r.binding_id || '', backend: r.backend, kind: r.kind,
+    baseHash: r.base_hash || '', target: json(r.target_json, {}), diff: json(r.diff_json, []),
+    status: r.status, createdBy: r.created_by || '', createdAt: r.created_at,
+    decidedAt: r.decided_at || 0, decidedBy: r.decided_by || '',
+    applyResult: json(r.apply_result_json, {}), snapshotRef: r.snapshot_ref || ''
+  };
+}
+function createProposal(d) {
+  const db = open();
+  const now = Date.now();
+  const id = uid('prop');
+  db.prepare('INSERT INTO proposal(id,twin_id,binding_id,backend,kind,base_hash,target_json,diff_json,status,created_by,created_at)'
+    + ' VALUES(?,?,?,?,?,?,?,?,?,?,?)').run(
+    id, String(d.twinId), d.bindingId ? String(d.bindingId) : null, str(d.backend || 'qoderwake', 30),
+    str(d.kind, 40), str(d.baseHash, 128), JSON.stringify(d.target || {}), JSON.stringify(d.diff || []),
+    str(d.status || 'pending', 20), str(d.createdBy, 64), now);
+  return getProposal(id);
+}
+function getProposal(id) {
+  return rowProposal(open().prepare('SELECT * FROM proposal WHERE id=?').get(String(id)));
+}
+function listProposals(q) {
+  const o = q || {};
+  const cond = [], args = [];
+  if (o.twinId) { cond.push('twin_id=?'); args.push(String(o.twinId)); }
+  if (o.bindingId) { cond.push('binding_id=?'); args.push(String(o.bindingId)); }
+  if (o.status) { cond.push('status=?'); args.push(String(o.status)); }
+  if (o.backend) { cond.push('backend=?'); args.push(String(o.backend)); }
+  const where = cond.length ? ' WHERE ' + cond.join(' AND ') : '';
+  const limit = Math.max(1, Math.min(500, Number(o.limit) || 100));
+  return open().prepare('SELECT * FROM proposal' + where + ' ORDER BY created_at DESC LIMIT ' + limit).all(...args).map(rowProposal);
+}
+function updateProposal(id, patch) {
+  const p = getProposal(id);
+  if (!p) return null;
+  const x = patch || {};
+  open().prepare('UPDATE proposal SET status=?,decided_at=?,decided_by=?,apply_result_json=?,snapshot_ref=? WHERE id=?').run(
+    x.status != null ? str(x.status, 20) : p.status,
+    x.decidedAt != null ? Number(x.decidedAt) : (p.decidedAt || null),
+    x.decidedBy != null ? str(x.decidedBy, 64) : (p.decidedBy || null),
+    JSON.stringify(x.applyResult != null ? x.applyResult : p.applyResult),
+    x.snapshotRef != null ? str(x.snapshotRef, 200) : (p.snapshotRef || null),
+    String(id));
+  return getProposal(id);
+}
+
 /* ---------------- 审计 ---------------- */
 function audit(e) {
   const detail = e.detail && typeof e.detail === 'object' ? e.detail : {};
@@ -645,7 +862,7 @@ function listAudit(q) {
 }
 
 module.exports = {
-  SCHEMA, dbFile, open, close, reset, sha, uid, iso, json,
+  SCHEMA, SCHEMA_VERSION, dbFile, open, close, reset, migrate, sha, uid, iso, json,
   listTwins, getTwin, createTwin, updateTwin, deleteTwin,
   putCapability, getCapability,
   publishVersion, getVersion, listVersions, versionExists,
@@ -654,5 +871,8 @@ module.exports = {
   insertSnapshot, getSnapshot, latestSnapshot,
   getSession, putSession,
   createQa, getQa, getQaByMsg, updateQa, listQa, countQaSince, activeHandoff, lockThread,
+  createHarnessProfile, getHarnessProfile, listHarnessProfiles,
+  putObservation, getObservation, putObservationCursor, getObservationCursor,
+  createProposal, getProposal, listProposals, updateProposal,
   audit, listAudit
 };

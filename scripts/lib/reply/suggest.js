@@ -270,8 +270,9 @@ async function suggest(root, id, opts) {
       /* Waker 拟稿：上下文线程与工作流要求一并交给 QoderWake，由数字员工按其能力出草稿。
        * Waker 自带会话与知识，不要求 QoderCLI；输出仍只是一段文本，发送另走人工。 */
       try {
-        const wr = await o.waker.draftFor(item, msgs, {
-          rules: (wflow && wflow.rules) || '',
+        const wr = await o.waker.draftFor({
+          convId: item.convId, convName: item.convName, kind: item.single ? 'private' : 'group',
+          msgs: msgs, rules: (wflow && wflow.rules) || '',
           maxChars: (wflow && wflow.maxChars) || 200,
           contextText: ctxX.text || '',
           again: !!o.again

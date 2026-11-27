@@ -561,9 +561,17 @@
           + '<button class="btn xs" type="button" data-a="restoreVer" data-name="' + esc(x.name) + '">恢复</button></div>';
       }).join('') : '<div class="pet-empty" style="padding:6px 2px">还没有历史版本；首次保存后出现。</div>') + '</div></div>';
   }
-  function loadDoc(id) {
+  async function loadDoc(id) {
     if (id === ST.persona.cur && ST.persona.doc) return;
-    if (ST.persona.dirty && !window.confirm('当前人设有未保存改动，切换文件会丢弃。继续？')) return;
+    if (ST.persona.dirty) {
+      const ok = await OWGlass.confirm({
+        title: '切换人设文件？',
+        message: '当前人设有未保存改动，切换文件会丢弃。',
+        okText: '丢弃并切换',
+        tone: 'danger'
+      });
+      if (!ok) return;
+    }
     ST.persona.cur = id;
     ST.persona.doc = null;
     ST.persona.draft = null;
@@ -946,8 +954,14 @@
     if (st) { st.textContent = '有未保存改动'; st.style.color = '#b45309'; st.style.fontWeight = '700'; }
     showMsg('info', '已载入内置默认到编辑器；点「保存人设」后才会生效。');
   }
-  function clearDoc() {
-    if (!window.confirm('清空当前人设文件，回落到内置默认？清空前会把当前正文快照到历史版本。')) return;
+  async function clearDoc() {
+    const ok = await OWGlass.confirm({
+      title: '清空当前人设文件？',
+      message: '将回落到内置默认。清空前会把当前正文快照到历史版本。',
+      okText: '清空',
+      tone: 'danger'
+    });
+    if (!ok) return;
     ST.busy = 'clearDoc';
     busyMsg('清空人设…');
     S.bridge.put('/pet/persona/doc', { id: ST.persona.cur, text: '' }, 20000).then(function (j) {
@@ -980,9 +994,14 @@
       if (!quiet) failMsg(null, (e && e.message) || '读取版本失败');
     });
   }
-  function restoreVersion(name) {
+  async function restoreVersion(name) {
     if (!name) return;
-    if (!window.confirm('恢复版本「' + name + '」？当前正文会先被快照，之后仍可回滚。')) return;
+    const ok = await OWGlass.confirm({
+      title: '恢复到版本「' + name + '」？',
+      message: '当前正文会先被快照，之后仍可回滚。',
+      okText: '恢复'
+    });
+    if (!ok) return;
     ST.busy = 'restore';
     busyMsg('恢复版本…');
     S.bridge.post('/pet/persona/restore', { id: ST.persona.cur, name: name }, 20000).then(function (j) {
@@ -1096,9 +1115,15 @@
       loadMemory();
     }).catch(function (e) { failMsg(null, (e && e.message) || '操作失败'); });
   }
-  function delMemory(layer, id) {
+  async function delMemory(layer, id) {
     if (!layer || !id) return;
-    if (!window.confirm('删除这条记忆？删除后不可恢复。')) return;
+    const ok = await OWGlass.confirm({
+      title: '删除这条记忆？',
+      message: '删除后不可恢复。',
+      okText: '删除',
+      tone: 'danger'
+    });
+    if (!ok) return;
     ST.busy = 'del';
     busyMsg('删除中…');
     S.bridge.del('/pet/memory/' + encodeURIComponent(layer) + '/' + encodeURIComponent(id), null, 15000).then(function (j) {
@@ -1109,8 +1134,14 @@
       loadMemory();
     }).catch(function (e) { failMsg(null, (e && e.message) || '删除失败'); });
   }
-  function runEvolve() {
-    if (!window.confirm('立即复盘会调用本机 QoderCLI，可能耗时数分钟；期间不会回落云端。继续？')) return;
+  async function runEvolve() {
+    const ok = await OWGlass.confirm({
+      title: '立即复盘？',
+      message: '会调用本机 QoderCLI，可能耗时数分钟；期间不会回落云端。',
+      okText: '开始复盘'
+    });
+    if (!ok) return;
+    if (ST.busy) return;
     ST.busy = 'evolve';
     busyMsg('复盘进行中…（最长约 3 分钟）');
     S.bridge.post('/pet/evolve/run', {}, 220000).then(function (j) {
@@ -1129,14 +1160,16 @@
       return refreshCore();
     }).catch(function (e) { ST.busy = ''; showMsg('bad', (e && e.message) || '复盘失败'); });
   }
-  function proposalAction(a, id) {
+  async function proposalAction(a, id) {
     if (!id) return;
     const tips = {
-      applyProp: '应用这条提案？人设会追加到对应文件，技能会立即改变开关；应用前会保存回滚快照。',
-      dismissProp: '忽略这条提案？之后不会自动再次提示（新的复盘仍可能产生新提案）。',
-      revertProp: '回滚这条已应用的提案？将恢复应用前的版本 / 技能开关。'
+      applyProp: { title: '应用这条提案？', message: '人设会追加到对应文件，技能会立即改变开关；应用前会保存回滚快照。', okText: '应用' },
+      dismissProp: { title: '忽略这条提案？', message: '之后不会自动再次提示（新的复盘仍可能产生新提案）。', okText: '忽略' },
+      revertProp: { title: '回滚这条已应用的提案？', message: '将恢复应用前的版本 / 技能开关。', okText: '回滚', tone: 'danger' }
     };
-    if (!window.confirm(tips[a] || '继续？')) return;
+    const t = tips[a] || { title: '继续？', message: '', okText: '继续' };
+    const ok = await OWGlass.confirm(t);
+    if (!ok) return;
     if ((a === 'applyProp' || a === 'revertProp') && ST.persona.dirty) {
       showMsg('bad', '人设页有未保存草稿：请先保存或丢弃后再应用 / 回滚提案，避免草稿覆盖结果。');
       return;
@@ -1179,10 +1212,7 @@
     }
     const doc = e.target.closest('[data-doc]');
     if (doc) {
-      const id = doc.dataset.doc;
-      if (id === ST.persona.cur && ST.persona.doc) return;
-      if (ST.persona.dirty && !window.confirm('当前人设有未保存改动，切换文件会丢弃。继续？')) return;
-      loadDoc(id);
+      loadDoc(doc.dataset.doc);
       return;
     }
     const b = e.target.closest('[data-a]');

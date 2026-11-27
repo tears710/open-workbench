@@ -550,6 +550,31 @@ audit_event     id, at, kind, twin_id, binding_id, actor, detail_json
 - **并发**：同一群串行处理，避免多答；跨群可并发，受全局配额限制。
 - **会话超限**：超过轮次/时长/token 时生成摘要，开新 Session，保留引用索引。
 
+### 8.6 QoderWake Harness：只读观测与装配提案（首期）
+
+QoderWake 与 QCA 在控制面里是同一种「Harness」：`binding.harness`（默认 `qca`）决定执行器，
+`session_map.backend` 防止跨后端复用会话。首期 QoderWake 只读，不改变现有发送链路。
+
+**接口（沿用桥鉴权：127.0.0.1 + `X-Open-Workbench: 1`）**
+
+| 方法 | 路径 | 说明 |
+|---|---|---|
+| GET | `/harness/backends` | qca / qoderwake 就绪度、版本与能力（未安装/未配置/连不上） |
+| GET | `/harness/observe?wakerId=&kind=&convId=&refresh=1` | 只读观测：通道/群/自动化/技能/记忆摘要；`kind=messages|runs` 按会话手动展开 |
+| GET | `/twins/:id/harness?bindingId=` | 某分身/绑定的后端、观测摘要（payload 只有计数与时间） |
+| POST | `/twins/:id/proposals/compile` | 由 twin 已发布配置生成身份/语气/红线提案（行级 diff 只在响应里） |
+| GET | `/twins/:id/proposals`、`GET /proposals/:pid` | 提案列表 / 详情 |
+| POST | `/proposals/:pid/approve|reject` | owner + `confirm:true`（批准时）→ 记审计，**不写回** |
+| POST | `/proposals/:pid/apply|rollback` | 首期一律 `409 apply_disabled` |
+
+**数据与红线**
+
+- `observation` 只存计数、时间、ID 与 hash，TTL 默认 60 秒（`config.harness.observeTtlMs`，5s–600s 夹紧）。
+- `proposal` 只存 `base_hash`/`target_hash` 与增删行数；diff 正文只在当次响应出现，不进库、不进日志、不进快照。
+- `memoryWrite` 保持 `only_after_confirmed`；skill 启停与知识库绑定首期标 `unsupported`，只给建议。
+- 群消息与记忆正文只在内存按会话手动展开，owner-only，不落 `data/twins.js`。
+- 关闭开关：`config.wakerAssemble.enabled=false` → 编译返回 409；没有写回配置项。
+
 ## 9. 权限、安全与合规（硬规则）
 
 | # | 规则 | 违反时 |

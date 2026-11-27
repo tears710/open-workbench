@@ -18,7 +18,7 @@ const config = require('../scripts/lib/config');
 
 test('defaults 含四段节奏键且与 worker DEF 同值', () => {
   const d = config.defaults();
-  assert.deepEqual(d.wechatLive, { mode: 'auto', intervalMs: 60000 });
+  assert.deepEqual(d.wechatLive, { mode: 'auto', intervalMs: 20000 });
   assert.deepEqual(d.dingtalkTaskAi, { mode: 'auto', intervalMs: 300000 });
   assert.deepEqual(d.dingtalkDttask, { mode: 'auto', intervalMs: 600000 });
   assert.equal(d.stale.mode, 'auto');
@@ -41,7 +41,7 @@ test('sanitize 节奏键：区间钳制 + 未知键丢弃', () => {
     },
     replyAi: { mode: 'off', intervalMs: 10, triage: { mode: 'on', intervalMs: 30 }, bogus: 1 }
   });
-  assert.deepEqual(out.wechatLive, { mode: 'off', intervalMs: 30000 });
+  assert.deepEqual(out.wechatLive, { mode: 'off', intervalMs: 10000 });
   assert.deepEqual(out.dingtalkTaskAi, { mode: 'auto', intervalMs: 3600000 });
   assert.deepEqual(out.dingtalkDttask, { intervalMs: 900000 });
   assert.deepEqual(out.stale, {

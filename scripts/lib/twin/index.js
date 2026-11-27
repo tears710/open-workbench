@@ -20,6 +20,8 @@ const dtMod = require('./channel/dingtalk');
 const qaMod = require('./qa');
 const snapshotMod = require('./snapshot');
 const presetsMod = require('./presets');
+const harnessMod = require('../harness');
+const assembleMod = require('../waker/assemble');
 
 function bodyOf(ctx) { return ctx && ctx.body && typeof ctx.body === 'object' ? ctx.body : {}; }
 function pathOf(ctx) {
@@ -42,7 +44,18 @@ function create(opts) {
   const now = typeof o.now === 'function' ? o.now : (() => Date.now());
   const log = typeof o.log === 'function' ? o.log : null;
   const appSecret = o.appSecret != null ? o.appSecret : String(process.env.OW_DINGTALK_APP_SECRET || '');
+  const harness = o.harness || harnessMod.create({ qcaClient: qca, wakerClient: o.wakerClient, log: log });
+  const observe = o.observe || null;
+  const assemble = o.assemble || assembleMod.create({
+    contextFiles: (wakerId) => {
+      const qw = harness.get('qoderwake');
+      if (!qw || !qw.client || typeof qw.client.contextFiles !== 'function') throw Object.assign(new Error('QoderWake 不可用'), { code: 'cli_missing' });
+      return qw.client.contextFiles(wakerId);
+    },
+    log: log
+  });
   const qa = qaMod.create({ catalog: catalog, log: log });
+  const assembleOff = () => (typeof o.assembleEnabled === 'function' ? o.assembleEnabled() === false : o.assembleEnabled === false);
 
   /* 草稿正文只留进程内存：待放行必须让人看到答案才能确认，但正文不落库、不进快照、
    * 不进日志（docs §6.5）。桥重启后内存丢失，页面按 answerHash 提示重新生成。 */
@@ -162,7 +175,7 @@ function create(opts) {
         twinId: twin.id, version: version, channel: 'dingtalk', convId: s.convId, convName: s.convName,
         custKeys: s.custKeys, groupType: groupType, mode: s.mode || 'draft', trigger: s.trigger || 'at',
         keywords: s.keywords, oncallUid: s.oncallUid || twin.oncallUid, quietHours: s.quietHours,
-        rateLimit: s.rateLimit, maxReplyChars: s.maxReplyChars
+        rateLimit: s.rateLimit, maxReplyChars: s.maxReplyChars, harness: s.harness || 'qca'
       });
     } catch (e) {
       return { ok: false, code: 'conv_already_bound', note: '该群已有生效绑定' };
@@ -305,10 +318,14 @@ function create(opts) {
     const version = versionOf(twin, binding.version);
     if (!version) return { ok: false, code: 'version_missing', state: 'skipped' };
     const bundle = mountBundle(binding, twin);
+    const backendId = binding.harness || 'qca';
     const session = ST.getSession(binding.id);
+    /* 会话按后端隔离：绑定换 Harness 后旧会话 ID 不可复用 */
+    const reuseSession = session && session.cloudSessionId && (session.backend || 'qca') === backendId ? session.cloudSessionId : '';
     const r = await qa.run({
       binding: binding, twin: twin, version: version, capability: bundle.capability, mounts: bundle.mounts,
-      qca: qca, query: msg.text, sessionId: session && session.cloudSessionId, timeoutMs: (runtimeOf(twin, version).timeoutMs) || 20000
+      harness: harness.forBinding(binding), qca: qca,
+      query: msg.text, sessionId: reuseSession, timeoutMs: (runtimeOf(twin, version).timeoutMs) || 20000
     });
     const row = ST.createQa({
       bindingId: binding.id, twinId: twin.id, msgId: msg.msgId || null,
@@ -321,7 +338,8 @@ function create(opts) {
     if (r.sessionId) {
       ST.putSession(binding.id, {
         cloudSessionId: r.sessionId, cloudAgentId: r.agentId || '', cloudEnvId: r.envId || '',
-        lastEventId: '', lastActiveAt: now(), state: r.state === 'draft' ? 'active' : 'active'
+        lastEventId: '', lastActiveAt: now(), state: r.state === 'draft' ? 'active' : 'active',
+        backend: binding.harness || 'qca'
       });
     }
     if (r.reason === 'qca_error' || r.code === 'qca_error') {
@@ -349,13 +367,35 @@ function create(opts) {
     const send = ctx.send;
     const m = String(ctx.m || 'GET').toUpperCase();
     const p = pathOf(ctx);
-    if (!/^\/(twins|bindings|qa|groups|bot\/dingtalk)/.test(p)) return false;
+    if (!/^\/(twins|bindings|qa|groups|bot\/dingtalk|harness|proposals)/.test(p)) return false;
     const B = bodyOf(ctx), A = actorOf(ctx);
     const seg = p.split('/').filter(Boolean);
     const ok = (obj) => send(200, Object.assign({ ok: true }, obj || {}));
     const err = (code, obj) => send(code, Object.assign({ ok: false }, obj || {}));
 
     try {
+      /* ---------------- Harness 观测（只读） ---------------- */
+      if (m === 'GET' && p === '/harness/backends') {
+        return ok({ backends: await harness.listStatus(), default: 'qca' });
+      }
+      if (m === 'GET' && p === '/harness/observe') {
+        if (!observe) return err(503, { code: 'observe_unavailable', note: '观测服务未接入' });
+        const wakerId = qp(ctx, 'wakerId');
+        const kind = qp(ctx, 'kind');
+        if (qp(ctx, 'refresh') === '1') observe.refresh(wakerId || '');
+        if (kind === 'messages') {
+          const convId = qp(ctx, 'convId');
+          if (!convId) return err(400, { code: 'conv_missing', note: '请指定 convId' });
+          return ok({ convId: convId, messages: await observe.messages(convId, { limit: Number(qp(ctx, 'limit')) || 50 }) });
+        }
+        if (kind === 'runs') {
+          const convId = qp(ctx, 'convId');
+          if (!convId) return err(400, { code: 'conv_missing', note: '请指定 convId' });
+          return ok({ convId: convId, runs: await observe.runs(convId) });
+        }
+        return ok({ observation: await observe.overview(wakerId) });
+      }
+
       /* ---------------- 分身 ---------------- */
       if (m === 'GET' && p === '/twins') {
         const twins = ST.listTwins().filter(t => !deny(ctx, t, false));
@@ -421,6 +461,57 @@ function create(opts) {
         const tail = tm[2] || '';
         const twin = twinOf(id);
         if (!twin) return err(404, { note: '分身不存在' });
+
+        if (tail === '/harness' && m === 'GET') {
+          if (deny(ctx, twin, false)) return err(403, { code: 'forbidden', note: '无权查看该分身' });
+          const bindingId = qp(ctx, 'bindingId') || String(B.bindingId || '');
+          const b = bindingId ? ST.getBinding(bindingId) : null;
+          if (bindingId && (!b || b.twinId !== twin.id)) return err(404, { note: '绑定不存在' });
+          const backend = String((b && b.harness) || 'qca');
+          const h = harness.get(backend);
+          const obs = (b && ST.getObservation('binding', b.id, backend)) || ST.getObservation('twin', twin.id, backend);
+          return ok({
+            twinId: twin.id, bindingId: b ? b.id : '', backend: backend,
+            harness: h ? h.describe() : null,
+            observation: obs ? { status: obs.status, fetchedAt: obs.fetchedAt, ttlMs: obs.ttlMs, hash: obs.hash, payload: obs.payload } : null
+          });
+        }
+        if (tail === '/proposals' && m === 'GET') {
+          if (deny(ctx, twin, false)) return err(403, { code: 'forbidden', note: '无权查看该分身' });
+          return ok({ proposals: ST.listProposals({ twinId: twin.id, status: String(qp(ctx, 'status') || '') || undefined, limit: 100 }) });
+        }
+        if (tail === '/proposals/compile' && m === 'POST') {
+          if (deny(ctx, twin, true)) return err(403, { code: 'forbidden', note: '仅所有者可生成装配提案' });
+          if (assembleOff()) return err(409, { code: 'assemble_disabled', note: '装配提案已关闭' });
+          const kind = ['identity', 'persona', 'bible'].indexOf(B.kind) >= 0 ? String(B.kind) : 'persona';
+          let binding = null;
+          if (B.bindingId) {
+            binding = ST.getBinding(B.bindingId);
+            if (!binding || binding.twinId !== twin.id) return err(404, { note: '绑定不存在' });
+          }
+          const version = binding ? versionOf(twin, binding.version) : versionOf(twin);
+          if (!version) return err(409, { code: 'version_missing', note: '请先发布版本' });
+          const wakerId = String(B.wakerId || '').trim();
+          if (!wakerId) return err(400, { code: 'waker_missing', note: '请指定 Waker（agentId）' });
+          const r = await assemble.compile({ wakerId: wakerId, twin: twin, version: version, binding: binding, kind: kind });
+          if (!r.ok) return err(r.code === 'waker_missing' ? 400 : 409, { code: r.code, note: r.note });
+          const prop = ST.createProposal({
+            twinId: twin.id, bindingId: binding ? binding.id : '', backend: 'qoderwake', kind: r.kind,
+            baseHash: r.baseHash,
+            target: {
+              file: r.file, baseHash: r.baseHash, targetHash: r.targetHash, wakerId: r.wakerId,
+              lines: r.target.lines, chars: r.target.chars, baseFound: r.baseFound,
+              warnings: r.warnings, unsupported: r.unsupported
+            },
+            diff: { added: r.diff.added, removed: r.diff.removed, ops: r.diff.ops.length },
+            createdBy: A
+          });
+          audit.record({
+            kind: 'proposal.compiled', twinId: twin.id, bindingId: binding ? binding.id : '', actor: A,
+            detail: { proposalId: prop.id, kind: r.kind, file: r.file, added: r.diff.added, removed: r.diff.removed }
+          });
+          return ok({ proposal: prop, file: r.file, diff: r.diff.ops, warnings: r.warnings, unsupported: r.unsupported });
+        }
 
         if (m === 'GET' && !tail) {
           if (deny(ctx, twin, false)) return err(403, { code: 'forbidden', note: '无权查看该分身配置' });
@@ -831,6 +922,44 @@ function create(opts) {
         return err(404, { note: '未知问答动作' });
       }
 
+      /* ---------------- 装配提案（审批 / 写回） ---------------- */
+      const pm = /^\/proposals\/([^/]+)(\/.*)?$/.exec(p);
+      if (pm) {
+        const pid = decodeURIComponent(pm[1]);
+        const ptail = pm[2] || '';
+        const prop = ST.getProposal(pid);
+        if (!prop) return err(404, { note: '提案不存在' });
+        const ptwin = twinOf(prop.twinId);
+        if (!ptwin) return err(404, { note: '提案所属分身不存在' });
+        if (m === 'GET' && !ptail) {
+          if (deny(ctx, ptwin, false)) return err(403, { code: 'forbidden', note: '无权查看该提案' });
+          return ok({ proposal: prop });
+        }
+        if (m === 'POST' && (ptail === '/approve' || ptail === '/reject')) {
+          if (deny(ctx, ptwin, true)) return err(403, { code: 'forbidden', note: '仅所有者可审批装配提案' });
+          if (prop.status !== 'pending') return err(409, { code: 'not_pending', note: '提案已处理，不能重复审批' });
+          const approving = ptail === '/approve';
+          if (approving && B.confirm !== true) return err(400, { code: 'confirm_required', note: '批准需显式 confirm:true' });
+          const next = ST.updateProposal(prop.id, {
+            status: approving ? 'approved' : 'rejected', decidedAt: now(), decidedBy: A,
+            applyResult: { applied: false, reason: 'phase1_readonly' }
+          });
+          audit.record({
+            kind: approving ? 'proposal.approved' : 'proposal.rejected',
+            twinId: ptwin.id, bindingId: prop.bindingId || '', actor: A,
+            detail: { proposalId: prop.id, kind: prop.kind, file: (prop.target && prop.target.file) || '', applied: false }
+          });
+          writeSnapshot();
+          return ok({ proposal: next, applied: false, note: '首期只审批不写回' });
+        }
+        if (m === 'POST' && (ptail === '/apply' || ptail === '/rollback')) {
+          if (deny(ctx, ptwin, true)) return err(403, { code: 'forbidden', note: '仅所有者可操作装配提案' });
+          audit.record({ kind: 'proposal.apply_blocked', twinId: ptwin.id, bindingId: prop.bindingId || '', actor: A, detail: { proposalId: prop.id, action: ptail.slice(1) } });
+          return err(409, { code: 'apply_disabled', note: '首期不写回 QoderWake；仅审批与查看' });
+        }
+        return err(404, { note: '未知提案动作' });
+      }
+
       /* ---------------- 钉钉回调 ---------------- */
       if (m === 'POST' && p === '/bot/dingtalk/callback') {
         const head = (ctx && ctx.headers) || {};
@@ -851,7 +980,7 @@ function create(opts) {
     }
   }
 
-  return { handle: handle, create: create, ingest: ingest, store: ST, catalog: catalog, qca: qca, channel: channel };
+  return { handle: handle, create: create, ingest: ingest, store: ST, catalog: catalog, qca: qca, harness: harness, channel: channel };
 }
 
 let def = null;

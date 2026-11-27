@@ -127,6 +127,27 @@ test('brand 自定义：logo 白名单（图片地址 / ≤8 字符 / 空串清�
   assert.match(html, /· 个人本体工作台<\/title>/);
 });
 
+test('harness 观测缓存与装配开关：默认值、夹紧、回显、落盘', () => {
+  const d = config.defaults();
+  assert.deepEqual(d.harness, { observeTtlMs: 60000 });
+  assert.deepEqual(d.wakerAssemble, { enabled: true });
+  assert.deepEqual(config.sanitize({}).harness, undefined, '未声明不下发');
+  assert.deepEqual(config.sanitize({ harness: { observeTtlMs: '1' } }).harness, { observeTtlMs: 5000 }, '低于下限夹紧');
+  assert.deepEqual(config.sanitize({ harness: { observeTtlMs: 9999999 } }).harness, { observeTtlMs: 600000 }, '高于上限夹紧');
+  assert.deepEqual(config.sanitize({ harness: { observeTtlMs: 30000 } }).harness, { observeTtlMs: 30000 });
+  assert.deepEqual(config.sanitize({ harness: { writeBack: true, observeTtlMs: 1000 } }).harness, { observeTtlMs: 5000 }, '只收 observeTtlMs');
+  assert.deepEqual(config.sanitize({ wakerAssemble: { enabled: false } }).wakerAssemble, { enabled: false });
+  assert.deepEqual(config.sanitize({ wakerAssemble: { enabled: 'off', apply: true } }).wakerAssemble, undefined, '只收布尔 enabled，无写回项');
+
+  withHome(() => {
+    assert.deepEqual(config.resolved().harness, { observeTtlMs: 60000 });
+    assert.deepEqual(config.resolved().wakerAssemble, { enabled: true });
+    config.save({ harness: { observeTtlMs: 120000 }, wakerAssemble: { enabled: false } });
+    assert.deepEqual(config.resolved().harness, { observeTtlMs: 120000 }, 'resolved 回显（页面读取）');
+    assert.deepEqual(config.resolved().wakerAssemble, { enabled: false });
+  });
+});
+
 test('childEnv 注入 OW_DEVATA_* / OW_CONFIG_FILE / OW_PYTHON', () => {
   withHome(() => {
     config.save({ devata: { groupId: '64', poolId: '8', viewId: '186' } });

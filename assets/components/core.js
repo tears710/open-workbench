@@ -973,14 +973,23 @@
   function refreshMine(group) {
     return bridge.post('/refresh', group ? { group: group } : {}, 900000);
   }
-  function ownerRefreshClick() {
+  async function ownerRefreshClick() {
     const o = snapOwner();
     const who = (o && o.nick) || (o && o.empId) || '其他用户';
     if (!BR.on) { renderOfflineBar(true); return; }
-    if (!confirm('当前数据属于 ' + who + '，用你的身份重新拉取全部数据？（耗时数分钟）')) return;
+    const ok = await OWGlass.confirm({
+      title: '用你的身份重新拉取？',
+      message: '当前数据属于 ' + who + '。重新拉取会覆盖本机快照，耗时数分钟。',
+      okText: '开始拉取'
+    });
+    if (!ok) return;
     refreshMine().then(function (j) {
-      alert(j && j.ok ? '更新完成，页面将重新加载。' : '更新失败：' + ((j && j.note) || '未知错误'));
-      if (j && j.ok) location.reload();
+      if (j && j.ok) {
+        OWGlass.toast('更新完成，页面将重新加载。', 'success');
+        setTimeout(function () { location.reload(); }, 700);
+        return;
+      }
+      OWGlass.alert({ title: '刷新失败', message: (j && j.note) || '未知错误', tone: 'danger' });
     });
   }
   function renderOwnerWarn() {
@@ -1109,7 +1118,7 @@
     if ((location.pathname.split('/').pop() || '') === 'profile.html') { location.hash = '#login'; return; }
     location.href = 'profile.html#login';
   }
-  function doLogout(isSwitch) {
+  async function doLogout(isSwitch) {
     const u = UST.user;
     const remote = REMOTE && ACCESS;
     if (!u && !remote) return;
@@ -1119,7 +1128,13 @@
       : isSwitch
         ? '切换账号：先退出 ' + who + '，再用另一个 Chrome profile 或另一组 Cookie 登录。继续？'
         : '退出登录 ' + who + '？\n本地 profile 与凭据默认保留，再次登录可复用。';
-    if (!confirm(msg)) return;
+    const ok = await OWGlass.confirm({
+      title: isSwitch ? '切换账号' : '退出登录',
+      message: msg,
+      okText: isSwitch ? '退出并切换' : '退出登录',
+      tone: 'danger'
+    });
+    if (!ok) return;
     if (remote) {
       fetch('/logout', { method: 'POST', credentials: 'same-origin', headers: { 'X-SA-Access': '1' } })
         .then(function (r) { return r.json().catch(function () { return {}; }); })
@@ -1131,8 +1146,15 @@
         .catch(function () { alert('本地服务不可达，未能退出'); });
       return;
     }
-    bridge.post('/auth/logout', {}).then(function (j) {
-      if (j && j.offline && !confirm('本地桥离线，无法清除桥侧登录状态；仅清除本页缓存身份？')) return;
+    bridge.post('/auth/logout', {}).then(async function (j) {
+      if (j && j.offline) {
+        const onlyLocal = await OWGlass.confirm({
+          title: '本地桥离线',
+          message: '无法清除桥侧登录状态，仅清除本页缓存身份？',
+          okText: '仅清除本页'
+        });
+        if (!onlyLocal) return;
+      }
       setUser(null);
       gotoLogin();
     });

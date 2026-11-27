@@ -17,6 +17,7 @@ const dtAdapter = require('./adapters/dingtalk');
 const taskAdapter = require('./adapters/tasks');
 const wxPrecheck = require('./adapters/wxprecheck');
 const wxAdapter = require('./adapters/wxdump');
+const wxScope = require('../wechat/scope');
 const { normalize } = require('./normalize');
 const overlay = require('./overlay');
 const validateLib = require('./validate');
@@ -71,7 +72,7 @@ function build(opts) {
   if (onlySource && onlySource !== 'wechat') {
     sourceStatus.wechat = { ok: false, note: '本次按 --source 跳过' };
   } else {
-    const pre = wxPrecheck.check({ wechatDir: ont.wechatDir, maxAgeDays: ont.maxAgeDays });
+    const pre = wxPrecheck.check({ wechatDir: ont.wechatDir, maxAgeDays: ont.maxAgeDays, probes: opts.probes });
     if (!pre.ok) {
       sourceStatus.wechat = { ok: false, checks: pre.checks, note: pre.checks.filter(c => !c.ok).map(c => c.note).join('；') };
     } else {
@@ -84,11 +85,15 @@ function build(opts) {
       if (loaded.unsupported) {
         sourceStatus.wechat = { ok: false, note: 'wxdump 产物格式不支持：' + loaded.note };
       } else {
-        wxPack = wxAdapter.mergeLive(loaded, readDataJs('wechat.js', 'OW_WECHAT'));
+        const scopes = wxScope.scopesOf(ROOT());
+        const built = Object.keys(scopes).length;
+        wxPack = wxAdapter.mergeLive(loaded, readDataJs('wechat.js', 'SA_WECHAT'), scopes);
         sourceStatus.wechat = {
           ok: true, checks: pre.checks,
-          note: (loaded.fallback ? 'CSV 兜底 · ' : '') + '人 ' + (loaded.persons || []).length + ' · 群 ' + (loaded.groups || []).length,
-          version: loaded.version || ''
+          note: (loaded.fallback ? 'CSV 兜底 · ' : '') + '人 ' + (loaded.persons || []).length + ' · 群 ' + (loaded.groups || []).length
+            + (built ? ' · 客户构建 ' + built : ''),
+          version: loaded.version || '',
+          scopes: built
         };
         mat.writeState(ROOT(), Object.assign(state, { wechatGraphMtime: mtime, wechatAt: new Date().toISOString() }));
       }

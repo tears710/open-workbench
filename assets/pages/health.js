@@ -647,7 +647,7 @@
       });
     };
   }
-  function mcpAction(act, btn) {
+  async function mcpAction(act, btn) {
     const name = btn.getAttribute('data-name');
     if (!name) return;
     if (act === 'check') {
@@ -674,7 +674,12 @@
     }
     if (act === 'copy') {
       const from = btn.getAttribute('data-from');
-      if (!window.confirm('把连接器「' + name + '」从「' + from + '」接入生效宿主配置 ~/.qoder/settings.json？\n\n写前会自动备份，只动 mcpServers 一个键。写入后需重启 Qoder 会话才会加载它。')) return;
+      const ok = await OWGlass.confirm({
+        title: '接入连接器「' + name + '」？',
+        message: '从「' + from + '」接入生效宿主配置 ~/.qoder/settings.json。写前会自动备份，只动 mcpServers 一个键。写入后需重启 Qoder 会话才会加载它。',
+        okText: '接入'
+      });
+      if (!ok) return;
       setMsg(name, '接入中…');
       S.bridge.put('/mcp/server', { role: 'host', name: name, op: 'copy', fromRole: from, confirm: name }, 30000).then(function (r) {
         if (!r || !r.ok) { setMsg(name, (r && r.note) || '接入失败', true); return; }
@@ -888,12 +893,17 @@
     });
     /* 一键续期：开浏览器 → 等 SSO 静默续期 → 桥自动重检 Cookie 层并回传新快照 */
     const rn = document.getElementById('cookieRenew');
-    if (rn) rn.addEventListener('click', function () {
-      S.bridge.ping().then(function (on) {
+    if (rn) rn.addEventListener('click', async function () {
+      S.bridge.ping().then(async function (on) {
         if (!on) { S.fresh.offlineBar(true); return; }
         const n = renewCount();
         if (!n) { recheck('cookie'); return; }
-        if (!window.confirm('将用默认浏览器打开 ' + n + ' 个「登录态过期」平台的续期入口（各开一个标签页），约 12 秒后自动重跑本页判活。\n\n若浏览器停在 SSO 登录页，请先完成登录。续期全部在浏览器侧完成，工作台不碰 Cookie。继续？')) return;
+        const ok = await OWGlass.confirm({
+          title: '打开 ' + n + ' 个续期入口？',
+          message: '将用默认浏览器打开 ' + n + ' 个「登录态过期」平台的续期入口（各开一个标签页），约 12 秒后自动重跑本页判活。\n\n若浏览器停在 SSO 登录页，请先完成登录。续期全部在浏览器侧完成，工作台不碰 Cookie。',
+          okText: '打开续期'
+        });
+        if (!ok) return;
         const msg = document.getElementById('cookieMsg');
         if (msg) { msg.hidden = false; msg.textContent = '已打开续期入口，等待 SSO 静默续期后自动复检…'; }
         busy('cookie', true);

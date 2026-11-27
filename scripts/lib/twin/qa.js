@@ -59,7 +59,7 @@ function create(deps) {
     const hits = catalog.search(resolved.items, query, o.topK || 6);
     if (!hits.length) return out('unknown', { reason: 'no_knowledge', handoffReason: 'knowledge_gap' });
 
-    const qca = o.qca;
+    const qca = o.harness || o.qca;
     if (!qca || qca.configured === false) return out('unknown', { reason: 'qca_unconfigured', handoffReason: 'qca_unconfigured' });
 
     let sessionId = o.sessionId;

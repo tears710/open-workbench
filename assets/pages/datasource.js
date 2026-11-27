@@ -98,15 +98,21 @@
     }).join('');
   }
   /* 待开通清单已收敛到系统设置「能力」：此处不再重复只读视图 */
-  function runRefresh(grp) {
+  async function runRefresh(grp) {
     if (BUSY) return;
     if (!rfrOn()) { alert('刷新组动作能力已关闭：在「系统设置 · 能力与页面」中开启后重试'); return; }
     if (!BRIDGE.on) {
       S.fresh.offlineBar(true);
       return;
     }
-    const cost = !grp || grp === 'ops' ? '\n注意：包含 ops 组的外部大模型调用，会产生 API 费用。' : '';
-    if (!confirm('经本地触发桥执行 refresh' + (grp ? ' -- --only ' + grp : '（九组全部，最长 40 分钟）') + '？' + cost + '\n执行期间锁定其他刷新动作，完成后页面自动重载。')) return;
+    const ok = await OWGlass.confirm({
+      title: '执行数据刷新？',
+      message: '经本地触发桥执行 refresh' + (grp ? ' -- --only ' + grp : '（九组全部，最长 40 分钟）') + '。'
+        + (grp && grp !== 'ops' ? '' : '包含 ops 组的外部大模型调用，会产生 API 费用。')
+        + '执行期间锁定其他刷新动作，完成后页面自动重载。',
+      okText: '开始刷新'
+    });
+    if (!ok) return;
     BUSY = true;
     const btns = document.querySelectorAll('.rfbtn');
     for (let i = 0; i < btns.length; i++) btns[i].disabled = true;

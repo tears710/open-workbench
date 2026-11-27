@@ -466,8 +466,17 @@ npm run refresh -- --only ppl  # 可选组名见 scripts/lib/config.js GROUPS：
    `reply/send.js` 的 `dws chat message send --group`，以本人身份发出、保留钉钉「AI 角标」（`--ai-tag=true`），
    页面逐条 `confirm` 后才发；shim v1.0.52 无幂等键，重复发送靠「同一候选单飞 + 同一会话指纹发过即拒（`force` 才放行）」
    自己挡，实际发出的正文与投递结果审计进同库 `send` 表（读出面 `GET /reply/sends`）。
-   微信**没有任何发送通道**：本机解密库只读，UI 脚本只能坐标点击、发错人不可撤回，故只给一键复制 + `weixin://` 唤起客户端。
-   正文经 argv 传 dws 子进程（shim 无 stdin 入口，会短暂出现在本机 `ps`），这是该通道已知的、无法消除的暴露面。
+   微信在「待回复建议」链路里**只给一键复制 + `weixin://` 唤起客户端**：本机解密库只读，UI 脚本发错人不可撤回。
+   2026-11-27 起另开一条**默认关闭的受控发送通道**（`scripts/lib/wechat/sender.js`，macOS UI 自动化：
+   AppleScript 搜索会话 → 粘贴 → 回车），只服务「微信办公 → AI 分身 → 自动回复」：需 `config.wechat.send.enabled`
+   与会话级接管双重开启、逐次 `confirm:true`、正文经 0600 临时文件进剪贴板、自动补 AI 披露；
+   命中报价 / 承诺 / POC / 合同一律拦截转人工；接管 worker（`config.wakerAuto.mode` 默认 off）只回 10 分钟内消息，
+   单会话 30s 冷却 / 每小时 ≤20 条、每天 ≤200 条。待回复建议仍不走这条通道。
+   **回复明细 · 审计**（`scripts/lib/waker/store.js` 的 `run` / `run_event` 表）：拟稿、自动发送、人工发送、重发、
+   规则拦截、通道未就绪、失败、人工处理与对账各留一行 / 一条时间线，含问题、最近上下文、AI 原稿、实际发送、
+   命中标签与原因；`GET /waker/runs[/detail]` 只读展示，`POST /waker/runs/{send,resend,block,handled,resolve}`
+   提供放行 / 幂等重发 / 拦截 / 人工处理 / 已发未发对账。明细只在本机 0600 库，不上传、不进日志，接口不回传消息哈希；
+   解绑不清明细。正文经 argv 传 dws 子进程（shim 无 stdin 入口，会短暂出现在本机 `ps`），这是该通道已知的、无法消除的暴露面。
 3. **提示词集中注册、页面可改。** `scripts/lib/prompts.js` 7 条内置（2026-10-20 起 8 条，见下节）+ `config.json` 覆盖层（整段替换语义、
    baseHash 409 冲突、写前备份、回读校验）；`reply.suggest` 标 `engine:'local-only'`。白名单输出校验留在原调用点不动。
 4. **本地技能按 MCP 同款四维分类呈现。** `scripts/lib/skills.js`（来源 / 生效性 / 状态 / 可复用性），只读扫描，
