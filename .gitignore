@@ -1,0 +1,96 @@
+# Dependencies（零 runtime 依赖，此目录不应再出现；保险保留）
+node_modules/
+
+# Logs
+logs/
+*.log
+
+# Backups & local artifacts
+.backup/
+
+# OS files
+.DS_Store
+# IDE 审计/实验产物（surfaces 快照报告等，非仓库资产）
+.impeccable/
+# Python 测试缓存
+.pytest_cache/
+# 字面 ~ 目录：IDE/脚本未展开 ~/ 路径时的误写产物（内含 .qoder 运行时数据）
+~
+
+# Env files
+.env
+.env.*
+
+# Editor directories
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# 学习页电子书（免费/开放许可 PDF，体积大、按需下载，不入仓库；npm run learn:books）
+/assets/books/
+
+# ---------- 个人数据快照（每人本机由 npm run refresh 生成，不入仓库；模板见 *.example） ----------
+# 产品展示页截图（npm run showcase 的素材，含个人经营数据，不入仓库）
+/shots/
+# 展示页单文件（截图 base64 直接内嵌于文件内，同属个人数据，不入仓库）
+/pages/showcase.html
+# 个人长文页（引用内部会议观点，不入仓库）
+/pages/personal-agent.html
+# 本机案例挂载（客户交付物原件，含客户素材，只在本机案例库出现，不入仓库）
+/pages/arch/hanzhijian/
+/pages/arch/sinotruk-sbom/
+# 本机 Agent 工作区产物（按工号/会话 UUID 落盘，含内部实测材料，不入仓库）
+/workspace/
+# archify 交付收据/浏览器检查 JSON（含本机绝对路径，不入库）；只保留页面引用的成品图 ipd.html
+/assets/diagrams/*.json
+# data/ 白名单：快照与状态文件全部本机生成不入库（含 live-cache/ notifications/ dingtalk-events/
+# 等子目录与隐藏锁文件）；模板 *.example 强制入库。
+# /data.js、/data.json 为根级 v1 自愈快照残留防护（旧 server.js 已删）
+/data.js
+/data.json
+/data/*
+!/data/*.example
+
+# tools/ 白名单：源码与 *.example、aitable schema 入库；inbox/ 中间产物、weekly_backups/ 备份、
+# 根级 *.json 本地配置与 cust_profiles.js 产物不入库（新增配置/产物零维护）
+/tools/inbox/
+/tools/weekly_backups/
+/tools/*.json
+!/tools/*.example
+!/tools/aitable_business_schema.json
+/tools/cust_profiles.js
+
+# 作者实例一次性迁移脚本（内含个人/客户数据，只留本机；分发包与其他 SA 不需要）
+/scripts/migrate_personal.js
+
+# 手工改远端文件前的临时备份（含 serve 口令摘要，绝不入库）
+/.deploy-backup/
+# 发布产物（scripts/release.js）与升级签名私钥（keygen 默认落仓库根，绝不入库）
+/dist/
+/*.pem
+
+# 桌面端（desktop/）的 Electron 开发依赖与安装包内置 payload
+/desktop/node_modules/
+/.desktop-payload/
+
+# Python 编译缓存
+__pycache__/
+*.pyc
+
+# 本地密钥与运行时状态（加密凭据在 ~/.open-workbench，永不入仓库）
+
+# Qoder 本地生成产物（repowiki / better-harness 报告等）
+.qoder/
+# archify 产物目录（候选 JSON / finalize 收据 / 浏览器检查证据，含本机绝对路径，不入库）
+.archify/
+# QoderWake 数字员工插件（daemon 本机生成，内含 MCP token，永不入库）
+.qoder-plugin/
+
+# tasteskill 审计工作目录（inspect 截图/报告，本机工具产物）
+.taste-skill/
+
+# ImageGen 生成原图暂存（成品裁切在 assets/pet-avatar/，原图不入库）
+vibe_images/

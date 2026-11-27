@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nexus-twin.local/schemas/runtime-node.schema.json",
+  "title": "RuntimeNode",
+  "description": "运行节点：注册、能力、版本锁、心跳与状态。节点只长轮询任务，不接收入站连接。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "nodeId", "name", "publicKey", "capabilities", "version", "status", "enrolledAt"],
+  "properties": {
+    "schema": { "const": "nexus.runtime-node/1" },
+    "nodeId": { "type": "string", "pattern": "^node_[0-9a-f]{24}$" },
+    "name": { "type": "string", "minLength": 1, "maxLength": 64 },
+    "boundary": { "type": "string", "pattern": "^bdry_[0-9a-z]{1,32}$" },
+    "publicKey": { "type": "string", "pattern": "^[A-Za-z0-9+/=_-]{32,}$" },
+    "keyId": { "type": "string", "maxLength": 128 },
+    "certFingerprint": { "type": ["string", "null"], "maxLength": 128 },
+    "workspaceIds": {
+      "type": "array",
+      "items": { "type": "string", "maxLength": 64 },
+      "uniqueItems": true
+    },
+    "capabilities": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["channels", "connectors", "backends", "filesystem", "dataClassCeiling", "maxConcurrency"],
+      "properties": {
+        "channels": {
+          "type": "array",
+          "items": { "type": "string", "enum": ["dingtalk", "feishu", "wechat", "email", "webhook"] },
+          "uniqueItems": true
+        },
+        "connectors": {
+          "type": "array",
+          "items": { "type": "string", "maxLength": 64 },
+          "uniqueItems": true
+        },
+        "backends": {
+          "type": "array",
+          "items": { "type": "string", "enum": ["qodercli", "qca", "qoderwake", "dsh", "codex", "magpie", "custom"] },
+          "uniqueItems": true
+        },
+        "filesystem": { "type": "boolean" },
+        "dataClassCeiling": { "type": "string", "enum": ["public", "internal", "personal"] },
+        "maxConcurrency": { "type": "integer", "minimum": 1, "maximum": 32 },
+        "os": { "type": "string", "maxLength": 32 },
+        "arch": { "type": "string", "maxLength": 16 }
+      }
+    },
+    "version": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" },
+    "runtimeLock": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "digest": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "lockedAt": { "type": "string", "format": "date-time" },
+        "bundleVersion": { "type": "string", "maxLength": 64 }
+      }
+    },
+    "status": {
+      "type": "string",
+      "enum": ["enrolling", "online", "degraded", "offline", "drained", "incompatible", "revoked"]
+    },
+    "labels": {
+      "type": "object",
+      "additionalProperties": { "type": "string", "maxLength": 64 }
+    },
+    "resources": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "cpuCores": { "type": "number", "minimum": 0 },
+        "memMb": { "type": "integer", "minimum": 0 },
+        "diskMb": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "load": { "type": ["number", "null"], "minimum": 0, "maximum": 1 },
+    "allowRemoteControl": { "type": "boolean", "default": false },
+    "enrolledAt": { "type": "string", "format": "date-time" },
+    "lastSeenAt": { "type": ["string", "null"], "format": "date-time" },
+    "revokedAt": { "type": ["string", "null"], "format": "date-time" }
+  }
+}

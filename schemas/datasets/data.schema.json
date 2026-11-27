@@ -1,0 +1,12 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "探针聚合快照",
+  "description": "scripts/refresh.js 产出；驾驶舱首屏的探针与系统健康摘要。",
+  "type": "object",
+  "required": ["generatedAt", "syshealth", "sources"],
+  "properties": {
+    "generatedAt": { "type": "string" },
+    "syshealth": { "type": "object" },
+    "sources": { "type": "object" }
+  }
+}

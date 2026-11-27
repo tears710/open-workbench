@@ -1,0 +1,65 @@
+{
+  "_comment": "钉钉办公页「今日活跃会话 + 与我有关任务」快照的空态模板（真实产物 data/dingtalk-today.json 由桥内轮询 tools/dingtalk_today.js 产出，本机 gitignore、0600，不入仓库）。只含会话元数据与任务候选脱敏短摘要，不含非候选消息正文；去重用消息 ID 只留在 data/dingtalk-today.state.json，不进页面；会话跳转走 link（客户端数值 cid 深链，扫描器经 AI 搜问反查），openConversationId 只作页面去重键。",
+  "version": 2,
+  "day": null,
+  "updatedAt": null,
+  "me": { "names": [], "idsLearned": 0 },
+  "source": {
+    "kind": "dws chat message list-all + list-mentions（当日增量扫描）",
+    "cadence": "桥内定时轮询（非事件推送）",
+    "coveredFrom": null,
+    "coveredTo": null,
+    "overlapSec": 120,
+    "maxPages": 40,
+    "taskMinScore": 3,
+    "unrepliedNotifyMin": 30,
+    "groupLedgerAt": null
+  },
+  "scan": {
+    "runs": 0,
+    "lastRunAt": null,
+    "lastOkAt": null,
+    "status": "not_started",
+    "lastError": null,
+    "pages": 0,
+    "messages": 0,
+    "truncated": false,
+    "mentions": {
+      "status": "not_started",
+      "lastError": null,
+      "pages": 0,
+      "messages": 0,
+      "promoted": 0,
+      "truncated": false
+    },
+    "deepLinks": {
+      "at": null,
+      "resolved": 0,
+      "missing": 0
+    }
+  },
+  "stats": {
+    "conversations": 0,
+    "groups": 0,
+    "singles": 0,
+    "customers": 0,
+    "messages": 0,
+    "bteSingles": 0,
+    "partialConvs": 0,
+    "atMeConvs": 0,
+    "atMe": 0,
+    "unreplied": 0,
+    "unrepliedGroups": 0,
+    "unrepliedSingles": 0,
+    "tasks": 0,
+    "tasksHigh": 0,
+    "tasksMedium": 0,
+    "tasksTruncated": false,
+    "otherGroups": 0,
+    "otherSingles": 0,
+    "otherCapped": false,
+    "promoted": 0,
+    "duplicates": 0
+  },
+  "conversations": []
+}

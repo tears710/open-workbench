@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "钉钉办公",
+  "description": "会话 / 日历 / 日志 / 待办提取；消息正文不入快照。",
+  "type": "object",
+  "required": ["_fetchedAt", "status", "conversations", "todos", "contextMsgs", "stats", "window", "scan", "btes", "custSeg", "note"],
+  "properties": {
+    "_fetchedAt": { "type": "string" },
+    "status": { "type": "string" },
+    "note": { "type": "string" },
+    "conversations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id"],
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "type": { "type": "string" },
+          "tags": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    },
+    "todos": { "type": "array", "items": { "type": "object" } },
+    "contextMsgs": { "type": "array", "items": { "type": "object" } },
+    "stats": { "type": "object" },
+    "window": { "type": "object" },
+    "scan": { "type": "object" },
+    "btes": { "type": "array", "items": { "type": "object" } },
+    "custSeg": { "type": "object" }
+  }
+}

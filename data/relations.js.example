@@ -1,0 +1,2 @@
+// Open Workbench · 协作关系快照模板（真实文件由 npm run refresh -- --only relations 生成：钉钉 AI 表格「协作关系表」只读拉取）
+window.__RELATIONS__ = {"_fetchedAt":"","status":"unconfigured","source":"dingtalk-aitable","tableName":"协作关系表","url":"","sourceDoc":"","total":0,"metTotal":0,"rows":[]};

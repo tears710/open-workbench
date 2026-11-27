@@ -1,0 +1,9 @@
+{
+  "generatedAt": "",
+  "mode": "snapshot",
+  "source": "placeholder",
+  "errors": {},
+  "user": null,
+  "objectives": [],
+  "note": "个人 OKR 快照不入仓库。运行 python tools/fetch_okr.py（需 Chrome 登录 CRD）生成真实数据。"
+}

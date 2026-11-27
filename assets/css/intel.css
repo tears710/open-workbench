@@ -1,0 +1,53 @@
+/* 内部案例索引（cases.html#/intel）——只补 ix* 私有样式，卡片骨架复用 app.css 的 cs-card / cs-grid / cs-stats */
+.ix-frow{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.ix-frow + .ix-frow{margin-top:8px}
+.ix-frow .chip{padding:5px 12px}
+#ixIndustry,#ixProduct,#ixScene,#ixSort{appearance:none;-webkit-appearance:none;padding-right:26px;
+  background-image:linear-gradient(45deg,transparent 50%,var(--ink-4) 50%),linear-gradient(135deg,var(--ink-4) 50%,transparent 50%);
+  background-position:calc(100% - 14px) 50%,calc(100% - 9px) 50%;background-size:5px 5px,5px 5px;background-repeat:no-repeat;cursor:pointer}
+#ixIndustry:focus-visible,#ixProduct:focus-visible,#ixScene:focus-visible,#ixSort:focus-visible{outline:2px solid var(--brand);outline-offset:1px}
+
+.ix-card{cursor:pointer}
+.ix-top{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.ix-src{background:var(--brand-soft);color:var(--brand-ink);border:1px solid var(--brand)}
+.ix-date{margin-left:auto;font-size:var(--fs-meta);color:var(--ink-4);font-variant-numeric:tabular-nums}
+.ix-subject{font-size:var(--fs-sub);color:var(--ink-3);font-weight:650}
+.ix-hot{font-size:var(--fs-meta);color:var(--ink-4);font-variant-numeric:tabular-nums;margin-left:auto}
+.ix-card p.cs-d{font-size:var(--fs-sub);color:var(--ink-3);line-height:1.6;margin:0}
+.ix-facts{margin:0;padding-left:16px;display:flex;flex-direction:column;gap:3px}
+.ix-facts li{font-size:var(--fs-sub);color:var(--ink-3);line-height:1.5}
+.ix-facts li::marker{color:var(--brand)}
+.ix-copy{font-size:var(--fs-meta);padding:3px 9px}
+
+.ix-dmeta{display:flex;flex-wrap:wrap;gap:6px}
+.ix-origin{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px;font-size:var(--fs-meta)}
+.ix-origin .dim + .dim::before{content:"·";margin-right:10px;color:var(--ink-4)}
+.ix-value{font-size:var(--fs-h);font-weight:650;line-height:1.55;color:var(--ink)}
+.ix-factlist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.ix-factlist li{padding:9px 11px;border:1px solid var(--line);border-radius:9px;background:var(--line-2)}
+.ix-factlist b{font-size:var(--fs-body);font-weight:700;line-height:1.5}
+.ix-factlist .dim{font-size:var(--fs-meta);margin-top:3px}
+.ix-links{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:7px}
+.ix-links li{display:flex;flex-wrap:wrap;align-items:center;gap:7px;font-size:var(--fs-sub)}
+.ix-links a{font-weight:650;color:var(--brand);text-decoration:none}
+.ix-links a:hover{text-decoration:underline}
+.ix-loc{flex-basis:100%;font-size:var(--fs-meta);color:var(--ink-4);line-height:1.5}
+.ix-note{font-size:var(--fs-sub);color:var(--ink-3);line-height:1.6;padding:9px 11px;border-left:3px solid var(--line);background:var(--line-2);border-radius:0 8px 8px 0}
+
+/* 本机封面（凌云直上等本机素材）：卡顶一条缩略、抽屉里整图；图未挂上时用底色占位不抖高 */
+.ix-cover{margin:-14px -15px 10px;height:122px;overflow:hidden;border-bottom:1px solid var(--line-2);
+  border-radius:12px 12px 0 0;background:linear-gradient(135deg,var(--line-2),var(--bg));position:relative}
+.ix-cover img{display:block;width:100%;height:100%;object-fit:cover;object-position:top center}
+.ix-dcover{margin:0 0 12px;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--line-2);height:240px}
+.ix-dcover img{display:block;width:100%;height:100%;object-fit:cover;object-position:top center}
+
+#ixDrawer{width:min(640px,100vw)}
+#ixDrawer .ix-dmeta + .ix-value{margin-top:10px}
+#ixDFoot{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+#ixDFoot .hint{font-size:var(--fs-meta)}
+
+@media (max-width:700px){
+  .ix-frow{gap:6px}
+  .ix-frow .chip{padding:4px 10px}
+  #ixDrawer{max-width:100%}
+}

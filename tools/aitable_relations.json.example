@@ -1,0 +1,8 @@
+{
+  "$comment": "钉钉 AI 表格「协作关系表」→ data/relations.js 的配置模板。复制为 tools/aitable_relations.json 后填入自己 Base / Table / View 的 ID（在 AI 表格链接里：/i/nodes/<baseId>?sheetId=<tableId>&viewId=<viewId>）。字段按名称映射（姓名/花名/角色/内外部/负责领域·产品/是否线下对接过/备注），无需填字段 ID。sourceDoc = 源文档链接（仅页面展示）。此文件为个人数据，不入仓库。",
+  "baseId": "",
+  "tableId": "",
+  "viewId": "",
+  "tableName": "协作关系表",
+  "sourceDoc": ""
+}

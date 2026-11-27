@@ -1,0 +1,41 @@
+{
+  "outcome": "partial_failure",
+  "data": {
+    "succeeded": [
+      {
+        "id": "completed-pages",
+        "messages": [
+          { "id": "m-page-1", "content": "first completed page" }
+        ],
+        "complete": true,
+        "pagesFetched": 1,
+        "endpoint_exhausted": true
+      },
+      {
+        "id": "completed-pages-2",
+        "items": [
+          { "id": "m-page-2", "content": "second completed page" }
+        ],
+        "complete": true,
+        "pagesFetched": 1,
+        "endpoint_exhausted": true
+      }
+    ],
+    "failed": [
+      {
+        "id": "page-3",
+        "error": {
+          "code": "upstream_timeout",
+          "message": "page 3 timed out"
+        }
+      }
+    ]
+  },
+  "meta": {
+    "pagination": {
+      "next_token": "next-page-3",
+      "page_token": "page-3",
+      "endpoint_exhausted": false
+    }
+  }
+}

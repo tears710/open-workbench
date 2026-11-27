@@ -1,0 +1,125 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nexus-twin.local/schemas/context-pack.schema.json",
+  "title": "ContextPack",
+  "description": "按任务组装的上下文包：引用 + 摘要 + 哈希，带授权、预算与脱敏；同输入可复现。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "packId", "task", "twinVersion", "budget", "items", "hash", "createdAt", "expiresAt"],
+  "properties": {
+    "schema": { "const": "nexus.context-pack/2" },
+    "packId": { "type": "string", "pattern": "^pack_[0-9a-f]{24}$" },
+    "task": { "type": "string", "minLength": 1, "maxLength": 500 },
+    "bindingId": { "type": ["string", "null"], "pattern": "^bind_[0-9a-f]{24}$" },
+    "twinVersion": { "type": "string", "pattern": "^tv_[0-9a-f]{24}$" },
+    "purpose": {
+      "type": "string",
+      "enum": ["reply", "draft", "triage", "review", "export", "test"]
+    },
+    "budget": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["maxTokens"],
+      "properties": {
+        "maxTokens": { "type": "integer", "minimum": 100, "maximum": 200000 },
+        "usedTokens": { "type": "integer", "minimum": 0, "maximum": 200000 },
+        "maxItems": { "type": "integer", "minimum": 1, "maximum": 500 },
+        "tier": { "type": "string", "enum": ["small", "standard", "deep", "custom"] }
+      }
+    },
+    "items": {
+      "type": "array",
+      "maxItems": 500,
+      "items": { "$ref": "#/$defs/item" }
+    },
+    "redactions": {
+      "type": "array",
+      "items": { "type": "string", "maxLength": 64 },
+      "uniqueItems": true
+    },
+    "generator": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "harness": { "type": "string", "maxLength": 64 },
+        "model": { "type": "string", "maxLength": 128 },
+        "runId": { "type": ["string", "null"], "pattern": "^run_[0-9a-f]{24}$" }
+      }
+    },
+    "hash": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "createdAt": { "type": "string", "format": "date-time" },
+    "expiresAt": { "type": "string", "format": "date-time" },
+    "revokedAt": { "type": ["string", "null"], "format": "date-time" }
+  },
+  "$defs": {
+    "item": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["itemId", "kind", "ref", "dataClass", "mountMode", "contentHash", "score"],
+      "properties": {
+        "itemId": { "type": "string", "pattern": "^ci_[0-9a-f]{24}$" },
+        "kind": {
+          "type": "string",
+          "enum": ["fact", "kb", "case", "group", "persona", "evidence", "tool", "skill"]
+        },
+        "ref": { "type": "string", "minLength": 1, "maxLength": 512 },
+        "title": { "type": "string", "maxLength": 256 },
+        "dataClass": {
+          "type": "string",
+          "enum": ["public", "internal", "personal"]
+        },
+        "mountMode": {
+          "type": "string",
+          "enum": ["materialize", "live"]
+        },
+        "contentHash": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "snippet": { "type": "string", "maxLength": 4000 },
+        "citation": { "$ref": "#/$defs/citation" },
+        "score": { "type": "number", "minimum": 0, "maximum": 1 },
+        "scope": {
+          "type": "object",
+          "additionalProperties": { "type": "string", "maxLength": 512 },
+          "properties": {
+            "workspaceId": { "type": "string", "maxLength": 64 },
+            "conversationId": { "type": "string", "maxLength": 256 },
+            "accountId": { "type": "string", "maxLength": 128 },
+            "space": { "type": "string", "maxLength": 128 },
+            "path": { "type": "string", "maxLength": 512 }
+          }
+        },
+        "citationRequired": { "type": "boolean", "default": true },
+        "truncated": { "type": "boolean", "default": false }
+      }
+    },
+    "citation": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "sourceType": {
+          "type": "string",
+          "enum": ["session", "file", "kb", "im", "crm", "ontology", "manual", "template"]
+        },
+        "sourceId": { "type": "string", "maxLength": 256 },
+        "label": { "type": "string", "maxLength": 256 },
+        "url": { "type": "string", "maxLength": 512 },
+        "capturedAt": { "type": "string", "format": "date-time" }
+      },
+      "anyOf": [
+        {
+          "required": ["sourceType", "sourceId"],
+          "properties": {
+            "sourceType": { "type": "string" },
+            "sourceId": { "type": "string" }
+          }
+        },
+        {
+          "required": ["label", "url"],
+          "properties": {
+            "label": { "type": "string" },
+            "url": { "type": "string" }
+          }
+        }
+      ]
+    }
+  }
+}

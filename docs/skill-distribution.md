@@ -1,0 +1,65 @@
+# Skill 分发
+
+把本仓的 `skill/`（Agent Skill：安装与体检指引）像普通软件一样装进 Agent 的技能目录，并跟踪版本与改动。
+灵感来自 [skills-manager](https://github.com/xingkongliang/skills-manager)：技能是可安装、可升级、可卸载的产物，而不是一份拷贝来拷去的手册。
+
+实现：`scripts/lib/skillpack/index.js`（纯 Node，零依赖）；命令行：`scripts/skill.js`（也可 `open-workbench skill …`）。
+
+## 命令
+
+```bash
+# 查看已装技能、版本、是否落后于当前仓库版本、是否被改过
+npm run skill:status -- [--dest ~/.qoder/skills] [--json]
+
+# 安装 / 升级（同版本重复执行是幂等的，输出 action=unchanged）
+npm run skill:install -- [--dest <目录>] [--from <技能目录或 tar.gz>] [--force] [--dry-run]
+npm run skill:update  -- [--dest <目录>] [--from <…>] [--force] [--dry-run]
+
+# 卸载（默认移入 <dest>/.open-workbench-trash/<name>-<时间戳>/，不是删除）
+npm run skill:uninstall -- [--name open-workbench] [--dest <目录>] [--yes] [--dry-run]
+```
+
+默认目标目录 `~/.qoder/skills`（Qoder / QoderWork 的技能加载路径）；其他 Agent 运行时用 `--dest` 指到各自的 `skills/` 目录，
+常驻桥可用环境变量 `OW_SKILL_DEST` 覆盖。`--from` 接受两种来源：技能目录（含 `SKILL.md`，允许外面套一层目录）或发布产物
+`open-workbench-skill-<version>.tar.gz`（版本默认从产物文件名提取，`--version` 可显式覆盖）。
+
+本地桥（仅回环 + `X-Open-Workbench: 1`）暴露同一能力，页面或外部智能体可直接调用：
+
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| GET | `/skill/status` | 已装技能、版本、`modified` / `outdated` 标记 |
+| POST | `/skill/install` | `{confirm?}`；覆盖被改过/非本工具管理的技能需 `confirm:"overwrite"`；成功 200（`action=created/updated/unchanged`），被保护拒绝 409 |
+| POST | `/skill/uninstall` | `{name?}`；移入回收目录，非本工具管理 409 |
+
+## 版本与改动跟踪
+
+每个安装目录写一份 `.open-workbench.json`：
+
+```json
+{
+  "schemaVersion": 1,
+  "name": "open-workbench",
+  "version": "2.0.0",
+  "source": "/path/to/repo/skill",
+  "installedAt": "2026-11-25T00:00:00.000Z",
+  "digest": "sha256(相对路径 + 大小 + 内容)"
+}
+```
+
+- **版本**：取自当前仓库 `package.json`（安装时）或 `--version`，与发布产物同号；`status` 会把它和当前版本比较，低者标 `outdated`。
+  已装版本高于目标版本时默认拒绝（避免仓库落后时静默降级），确认要降级才加 `--force`。
+- **改动**：安装后按文件树重算摘要，与 `digest` 不一致标 `modified`。
+- **保护**：目标已存在但**没有** `.open-workbench.json`（不是本工具装的），或已被修改过，默认拒绝覆盖；确认要覆盖时加 `--force`。
+- **可逆**：卸载移进同目录的回收站，`status` 不会读它；误删可手工移回。
+
+## 与多端产物、升级的关系
+
+- 发布时 `skill` 端产物（`open-workbench-skill-<version>.tar.gz`）就是可安装包，版本随 release 走（见 [版本升级](upgrade.md)）。
+- 平台内升级只替换代码树，**不会**自动改 Agent 技能目录；升级后执行一次 `npm run skill:update` 即可（同版本无改动时是 no-op）。
+- 装到 `~/.qoder/skills` 后，系统健康页（`health.html`）里这个技能会从「未生效」变为可复用；本仓工作台的 AI 走 QoderCLI headless 时只放开 `Skill` 工具，纯提示词技能可直接复用。
+
+## 安全边界
+
+- 只写 `--dest` 指定的目录；不读写凭据，不调用 `qodercli skills enable/disable`，不执行技能里的任何脚本。
+- 解包走系统 `tar`（macOS / Linux 自带，Windows 10+ 自带 bsdtar），解到临时目录后再定位含 `SKILL.md` 的根；安装用「暂存目录 + rename」，失败不留半成品。
+- 技能名限定 `[a-z0-9][a-z0-9._-]*`，拒绝路径穿越；`--dry-run` 只报计划不落盘。

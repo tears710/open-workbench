@@ -1,0 +1,2 @@
+// Open Workbench · 本地业务 AI 表格同步状态模板
+window.__BUSINESS_SYNC_STATUS__ = {"status":"unconfigured","checkedAt":"","lastSuccessAt":"","note":"尚未配置客户/PPL AI 表格同步"};

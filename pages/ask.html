@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; media-src 'self' data: blob: https:; connect-src 'self' http://127.0.0.1:* ws://127.0.0.1:* http://localhost:* ws://localhost:*; frame-src 'self' https:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>工作台问答 · 个人本体工作台</title>
+<link rel="stylesheet" href="../assets/css/app.css" />
+<link rel="stylesheet" href="../assets/css/ask.css" />
+<script src="../data/_site.js"></script>
+<script src="../data/_caps.js"></script>
+<script src="../data/health.js" onerror="window.__SA_HEALTH_ERR__=1"></script>
+<script src="../data/data.js" onerror="window.__SA_DATA_ERR__=1"></script>
+<script src="../data/demo_alias.js" onerror="window.__DEMO_ALIAS_ERR__=1"></script>
+<script src="../data/sysstatus.js" onerror="window.__SYS_STATUS_ERR__=1"></script>
+<script src="../data/campaign.js"></script>
+</head>
+<body data-page="ask">
+<div class="app">
+  <aside class="side">
+    <div class="brand">
+      <div class="logo">本</div>
+      <div>
+        <h1>个人本体工作台</h1>
+        <p>Personal Ontology Workbench</p>
+      </div>
+    </div>
+    <nav class="nav" id="nav"></nav>
+    <div class="side-foot sf-tip">
+      <span class="ti" tabindex="0" aria-label="站点说明" data-tip="数据由本地服务自动维护&#10;数据仅本机展示 · 对外转发前确认口径"></span>
+    </div>
+  </aside>
+
+  <div id="side-mask" aria-hidden="true"></div>
+
+  <main class="main">
+    <div class="topbar">
+      <div style="display:flex;align-items:center;gap:10px;min-width:0">
+        <button class="mbtn" id="mbtn" aria-label="打开导航" aria-expanded="false" title="导航">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h13"/></svg>
+        </button>
+        <h2 id="title">工作台问答</h2>
+      </div>
+      <div class="meta">
+        <button class="kbtn" id="kbtn" aria-label="打开命令面板" title="命令面板（⌘K）">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          搜索<kbd>⌘K</kbd>
+        </button>
+        <button class="pill sdot" id="topHealth" title="系统健康明细">检测中</button>
+        <button class="pill sdot" id="topFresh" type="button" data-tip-html="#sa-fresh-tip" aria-label="数据新鲜度明细">数据 · —</button>
+      </div>
+    </div>
+
+    <div class="wrap">
+      <section>
+        <p class="lead"><b>工作台问答</b><span class="ti" tabindex="0" aria-label="问答说明" data-tip-html="#tip-ask-lead"></span></p>
+        <div id="tip-ask-lead" hidden>按范围检索本机快照与已开启的知识库，由本机 QoderCLI 归纳作答，结论带 [n] 引用可点回原页面；引用默认展示前 3 条，可展开或复制。默认覆盖本体、协作关系、客户项目、目标、案例线索与工作记录；勾选「知识库」时查询词会发送到已配置的知识库来源（钉钉 / 百炼为云通道）。可上传文件、图片或粘贴截图，附件只暂存本机 24 小时，随问题交给 QoderCLI。对话只存在本标签页，关闭即清空；离线或未装 AI 引擎时退化为检索结果列表。</div>
+        <div id="askRoot"><div class="card pad">加载中…</div></div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<script src="../assets/models/datasource-model.js"></script>
+<script src="../assets/models/demo-model.js"></script>
+<script src="../assets/components/demo-mode.js"></script>
+<script src="../assets/i18n.js"></script>
+<script src="../assets/components/core.js"></script>
+<script src="../assets/components/ask.js"></script>
+<script src="../assets/pages/ask.js"></script>
+</body>
+</html>

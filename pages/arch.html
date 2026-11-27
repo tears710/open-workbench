@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; media-src 'self' data: blob: https:; connect-src 'self' http://127.0.0.1:* ws://127.0.0.1:* http://localhost:* ws://localhost:*; frame-src 'self' https:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>数据流架构 · 个人本体工作台</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2322d3ee'/%3E%3Ctext x='32' y='42' text-anchor='middle' font-size='26' fill='%23050a14'%3EFLOW%3C/text%3E%3C/svg%3E" />
+<link rel="stylesheet" href="../assets/css/app.css" />
+<script src="../data/_site.js"></script>
+<script src="../data/_caps.js"></script>
+<script src="../data/health.js" onerror="window.__SA_HEALTH_ERR__=1"></script>
+<script src="../data/data.js" onerror="window.__SA_DATA_ERR__=1"></script>
+<script src="../data/demo_alias.js" onerror="window.__DEMO_ALIAS_ERR__=1"></script>
+<script src="../data/sysstatus.js" onerror="window.__SYS_STATUS_ERR__=1"></script>
+<script src="../data/cust_profiles.js" onerror="window.__CUST_PROFILES_ERR__=1"></script>
+<script src="../data/cust_files.js" onerror="window.__CUST_FILES_ERR__=1"></script>
+<script src="../data/cust_files_status.js" onerror="window.__CUST_FILES_STATUS_ERR__=1"></script>
+<script src="../data/leads.js" onerror="window.__LEADS_ERR__=1"></script>
+<script src="../data/leads-status.js" onerror="window.__LEADS_STATUS_ERR__=1"></script>
+<script src="../data/ai-news.js" onerror="window.__AI_NEWS_ERR__=1"></script>
+<script src="../data/ai-news-status.js" onerror="window.__AI_NEWS_STATUS_ERR__=1"></script>
+<script src="../data/relations.js" onerror="window.__RELATIONS_ERR__=1"></script>
+<script src="../data/relations-status.js" onerror="window.__RELATIONS_STATUS_ERR__=1"></script>
+<script src="../data/ppl.js" onerror="window.__PPL_ERR__=1"></script>
+<script src="../data/okr.js" onerror="window.__OKR_ERR__=1"></script>
+<script src="../data/okr_suggest.js" onerror="window.__OKR_SUGGEST_ERR__=1"></script>
+<script src="../data/presales.js" onerror="window.__PRESALES_ERR__=1"></script>
+<script src="../data/ops.js" onerror="window.__OPS_ERR__=1"></script>
+<script src="../data/dingtalk.js" onerror="window.__DINGTALK_ERR__=1"></script>
+<script src="../data/dingtalk-today.js" onerror="window.__DINGTALK_TODAY_ERR__=1"></script>
+<script src="../data/todo.js" onerror="window.__TODO_ERR__=1"></script>
+<script src="../data/worklog.js" onerror="window.__WORKLOG_ERR__=1"></script>
+<script src="../data/worklog-status.js" onerror="window.__WORKLOG_STATUS_ERR__=1"></script>
+<script src="../data/worklog-live.js" onerror="window.__WORKLOG_LIVE_ERR__=1"></script>
+<script src="../data/business-status.js" onerror="window.__BUSINESS_STATUS_ERR__=1"></script>
+<script src="../data/campaign.js" onerror="window.__CAMPAIGN_ERR__=1"></script>
+<script src="../data/cases.js" onerror="window.__CASES_ERR__=1"></script>
+<script src="../data/aitable_daily.js" onerror="window.__AITABLE_DAILY_ERR__=1"></script>
+<script src="../data/crs_reports.js" onerror="window.__CRS_REPORTS_ERR__=1"></script>
+<script src="../data/team.js" onerror="window.__TEAM_ERR__=1"></script>
+<script src="../data/industry.js" onerror="window.__INDUSTRY_ERR__=1"></script>
+<script src="../data/qwc.js" onerror="window.__QWC_ERR__=1"></script>
+<script src="../data/ontology.js" onerror="window.__ONTOLOGY_ERR__=1"></script>
+<script src="../data/wechat.js" onerror="window.__SA_WECHAT_ERR__=1"></script>
+<script src="../data/strategy.js" onerror="window.__STRATEGY_ERR__=1"></script>
+<script src="../assets/models/datasource-model.js"></script>
+</head>
+<body data-page="arch">
+<div class="app">
+  <aside class="side">
+    <div class="brand"><div class="logo">本</div><div><h1>个人本体工作台</h1><p>Personal Ontology Workbench</p></div></div>
+    <nav class="nav" id="nav"></nav>
+    <div class="side-foot sf-tip">
+      <span class="ti" tabindex="0" aria-label="站点说明" data-tip="数据由本地服务自动维护&#10;本页流向来自数据源注册表与实时快照"></span>
+    </div>
+  </aside>
+  <div id="side-mask" aria-hidden="true"></div>
+  <main class="main">
+    <div class="topbar">
+      <div style="display:flex;align-items:center;gap:10px;min-width:0">
+        <button class="mbtn" id="mbtn" aria-label="打开导航" aria-expanded="false" title="导航"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h13"/></svg></button>
+        <h2>数据流架构</h2>
+      </div>
+      <div class="meta">
+        <button class="kbtn" id="kbtn" aria-label="打开命令面板" title="命令面板（⌘K）"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>搜索<kbd>⌘K</kbd></button>
+        <button class="pill sdot" id="topHealth" title="系统健康明细">检测中</button>
+        <button class="pill sdot" id="topFresh" type="button" data-tip-html="#sa-fresh-tip" aria-label="数据新鲜度明细">数据 · —</button>
+      </div>
+    </div>
+    <div class="wrap df-wrap">
+      <section class="df-sec">
+        <div class="df-shell">
+          <header class="df-head">
+            <div>
+              <div class="df-kicker">DATAFLOW GRID // ONTOLOGY WORKBENCH</div>
+              <h3>数据流拓扑 <em>›</em> 端侧层层下钻</h3>
+              <div class="sub">端侧消费面 → 刷新组 / 快照 → 取数通道 → 外部数据源 · 点击节点逐层展开上游</div>
+            </div>
+            <div class="df-stats" id="dfStats"></div>
+          </header>
+
+          <div class="df-tools">
+            <div class="df-crumbs" id="dfCrumbs" role="navigation" aria-label="下钻路径"></div>
+            <div class="df-actions">
+              <input class="df-q" id="dfQ" placeholder="搜索源 / 通道 / 快照变量 / 页面" aria-label="搜索数据流">
+              <label class="df-check"><input type="checkbox" id="dfBad"> 仅异常</label>
+              <button class="df-btn" id="dfAll" type="button">全部展开</button>
+              <button class="df-btn" id="dfReset" type="button">复位</button>
+              <button class="df-btn df-live" id="dfLive" type="button" title="本地服务状态">LINK · 检测中</button>
+            </div>
+          </div>
+
+          <div class="df-stage" id="dfStage">
+            <div class="df-grid-bg"></div>
+            <div class="df-scan"></div>
+            <div class="df-world" id="dfWorld">
+              <svg class="df-edges" id="dfEdges" aria-hidden="true"></svg>
+              <div class="df-colheads" id="dfColHeads"></div>
+              <div class="df-nodes" id="dfNodes"></div>
+            </div>
+            <div class="df-void" id="dfVoid" hidden></div>
+            <div class="df-hud">
+              <button class="df-zbtn" type="button" data-z="in" aria-label="放大">+</button>
+              <button class="df-zbtn" type="button" data-z="out" aria-label="缩小">−</button>
+              <button class="df-zbtn" type="button" data-z="fit" aria-label="适配画布">⤢</button>
+            </div>
+            <aside class="df-panel" id="dfPanel" hidden aria-live="polite"></aside>
+            <div class="df-legend" id="dfLegend"></div>
+            <div class="df-hint" id="dfHint">拖拽平移 · 滚轮缩放 · 点击节点逐层下钻</div>
+          </div>
+
+          <div class="df-foot" id="dfFoot"></div>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+<script src="../assets/models/demo-model.js"></script>
+<script src="../assets/components/demo-mode.js"></script>
+<script src="../assets/i18n.js"></script>
+<script src="../assets/components/core.js"></script>
+<script src="../assets/models/cases-model.js"></script>
+<script src="../assets/models/atoms-model.js"></script>
+<script src="../assets/components/atoms.js"></script>
+<script src="../assets/pages/arch.js"></script>
+</body>
+</html>

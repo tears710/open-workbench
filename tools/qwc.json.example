@@ -1,0 +1,13 @@
+{
+  "_comment": "千问办公案例库的来源配置。复制为 tools/qwc.json 并按本机素材目录填写（该文件不入库）。source.root 指向「MKT 千问办公最佳实践弹药库」目录；xlsx 留空则自动取根目录下唯一的 .xlsx；assets 留空则取 <xlsx 同名>-FILE 子树。表格里的素材列按文件名在子树里反查，预览与播放走本地桥 /artifact/<token>，不需要把素材拷进仓库。extras 留空则自动读 tools/qwc-extras.json（Excel 之外的本机补充案例，结构见 tools/qwc-extras.example）；相对路径以 tools/ 为基准。",
+  "source": {
+    "root": "~/Documents/千问办公/MKT千问办公最佳实践弹药库",
+    "xlsx": "",
+    "assets": "",
+    "extras": "",
+    "sheets": {
+      "practices": "最佳实践弹药库",
+      "scenes": "场景实践案例库"
+    }
+  }
+}

@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; media-src 'self' data: blob: https:; connect-src 'self' http://127.0.0.1:* ws://127.0.0.1:* http://localhost:* ws://localhost:*; frame-src 'self' https:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>驾驶舱 · 个人本体工作台</title>
+<link rel="stylesheet" href="../assets/css/app.css" />
+<script src="../data/_site.js"></script>
+<script src="../data/_caps.js"></script>
+<script src="../data/health.js" onerror="window.__SA_HEALTH_ERR__=1"></script>
+<script src="../data/data.js" onerror="window.__SA_DATA_ERR__=1"></script>
+<script src="../data/demo_alias.js" onerror="window.__DEMO_ALIAS_ERR__=1"></script>
+<script src="../data/sysstatus.js" onerror="window.__SYS_STATUS_ERR__=1"></script>
+<script src="../data/cust_profiles.js" onerror="window.__CUST_PROFILES_ERR__=1"></script>
+<script src="../data/campaign.js"></script>
+<script src="../data/dingtalk.js" onerror="window.__DINGTALK_ERR__=1"></script>
+<script src="../data/ops.js" onerror="window.__OPS_ERR__=1"></script>
+<script src="../data/ppl.js" onerror="window.__PPL_ERR__=1"></script>
+<script src="../data/okr.js" onerror="window.__OKR_ERR__=1"></script>
+<script src="../data/worklog.js" onerror="window.__WORKLOG_ERR__=1"></script>
+<script src="../data/aitable_daily.js" onerror="window.__AITABLE_DAILY_ERR__=1"></script>
+<script src="../data/team.js" onerror="window.__TEAM_ERR__=1"></script>
+</head>
+<body data-page="index">
+<div class="app">
+  <aside class="side">
+    <div class="brand">
+      <div class="logo">本</div>
+      <div>
+        <h1>个人本体工作台</h1>
+        <p>Personal Ontology Workbench</p>
+      </div>
+    </div>
+    <nav class="nav" id="nav"></nav>
+    <div class="side-foot sf-tip">
+      <span class="ti" tabindex="0" aria-label="站点说明" data-tip="数据由本地服务自动维护&#10;数据仅本机展示 · 对外转发前确认口径"></span>
+    </div>
+  </aside>
+
+  <div id="side-mask" aria-hidden="true"></div>
+
+  <main class="main">
+    <div class="topbar">
+      <div style="display:flex;align-items:center;gap:10px;min-width:0">
+        <button class="mbtn" id="mbtn" aria-label="打开导航" aria-expanded="false" title="导航">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h13"/></svg>
+        </button>
+        <h2 id="title">驾驶舱</h2>
+      </div>
+      <div class="meta">
+        <button class="kbtn" id="kbtn" aria-label="打开命令面板" title="命令面板（⌘K）">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          搜索<kbd>⌘K</kbd>
+        </button>
+        <button class="pill sdot" id="topHealth" title="系统健康明细">检测中</button>
+        <button class="pill sdot" id="topFresh" type="button" data-tip-html="#sa-fresh-tip" aria-label="数据新鲜度明细">数据 · —</button>
+      </div>
+    </div>
+
+    <div class="wrap">
+      <section>
+        <p class="lead"><b>驾驶舱</b><span class="ti" tabindex="0" aria-label="驾驶舱说明" data-tip="左栏：按已接入的数据快照展示核心指标、日报 KPI、用量结构与分板块明细，区块随数据源自动显隐。&#10;数据源：可选的业务快照（按数据日期分区、T+1 更新），本机只读展示；未接入时整块隐藏，不影响右栏行动清单。&#10;右栏：今日任务、本周安排、群聊 @我 与团队动态。&#10;金额与口径以接入源为准；只读展示，跟进动作到对应页面处理。"></span></p>
+      </section>
+
+      <div class="cols">
+        <div class="colmain">
+          <section id="blkFocus" hidden>
+            <div class="sec-h"><h3>核心指标 <span class="qcnt" id="fcDate"></span></h3><span class="hint">按接入源展示 · T+1 快照口径</span></div>
+            <div class="fc-grid" id="fcList"></div>
+          </section>
+
+          <section id="blkDaily" hidden>
+            <div class="sec-h"><h3>业务日报 KPI <span class="qcnt" id="adDate"></span></h3><span class="hint" id="adMeta"></span></div>
+            <div class="card ad-kstrip" id="adKpis"></div>
+          </section>
+
+          <section id="blkSeats" hidden>
+            <div class="sec-h"><h3>用量结构变化 <span class="qcnt" id="sdCount"></span></h3><span class="hint">用量与收入结构 · 前一日 → 当日（± 变化）· 置顶常显</span></div>
+            <div class="grid sd-grid" id="sdList"></div>
+          </section>
+
+          <section id="blkQwen" hidden>
+            <div class="sec-h"><h3>用量与付费结构 <span class="qcnt" id="qwDate"></span></h3><span class="hint">消耗＝当日用量 · 人均＝消耗 ÷ 活跃席位 · 使用率与分配率见上方核心指标</span></div>
+            <div class="card pad qw-card" id="qwBody"></div>
+          </section>
+
+          <div class="pt-root" id="ixMain">
+            <div class="ptabs">
+              <button type="button" class="tabbtn pt-tab" data-tab="sum" hidden>汇总</button>
+              <button type="button" class="tabbtn pt-tab" data-tab="maas" hidden>业务线</button>
+              <button type="button" class="tabbtn pt-tab" data-tab="agent" hidden>产品线</button>
+            </div>
+
+            <section class="ppanel" data-panel="sum" id="blkSum" hidden>
+              <div id="cnSec" hidden>
+                <div class="sec-h"><h3>结论与建议 <span class="qcnt" id="cnCount"></span></h3><span class="hint">按优先级排序 · 关联客户可点开抽屉</span></div>
+                <div class="qlist" id="cnList"></div>
+              </div>
+              <div id="cbSec" hidden>
+                <div class="sec-h"><h3>重点客户 <span class="qcnt" id="cbCount"></span></h3><span class="hint" id="cbMeta"></span></div>
+                <div class="ctbl-wrap dm-wrap" id="cbTable"></div>
+              </div>
+            </section>
+
+            <section class="ppanel" data-panel="maas" id="blkMaas" hidden>
+              <div id="mcSec" hidden>
+                <div class="sec-h"><h3>客户变化 TOP10 <span class="qcnt" id="mcCount"></span></h3><span class="hint" id="mcMeta"></span></div>
+                <div class="ctbl-wrap dm-wrap" id="mcTable"></div>
+              </div>
+              <div id="moSec" hidden>
+                <div class="sec-h"><h3>模型变化 TOP10 <span class="qcnt" id="moCount"></span></h3><span class="hint">按变化额绝对值排序 · 万元</span></div>
+                <div class="ctbl-wrap dm-wrap" id="moTable"></div>
+              </div>
+              <div id="lnSec" hidden>
+                <div class="sec-h"><h3>新增与增长 <span class="qcnt" id="lnCount"></span></h3><span class="hint" id="lnMeta"></span></div>
+                <div class="ctbl-wrap dm-wrap" id="lnTable"></div>
+              </div>
+              <div id="scSec" hidden>
+                <div class="sec-h"><h3>场景归因 <span class="qcnt" id="scCount"></span></h3><span class="hint">模型组合 → 场景推测 → 跟进建议</span></div>
+                <div class="grid sc-grid" id="scList"></div>
+              </div>
+            </section>
+
+            <section class="ppanel" data-panel="agent" id="blkAgent" hidden>
+              <div id="pcSec" hidden>
+                <div class="sec-h"><h3>产品变化 <span class="qcnt" id="pcCount"></span></h3><span class="hint">产品日收入环比 · 万元</span></div>
+                <div class="ctbl-wrap dm-wrap" id="pcTable"></div>
+              </div>
+              <div id="acSec" hidden>
+                <div class="sec-h"><h3>客户变化 TOP10 <span class="qcnt" id="acCount"></span></h3><span class="hint" id="acMeta"></span></div>
+                <div class="ctbl-wrap dm-wrap" id="acTable"></div>
+              </div>
+            </section>
+          </div>
+        </div>
+
+        <aside class="colside">
+          <div class="pt-root" id="ixSide">
+            <div class="ptabs">
+              <button type="button" class="tabbtn pt-tab" data-tab="opp" hidden>机会</button>
+              <button type="button" class="tabbtn pt-tab" data-tab="tasks" hidden>今日任务</button>
+              <button type="button" class="tabbtn pt-tab" data-tab="week" hidden>本周安排</button>
+              <button type="button" class="tabbtn pt-tab" data-tab="todo" hidden>群聊 @我</button>
+              <button type="button" class="tabbtn pt-tab" data-tab="team" hidden>团队动态</button>
+            </div>
+            <section class="ppanel" data-panel="opp" id="blkOpp" hidden>
+              <div class="card pad op-hero" id="opHead"></div>
+              <div id="opSec" hidden>
+                <div class="sec-h"><h3>机会清单 <span class="qcnt" id="opCount"></span></h3><span class="hint" id="opMeta">按匹配度排序 · 点客户打开全链</span></div>
+                <div class="op-filters" id="opFilters"></div>
+                <div class="op-list" id="opList"></div>
+              </div>
+              <div id="opEmpty" hidden></div>
+            </section>
+
+            <section class="ppanel" data-panel="tasks" id="blkTasks" hidden>
+              <div class="sec-h"><h3>今日任务 <span class="qcnt" id="tkCount"></span></h3><span class="hint" id="tkMeta"></span></div>
+              <div id="taskFeed"></div>
+            </section>
+
+            <section class="ppanel" data-panel="week" id="blkWeek" hidden>
+              <div class="sec-h"><h3>本周安排 <span class="qcnt" id="wkCount"></span></h3><span class="hint" id="wkMeta">本地日程 × 商务项目 · 会前先看在谈项目</span></div>
+              <div id="weekPlan"></div>
+            </section>
+
+            <section class="ppanel" data-panel="todo" id="blkTodo" hidden>
+              <div class="sec-h"><h3>群聊 @我 <span class="qcnt" id="tdCount"></span></h3><span class="hint" id="tdMeta"></span></div>
+              <div id="todoFeed"></div>
+            </section>
+
+            <section class="ppanel" data-panel="team" id="blkTeam" hidden>
+              <div class="sec-h"><h3>团队动态 <span class="qcnt" id="tmCount"></span></h3><span class="hint" id="tmMeta"></span></div>
+              <div id="teamFeed"></div>
+            </section>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script src="../assets/models/datasource-model.js"></script>
+<script src="../assets/models/demo-model.js"></script>
+<script src="../assets/components/demo-mode.js"></script>
+<script src="../assets/i18n.js"></script>
+<script src="../assets/components/core.js"></script>
+<script src="../assets/models/atoms-model.js"></script>
+<script src="../assets/components/atoms.js"></script>
+<script src="../assets/models/cockpit-model.js"></script>
+<script src="../assets/models/opportunity-model.js"></script>
+<script src="../assets/pages/home.js"></script>
+</body>
+</html>

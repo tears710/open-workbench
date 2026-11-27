@@ -1,0 +1,5 @@
+// Open Workbench · 本体别名表（模板；真实文件 data/entity_alias.js 人工维护、不入 git）
+// customers：台账等来源里的客户叫法 → ECID，登记即「人工确认」，优先于画像对齐与名称推断
+// ignore：不是客户的叫法（内部团队、产品名等），不再进「待确认」
+// 待确认清单见环境入口 · 关系全景右栏「近期触达」中标「待确认」的条目，悬停可见候选
+window.__ENTITY_ALIAS__ = {"updatedAt":"","customers":{},"ignore":[]};

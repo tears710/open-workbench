@@ -1,0 +1,78 @@
+{
+  "schemaVersion": 1,
+  "baseName": "Open Workbench 数据",
+  "tables": {
+    "customers": {
+      "name": "客户主数据",
+      "fields": [
+        { "fieldName": "客户名称", "type": "text" },
+        { "fieldName": "customerKey", "type": "text" },
+        { "fieldName": "ECID", "type": "text" },
+        { "fieldName": "CID", "type": "text" },
+        { "fieldName": "工商全称", "type": "text" },
+        { "fieldName": "GC", "type": "text" },
+        { "fieldName": "业务标签", "type": "text" },
+        { "fieldName": "行业", "type": "text" },
+        { "fieldName": "区域", "type": "text" },
+        { "fieldName": "客户层级", "type": "text" },
+        { "fieldName": "价值评分", "type": "number", "config": { "formatter": "FLOAT_2" } },
+        { "fieldName": "融资轮次", "type": "text" },
+        { "fieldName": "员工规模", "type": "number", "config": { "formatter": "INT" } },
+        { "fieldName": "技术招聘", "type": "text" },
+        { "fieldName": "来源更新时间", "type": "date", "config": { "formatter": "YYYY-MM-DD HH:mm:ss" } }
+      ]
+    },
+    "customerAliases": {
+      "name": "客户标识映射",
+      "fields": [
+        { "fieldName": "标识", "type": "text" },
+        { "fieldName": "customerKey", "type": "text" },
+        { "fieldName": "标识类型", "type": "singleSelect", "config": { "options": [{ "name": "ECID" }, { "name": "CID" }, { "name": "工商全称" }, { "name": "短名" }, { "name": "历史别名" }] } },
+        { "fieldName": "标识值", "type": "text" },
+        { "fieldName": "客户名称", "type": "text" },
+        { "fieldName": "来源", "type": "singleSelect", "config": { "options": [{ "name": "devata" }, { "name": "鲲鹏" }, { "name": "企典" }, { "name": "人工" }] } },
+        { "fieldName": "有效", "type": "checkbox" },
+        { "fieldName": "来源更新时间", "type": "date", "config": { "formatter": "YYYY-MM-DD HH:mm:ss" } }
+      ]
+    },
+    "customerMetrics": {
+      "name": "客户经营快照_FY27",
+      "fields": [
+        { "fieldName": "快照键", "type": "text" },
+        { "fieldName": "customerKey", "type": "text" },
+        { "fieldName": "客户名称", "type": "text" },
+        { "fieldName": "统计日期", "type": "date", "config": { "formatter": "YYYY-MM-DD" } },
+        { "fieldName": "上月GAAP", "type": "number", "config": { "formatter": "FLOAT_2" } },
+        { "fieldName": "日GAAP", "type": "number", "config": { "formatter": "FLOAT_2" } },
+        { "fieldName": "日环比", "type": "number", "config": { "formatter": "FLOAT_4" } },
+        { "fieldName": "GC", "type": "text" },
+        { "fieldName": "业务标签", "type": "text" },
+        { "fieldName": "区域", "type": "text" },
+        { "fieldName": "来源", "type": "singleSelect", "config": { "options": [{ "name": "devata" }, { "name": "DataMate" }] } },
+        { "fieldName": "syncRunId", "type": "text" },
+        { "fieldName": "采集时间", "type": "date", "config": { "formatter": "YYYY-MM-DD HH:mm:ss" } },
+        { "fieldName": "记录状态", "type": "singleSelect", "config": { "options": [{ "name": "有效" }, { "name": "归档" }] } }
+      ]
+    },
+    "ppl": {
+      "name": "商务项目",
+      "fields": [
+        { "fieldName": "项目名称", "type": "text" },
+        { "fieldName": "projectId", "type": "text" },
+        { "fieldName": "customerKey", "type": "text" },
+        { "fieldName": "客户名称", "type": "text" },
+        { "fieldName": "CID", "type": "text" },
+        { "fieldName": "ECID", "type": "text" },
+        { "fieldName": "项目阶段", "type": "text" },
+        { "fieldName": "阶段中文", "type": "text" },
+        { "fieldName": "项目金额", "type": "currency", "config": { "currencyType": "CNY", "formatter": "FLOAT_2" } },
+        { "fieldName": "项目类别", "type": "text" },
+        { "fieldName": "赢率", "type": "number", "config": { "formatter": "FLOAT_2" } },
+        { "fieldName": "预计GAAP日期", "type": "date", "config": { "formatter": "YYYY-MM-DD" } },
+        { "fieldName": "商务负责人", "type": "text" },
+        { "fieldName": "客户池内", "type": "checkbox" },
+        { "fieldName": "来源更新时间", "type": "date", "config": { "formatter": "YYYY-MM-DD HH:mm:ss" } }
+      ]
+    }
+  }
+}

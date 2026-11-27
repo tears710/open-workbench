@@ -1,0 +1,77 @@
+{
+  "_doc": "内网平台共用一份 OA 登录态 Cookie（个人中心「OA 会话凭据」，OA 链接与浏览器可在个人中心自定义）；本清单登记该会话覆盖哪些平台、各自给谁取数、浏览器续期入口，以及登录态判活规格 check（由 tools/gen_sysstatus.py 执行）。无凭据，可入仓库。",
+  "_check": "check.kind：api＝带 Cookie 打只读接口，按 body 判活（notLogin 命中即会话失效，json＝须返回 JSON）；redirect＝带 Cookie GET path，带内存 cookie jar 跟随同域跳转（≤4 跳）后 200＝有效、跨域 30x→SSO＝失效、同域链未收敛＝人工核对。缺 check 的平台只报 Cookie 条数，status 恒 unknown。",
+  "platforms": [
+    {
+      "key": "crd",
+      "name": "CRD 目标管理",
+      "domain": "crd.example.com",
+      "renew": "https://crd.example.com/okr/my/owner",
+      "usedBy": [
+        "okr",
+        "data"
+      ],
+      "identity": true,
+      "check": {
+        "kind": "api",
+        "path": "/api/v3/allPeriods",
+        "json": true,
+        "notLogin": [
+          "NOT_LOGIN",
+          "\"relogin\":true"
+        ]
+      }
+    },
+    {
+      "key": "devata",
+      "name": "鲲鹏 CRM（devata）",
+      "domain": "devata.example.com",
+      "renew": "https://devata.example.com/",
+      "usedBy": [
+        "cust",
+        "ppl",
+        "data"
+      ],
+      "check": {
+        "kind": "devata-records"
+      }
+    },
+    {
+      "key": "opportunity",
+      "name": "商机中心",
+      "domain": "opportunity.devata.example.com",
+      "renew": "https://opportunity.devata.example.com/newProject",
+      "usedBy": [
+        "data"
+      ],
+      "check": {
+        "kind": "redirect",
+        "path": "/newProject"
+      }
+    },
+    {
+      "key": "codict",
+      "name": "企典（co-dict）",
+      "domain": "co-dict.example.com",
+      "renew": "https://co-dict.example.com/",
+      "usedBy": [
+        "cust"
+      ],
+      "check": {
+        "kind": "redirect",
+        "path": "/"
+      }
+    },
+    {
+      "key": "fbi",
+      "name": "FBI 看板",
+      "domain": "fbi.example.com",
+      "renew": "https://fbi.example.com/",
+      "usedBy": [],
+      "check": {
+        "kind": "redirect",
+        "path": "/"
+      }
+    }
+  ]
+}

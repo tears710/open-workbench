@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; media-src 'self' data: blob: https:; connect-src 'self' http://127.0.0.1:* ws://127.0.0.1:* http://localhost:* ws://localhost:*; frame-src 'self' https:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>系统健康 · 个人本体工作台</title>
+<link rel="stylesheet" href="../assets/css/app.css" />
+<script src="../data/_site.js"></script>
+<script src="../data/_caps.js"></script>
+<script src="../data/health.js" onerror="window.__SA_HEALTH_ERR__=1"></script>
+<script src="../data/data.js" onerror="window.__SA_DATA_ERR__=1"></script>
+<script src="../data/demo_alias.js" onerror="window.__DEMO_ALIAS_ERR__=1"></script>
+<script src="../data/sysstatus.js" onerror="window.__SYS_STATUS_ERR__=1"></script>
+<script src="../data/ppl.js" onerror="window.__PPL_ERR__=1"></script>
+<script src="../data/presales.js" onerror="window.__PRESALES_ERR__=1"></script>
+<script src="../data/ops.js" onerror="window.__OPS_ERR__=1"></script>
+<script src="../data/cases.js" onerror="window.__CASES_ERR__=1"></script>
+<script src="../data/campaign.js"></script>
+</head>
+<body data-page="health">
+<div class="app">
+  <aside class="side">
+    <div class="brand">
+      <div class="logo">本</div>
+      <div>
+        <h1>个人本体工作台</h1>
+        <p>Personal Ontology Workbench</p>
+      </div>
+    </div>
+    <nav class="nav" id="nav"></nav>
+    <div class="side-foot sf-tip">
+      <span class="ti" tabindex="0" aria-label="站点说明" data-tip="数据由本地服务自动维护&#10;数据仅本机展示 · 对外转发前确认口径"></span>
+    </div>
+  </aside>
+
+  <div id="side-mask" aria-hidden="true"></div>
+
+  <main class="main">
+    <div class="topbar">
+      <div style="display:flex;align-items:center;gap:10px;min-width:0">
+        <button class="mbtn" id="mbtn" aria-label="打开导航" aria-expanded="false" title="导航">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h13"/></svg>
+        </button>
+        <h2 id="title">系统健康</h2>
+      </div>
+      <div class="meta">
+        <button class="kbtn" id="kbtn" aria-label="打开命令面板" title="命令面板（⌘K）">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          搜索<kbd>⌘K</kbd>
+        </button>
+        <button class="pill sdot" id="topHealth" title="系统健康明细">检测中</button>
+        <button class="pill sdot" id="topFresh" type="button" data-tip-html="#sa-fresh-tip" aria-label="数据新鲜度明细">数据 · —</button>
+      </div>
+    </div>
+
+    <div class="wrap">
+      <section>
+        <p class="lead"><b>系统健康</b><span class="ti" tabindex="0" aria-label="系统健康说明" data-tip-html="#tip-health-lead"></span></p>
+        <div id="tip-health-lead" hidden>只回答一个问题：<b>现在还能不能取到数</b>。按取数通道分四类——<b>CLI 登录态</b>（本机命令行自管登录态）/ <b>MCP 连接器</b>（按 Qoder 连接器口径：传输方式 · 生效来源 · 工具数）/ <b>本地 Cookie 直连</b>（一份共享 OA 登录态覆盖全部内网平台）/ <b>Agent 应用</b>（本机编码智能体自动扫描）。各类独立检测、独立降级，全部由本地服务自动探测并落盘——页面打开零请求零等待；本地桥在线时可逐类<b>重新检测</b>。<b>接入全部自动扫描</b>：CLI / Cookie 域 / Agent 发现即列入「接入管理」，当前已接入默认开启，扫描发现的其他默认关闭、<b>默认隐藏</b>（展开可开启）。未装 / 未配置的项整项隐藏，不出灰色行。数据<b>从哪来</b>见「数据源」页；平台与环境入口目录见「环境入口」页。</div>
+
+        <div id="ownBar"></div>
+      </section>
+
+      <div class="pt-root" id="hRoot">
+        <div class="ptabs">
+          <button type="button" class="tabbtn pt-tab active" data-tab="cookie">会话与 Cookie</button>
+          <button type="button" class="tabbtn pt-tab" data-tab="cli">CLI 登录态</button>
+          <button type="button" class="tabbtn pt-tab" data-tab="mcp">MCP 连接器</button>
+          <button type="button" class="tabbtn pt-tab" data-tab="agents">Agent 应用</button>
+          <button type="button" class="tabbtn pt-tab" data-tab="skills">本地技能</button>
+          <button type="button" class="tabbtn pt-tab" data-tab="host">凭据托管</button>
+          <span class="pt-sp"></span>
+          <button type="button" class="tipchip" id="healthNoteChip" aria-label="探测与凭据口径说明" data-tip-html="#healthNote"><span class="ti" aria-hidden="true"></span>探测与凭据口径</button>
+        </div>
+
+        <div class="ppanel fill" data-panel="cli">
+          <div class="sec-h">
+            <h3>CLI 登录态<span class="ti" tabindex="0" aria-label="CLI 登录态说明" data-tip-html="#tip-h-cli"></span></h3>
+            <div class="sec-act"><span class="hint" id="cliMeta"></span><button type="button" class="btn sm" data-recheck="cli">重新检测</button></div>
+          </div>
+          <div id="tip-h-cli" hidden>本机命令行<b>自管登录态</b>：工作台不读也不存任何令牌，只跑各 CLI 自己的登录态子命令（如 <code>a1 auth whoami</code> / <code>dws auth status</code>），解析身份与到期时间。<b>未安装或未配置凭据的项整项隐藏</b>——例如百炼 DashScope 没有 API Key 时不出现在这里。<b>接入管理</b>：本机可用 CLI 自动扫描（检测规格登记在 <code>assets/models/datasource-model.js</code> 的 <code>CLI_CHECKS</code> ＋ <code>CLI_MARKET</code>，由 <code>scripts/lib/health.js</code> 执行）；当前已接入项默认开启，扫描发现的其他项默认关闭、<b>默认隐藏</b>——展开「接入管理」可开启或关闭单项，开关持久化在 <code>~/.open-workbench/config.json</code> 的 <code>integrations.cli</code>。同名 CLI 装了多份（如 <code>dws</code> 同时存在于 <code>~/.qoder/bin</code> 与 <code>~/.qoderwork/bin</code>）时，「发现于」列出下拉，可手动切换生效路径（写 <code>config.json</code> 的 <code>bins.&lt;k&gt;</code>，候选外的路径桥侧拒绝）。</div>
+          <div class="mcp-bar" id="cliScanBar" hidden></div>
+          <div id="cliScanList" hidden></div>
+          <div class="ctbl-wrap" style="max-height:none">
+            <table class="ctbl">
+              <thead><tr><th scope="col">CLI</th><th scope="col">状态</th><th scope="col">登录身份 / 有效期</th><th scope="col">检测时间 · 耗时</th><th scope="col">失效修复</th></tr></thead>
+              <tbody id="cliBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="ppanel" data-panel="mcp">
+          <div class="sec-h">
+            <h3>MCP 连接器<span class="ti" tabindex="0" aria-label="MCP 连接器说明" data-tip-html="#tip-h-mcp"></span></h3>
+            <div class="sec-act"><span class="hint" id="mcpMeta"></span><button type="button" class="btn sm" data-recheck="mcp">重新检测</button><button type="button" class="btn sm" id="mcpAdd">添加连接器</button></div>
+          </div>
+          <div id="tip-h-mcp" hidden>按 <b>Qoder 连接器</b>口径呈现本机 MCP：传输方式（STDIO / HTTP / SSE）、注册来源、工具数与握手结果（<code>initialize</code> → <code>tools/list</code>）。四处配置<b>互不一致是常态</b>——只有 <code>~/.qoder/settings.json</code> 对当前 Qoder 桌面宿主生效，只注册在别处的连接器标<b>「未加载」</b>（宿主根本不会起它），这类分歧本身就是健康信号。<b>凭据红线</b>：url 的 query 值、env 的值一律掩码后才上页面；写入只动 <code>mcpServers</code> 一个键、写前自动备份，改宿主配置还需 <code>config.json</code> 开 <code>mcp.hostWrite</code> 且页面二次确认。<b>未连接的连接器默认折叠</b>——网格只出已连接项，列表上方工具条可<b>展开未连接</b>或按名称 / 命令 / 地址 / 备注<b>搜索</b>；筛选与折叠叠加——未展开时只出已连接，点<b>展开未连接</b>看筛选范围内全部。点<b>来源卡</b>可筛选该来源登记的连接器——「Qoder 宿主」卡即<b>生效清单</b>，再点一次或工具条<b>清除筛选</b>还原。</div>
+          <div id="mcpSrcs"></div>
+          <div id="mcpAddPanel" hidden></div>
+          <div class="mcp-bar" id="mcpBar" hidden></div>
+          <div class="mcp-grid" id="mcpGrid"><div class="pf-note">加载中…</div></div>
+        </div>
+
+        <div class="ppanel fill active" data-panel="cookie">
+          <div class="sec-h">
+            <h3>会话与 Cookie 直连<span class="ti" tabindex="0" aria-label="会话与 Cookie 说明" data-tip-html="#tip-h-cookie"></span></h3>
+            <div class="sec-act"><a class="hint" href="profile.html#cookies">管理凭据 →</a><span class="hint" id="cookieMeta"></span><button type="button" class="btn sm primary" id="cookieRenew" hidden>续期并复检</button><button type="button" class="btn sm" data-recheck="cookie">重新检测</button></div>
+          </div>
+          <div id="tip-h-cookie" hidden>顶部会话卡＝<b>当前账号与共享 OA 登录态状态</b>：本地桥在线取个人中心最近校验、离线取上次判活结果，<b>谁新用谁</b>（结论相反时按时间取新）；下方为逐平台判活。内网平台<b>共用一份 OA 登录态</b>：只存一份、只校验一次身份，取数时对其下所有平台生效。判活由 <code>tools/gen_sysstatus.py</code> 执行——Cookie 只在 Python 侧内存拼请求头，<b>Node 与页面全程不碰 Cookie</b>，只落条数与域名。会话失效表现为跳 SSO 或返回 HTML 拦截页，<b>浏览器打开对应平台一次即续期</b>。本地桥在线时可点<b>「续期并复检」</b>：一次性打开全部过期平台的入口（只开 <code>config/platforms.json</code> 登记的 https 地址，不接受自定义链接），SSO 静默续期后自动重跑本页判活。平台清单与判活规格在 <code>config/platforms.json</code>。<b>接入管理</b>：cookie 库里的内网域自动扫描发现（<code>security.cookieDomains</code> 父域下全部 host，只记条数）；已登记平台默认开启，扫描发现的新域默认关闭、<b>默认隐藏</b>——展开可开启（按「页面可达且不跳 SSO」判活）或关闭，开关持久化在 <code>config.json</code> 的 <code>integrations.cookie</code>。</div>
+          <div class="card sess-grid" id="sessWrap"><div class="pf-note">加载中…</div></div>
+          <div class="mcp-bar" id="cookieScanBar" hidden></div>
+          <div id="cookieScanList" hidden></div>
+          <div class="ctbl-wrap" style="max-height:none">
+            <table class="ctbl">
+              <thead><tr><th scope="col">平台</th><th scope="col">状态</th><th scope="col">详情</th><th scope="col">覆盖能力</th><th scope="col">检测时间</th><th scope="col">续期</th></tr></thead>
+              <tbody id="cookieBody"></tbody>
+            </table>
+          </div>
+          <div class="pf-note" id="cookieMsg" hidden></div>
+        </div>
+
+        <div class="ppanel" data-panel="agents">
+          <div class="sec-h">
+            <h3>Agent 应用<span class="ti" tabindex="0" aria-label="Agent 应用说明" data-tip-html="#tip-h-agents"></span></h3>
+            <div class="sec-act"><span class="hint" id="agMeta"></span><button type="button" class="btn sm" data-recheck="agents">重新检测</button></div>
+          </div>
+          <div id="tip-h-agents" hidden>自动扫描本机<b>编码 / 协同智能体</b>（QoderCLI、QoderWake、Claude Code、Codex、OpenCode、OpenClaw、WorkBuddy、Gemini CLI、Qwen Code 等市面主流）：bin 沿 PATH ＋ 工作台补充目录解析，配置目录（<code>~/.codex</code>、<code>~/.openclaw</code> 一类特征）作为旁证——bin 不在 PATH 但目录在也算「本机在用」。注册表在 <code>assets/models/datasource-model.js</code> 的 <code>AGENT_APPS</code>，扫描由 <code>scripts/lib/scan.js</code> 执行，只探存在与版本号（<code>--version</code> 类只读参数），不碰登录态与凭据。工作台当前已接入的（QoderCLI AI 通道 / QoderWake 本地 Agent）默认开启；扫描发现的其他项<b>默认关闭、默认隐藏</b>——展开「未接入」可开启或关闭单项，开关持久化在 <code>~/.open-workbench/config.json</code> 的 <code>integrations.agent</code>。</div>
+          <div class="mcp-bar" id="agScanBar" hidden></div>
+          <div class="mcp-grid" id="agGrid"><div class="pf-note">加载中…</div></div>
+        </div>
+
+        <div class="ppanel" data-panel="skills">
+          <div class="sec-h">
+            <h3>本地技能<span class="ti" tabindex="0" aria-label="本地技能说明" data-tip-html="#tip-h-skills"></span></h3>
+            <div class="sec-act"><a class="hint" href="settings.html#prompts">提示词管理 →</a><span class="hint" id="skMeta"></span><button type="button" class="btn sm" data-recheck="skills">重新扫描</button></div>
+          </div>
+          <div id="tip-h-skills" hidden>自动扫描本机已安装的 <b>Agent 技能（Skill）</b>，口径与 MCP 连接器同构：<b>来源</b>（Qoder 用户技能 / Qoder 插件 / QoderWork 自定义插件 / 已停用内置 / 本工作台自带）、<b>是否生效</b>（插件技能要宿主 <code>enabledPlugins</code> 开着才算）、<b>状态</b>（正常 / frontmatter 不完整 / 软链断裂 / 已停用）、<b>能否复用</b>。注册表在 <code>assets/models/datasource-model.js</code> 的 <code>SKILL_SOURCES</code>，扫描由 <code>scripts/lib/skills.js</code> 执行。<b>「可复用」是这里的重点</b>：工作台的 AI 调用走 QoderCLI headless，放开技能时只给 <code>Skill</code> 一个工具（Bash / Read / Write 仍全禁），因此<b>只有纯提示词技能真能被复用</b>——带 <code>scripts/</code> 或 <code>references/</code> 的技能加载后读不到自己的附属文件，标为「需工具」。<b>红线</b>：只读目录与 <code>SKILL.md</code> 的 frontmatter，不启用不停用、不执行技能内任何脚本、不碰凭据。技能正文会被整篇注入上下文，故卡片上标了体积。</div>
+          <div id="skSrcs"></div>
+          <div class="mcp-bar" id="skBar" hidden></div>
+          <div class="mcp-grid" id="skGrid"><div class="pf-note">加载中…</div></div>
+        </div>
+
+        <div class="ppanel" data-panel="host">
+          <div class="sec-h"><h3>凭据托管<span class="ti" tabindex="0" aria-label="凭据托管说明" data-tip="凭据值不入页面 · credctl 管理"></span></h3></div>
+          <div class="grid" style="grid-template-columns:repeat(2,1fr)" id="hostGrid"></div>
+        </div>
+
+        <div id="healthNote" hidden></div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script src="../assets/models/datasource-model.js"></script>
+<script src="../assets/models/demo-model.js"></script>
+<script src="../assets/components/demo-mode.js"></script>
+<script src="../assets/i18n.js"></script>
+<script src="../assets/components/core.js"></script>
+<script src="../assets/pages/health.js"></script>
+</body>
+</html>

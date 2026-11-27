@@ -1,0 +1,5 @@
+// Open Workbench · 演示模式全站脱敏词典（模板；真实文件由 scripts/lib/demo_alias.js 在 refresh 末尾生成，含真实客户名不入 git）
+// entities：每项是「同一家企业的各种叫法」数组（短名 / 法人全称 / CRM 名 / 派生简称），共用一个别名编号
+// projects：项目名（商务项目 / 报备诉求），≥8 字才收，通用产品词（续费 / 数据库）不入典
+// 缺失时 core.js 退回按本页已加载快照现收，词典会偏小 → 快照稀疏的页面可能漏名
+window.__DEMO_ALIAS__={"generatedAt":"","entities":[],"projects":[]};

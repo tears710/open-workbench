@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "历史工作分类",
+  "description": "历史工作全生命周期的分类、阶段与客户分布；未刷新时数组允许为空。",
+  "type": "object",
+  "required": ["_fetchedAt", "source", "modelVersion", "total", "range", "categories", "stages", "rows"],
+  "properties": {
+    "_fetchedAt": { "type": "string" },
+    "source": { "type": "string" },
+    "modelVersion": { "type": "string" },
+    "total": { "type": "number" },
+    "range": { "type": "array", "items": { "type": "string" } },
+    "categories": { "type": "array", "items": { "type": ["string", "object"] } },
+    "stages": { "type": "object" },
+    "repeat": { "type": "array", "items": { "type": "object" } },
+    "customers": { "type": "array", "items": { "type": ["string", "object"] } },
+    "rows": { "type": "array", "items": { "type": "object" } }
+  }
+}

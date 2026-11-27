@@ -1,0 +1,7 @@
+{
+ "$comment": "个人客户映射模板。复制为 tools/cust_map.json 后填入你要拉画像的客户（profiles_fetch.py 自动读取）。此文件为个人数据，不入仓库。",
+ "custs": [
+  { "short": "客户简称（用于展示）", "name": "客户池 pool_records.json 中的实体全名" },
+  { "short": "示例A", "name": "示例A科技有限公司" }
+ ]
+}

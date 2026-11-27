@@ -1,0 +1,11 @@
+{
+  "silenceMin": 10,
+  "pollSec": 45,
+  "ai": true,
+  "maxItems": 500,
+  "aiBatch": 12,
+  "watchDirs": ["docs"],
+  "obsidianVaults": [],
+  "obsidianDays": 7,
+  "exclude": []
+}

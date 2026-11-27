@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "解决方案案例库",
+  "description": "Code / OSS / 本地视频案例合并后的统一卡片数据；未配置时 cases 允许为空。",
+  "type": "object",
+  "required": ["fetchedAt", "status", "note", "sources", "cases"],
+  "properties": {
+    "fetchedAt": { "type": "string" },
+    "status": { "type": "string" },
+    "note": { "type": "string" },
+    "sources": {
+      "type": "object",
+      "required": ["code", "oss", "codeup", "videos"],
+      "properties": {
+        "code": { "type": "object" },
+        "oss": { "type": "object" },
+        "codeup": { "type": "object" },
+        "videos": { "type": "object" }
+      },
+      "additionalProperties": { "type": "object" }
+    },
+    "total": { "type": "number" },
+    "videos": { "type": "object" },
+    "stats": { "type": "object" },
+    "cases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "title", "type", "srcs"],
+        "properties": {
+          "id": { "type": "string" },
+          "title": { "type": "string" },
+          "type": { "type": "string" },
+          "srcs": { "type": "array", "items": { "type": "string" } },
+          "cust": { "type": "string" },
+          "pageCount": { "type": "number" },
+          "links": { "type": "array", "items": { "type": "object" } }
+        }
+      }
+    }
+  }
+}

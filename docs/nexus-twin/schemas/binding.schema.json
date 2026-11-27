@@ -1,0 +1,131 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nexus-twin.local/schemas/binding.schema.json",
+  "title": "Binding",
+  "description": "分身入驻：分身版本 × 会话 × 渠道 × 触发 × 模式 × 值班人 × 挂载子集。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "id", "workspaceId", "twinId", "twinVersion", "channel", "mode", "trigger", "oncall", "rateLimit", "mount", "identity", "status", "createdAt", "updatedAt"],
+  "properties": {
+    "schema": { "const": "nexus.binding/1" },
+    "id": { "type": "string", "pattern": "^bind_[0-9a-f]{24}$" },
+    "workspaceId": { "type": "string", "pattern": "^ws_[0-9a-z]{1,32}$" },
+    "twinId": { "type": "string", "pattern": "^twin_[0-9a-f]{24}$" },
+    "twinVersion": { "type": "string", "pattern": "^tv_[0-9a-f]{24}$" },
+    "channel": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "conversationId", "conversationType"],
+      "properties": {
+        "kind": { "type": "string", "enum": ["dingtalk", "feishu", "wechat", "email", "webhook"] },
+        "conversationId": { "type": "string", "minLength": 1, "maxLength": 256 },
+        "conversationName": { "type": "string", "maxLength": 256 },
+        "conversationType": { "type": "string", "enum": ["group", "private"] },
+        "isExternal": { "type": "boolean", "default": true },
+        "accountId": { "type": "string", "maxLength": 128 }
+      }
+    },
+    "customerKeys": {
+      "type": "array",
+      "items": { "type": "string", "maxLength": 128 },
+      "uniqueItems": true
+    },
+    "mode": { "type": "string", "enum": ["draft", "auto", "silent"] },
+    "trigger": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type"],
+      "properties": {
+        "type": { "type": "string", "enum": ["mention", "keyword", "all"] },
+        "keywords": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1, "maxLength": 32 },
+          "maxItems": 50,
+          "uniqueItems": true
+        },
+        "cooldownSec": { "type": "integer", "minimum": 0, "maximum": 3600, "default": 60 },
+        "minConfidence": { "type": "number", "minimum": 0, "maximum": 1, "default": 0.65 }
+      }
+    },
+    "oncall": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["userId", "timezone"],
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128 },
+        "backupUserId": { "type": ["string", "null"], "maxLength": 128 },
+        "quietHours": { "type": "string", "pattern": "^([01]\\d|2[0-3]):[0-5]\\d-([01]\\d|2[0-3]):[0-5]\\d$" },
+        "timezone": { "type": "string", "maxLength": 64, "default": "Asia/Shanghai" }
+      }
+    },
+    "rateLimit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["perHour"],
+      "properties": {
+        "perHour": { "type": "integer", "minimum": 0, "maximum": 200, "default": 10 },
+        "maxReplyChars": { "type": "integer", "minimum": 50, "maximum": 8000, "default": 1200 },
+        "mergeWindowSec": { "type": "integer", "minimum": 0, "maximum": 300, "default": 8 }
+      }
+    },
+    "mount": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mountId", "items", "configHash"],
+      "properties": {
+        "mountId": { "type": "string", "pattern": "^mnt_[0-9a-f]{24}$" },
+        "items": {
+          "type": "array",
+          "maxItems": 500,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["kind", "ref", "dataClass", "mountMode"],
+            "properties": {
+              "contextItemId": { "type": ["string", "null"], "pattern": "^ci_[0-9a-f]{24}$" },
+              "kind": {
+                "type": "string",
+                "enum": ["fact", "kb", "case", "group", "persona", "evidence", "tool", "skill"]
+              },
+              "ref": { "type": "string", "minLength": 1, "maxLength": 512 },
+              "dataClass": { "type": "string", "enum": ["public", "internal", "personal"] },
+              "mountMode": { "type": "string", "enum": ["materialize", "live"] },
+              "scope": {
+                "type": "object",
+                "additionalProperties": { "type": "string", "maxLength": 512 }
+              },
+              "effectiveFrom": { "type": ["string", "null"], "format": "date-time" },
+              "effectiveTo": { "type": ["string", "null"], "format": "date-time" },
+              "revokedAt": { "type": ["string", "null"], "format": "date-time" }
+            }
+          }
+        },
+        "configHash": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+      }
+    },
+    "identity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mode", "aiMarker"],
+      "properties": {
+        "mode": { "type": "string", "enum": ["bot", "self"] },
+        "aiMarker": { "const": true },
+        "displayName": { "type": "string", "maxLength": 64 }
+      }
+    },
+    "status": {
+      "type": "string",
+      "enum": ["pending_auth", "active", "paused", "left"]
+    },
+    "health": {
+      "type": "string",
+      "enum": ["healthy", "degraded", "blocked", "unknown"],
+      "default": "unknown"
+    },
+    "disabledReason": { "type": ["string", "null"], "maxLength": 256 },
+    "createdAt": { "type": "string", "format": "date-time" },
+    "updatedAt": { "type": "string", "format": "date-time" },
+    "createdBy": { "type": "string", "maxLength": 128 },
+    "configHash": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+  }
+}

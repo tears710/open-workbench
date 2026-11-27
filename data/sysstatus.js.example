@@ -1,0 +1,2 @@
+// Open Workbench · 系统健康快照（模板；真实文件由 tools/gen_sysstatus.py 生成，仅状态/计数，无凭据）
+window.__SYS_STATUS__ = { "generatedAt": "" };

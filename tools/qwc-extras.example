@@ -1,0 +1,18 @@
+{
+  "_comment": "千问办公案例库的本机补充案例：官方弹药库 Excel 还没收录、但本机已有材料的案例。复制为 tools/qwc-extras.json（该文件不入库，含客户真名）。assets 的 path 相对 tools/qwc.json 的 root（也支持 ~ 与绝对路径），或给 name 按素材树反查；PDF 可加 page，预览走浏览器阅读器 #page 定位。kind 用 pdf / deck / html / transcript 等，与 assets/models/qwc-model.js 的 PRACTICE_ASSETS 对齐。",
+  "practices": [
+    {
+      "customer": "示例客户",
+      "title": "示例客户：一句话讲清这件事的收益",
+      "industry": "制造",
+      "date": "2026-09-28",
+      "pr": "",
+      "scenes": ["经营分析", "质量管理"],
+      "assets": {
+        "pdf": [{ "path": "../企业案例合集.pdf", "page": 8, "title": "企业案例合集 P8" }],
+        "deck": [{ "path": "../客户汇报材料.pptx", "title": "客户汇报材料" }],
+        "html": [{ "path": "~/Documents/示例目录/还原产物.html", "title": "还原产物" }]
+      }
+    }
+  ]
+}

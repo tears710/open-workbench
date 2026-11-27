@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Open Workbench · 两机快照同步（launchd LaunchAgent）模板
+
+  由 skill/scripts/install-remote.sh 替换 __TOKEN__ 后写入
+  ~/Library/LaunchAgents/com.open-workbench.sync.plist。
+
+  每 10 分钟执行一次 node tools/sync/snapshot_sync.js sync：
+  推送本机归属的快照、拉取对端归属的快照；内容未变时按 digest 跳过。
+  channel=auto 时 peer 可 SSH 走 LAN rsync，否则走 OSS 私有前缀。
+-->
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.open-workbench.sync</string>
+
+  <key>ProgramArguments</key>
+  <array>
+    <string>__NODE__</string>
+    <string>__ROOT__/tools/sync/snapshot_sync.js</string>
+    <string>sync</string>
+  </array>
+
+  <key>WorkingDirectory</key>
+  <string>__ROOT__</string>
+
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>HOME</key>
+    <string>__HOME__</string>
+    <key>OW_ROOT</key>
+    <string>__ROOT__</string>
+    <key>OW_HOME</key>
+    <string>__OWHOME__</string>
+    <key>PATH</key>
+    <string>__PATH__</string>
+    <key>LANG</key>
+    <string>zh_CN.UTF-8</string>
+  </dict>
+
+  <key>RunAtLoad</key>
+  <true/>
+
+  <key>StartInterval</key>
+  <integer>600</integer>
+
+  <key>ProcessType</key>
+  <string>Background</string>
+
+  <key>Nice</key>
+  <integer>10</integer>
+
+  <key>LowPriorityIO</key>
+  <true/>
+
+  <key>StandardOutPath</key>
+  <string>__LOGDIR__/sync.log</string>
+
+  <key>StandardErrorPath</key>
+  <string>__LOGDIR__/sync.err.log</string>
+</dict>
+</plist>

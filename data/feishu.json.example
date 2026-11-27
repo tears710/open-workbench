@@ -1,0 +1,19 @@
+{
+  "provider": "feishu",
+  "fetchedAt": null,
+  "me": { "name": "张三", "openId": "ou_example" },
+  "items": [
+    {
+      "id": "task_example_1",
+      "title": "示例：确认客户方案",
+      "detail": "本文件只做格式示例，复制为 data/feishu.json 后填入真实数据。",
+      "due": "2026-12-01",
+      "at": "2026-11-26T09:00:00+08:00",
+      "priority": "high",
+      "atMe": true,
+      "tags": ["飞书待办", "客户"],
+      "link": "https://example.feishu.cn/task/example",
+      "done": false
+    }
+  ]
+}

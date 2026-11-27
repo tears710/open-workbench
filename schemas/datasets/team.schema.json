@@ -1,0 +1,69 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "团队周报",
+  "description": "钉钉日志收件箱归一后的成员进展与 AI 判断；status=unconfigured 时允许空数组。",
+  "type": "object",
+  "required": ["_fetchedAt", "status", "days", "windowStart", "windowEnd", "stats", "people", "reports"],
+  "properties": {
+    "_fetchedAt": { "type": "string" },
+    "status": { "type": "string", "enum": ["ok", "degraded", "unconfigured"] },
+    "note": { "type": "string" },
+    "days": { "type": "number" },
+    "windowStart": { "type": "string" },
+    "windowEnd": { "type": "string" },
+    "stats": {
+      "type": "object",
+      "required": ["reports", "senders", "kinds", "detailFails", "aiMode"],
+      "properties": {
+        "reports": { "type": "number" },
+        "senders": { "type": "number" },
+        "kinds": { "type": "object" },
+        "detailFails": { "type": "number" },
+        "aiMode": { "type": "string" }
+      }
+    },
+    "people": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name"],
+        "properties": {
+          "name": { "type": "string" },
+          "dept": { "type": "string" },
+          "roles": { "type": "array", "items": { "type": "string" } },
+          "domain": { "type": "string" },
+          "cls": { "type": "string" },
+          "count": { "type": "number" },
+          "lastAt": { "type": "string" },
+          "reportIds": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    },
+    "reports": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "sender", "kind", "title", "at", "sections"],
+        "properties": {
+          "id": { "type": "string" },
+          "sender": { "type": "string" },
+          "dept": { "type": "string" },
+          "template": { "type": "string" },
+          "kind": { "type": "string", "enum": ["daily", "weekly", "other"] },
+          "title": { "type": "string" },
+          "at": { "type": "string" },
+          "sections": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["key", "value"],
+              "properties": { "key": { "type": "string" }, "value": { "type": "string" } }
+            }
+          },
+          "chars": { "type": "number" }
+        }
+      }
+    },
+    "_ai": { "type": ["object", "null"] }
+  }
+}

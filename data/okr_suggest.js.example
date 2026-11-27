@@ -1,0 +1,11 @@
+// Open Workbench · OKR AI 辅助建议模板（npm run okr-ai 生成 data/okr_suggest.js；个人产物不入库）
+// status ∈ ok | degraded（无有效建议）| unconfigured（缺 LLM Key）| error（调用失败 / 无 OKR 快照）
+// suggestions[].field ∈ o: title/desc/weight；kr: title/weight/targetValue/unit（与编辑层同枚举）
+window.__OKR_SUGGEST__ = {
+  "generatedAt": "2026-10-10T12:00:00",
+  "model": "qwen-plus",
+  "status": "unconfigured",
+  "baseSnapshotAt": "2026-10-10T11:00:00+08:00",
+  "note": "未配置 OW_LLM_API_KEY 或加密凭据 llm-api-key（npm run okr-ai 待配置后重跑）",
+  "suggestions": []
+};

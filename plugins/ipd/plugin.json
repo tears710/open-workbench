@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "id": "ipd",
+  "name": "AI×IPD 认知库",
+  "version": "1.0.0",
+  "minCore": "2.0.0",
+  "description": "IPD 整体认知（脉络 / 六阶段 / 双评审 / 词典 / 案例 / AI 切入地图）与体系架构图；页面内容源仍由核心 npm run ipd 从本机 tools/ipd.json 生成，随包只分发框架与样式。",
+  "publisher": "open-workbench",
+  "tags": ["知识", "IPD", "对客认知"],
+  "modules": [],
+  "pages": [
+    {
+      "id": "ipd",
+      "file": "ipd.html",
+      "entry": "pages/ipd.html",
+      "t": "AI×IPD 认知库",
+      "ico": "⏳",
+      "module": "knowledge",
+      "requires": []
+    }
+  ],
+  "data": [
+    { "name": "outline", "file": "data/outline.json" }
+  ]
+}

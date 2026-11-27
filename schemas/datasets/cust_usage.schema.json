@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "客户云资源用量",
+  "description": "七大件保有量按客户明细与同比 / 环比 / 趋势；未刷新时 rows 允许为空。",
+  "type": "object",
+  "required": ["fetchedAt", "dataDate", "expected", "captured", "partial", "byGc", "totals", "rows", "source"],
+  "properties": {
+    "fetchedAt": { "type": "string" },
+    "dataDate": { "type": "string" },
+    "expected": { "type": "number" },
+    "captured": { "type": "number" },
+    "partial": { "type": "boolean" },
+    "rounds": { "type": "number" },
+    "byGc": { "type": "object" },
+    "totals": { "type": "object" },
+    "source": {
+      "type": "object",
+      "required": ["dashboard", "table"],
+      "properties": {
+        "dashboard": { "type": "string" },
+        "table": { "type": "string" },
+        "url": { "type": "string" }
+      }
+    },
+    "rows": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["cid", "name", "gc"],
+        "properties": {
+          "cid": { "type": ["string", "number"] },
+          "name": { "type": "string" },
+          "gc": { "type": "string" },
+          "biz": { "type": "string" },
+          "area": { "type": "string" },
+          "ecs_vcpu": { "type": "number" },
+          "ecs_inst": { "type": "number" },
+          "oss_tb": { "type": "number" },
+          "net_cu": { "type": "number" },
+          "bw95": { "type": "number" },
+          "net_up": { "type": "number" },
+          "net_down": { "type": "number" },
+          "db_cpu": { "type": "number" },
+          "db_inst": { "type": "number" }
+        }
+      }
+    }
+  }
+}

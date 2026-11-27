@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; media-src 'self' data: blob: https:; connect-src 'self' http://127.0.0.1:* ws://127.0.0.1:* http://localhost:* ws://localhost:*; frame-src 'self' https:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>消息中心 · 个人本体工作台</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23ff6a00'/%3E%3Ctext x='32' y='42' text-anchor='middle' font-size='28' fill='white'%3ESA%3C/text%3E%3C/svg%3E" />
+<link rel="stylesheet" href="../assets/css/app.css" />
+<script src="../data/_site.js"></script>
+<script src="../data/_caps.js"></script>
+<script src="../data/health.js" onerror="window.__SA_HEALTH_ERR__=1"></script>
+<script src="../data/sysstatus.js" onerror="window.__SA_SYSSTATUS_ERR__=1"></script>
+<script src="../data/demo_alias.js" onerror="window.__DEMO_ALIAS_ERR__=1"></script>
+</head>
+<body data-page="msgcenter">
+<div class="app">
+  <aside class="side">
+    <div class="brand">
+      <div class="logo">本</div>
+      <div>
+        <h1>个人本体工作台</h1>
+        <p>Personal Ontology Workbench</p>
+      </div>
+    </div>
+    <nav class="nav" id="nav"></nav>
+    <div class="side-foot sf-tip">
+      <span class="ti" tabindex="0" aria-label="站点说明" data-tip="数据由本地服务自动维护&#10;数据仅本机展示 · 对外转发前确认口径"></span>
+    </div>
+  </aside>
+
+  <div id="side-mask" aria-hidden="true"></div>
+
+  <main class="main">
+    <div class="topbar">
+      <div style="display:flex;align-items:center;gap:10px;min-width:0">
+        <button class="mbtn" id="mbtn" aria-label="打开导航" aria-expanded="false" title="导航">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h13"/></svg>
+        </button>
+        <h2 id="title">消息中心</h2>
+      </div>
+      <div class="meta">
+        <button class="kbtn" id="kbtn" aria-label="打开命令面板" title="命令面板（⌘K）">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          搜索<kbd>⌘K</kbd>
+        </button>
+        <button class="pill sdot" id="topHealth" title="系统健康明细">检测中</button>
+        <button class="pill sdot" id="topFresh" type="button" data-tip-html="#sa-fresh-tip" aria-label="数据新鲜度明细">数据 · —</button>
+      </div>
+    </div>
+
+    <div class="wrap">
+      <div class="lv-dock" id="rpDock" hidden></div>
+      <div class="pt-root" id="mcTabs">
+        <div class="ptabs">
+          <button type="button" class="tabbtn pt-tab" data-tab="reply">待回复</button>
+          <button type="button" class="tabbtn pt-tab" data-tab="inbox">消息明细</button>
+          <button type="button" class="tabbtn pt-tab" data-tab="history">草稿历史</button>
+        </div>
+        <div class="ppanel" data-panel="reply">
+      <section class="rp-sec" id="rpSec">
+        <p class="lead"><b>待回复</b><span class="ti" tabindex="0" aria-label="待回复说明" data-tip-html="#tip-rp-lead"></span></p>
+        <div id="tip-rp-lead" hidden>微信与钉钉的「谁在等我回」汇成一条收件流：微信取本机解密库的 <b>@我未回 / 单聊未回</b>，钉钉取当日活跃会话的 <b>未回条数</b>，按紧急度与时间排序（<b>同紧急度钉钉排前</b>）。<br><b>筛选</b>：按 <b>渠道 / 紧急度</b>、<b>时间范围</b>（今天 / 近 3 天 / 近 7 天，按对方最后发言）叠加过滤，搜索框只查会话名 / 客户 / 来源 / 原因，<b>不读消息正文</b>；计数随筛选实时更新。<br><b>打开</b>：钉钉有会话深链时直达客户端该会话，没有深链则<b>唤起钉钉客户端</b>（定位不到具体会话），都另给「站内」定位入口；微信没有公开的「定位到具体聊天」深链，<b>打开微信</b>只唤起客户端，站内页另给入口。<br>收件窗口只收 <b>群 @我 14 天 / 单聊 7 天</b>内的，更老的计入「更早的 N 条」，全量列表看<a href="wechat.html">微信页</a>与<a href="dingtalk.html">钉钉页</a>。<br><b>隐私口径</b>：候选清单只存会话名 / 时间 / 紧急度，<b>不存任何消息正文</b>；「✦ AI 建议回复」点开时才现取上下文，且<b>只走本机 QoderCLI</b>——正文不出本机、不落盘、不进日志，本机模型不可用时该功能整块隐藏而<b>不会</b>改走云端。<br><b>上下文增强</b>：拟稿前自动按会话关联<b>客户画像</b>与<b>客户组织架构</b>（<a href="settings.html#reply">设置页导入</a>），并从<b>本体知识图谱</b>给出「可求助人员」——知识库片段默认关闭，<a href="settings.html#reply">设置页</a>逐源开启后才会以会话名/客户名检索产品资料（查询词不含聊天正文）。模型建议需要支援时给出 @ 对象，勾选后发送时会在群里真 @（对方近期在群里发过言才寻得到址，否则只文本提及）。<br><b>发送分渠道</b>：<b>钉钉</b>可在你逐条确认后由本页直接发出（以你本人身份、消息保留钉钉「AI」角标，重复发送按会话指纹挡轮）；<b>微信没有任何自动发送通道</b>，只给一键复制与唤起客户端，粘贴与发送始终由你完成。<br><b>草稿回看</b>：生成过的建议存本机 <code>~/.open-workbench/reply-suggest.db</code>（0600、仓库外，只存建议与元数据、<b>不存对话正文</b>），桥重启后展开同一条直接取草稿不重复烧模型；本页「<a href="#" data-a="goto-history">草稿历史</a>」页签、命令行 <code>node scripts/replyhist.js</code> 或桥 <code>GET /reply/history</code> 可本地读取。<b>发送审计</b>：真发出去的正文与投递结果记在同库 <code>send</code> 表（失败只记错误码），桥 <code>GET /reply/sends</code> 可本地核对。</div><!-- taste-skill-ignore: ✦ 为工作台全站 AI 记号（okr.js 同款），非 emoji -->
+
+        <div class="mc-top">
+          <div class="mc-stats" id="rpStats" aria-live="polite"></div>
+          <div class="mc-ops">
+            <button class="btn" id="rpRefresh" type="button">刷新</button>
+          </div>
+        </div>
+
+        <div class="mc-filter rp-filter">
+          <div class="seg" id="rpFilter" role="group" aria-label="按渠道 / 紧急度筛选待回复"></div>
+          <div class="adv-row" id="rpAdv">
+            <div class="seg" id="rpTime" role="group" aria-label="按时间范围筛选待回复"></div>
+          </div>
+          <button class="chip" id="rpAdvTg" type="button" aria-expanded="false" aria-controls="rpAdv">筛选 ▾</button>
+          <input class="ct-search" id="rpQ" type="search" placeholder="搜索会话 / 客户 / 来源…" aria-label="搜索待回复（只搜会话名与原因，不读消息正文）" autocomplete="off" />
+        </div>
+
+        <div class="card pad">
+          <div class="note" id="rpFlash" hidden></div>
+          <div class="rp-list" id="rpList"><div class="mc-empty">加载中…</div></div>
+          <div class="mc-more" id="rpMore" hidden>
+            <button class="btn" id="rpMoreBtn" type="button">显示更多</button>
+            <span class="mc-more-t" id="rpMoreT"></span>
+          </div>
+        </div>
+      </section>
+        </div>
+        <div class="ppanel" data-panel="inbox">
+      <section>
+        <p class="lead"><b>消息明细管理</b><span class="ti" tabindex="0" aria-label="消息明细说明" data-tip-html="#tip-mc-lead"></span></p>
+        <div id="tip-mc-lead" hidden>本地桥消息中心（铃铛）的全量明细页：收件箱不设条数上限，按类型 / 已读状态 / 时间范围 / 关键词筛选过滤，支持单条标已读、还原未读与全部已读。<br>「打开钉钉」直接唤起 <b>阿里钉客户端里的该会话</b>：会话深链由桥按消息 id 现查附上（数值 cid <b>不写进收件箱</b>）；没解析出深链的钉钉消息仍给「打开钉钉」拉起客户端（定位不到具体会话）+「站内」定位。微信消息给「打开微信」（只唤起客户端）与站内页。<br><b>AI 建议回复</b>：能关联到「待回复」候选的消息（待回复通知、或桥按 convId 对上的钉钉条目）会多一个入口，点开自动切到「待回复」并展开该会话按需生成（<b>只走本机 QoderCLI</b>，正文不出本机）；候选已过期时按提示到待回复清单查找。<br>数据源 <b>data/notifications/inbox.json</b>（桥侧唯一写者）：页内铃铛、页外分发（钉钉单聊 / AI 表格）与提醒共用同一收件箱；本页只动已读位，不删消息。<br>消息含客户名与会话标题，属个人数据：<b>不落仓库、不进 git</b>，不需要本地桥之外的任何网络访问。</div>
+
+        <div class="mc-top">
+          <div class="mc-stats" id="mcStats" aria-live="polite"></div>
+          <div class="mc-ops">
+            <button class="btn" id="mcRefresh" type="button">刷新</button>
+            <button class="btn primary" id="mcReadAll" type="button">全部已读</button>
+          </div>
+        </div>
+
+        <div class="card pad" id="mcRoot">
+          <div id="mcOffline" hidden></div>
+          <div id="mcBody">
+            <div class="note" id="mcFlash" hidden></div>
+            <div class="mc-filter">
+              <div class="seg" id="mcKind" role="group" aria-label="按类型筛选"></div>
+              <div class="adv-row" id="mcAdv">
+                <div class="seg" id="mcRead" role="group" aria-label="按已读状态筛选"></div>
+                <div class="seg" id="mcTime" role="group" aria-label="按时间范围筛选"></div>
+              </div>
+              <button class="chip" id="mcAdvTg" type="button" aria-expanded="false" aria-controls="mcAdv">筛选 ▾</button>
+              <input class="ct-search" id="mcQ" type="search" placeholder="搜索标题 / 摘要 / 来源…" aria-label="搜索消息" autocomplete="off" />
+            </div>
+            <div class="mc-list" id="mcList"><div class="mc-empty">加载中…</div></div>
+            <div class="mc-more" id="mcMore" hidden>
+              <button class="btn" id="mcMoreBtn" type="button">加载更早的消息</button>
+              <span class="mc-more-t" id="mcMoreT"></span>
+            </div>
+          </div>
+        </div>
+      </section>
+        </div>
+        <div class="ppanel" data-panel="history">
+      <section>
+        <p class="lead"><b>AI 建议草稿历史</b><span class="ti" tabindex="0" aria-label="草稿历史说明" data-tip-html="#tip-hs-lead"></span></p>
+        <div id="tip-hs-lead" hidden>生成过的每条「✦ AI 建议回复」都自动存进本机 <code>~/.open-workbench/reply-suggest.db</code>（0600、仓库外），同一会话「换一个」会留下多行历史，这里按时间倒序回看。<br>库里只存<b>建议正文与元数据</b>（语气 / 理由 / 耗时），<b>不存对话上下文与消息正文</b>；命令行 <code>node scripts/replyhist.js</code>、桥 <code>GET /reply/history</code> 可本地读取。真发出去的正文与投递结果在 <code>send</code> 表（桥 <code>GET /reply/sends</code>）。上限 1000 行，超出裁最旧。</div>
+
+        <div class="mc-top">
+          <div class="mc-stats" id="hsStats" aria-live="polite"></div>
+          <div class="mc-ops">
+            <div class="seg" id="hsFilter" role="group" aria-label="草稿渠道筛选"></div>
+            <button class="btn" id="hsRefresh" type="button">刷新</button>
+          </div>
+        </div>
+
+        <div class="card pad">
+          <div class="note" id="hsFlash" hidden></div>
+          <div class="mc-list" id="hsList"><div class="mc-empty">加载中…</div></div>
+          <div class="mc-more" id="hsMore" hidden>
+            <button class="btn" id="hsMoreBtn" type="button">加载更早的草稿</button>
+            <span class="mc-more-t" id="hsMoreT"></span>
+          </div>
+        </div>
+      </section>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script src="../assets/models/datasource-model.js"></script>
+<script src="../assets/models/demo-model.js"></script>
+<script src="../assets/components/demo-mode.js"></script>
+<script src="../assets/i18n.js"></script>
+<script src="../assets/components/core.js"></script>
+<script src="../assets/models/atoms-model.js"></script>
+<script src="../assets/components/atoms.js"></script>
+<script src="../assets/pages/msgcenter.js"></script>
+</body>
+</html>

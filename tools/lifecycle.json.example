@@ -1,0 +1,41 @@
+{
+  "ppl": {
+    "viewId": 1,
+    "states": ["normal", "uncertified"],
+    "max": 500
+  },
+  "wake": {
+    "endpoints": [
+      { "id": "local", "t": "本地", "url": "auto" },
+      { "id": "ecs", "t": "ECS", "url": "", "cred": "" },
+      { "id": "macmini", "t": "MacMini", "url": "" }
+    ]
+  },
+  "obsidian": {
+    "vault": "",
+    "dirs": [],
+    "max": 200
+  },
+  "dingWiki": {
+    "spaces": [],
+    "max": 200
+  },
+  "crs": {
+    "days": 60,
+    "staleDays": 3,
+    "shrinkRatio": 0.5,
+    "detailUrl": "https://crs.example.com/ro/sfmResourceApprovalDetail?demandPlanId={id}&lang=zh"
+  },
+  "ops": {
+    "days": 7,
+    "maxMsgs": 300,
+    "groups": [
+      { "group": "<钉钉群名（精确匹配）>", "cust": "<客户短名>" }
+    ],
+    "llm": {
+      "baseUrl": "https://dashscope.aliyuncs.com/compatible-mode/v1",
+      "model": "qwen-plus",
+      "cred": "llm-api-key"
+    }
+  }
+}

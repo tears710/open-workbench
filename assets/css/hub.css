@@ -1,0 +1,53 @@
+/* 案例统一库（cases.html #/hub）：统一筛选与紧凑列表
+ * 卡片模式复用全站 .cs-grid / .cs-card 与各库自带样式（industry.css / qwc.css / intel.css），
+ * 这里只补统一视图自己的增量：紧凑列表行、口径/形态签的行内排布。 */
+
+/* 紧凑列表：一行一条，扫全库用 */
+.hb-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 4px;
+}
+.hb-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  padding: 9px 12px;
+  border: 1px solid var(--line, #e5e7eb);
+  border-radius: 10px;
+  background: var(--card, #fff);
+  cursor: pointer;
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+.hb-row:hover,
+.hb-row:focus-visible {
+  border-color: var(--brand, #2563eb);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--brand, #2563eb) 14%, transparent);
+  outline: none;
+}
+.hb-row .tag { flex: none; }
+.hb-src {
+  flex: none;
+  font-size: var(--fs-meta, 12px);
+  color: var(--ink-dim, #6b7280);
+  border: 1px dashed var(--line, #e5e7eb);
+  border-radius: 999px;
+  padding: 1px 8px;
+}
+.hb-t {
+  flex: 1 1 240px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-body, 14px);
+}
+.hb-c { flex: none; font-weight: 600; }
+.hb-i { flex: none; color: var(--ink-dim, #6b7280); font-size: var(--fs-meta, 12px); }
+.hb-d { flex: none; margin-left: auto; color: var(--ink-dim, #6b7280); font-size: var(--fs-meta, 12px); font-variant-numeric: tabular-nums; }
+
+@media (prefers-reduced-motion: reduce) {
+  .hb-row { transition: none; }
+}

@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Open Workbench · 远端服务（MacMini）常驻模板
+
+  由 skill/scripts/install-remote.sh 替换 __TOKEN__ 后写入
+  ~/Library/LaunchAgents/com.open-workbench.serve.plist，不要直接加载本模板。
+
+  serve.js 负责登录页/设备权限、静态托管，并把 /bridge/* 反代到本机 127.0.0.1:8765。
+  桥本身仍只 bind 回环，安全边界不变。
+-->
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.open-workbench.serve</string>
+
+  <key>ProgramArguments</key>
+  <array>
+    <string>__NODE__</string>
+    <string>__ROOT__/scripts/serve.js</string>
+  </array>
+
+  <key>WorkingDirectory</key>
+  <string>__ROOT__</string>
+
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>HOME</key>
+    <string>__HOME__</string>
+    <key>OW_ROOT</key>
+    <string>__ROOT__</string>
+    <key>OW_HOME</key>
+    <string>__OWHOME__</string>
+    <key>PATH</key>
+    <string>__PATH__</string>
+    <key>LANG</key>
+    <string>zh_CN.UTF-8</string>
+  </dict>
+
+  <key>RunAtLoad</key>
+  <true/>
+
+  <key>KeepAlive</key>
+  <dict>
+    <key>SuccessfulExit</key>
+    <false/>
+    <key>Crashed</key>
+    <true/>
+  </dict>
+
+  <key>ThrottleInterval</key>
+  <integer>30</integer>
+
+  <key>ProcessType</key>
+  <string>Background</string>
+
+  <key>Nice</key>
+  <integer>5</integer>
+
+  <key>StandardOutPath</key>
+  <string>__LOGDIR__/serve.log</string>
+
+  <key>StandardErrorPath</key>
+  <string>__LOGDIR__/serve.err.log</string>
+</dict>
+</plist>

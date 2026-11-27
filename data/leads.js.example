@@ -1,0 +1,2 @@
+// Open Workbench · 拓新雷达快照模板（真实文件由 npm run refresh -- --only leads 生成：钉钉 AI 表格「拓新企业清单」只读拉取，联系人字段只落布尔）
+window.__LEADS__ = {"_fetchedAt":"","status":"unconfigured","source":"dingtalk-aitable","tableName":"拓新企业清单","url":"","signalLatestAt":"","priorityProvinces":["北京","山东","河南","山西","河北"],"radarCmd":"","levels":["高","中高","中","低中","低","不适用"],"productLines":["MaaS","Qoder","千问办公","Agent 席位"],"counts":{"open":0,"openOut":0,"verify":0,"own":0,"taken":0,"other":0},"total":0,"rows":[]};

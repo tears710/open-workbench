@@ -1,0 +1,234 @@
+name: release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  # 构建多端产物并生成/签名清单；随后创建「草稿」发布，附件此时对外不可见
+  build:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.x'
+
+      - name: Verify tag matches package.json
+        id: meta
+        shell: bash
+        run: |
+          ver="$(node -p "require('./package.json').version")"
+          test "v$ver" = "$GITHUB_REF_NAME" || { echo "tag $GITHUB_REF_NAME != package.json $ver"; exit 1; }
+          echo "version=$ver" >> "$GITHUB_OUTPUT"
+
+      - name: Reuse previous manifest (keeps history of older versions)
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p dist
+          gh release download --pattern update-manifest.json --dir dist --clobber || true
+
+      - name: Prepare signing key
+        id: key
+        shell: bash
+        env:
+          SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
+        run: |
+          if [ -z "${SIGNING_KEY}" ]; then echo "signed=false" >> "$GITHUB_OUTPUT"; exit 0; fi
+          umask 077
+          key="$RUNNER_TEMP/update-key.pem"
+          printf '%s' "${SIGNING_KEY}" > "$key"
+          node -e "const c=require('crypto'),fs=require('fs');const k=c.createPrivateKey(fs.readFileSync(process.argv[1]));fs.writeFileSync(process.argv[2],c.createPublicKey(k).export({type:'spki',format:'pem'}))" "$key" "$RUNNER_TEMP/update-key.pub.pem"
+          echo "signed=true" >> "$GITHUB_OUTPUT"
+          echo "key=$key" >> "$GITHUB_OUTPUT"
+
+      - name: Build multi-end artifacts + manifest
+        shell: bash
+        env:
+          VERSION: ${{ github.ref_name }}
+          REPO: ${{ github.repository }}
+          SIGNED: ${{ steps.key.outputs.signed }}
+          KEY: ${{ steps.key.outputs.key }}
+        run: |
+          v="${VERSION#v}"
+          args=(build --version "$v" --out dist --artifacts full,site,skill,bridge
+                --desktop --base-url "https://github.com/$REPO/releases/download/$VERSION")
+          if [ "$SIGNED" = "true" ]; then args+=(--key "$KEY"); fi
+          node scripts/release.js "${args[@]}"
+          ls -l dist
+
+      - name: Verify local dist (gate 1)
+        shell: bash
+        env:
+          SIGNED: ${{ steps.key.outputs.signed }}
+          PUB: ${{ runner.temp }}/update-key.pub.pem
+        run: |
+          v="${GITHUB_REF_NAME#v}"
+          if [ "$SIGNED" = "true" ]; then
+            node scripts/release.js verify --dir dist --version "$v" --pubkey "$PUB"
+          else
+            node scripts/release.js verify --dir dist --version "$v"
+          fi
+
+      - name: Compose release notes
+        shell: bash
+        run: |
+          v="${GITHUB_REF_NAME#v}"
+          prev="$(git tag --sort=-v:refname --merged "$GITHUB_REF_NAME" | grep -v "^$GITHUB_REF_NAME$" | head -n1 || true)"
+          {
+            node scripts/release.js notes --version "$v"
+            echo ""
+            if [ -n "$prev" ]; then
+              echo "递交范围：[\`${prev}...${GITHUB_REF_NAME}\`](https://github.com/${{ github.repository }}/compare/${prev}...${GITHUB_REF_NAME})"
+              echo ""
+            fi
+            echo "### 本次校验"
+            echo ""
+            echo "- ✅ 多端产物构建（full / site / skill / bridge）"
+            echo "- ✅ 桌面安装包（macOS dmg/zip · Windows nsis/portable · Linux AppImage/deb）"
+            echo "- ✅ sha256 / size 复核"
+            if [ "${{ steps.key.outputs.signed }}" = "true" ]; then echo "- ✅ 清单 ed25519 签名校验"; fi
+            echo ""
+            echo "完整变更：[CHANGELOG.md](https://github.com/${{ github.repository }}/blob/main/CHANGELOG.md)"
+          } > "$RUNNER_TEMP/notes.md"
+
+      - name: Publish draft release (not yet visible)
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/* \
+            --draft \
+            --title "open-workbench $GITHUB_REF_NAME" \
+            --notes-file "$RUNNER_TEMP/notes.md"
+
+  # 桌面安装包：各平台并行构建后补传到同一草稿 Release，再进入整体门禁
+  desktop:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            name: mac
+            args: '--mac --arm64'
+            checksums: desktop-checksums-mac-arm64.txt
+          - os: windows-latest
+            name: win
+            args: '--win --x64'
+            checksums: desktop-checksums-win-x64.txt
+          - os: ubuntu-latest
+            name: linux
+            args: '--linux --x64'
+            checksums: desktop-checksums-linux-x64.txt
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.x'
+
+      - name: Build installer
+        shell: bash
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+          CSC_LINK: ${{ secrets.CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ secrets.CSC_KEY_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: node scripts/desktop.js build ${{ matrix.args }} --out dist/desktop
+
+      - name: Build macOS x64 (Apple Silicon runner cross-build)
+        if: matrix.name == 'mac'
+        shell: bash
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+          CSC_LINK: ${{ secrets.CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ secrets.CSC_KEY_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: node scripts/desktop.js build --mac --x64 --out dist/desktop
+
+      - name: Verify checksums
+        shell: bash
+        run: node scripts/desktop.js verify --out dist/desktop --checksums "${{ matrix.checksums }}"
+
+      - name: Upload to draft release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          shopt -s nullglob
+          files=(dist/desktop/*.dmg dist/desktop/*.zip dist/desktop/*.exe dist/desktop/*.AppImage dist/desktop/*.deb "dist/desktop/${{ matrix.checksums }}")
+          if [ -f dist/desktop/desktop-checksums-mac-x64.txt ]; then files+=(dist/desktop/desktop-checksums-mac-x64.txt); fi
+          test ${#files[@]} -gt 0 || { echo "没有可上传的安装包"; exit 1; }
+          gh release upload "$GITHUB_REF_NAME" "${files[@]}" --clobber
+          ls -lh dist/desktop
+
+  # 门禁 2：从 GitHub 草稿附件重新下载，按清单逐项复核实际发布的字节
+  verify-release:
+    needs: [build, desktop]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.x'
+
+      - name: Download draft assets
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download "$GITHUB_REF_NAME" --dir published
+
+      - name: Verify published bytes against manifest
+        shell: bash
+        env:
+          SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
+        run: |
+          v="${GITHUB_REF_NAME#v}"
+          ls -l published
+          for name in "open-workbench-$v.tar.gz" "open-workbench-site-$v.tar.gz" \
+                      "open-workbench-skill-$v.tar.gz" "open-workbench-bridge-$v.tar.gz" \
+                      "open-workbench-desktop-$v-mac-arm64.dmg" "open-workbench-desktop-$v-mac-arm64.zip" \
+                      "open-workbench-desktop-$v-mac-x64.dmg" "open-workbench-desktop-$v-mac-x64.zip" \
+                      "open-workbench-desktop-$v-win-x64.exe" "open-workbench-desktop-$v-win-x64-portable.exe" \
+                      "open-workbench-desktop-$v-linux-x86_64.AppImage" "open-workbench-desktop-$v-linux-amd64.deb" \
+                      checksums.txt update-manifest.json; do
+            test -f "published/$name" || { echo "缺少发布物：$name"; exit 1; }
+          done
+          for f in published/desktop-checksums-*.txt; do
+            node scripts/desktop.js verify --out published --checksums "$(basename "$f")"
+          done
+          if [ -n "${SIGNING_KEY}" ]; then
+            umask 077
+            printf '%s' "${SIGNING_KEY}" > "$RUNNER_TEMP/k.pem"
+            node -e "const c=require('crypto'),fs=require('fs');const k=c.createPrivateKey(fs.readFileSync(process.argv[1]));fs.writeFileSync(process.argv[2],c.createPublicKey(k).export({type:'spki',format:'pem'}))" "$RUNNER_TEMP/k.pem" "$RUNNER_TEMP/k.pub.pem"
+            node scripts/release.js verify --dir published --version "$v" --pubkey "$RUNNER_TEMP/k.pub.pem"
+          else
+            node scripts/release.js verify --dir published --version "$v"
+          fi
+
+  # 门禁全部通过后才让用户可见（草稿 → 正式）
+  publish-release:
+    needs: [build, verify-release]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Publish the verified draft
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release edit "$GITHUB_REF_NAME" --draft=false
+          echo "Published $GITHUB_REF_NAME"

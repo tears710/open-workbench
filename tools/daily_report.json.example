@@ -1,0 +1,34 @@
+{
+  "baseId": "",
+  "tableId": "",
+  "baseName": "占位：AI 表格所在知识库名",
+  "tableName": "日报记录",
+  "fields": {
+    "topic": { "id": "", "name": "日报主题", "type": "text" },
+    "dept": { "id": "", "name": "所属部门", "type": "singleSelect" },
+    "workStatus": { "id": "", "name": "工作状态", "type": "singleSelect" },
+    "date": { "id": "", "name": "日报日期", "type": "date" },
+    "followup": { "id": "", "name": "关键阶段目标跟进", "type": "text" },
+    "opportunity": { "id": "", "name": "新方案/新商机拓展", "type": "text" },
+    "risk": { "id": "", "name": "重大问题/风险", "type": "text" },
+    "other": { "id": "", "name": "其他（思考/竞对等）", "type": "text" }
+  },
+  "oa": { "templateName": "" },
+  "weekly": {
+    "folderId": "占位：钉钉文档空间「双周报」文件夹 nodeId（打开文件夹链接 /i/nodes/ 后一段）",
+    "workspaceId": "占位：该文件夹所在知识库 workspaceId",
+    "note": "周报 Tab 的历史双周报目录与正文预览（只读，可整段删除=隐藏周报 Tab 数据）"
+  },
+  "remote": {
+    "host": "root@你的ECS公网地址",
+    "key": "~/.ssh/your-key.pem",
+    "bin": "~/.qoderwake/bin/qoderwake",
+    "wakerId": "",
+    "timeoutMs": 60000,
+    "jobs": {
+      "draft": { "trigger": "", "name": "日报初稿" },
+      "submit": { "trigger": "", "name": "日报提交" },
+      "weekly": { "trigger": "", "name": "双周报" }
+    }
+  }
+}

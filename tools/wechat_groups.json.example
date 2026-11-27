@@ -1,0 +1,6 @@
+{
+  "$comment": "微信群 → 客户人工绑定模板。复制为 tools/wechat_groups.json 后填写；此文件为个人数据，不入仓库。bindings 的键是 chatroom id（形如 12345678901@chatroom，取自微信办公页群行的「ID」或 data/wechat.json 的 groups[].id）；custKeys 用 tools/cust_map.json 里的客户简称，可多个。人工绑定优先于群名自动推断，命中后 customerStatus=confirmed；留空即回落到自动推断（matched/pending）。",
+  "bindings": {
+    "12345678901@chatroom": { "custKeys": ["示例客户"], "note": "项目群：客户 + 集成商 + 我方" }
+  }
+}

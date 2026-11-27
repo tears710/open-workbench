@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "三类健康快照",
+  "description": "scripts/lib/health.js 产出；只含状态与计数，不含凭据。",
+  "type": "object",
+  "required": ["generatedAt", "groups", "cli", "mcp", "cookie", "counts"],
+  "properties": {
+    "generatedAt": { "type": "string" },
+    "groups": { "type": "array", "items": { "type": "object" } },
+    "cli": { "type": "array", "items": { "type": "object" } },
+    "mcp": {
+      "type": "object",
+      "required": ["sources", "servers", "summary"],
+      "properties": {
+        "sources": { "type": "array", "items": { "type": "object" } },
+        "servers": { "type": "array", "items": { "type": "object" } },
+        "summary": { "type": "object" }
+      }
+    },
+    "cookie": {
+      "type": "object",
+      "required": ["status", "platforms"],
+      "properties": {
+        "status": { "type": "string" },
+        "platforms": { "type": "array", "items": { "type": "object" } }
+      }
+    },
+    "counts": { "type": "object" }
+  }
+}

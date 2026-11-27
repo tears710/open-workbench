@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "baseId": "",
+  "baseName": "Open Workbench数据",
+  "tables": {
+    "customers": { "id": "", "name": "客户主数据", "fields": {} },
+    "customerAliases": { "id": "", "name": "客户标识映射", "fields": {} },
+    "customerMetrics": { "id": "", "name": "客户经营快照_FY27", "fields": {} },
+    "ppl": { "id": "", "name": "商务项目", "fields": {} }
+  }
+}

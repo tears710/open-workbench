@@ -1,0 +1,7 @@
+// Open Workbench · 数字分身脱敏元数据快照（模板；真实文件由本地桥在变更后生成，不入库）
+window.__TWINS__ = {
+  "generatedAt": "",
+  "note": "脱敏元数据快照：不含问答正文、挂载明细、群名与凭据",
+  "twins": [],
+  "groupCount": 0
+};
