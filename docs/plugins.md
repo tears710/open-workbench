@@ -71,7 +71,10 @@ v1 明确不做：插件执行任意 Node 代码、注册桥路由、访问凭�
   ],
   "data": [
     { "name": "outline", "file": "data/outline.json" }
-  ]
+  ],
+  "digest": "（可选）除 plugin.json 外整包文件的 sha256",
+  "keyId": "（可选）签名公钥 id，与 signature 成对出现",
+  "signature": "（可选）对去掉 signature 的清单字节的 ed25519 签名（base64）"
 }
 ```
 
@@ -87,6 +90,10 @@ v1 明确不做：插件执行任意 Node 代码、注册桥路由、访问凭�
   `file` 必须是 `data/` 下的 `.json` 或 `.js`，禁止 `..` 与绝对路径；文件须存在且 ≤ 1MB。
   这是 v1 的权限面：**只有声明的数据集能被页面读到**，其余包内文件不经数据面暴露。
 - 单包页面上限 20，页面 id / 模块 id 不得重复；数据集上限 20。
+- `digest`（可选）：64 位小写十六进制 sha256，覆盖**除 `plugin.json` 外**的整包文件；
+  清单包含它会造成自引用，因此排除。`keyId`（可选）1–64 位字母数字或 `.` `_` `-`；
+  `signature`（可选）base64，签的是去掉 `signature` 字段后的清单 JSON 字节（与升级清单同一口径）。
+  带 `signature` 必须同时带 `keyId`。
 
 ## 4. 安装、升级、启停、卸载
 
@@ -103,13 +110,40 @@ v1 明确不做：插件执行任意 Node 代码、注册桥路由、访问凭�
 
 ```
 npm run plugins -- list [--json]          # 市场 + 安装态概览
-npm run plugins -- validate [<id>]        # 校验清单与页面/数据集文件
-npm run plugins -- install <id> [--force] [--dry-run]
+npm run plugins -- validate [<id>]        # 校验清单、页面/数据集文件与签名状态
+npm run plugins -- install <id> [--force] [--dry-run] [--require-signature]
 npm run plugins -- enable|disable <id>
 npm run plugins -- uninstall <id>         # 移入 .trash，可人工还原
+
+npm run plugins -- keygen [--key-id <id>] [--out <dir>]   # 生成 ed25519 密钥对
+npm run plugins -- sign <id> --key <私钥.pem> [--key-id <id>]
+npm run plugins -- verify [<id>] [--key <公钥.pem>] [--json]
+npm run plugins -- trust list
+npm run plugins -- trust add --key <公钥.pem> [--key-id <id>] [--publisher <name>]
+npm run plugins -- trust remove <keyId>
+npm run plugins -- trust require on|off
 ```
 
 `--home` / `--root` 可覆盖安装目录与市场目录（测试、多实例）；`open-workbench plugins ...` 等价。
+
+### 4.1 签名与信任链（v1）
+
+签名解决「包从哪来、被谁改过」两个问题，不改变 v1 的代码执行边界（仍然不执行插件代码）。
+
+- **密钥**：`keygen` 生成 ed25519 对，默认落在 `<OW_HOME>/plugins/keys/<keyId>.private.pem`（0600）与
+  `<keyId>.public.pem`（0644）。私钥不入库、不随包分发；`keyId` 缺省取公钥 SHA-256 指纹前 16 位。
+- **签名**：`sign <id> --key <私钥>` 现算包摘要写入 `digest`，并用私钥签清单规范字节写入 `signature` + `keyId`。
+  签的是清单（含 `digest`），`digest` 覆盖除 `plugin.json` 外的所有文件——两者合起来覆盖整包。
+- **信任库**：`<OW_HOME>/plugins/trust.json`（0600），结构 `{ schema, require, keys: { <keyId>: { pem, publisher, addedAt } } }`。
+  `trust add` 校验公钥可解析；同一 `keyId` 不允许换公钥（先 remove）。
+- **安装门禁**（`install` 内、版本与改动检查之前）：
+  1. 清单不合法、摘要与包内容不符、签名无效、`keyId` 不受信任 → 一律拒绝；
+  2. `trust require on` 或单次 `--require-signature` 时，未签名包拒绝；
+  3. 默认（未强制）允许未签名包，市场列表标出「未签名 / 已签名·受信任 / 已签名·未受信任」与校验错误。
+- **安装指纹**：`.open-workbench.json` 增加 `packDigest` / `signed` / `trusted` / `keyId`，供审计与排障。
+- **一次性验签**：`verify <id> --key <公钥>` 用显式公钥验签，不写入信任库，适合临时核查分发包。
+- **未覆盖**：远端索引、平台内置公钥与撤销列表仍待平台证书（见[路线图](roadmap.md)）；
+  当前信任链是「用户显式信任某个公钥」的本地模型。
 
 ## 5. 运行时与托管
 
@@ -119,7 +153,8 @@ npm run plugins -- uninstall <id>         # 移入 .trash，可人工还原
 - 只读数据面（Extension API v1）：清单 `data[]` 声明的数据集走 `/plugin-data/<id>/<name>`，
   未声明的包内文件一律 404；仅 `.json` / `.js`、单文件 ≤ 1MB、安装/启停/卸载即生效。
   页面里 `<script src="/plugin-data/<id>/<name>">` 或 `fetch(...)` 均可，响应带 `nosniff`。
-  已启用包的数据集同时进入 MCP `sa_collections`（`kind=plugin`），外部 Agent 可先发现再经同一路径读取。
+  已启用包的数据集同时进入 MCP `sa_collections`（`kind=plugin`），并带安装时的签名来源
+  （`signed` / `trusted` / `keyId`）；外部 Agent 可先发现来源与位置，再经同一路径读取。
 - 页面内的核心资源用相对路径（如 `../assets/components/core.js` → `/assets/...`），
   包内资源用 `/plugin-asset/<id>/...` 绝对路径。
 - 注册表：桥把已启用包的 `modules` / `pages` 并入 `GET /caps` 的 `registry`，并写入 `data/_caps.js`；
@@ -131,8 +166,8 @@ npm run plugins -- uninstall <id>         # 移入 .trash，可人工还原
 
 | 方法 | 路径 | 说明 |
 |---|---|---|
-| GET | `/plugins` | 市场目录 + 安装态 + 摘要（`packs[]` / `summary`） |
-| POST | `/plugins/install` | `{ id, force?, dryRun? }`；`created` / `updated` / `unchanged` / `blocked` |
+| GET | `/plugins` | 市场目录 + 安装态 + 摘要（`packs[]` / `summary` / `trust`），每包带 `signed` / `trusted` / `verifyError` |
+| POST | `/plugins/install` | `{ id, force?, dryRun?, requireSignature? }`；`created` / `updated` / `unchanged` / `blocked`（签名/摘要/信任不通过时为 409） |
 | POST | `/plugins/toggle` | `{ id, enabled }` |
 | POST | `/plugins/uninstall` | `{ id }`（移入回收目录） |
 
@@ -154,6 +189,8 @@ npm run plugins -- uninstall <id>         # 移入 .trash，可人工还原
 ## 8. 测试
 
 - `test/plugins.test.js`：清单校验（含 `data[]` 权限面）、真实桥安装/幂等/改动保护/启停/卸载、页面与资源托管、数据面护栏、穿越护栏。
+- `test/plugins_sign.test.js`：签名块校验、keygen/sign/verify、未信任拒绝、篡改后摘要不符阻断、`require` 策略、
+  显式公钥验签、CLI 签名到安装的闭环。
 - `test/plugins_cli.test.js`：CLI 参数、清单校验、临时 OW_HOME 下的安装 / 启停 / 卸载闭环。
 - `test/ipd_page.test.js`：示例包骨架与核心解耦断言。
 - 失败样例参考 `validate()` 的错误文案；新增字段需同步清单契约与测试。

@@ -202,7 +202,7 @@ test('classify：规则直出不出机；决策结论带置信度并缓存；低
   const r2 = await classify.classify(root, q, { engine: ENG, run, key: 'k', cfg: { mode: 'on' } });
   assert.equal(r2.by, 'decision');
   assert.equal(r2.type, 'customer');
-  assert.equal(r2.label, '客户与商机');
+  assert.equal(r2.label, '客户与项目');
   assert.deepEqual(r2.primary, ['customers', 'work']);
   assert.equal(r2.kb, false);
   assert.ok(r2.confidence >= 0.35);
@@ -246,7 +246,7 @@ test('classify：规则直出不出机；决策结论带置信度并缓存；低
 
 /* ---------------- 路由换算 ---------------- */
 test('routeOf：主 10 / 辅 3 / 其余 2；misc 全 5；kb 三态；未勾选范围不进预算', () => {
-  const clsCust = { type: 'customer', label: '客户与商机', primary: ['customers', 'work'], secondary: ['ontology', 'relations'], kb: false };
+  const clsCust = { type: 'customer', label: '客户与项目', primary: ['customers', 'work'], secondary: ['ontology', 'relations'], kb: false };
   const all = ['customers', 'work', 'okr', 'cases', 'kb', 'relations', 'ontology'];
   const r = classify.routeOf(clsCust, all);
   assert.equal(r.type, 'customer');
@@ -274,13 +274,13 @@ test('routeOf：主 10 / 辅 3 / 其余 2；misc 全 5；kb 三态；未勾选�
 /* ---------------- 检索路由与全局融合 ---------------- */
 test('retrieve：判型路由生效——kb 按类型跳过并记因、编号连续、cited 回填', async (t) => {
   const root = fixture(t);
-  const clsCust = { type: 'customer', label: '客户与商机', primary: ['customers', 'work'], secondary: ['ontology', 'relations'], kb: false };
+  const clsCust = { type: 'customer', label: '客户与项目', primary: ['customers', 'work'], secondary: ['ontology', 'relations'], kb: false };
   const scopes = ['customers', 'work', 'kb', 'okr'];
   const r = await retrieval.retrieve(root, '示例客户甲 POC 验收', scopes, { history: [], route: classify.routeOf(clsCust, scopes) });
   const kbStat = r.scopeStats.filter(s => s.scope === 'kb')[0];
   assert.ok(kbStat, 'kb 范围有统计行');
   assert.match(kbStat.note, /按类型跳过/, 'kb=off 时必须记跳过原因与判型');
-  assert.match(kbStat.note, /客户与商机/);
+  assert.match(kbStat.note, /客户与项目/);
   const ns = r.citations.map(c => c.n);
   assert.deepEqual(ns, ns.map((_, i) => i + 1), '全局融合后引用编号仍连续');
   assert.ok(r.citations.some(c => c.title.indexOf('示例示例客户甲集团') >= 0));
@@ -314,11 +314,11 @@ test('chat：判型徽章随回答返回（缓存预填不出机）；misc 旁�
     const r = (await ask.chat(root, { q: '示例客户甲最近进展怎么样', scopes: ['work', 'okr'], history: [] })).obj;
     assert.equal(r.ok, true);
     assert.equal(r.type.id, 'customer');
-    assert.equal(r.type.label, '客户与商机');
+    assert.equal(r.type.label, '客户与项目');
     assert.equal(r.type.by, 'cache');
     assert.deepEqual(r.type.primary, ['customers', 'work']);
     assert.deepEqual(r.type.secondary, ['ontology', 'relations']);
-    assert.match(seen.prompt, /【问题类型】客户与商机；侧重：/, '判型侧重进提示词');
+    assert.match(seen.prompt, /【问题类型】客户与项目；侧重：/, '判型侧重进提示词');
     assert.match(seen.prompt, /示例客户甲最近进展怎么样/);
     assert.equal(seen.opts.localOnly, true, '回答正文仍只走本机引擎');
 
@@ -371,7 +371,7 @@ test('draft：零命中留空提示；正常出 text/tone/gaps；tone 非法回�
     assert.equal(r.type.id, 'customer', '示例客户甲+进展由规则判型（OW_ASK_CLASSIFY=off 也不影响规则层）');
     assert.match(seen.prompt, /【回复对象】客户 CTO 王总/);
     assert.match(seen.prompt, /【语气要求】自动/, '非法 tone 回落「自动」');
-    assert.match(seen.prompt, /【问题类型】客户与商机/);
+    assert.match(seen.prompt, /【问题类型】客户与项目/);
     assert.equal(seen.opts.localOnly, true, '草稿正文不出机');
 
     /* AI 失败：draft null + aiNote，不回落云端 */
@@ -397,11 +397,11 @@ test('模板：ask.draft/ask.qa/kb.qa 声明 typeLine 等新变量且渲染后�
   assert.equal(d.engine, 'local-only');
   assert.deepEqual(d.vars.map(v => v.name), ['q', 'typeLine', 'target', 'tone', 'history', 'maxChars']);
   const out = d.render(
-    { q: 'Q问题', typeLine: '客户与商机；侧重：X', target: '王总', tone: '自动', history: '（无）', maxChars: '400' },
+    { q: 'Q问题', typeLine: '客户与项目；侧重：X', target: '王总', tone: '自动', history: '（无）', maxChars: '400' },
     '[1] 【工作台账】素材行'
   );
   assert.match(out, /【要回答的问题】Q问题/);
-  assert.match(out, /【问题类型】客户与商机；侧重：X/);
+  assert.match(out, /【问题类型】客户与项目；侧重：X/);
   assert.match(out, /【回复对象】王总/);
   assert.match(out, /【语气要求】自动/);
   assert.match(out, /\[1\] 【工作台账】素材行/, '{{data}} 注入位在指令之后');
@@ -409,8 +409,8 @@ test('模板：ask.draft/ask.qa/kb.qa 声明 typeLine 等新变量且渲染后�
 
   const qa = prompts.get('ask.qa');
   assert.ok(qa.vars.some(v => v.name === 'typeLine'));
-  const qaOut = qa.render({ q: 'Q', history: '', scopeLine: 'S', typeLine: '客户与商机；侧重：X', attachments: '' }, '素材');
-  assert.match(qaOut, /【问题类型】客户与商机；侧重：X/);
+  const qaOut = qa.render({ q: 'Q', history: '', scopeLine: 'S', typeLine: '客户与项目；侧重：X', attachments: '' }, '素材');
+  assert.match(qaOut, /【问题类型】客户与项目；侧重：X/);
   assert.match(qaOut, /第一人称/, '口吻本人化');
 
   const kbqa = prompts.get('kb.qa');

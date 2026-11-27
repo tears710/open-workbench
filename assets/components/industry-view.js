@@ -1,4 +1,4 @@
-/* AI×工业软件视图：概览 / 工作沉淀 / 行业案例 / 沙龙案例
+/* 行业专题视图：概览 / 工作沉淀 / 行业案例 / 沙龙案例
  * cases.html 的库面板之一（不再是独立页面）：由 assets/pages/cases.js 的切换壳调 init(ctx) 起，
  * 自己不接 S.boot（一页只能 boot 一次）；深链路由由壳层判库后转交 applyRoute()。
  * 只读 data/industry.js 快照（window.__INDUSTRY__），筛选与统计走 assets/models/industry-model.js。
@@ -27,7 +27,7 @@
   const state = { wd: 'all', wkind: 'all', wsrc: 'all', wtag: 'all', wq: '', cd: 'all', cy: 'all', cv: 'all', cq: '' };
   let TABS = null;
   /* 标题由壳层写：记住当前页签的标题，切库回来时重报一次（retitle） */
-  let TITLE_FN = null, TITLE = 'AI×工业软件';
+  let TITLE_FN = null, TITLE = '行业专题';
   function sayTitle() { if (TITLE_FN) TITLE_FN(TITLE); }
 
   const esc = S.esc, safeUrl = S.safeUrl;
@@ -52,7 +52,7 @@
   /* 条目返回给壳层（cases.js）与另两库合成一次 setFresh：三库同页，顶栏只有一条数据徽标 */
   function freshItems() {
     if (unconfigured()) {
-      return [{ label: 'AI×工业软件', bad: true, hint: '未配置 · 复制 tools/industry.json.example 填写' }];
+      return [{ label: '行业专题', bad: true, hint: '未配置 · 复制 tools/industry.json.example 填写' }];
     }
     const v = C.videos || {};
     const mapped = SVIDS.filter(function (x) { return x.id; }).length;
@@ -70,11 +70,11 @@
   function renderNote() {
     const el = document.getElementById('indNote');
     if (unconfigured()) {
-      el.innerHTML = '<div class="card pad ld-setup"><b>尚未接入 AI×工业软件</b>'
+      el.innerHTML = '<div class="card pad ld-setup"><b>尚未接入 行业专题</b>'
         + '<ol><li>复制 <code>tools/industry.json.example</code> 为 <code>tools/industry.json</code></li>'
         + '<li>填客户画像、工作沉淀、行业案例与沙龙信息；<code>discover.roots</code> 指向 Qoder 会话目录（默认 <code>~/.qoder/projects</code> ＋ <code>~/.qoderwork/projects</code>）</li>'
         + '<li>沙龙视频放进 <code>tools/industry.json</code> 的 <code>videos.dirs</code> 挂载目录，文件名与 <code>salon.videos[].file</code> 一致（与案例库视频列表相互独立）</li>'
-        + '<li>到<a href="datasource.html">数据源页</a>立即更新「AI×工业软件」，或在本页点「刷新」</li></ol></div>';
+        + '<li>到<a href="datasource.html">数据源页</a>立即更新「行业专题」，或在本页点「刷新」</li></ol></div>';
       return;
     }
     const notes = [];
@@ -549,7 +549,7 @@
     TABS = S.panelTabs('#indRoot', {
       persist: 'industry',
       onChange: function (id) {
-        TITLE = { overview: 'AI×工业软件', works: 'AI×工业软件 · 工作沉淀', cases: 'AI×工业软件 · 行业案例', salon: 'AI×工业软件 · 沙龙案例' }[id] || 'AI×工业软件';
+        TITLE = { overview: '行业专题', works: '行业专题 · 工作沉淀', cases: '行业专题 · 行业案例', salon: '行业专题 · 沙龙案例' }[id] || '行业专题';
         sayTitle();
       }
     });

@@ -39,14 +39,14 @@
       ]
     },
     opportunity: {
-      label: '商机', key: 'projectId', sources: ['ppl'],
+      label: '商务项目', key: 'projectId', sources: ['ppl'],
       properties: [
         { key: 'name', label: '项目名', type: P.str },
         { key: 'projectId', label: 'projectId', type: P.str },
         { key: 'stage', label: '阶段', type: P.num },
         { key: 'price', label: '金额（元）', type: P.num },
         { key: 'winRate', label: '赢率（%）', type: P.num },
-        { key: 'expectedGaapStartDate', label: '预计 GAAP 起算', type: P.str }
+        { key: 'expectedGaapStartDate', label: '预计起量日', type: P.str }
       ]
     },
     task: {
@@ -62,7 +62,7 @@
       ]
     },
     objective: {
-      label: '目标', key: 'OKR idx', sources: ['okr'],
+      label: '目标', key: '目标 idx', sources: ['okr'],
       properties: [
         { key: 'title', label: '目标标题', type: P.str, required: true },
         { key: 'idx', label: '编号', type: P.str },
@@ -84,8 +84,8 @@
   };
 
   const linkTypes = {
-    hasOpportunity: { label: '有商机', from: 'customer', to: 'opportunity', source: 'ppl' },
-    manages: { label: '客户销售负责', from: 'person', to: 'customer', source: 'ppl' },
+    hasOpportunity: { label: '有项目', from: 'customer', to: 'opportunity', source: 'ppl' },
+    manages: { label: '负责人', from: 'person', to: 'customer', source: 'ppl' },
     collaborates: { label: '协作', from: 'person', to: 'person', source: 'relations' },
     touched: { label: '近期触达', from: 'person', to: 'customer', source: 'worklog' },
     owns: { label: '承接目标', from: 'person', to: 'objective', source: 'okr' },

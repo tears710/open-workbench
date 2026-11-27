@@ -35,6 +35,15 @@ function isAgentJob(j) { return !!j && String(j.by || '').indexOf(AGENT_PREFIX) 
 function create(opts) {
   const o = opts || {};
   const store = o.store || null;
+  const approvals = o.approvals || require('../approvals').create({ home: o.home || undefined });
+  const confirmKinds = o.confirmKinds != null
+    ? (typeof o.confirmKinds === 'function' ? o.confirmKinds : () => o.confirmKinds)
+    : () => { const c = require('../config').load(); return (c.tasks && c.tasks.confirmKinds) || []; };
+
+  function needConfirm(kind) {
+    const list = confirmKinds() || [];
+    return Array.isArray(list) && list.indexOf(kind) >= 0;
+  }
 
   function submit(input) {
     if (!store) return { ok: false, code: 'disabled', note: '长任务队列未接线' };
@@ -51,7 +60,18 @@ function create(opts) {
         j.kind === kind && (j.ref || null) === ref;
     })[0];
     if (dup) return { ok: true, job: dup, dedupe: true, note: '已有同 kind + ref 的活动任务' };
-    const r = store.enqueue({ kind: kind, ref: ref, priority: priority, resources: KIND_RESOURCES[kind], by: by });
+    /* 写类任务的人工确认：令牌绑 kind（签发时可再绑 ref / by），单次消费 */
+    if (needConfirm(kind)) {
+      const use = approvals.consume({ id: i.approval, kind: kind, ref: ref, by: by, usedBy: by });
+      if (!use.ok) {
+        return {
+          ok: false, code: 'need_approval', reason: use.code, note: use.note,
+          hint: '请操作者在终端签发：node scripts/approvals.js issue --kind ' + kind
+            + (ref ? ' --ref "' + ref + '"' : '') + '，再把返回的 approval 传给 sa_task_submit'
+        };
+      }
+    }
+    const r = store.enqueue({ kind: kind, ref: ref, priority: priority, resources: KIND_RESOURCES[kind], by: by, confirm: true });
     if (!r || !r.ok) return { ok: false, code: (r && r.code) || 'enqueue_failed', note: (r && r.note) || '入队失败' };
     return { ok: true, job: r.job, dedupe: false };
   }

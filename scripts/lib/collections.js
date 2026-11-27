@@ -1,12 +1,15 @@
 'use strict';
 /*
- * Open Workbench · 统一数据集目录 v0（Unified Collections，只读）
+ * Open Workbench · 统一数据集目录 v1（Unified Collections，只读）
  *
  * 把四类本地数据收进同一张清单，供 MCP / 页面 / 后续数据市场共用：
  *   core       datasets.js 的高频数据集（schema 契约、全局变量、产出脚本）
  *   connector  通用 CSV / JSON 连接器产物（data/connectors.json 索引）
  *   im         已注册 IM 适配器的待办快照（data/<id>.json）
  *   plugin     已安装且启用的插件包声明数据集（清单 data[]，经 /plugin-data/ 读取）
+ *
+ * v1：core 带 schema 指针；plugin 带安装时的签名来源（signed / trusted / keyId）；
+ * 顶层 version 固定为 1，调用方可据此判定字段面。
  *
  * 只回目录与元数据（文件 / 行数 / 字节 / mtime），不读行内容、不回显字段明细。
  * 每次调用实时 stat，不做缓存：目录小、开销低，且能立即反映刚导入的数据。
@@ -31,7 +34,7 @@ function statOf(root, rel) {
 function coreList(root) {
   return DATASETS.map(d => Object.assign({
     kind: 'core', id: d.id, title: d.title, file: d.file, global: d.global,
-    group: d.group, page: d.page, producer: d.producer, description: d.description
+    group: d.group, page: d.page, producer: d.producer, schema: d.schema || '', description: d.description
   }, statOf(root, d.file)));
 }
 
@@ -77,7 +80,10 @@ function pluginList(home) {
       if (!name) continue;
       out.push(Object.assign({
         kind: 'plugin', id: 'plugin.' + m.id + '.' + name, title: (m.name || m.id) + ' · ' + name,
-        file: '/plugin-data/' + m.id + '/' + name, pack: m.id, version: it.meta.version
+        file: '/plugin-data/' + m.id + '/' + name, pack: m.id, version: it.meta.version,
+        publisher: m.publisher || '',
+        signed: it.meta.signed === true, trusted: it.meta.trusted === true, keyId: it.meta.keyId || '',
+        updatedAt: it.meta.installedAt || null
       }, statOf(it.dir, d.file)));
     }
   }
@@ -99,7 +105,7 @@ function list(input) {
   const rows = i.present === true ? all.filter(x => x.present) : all;
   const counts = { total: rows.length, present: rows.filter(x => x.present).length };
   for (const k of KINDS) counts[k] = rows.filter(x => x.kind === k).length;
-  return { ok: true, kinds: kinds, counts: counts, collections: rows };
+  return { ok: true, version: 1, kinds: kinds, counts: counts, collections: rows };
 }
 
 module.exports = { KINDS, list, statOf };

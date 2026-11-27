@@ -19,7 +19,7 @@
     { k: 'week', t: '本周' },
     { k: 'later', t: '更晚' }
   ];
-  const SRC_T = { reply: '待回复', atme: '@我', chat: '聊天任务', approval: '审批', task: '任务', dcard: '钉钉待办', feishu: '飞书待办', oppty: '商机跟进' };
+  const SRC_T = { reply: '待回复', atme: '@我', chat: '聊天任务', approval: '审批', task: '任务', dcard: '钉钉待办', feishu: '飞书待办', oppty: '项目跟进' };
   const SRC_CLS = { reply: 'blue', atme: 'red', chat: 'purple', approval: 'amber', task: 'green', dcard: '', feishu: 'blue', oppty: 'b' };
   const WEEK_T = ['日', '一', '二', '三', '四', '五', '六'];
   const F = { src: 'all' };

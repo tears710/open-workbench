@@ -1218,7 +1218,7 @@ async function refreshCases(results) {
 }
 
 async function refreshIndustry(results) {
-  const NAME = 'industry（AI×工业软件）';
+  const NAME = 'industry（行业专题）';
   const cfg = readJson(path.join(ROOT, 'tools', 'industry.json'));
   if (!cfg) {
     results.push({ name: NAME, status: 'unconfigured', ms: 0, out: '未配置 tools/industry.json（复制 .example 填写，缺失时页面隐藏）' });

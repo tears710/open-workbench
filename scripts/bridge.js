@@ -159,11 +159,13 @@ const twinSvc = require('./lib/twin');
 const presalesSvc = require('./lib/presales');
 const logaudit = require('./lib/logaudit');
 const opsRoutesLib = require('./lib/routes/ops');
+const feedbackLib = require('./lib/feedback');
 const magpie = require('./lib/magpie');
 const cockpit = require('../assets/models/cockpit-model');
 const caps = require('./lib/caps');
 const capsdoc = require('./lib/capsdoc');
 const pluginLib = require('./lib/plugins');
+const collectionsLib = require('./lib/collections');
 const site = require('./lib/site');
 const brandlogo = require('./lib/brandlogo');
 const pets = require('./lib/pets');
@@ -180,6 +182,12 @@ const petSvc = require('./lib/pet').create({
   cfg: () => config.load(),
   busyFn: () => BUSY,
   save: patch => config.save(patch)
+});
+/* Waker 微信接入（2026-11-26）：/waker/* 绑定 QoderWake Waker 到本人微信群聊/单聊；
+ * P0 只出草稿（不发送）。绑定库在 OW_HOME/waker.db，草稿正文只驻进程内存。 */
+const wakerSvc = require('./lib/waker').create({
+  root: ROOT_DIR,
+  log: m => console.log('  [' + stamp() + '] ' + m)
 });
 const askSvc = ask.create({ root: ROOT_DIR, pet: petSvc });
 /* /live 网关实例：缓存放 ROOT/data/live-cache（已 gitignore，随用户空间隔离走 OW_ROOT） */
@@ -998,7 +1006,7 @@ function freshnessView() {
       return { file: rel, mtimeMs: Math.round(st.mtimeMs), agoMs: Math.max(0, now - Math.round(st.mtimeMs)) };
     } catch (e) { return null; /* 缺失 = 未刷新过，不报错 */ }
   }).filter(Boolean);
-  return { ok: true, now: new Date(now).toISOString(), busy: BUSY, snapshots, live: livegw.cache.list(), events: evhost.state(), consumer: consumer.state(), today: todayScan.state(), taskAi: taskAi.state(), dttask: dttask.state(), worklogLive: wlive.state(), wechat: wxSync.state(), stale: staleSup.state(), reply: replyW.state(), triage: triageW.state(), crs: crsW.state(), replyEngine: replySuggest.state(ROOT_DIR, { cfg: ((config.load() || {}).replyAi || {}).suggest }), ledger: ledgerSvc.stats(), admit: admitSvc.state(), observe: observeSvc.stats(), jobs: jobsW.state(), watchdog: watchdogW.state() };
+  return { ok: true, now: new Date(now).toISOString(), busy: BUSY, snapshots, live: livegw.cache.list(), events: evhost.state(), consumer: consumer.state(), today: todayScan.state(), taskAi: taskAi.state(), dttask: dttask.state(), worklogLive: wlive.state(), wechat: wxSync.state(), stale: staleSup.state(), reply: replyW.state(), triage: triageW.state(), crs: crsW.state(), replyEngine: replySuggest.state(ROOT_DIR, { cfg: ((config.load() || {}).replyAi || {}).suggest, waker: wakerSvc }), ledger: ledgerSvc.stats(), admit: admitSvc.state(), observe: observeSvc.stats(), jobs: jobsW.state(), watchdog: watchdogW.state(), waker: wakerSvc.state() };
 }
 
 /* ---------------- 动作实现：定时任务汇总（数据源页「定时任务」tab） ----------------
@@ -1435,7 +1443,7 @@ function actReplyCandidates() {
     doc = replyIndex.collect({ root: ROOT_DIR, cfg: ra.collect || undefined });
     replyIndex.save(ROOT_DIR, doc);
   }
-  const eng = replySuggest.state(ROOT_DIR, { cfg: ra.suggest });
+  const eng = replySuggest.state(ROOT_DIR, { cfg: ra.suggest, waker: wakerSvc });
   /* 判定层能力位：ready=false（缺 bl / key / workspace）时页面照常出候选（规则层兜底），
    * 只把「判定模型未就绪」的原因透出来；bl 路径不回传前端。 */
   const de = replyDecide.engine({ cfg: ra.decision });
@@ -1460,13 +1468,18 @@ function actReplyCandidates() {
     if (def && def.enabled) {
       base.wf = { wf: def.id, via: row.via, engine: def.act && def.act.engine === 'cloud' ? 'cloud' : 'local' };
     }
+    /* 微信会话绑定了 Waker：候选上带 name/agentId，页面说明这条草稿由谁拟、仍不自动发送 */
+    if (it.channel === 'wechat') {
+      const wb = wakerSvc.bindingFor(it.convId);
+      if (wb) base.waker = { agentId: wb.wakerAgentId, name: wb.wakerName || '', mode: wb.mode };
+    }
     return base;
   });
   return {
     ok: true, items: items, stats: doc.stats, sources: doc.sources,
     updatedAt: doc.updatedAt, version: doc.version,
     wfs: wfDoc ? (wfDoc.wfs || []).map(w => ({ id: w.id, name: w.name, enabled: !!w.enabled })) : [],
-    engine: { qodercli: !!eng.available, dashscope: false, skillReuse: eng.skillReuse, decision: decideView },
+    engine: { qodercli: !!eng.available, dashscope: false, skillReuse: eng.skillReuse, decision: decideView, waker: eng.waker || null },
     worker: replyW.state(),
     /* 发送通道能力位：enabled=false 或 dws 不在时页面直接不出「发送到钉钉」按钮（未配置即隐藏） */
     send: replySend.state(ROOT_DIR, { cfg: ra.send }),
@@ -1482,6 +1495,7 @@ async function actReplySuggest(body) {
     cfg: ra.suggest,
     ctxCfg: ra.context,                    /* 上下文增强（画像/组织/本体/kb 开关），见 reply/enrich.js */
     again: (body || {}).again === true,   /* 页面「换一个」：跳过缓存重生成（生成不设额度上限） */
+    waker: wakerSvc,                       /* 会话绑定 Waker 时改由 QoderWake 拟稿 */
     log: m => console.log('  [' + stamp() + '] ' + m)
   });
   if (!r.ok) return { code: r.code === 'not_found' ? 404 : r.code === 'rate_limited' ? 429 : 200, obj: r };
@@ -2328,6 +2342,8 @@ async function handle(req, res) {
   if (await kb.handle({ m, url, u, body, redact, root: ROOT_DIR, onSaved: rematerializeCaps, send: (code, obj) => sendJson(req, res, code, obj) })) return;
   if (await report.handle({ m, url, u, body, redact, send: (code, obj) => sendJson(req, res, code, obj) })) return;
   if (await notify.handle({ m, url, u, body, redact, send: (code, obj) => sendJson(req, res, code, obj) })) return;
+  /* Waker 微信接入：绑定/会话清单/试拟草稿；不做发送 */
+  if (await wakerSvc.handle({ m, url, u, body, redact, send: (code, obj) => sendJson(req, res, code, obj) })) return;
   /* 分身配置与审计按 owner / 值班人收口；未登录的本机回环请求沿用桥的本地信任模型 */
   const twinActor = (function () { const a = profile.activeProfile(); return a && a.empId ? String(a.empId) : ''; })();
   if (await twinSvc.handle({ m, url, u, body, redact, root: ROOT_DIR, actor: twinActor, headers: req.headers, send: (code, obj) => sendJson(req, res, code, obj) })) return;
@@ -2345,6 +2361,7 @@ async function handle(req, res) {
       cliChecks: () => MODEL.cliChecks(), owner: () => userspace.readOwner(ROOT_DIR),
       logauditState: () => (LOGAUDIT ? LOGAUDIT.state() : null),
       logauditView: logaudit.view,
+      collections: o => collectionsLib.list({ root: ROOT_DIR, home: config.paths().home, kind: (o && o.kind) || undefined, present: !!(o && o.present) }),
       home: () => config.paths().home, root: ROOT_DIR
     });
   }
@@ -2498,6 +2515,11 @@ async function handle(req, res) {
     }
 
     case 'GET /config': return sendJson(req, res, 200, configView());
+    /* 问题反馈：GET 只回通道就绪度（不含 token 明文）；POST 写 GitHub issue / 云效工作项，
+     * 远端失败自动落 ~/.open-workbench/feedback.jsonl。不占 BUSY：单飞与冷却在 lib 内。 */
+    case 'GET /feedback': return sendJson(req, res, 200, feedbackLib.status(config.load()));
+    case 'POST /feedback': return feedbackLib.submit({ cfg: config.load(), input: body })
+      .then(o => sendJson(req, res, o.code, o.obj));
     case 'GET /wechat-qr': return sendJson(req, res, 200, wechatQrRead());
     case 'PUT /wechat-qr': {
       const qr = String(body.url || '').trim();
@@ -2510,7 +2532,7 @@ async function handle(req, res) {
     case 'GET /plugins': return sendJson(req, res, 200, pluginLib.list({ root: ROOT_DIR }));
     case 'POST /plugins/install': return locked(req, res, 'plugin-install', () => {
       let r;
-      try { r = pluginLib.install({ id: String(body.id || ''), root: ROOT_DIR, force: body.force === true, dryRun: body.dryRun === true }); }
+      try { r = pluginLib.install({ id: String(body.id || ''), root: ROOT_DIR, force: body.force === true, dryRun: body.dryRun === true, requireSignature: body.requireSignature === true }); }
       catch (e) { return { code: 400, obj: { ok: false, note: redact(String(e.message || e)).slice(0, 200) } }; }
       if (r.ok && r.action !== 'unchanged' && !body.dryRun) { refreshPluginCaps(); bus.emit('plugins-changed', { id: r.id, action: r.action }); }
       return { code: r.ok ? 200 : 409, obj: r };
@@ -2983,6 +3005,7 @@ server.on('listening', () => {
   console.log('[' + stamp() + '] ── Open Workbench · 本地触发桥 ──────────────────────');
   console.log('  http://127.0.0.1:' + PORTS[portIdx] + '   （仅本机回环；Ctrl-C 退出）· GET / 即站点首页（npm start --open）');
   console.log('  动作白名单：okr-ai / refresh / sync-dry / sync-confirm · 账号 / 个人中心 / 系统设置');
+  console.log('  微信分身：/waker/* 绑定 QoderWake Waker（P0 只出草稿，无发送通道）· 绑定库 ' + path.basename(String(wakerSvc.state().store.file || '')));
   console.log('  当前用户：' + (a ? a.empId : '未登录（页面右上角「登录」→ 个人中心）') + ' · 用户空间 ' + config.paths().home);
   console.log('  桥退出后页面自动降级为终端命令提示，纯静态行为不受影响。');
   /* 多实例遮蔽护栏：pid 文件记录在册实例；旧桥仍存活时提示（它可能占着默认端口，
@@ -3016,7 +3039,7 @@ function cleanupPid() {
   if (WAKE_PROXIES) { try { WAKE_PROXIES.close(); } catch (e) { /* 已闭 */ } }
 }
 /* SIGTERM 是 launchd 停桥走的路径，必须与 SIGINT 同样停全所有常驻 worker（含微信同步与过期监督器） */
-const stopAll = () => { evhost.stop(); consumer.stop(); twinFeed.stop(); todayScan.stop(); taskAi.stop(); dttask.stop(); wlive.stop(); wxSync.stop(); staleSup.stop(); replyW.stop(); triageW.stop(); crsW.stop(); jobsW.stop(); watchdogW.stop(); petSvc.stop(); if (LOGAUDIT) LOGAUDIT.stop(); };
+const stopAll = () => { evhost.stop(); consumer.stop(); twinFeed.stop(); todayScan.stop(); taskAi.stop(); dttask.stop(); wlive.stop(); wxSync.stop(); staleSup.stop(); replyW.stop(); triageW.stop(); crsW.stop(); jobsW.stop(); watchdogW.stop(); petSvc.stop(); wakerSvc.close(); if (LOGAUDIT) LOGAUDIT.stop(); };
 process.on('SIGINT', () => { stopAll(); cleanupPid(); process.exit(0); });
 process.on('SIGTERM', () => { stopAll(); cleanupPid(); process.exit(0); });
 process.on('exit', () => { stopAll(); cleanupPid(); });

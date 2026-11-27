@@ -65,6 +65,8 @@ test('前端契约：首启横幅 + 向导页面装配', () => {
   assert.match(setup, /OW_GUIDE_LIB\.route/, '向导页须承接 #guide/<id> 指引路由');
   assert.match(setup, /capOf\('ontology'\)/, '本体步骤按能力登记出现（P3 接入后自动显示）');
   assert.match(setup, /setup: \{ done: true/);
+  assert.match(setup, /\/collections/, '数据接入步骤叠加统一目录盘点');
+  assert.match(setup, /method: 'HEAD'/, '目录不可用时退回快照 HEAD 探针');
 
   const html = fs.readFileSync(path.join(root, 'pages', 'setup.html'), 'utf8');
   for (const src of ['../assets/models/guides-model.js', '../assets/models/plugins-model.js', '../assets/pages/guide.js', '../assets/pages/setup.js']) {

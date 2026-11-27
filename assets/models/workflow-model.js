@@ -118,7 +118,7 @@
   const crosscuts = [
     { id: 'goals', name: '目标与节奏', brief: 'OKR、日/周报、会议与待办把九个环节压进同一个经营节奏。' },
     { id: 'knowledge', name: '知识与证据', brief: '每个结论可追溯到客户材料、内部文档、测试数据与最终交付物。' },
-    { id: 'automation', name: '自动化与治理', brief: '先把重复工作变成模板，再晋级 Skill、MCP 和数字员工；保留授权与质量门禁。' }
+    { id: 'automation', name: '自动化与治理', brief: '先把重复工作变成模板，再晋级 Skill、MCP 和自动化 Agent；保留授权与质量门禁。' }
   ];
 
   /* PPL 商务项目阶段 → 生命周期阶段映射（lifecycle-revamp-spec 7.1）。

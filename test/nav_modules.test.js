@@ -45,10 +45,10 @@ const modules = parseModules();
 const pages = parsePages();
 const pageById = Object.fromEntries(pages.map(p => [p.id, p]));
 
-test('产品域：3 个核心可见域 + 1 个系统域，标题与 id 唯一（插件域运行期并入）', () => {
-  assert.equal(modules.length, 4, '核心应为 3 个产品域 + system');
+test('产品域：5 个核心可见域 + 1 个系统域，标题与 id 唯一（插件域运行期并入）', () => {
+  assert.equal(modules.length, 6, '核心应为 5 个产品域 + system');
   const visible = modules.filter(m => !m.hidden);
-  assert.deepEqual(visible.map(m => m.t), ['驾驶舱', '沟通协作', '知识资产']);
+  assert.deepEqual(visible.map(m => m.t), ['驾驶舱', '沟通协作', '知识资产', '本体管理', '案例库']);
   for (const id of ['customer', 'work', 'goal', 'agent']) assert.ok(!modules.some(m => m.id === id), id + ' 域应迁出核心，由插件包声明');
   assert.equal(new Set(modules.map(m => m.id)).size, modules.length, '域 id 不可重复');
   assert.equal(new Set(modules.map(m => m.t)).size, modules.length, '域标题不可重复');

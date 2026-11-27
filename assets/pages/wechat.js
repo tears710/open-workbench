@@ -1,4 +1,4 @@
-/* 微信办公：群-客户台账 / 与我有关 / @我待办 / 关系图谱
+/* 微信办公：群聊 / 与我有关 / @我待办 / 关系图谱
  * 数据源 data/wechat.js —— 由 tools/wxkey/build.js 从本机微信解密库产出（全程本地、不联网）。
  * 口径：@我 = 消息 source 的 atuserlist 含我的 wxid；免打扰群同样计入（本机 109/112 群设了免打扰，
  * 所以不走系统通知）。群→客户绑定：confirmed 人工 / matched 群名自动推断 / pending 待确认。 */
@@ -9,6 +9,7 @@
   const ST = {
     ledger: { scope: 'related', cust: '', q: '', sort: 'at' },
     mine: { kind: 'all', days: 30, q: '' },
+    waker: { kind: 'all', bound: false, q: '' },
     graph: { cust: '', people: 40, scope: 'related' }
   };
   const EXPANDED = {};
@@ -85,7 +86,7 @@
     if (hint) hint.textContent = '统计窗口 · 近 ' + n(d.source && d.source.window || 90) + ' 天 · 消息 ' + n(s.messages).toLocaleString() + ' 条';
   }
 
-  /* ---------------- 台账 ---------------- */
+  /* ---------------- 群聊列表 ---------------- */
   function ledgerFilters() {
     const el = document.getElementById('wxLedgerFilters');
     const d = D();
@@ -256,7 +257,7 @@
         String(m.text || '').toLowerCase().indexOf(q) >= 0;
     });
     /* 站内定位兜底：候选单聊可能不在「与我有关」的 @我/消息明细里，
-     * 用 singles 元数据补一行（只含会话名/时间/摘要，与台账已展示的口径一致） */
+     * 用 singles 元数据补一行（只含会话名/时间/摘要，与列表已展示的口径一致） */
     if (convFocusSingle && !rows.some(function (m) { return String(m.convId || '') === convFocusSingle.id; })) {
       rows = [{
         convId: convFocusSingle.id, convName: convFocusSingle.name || convFocusSingle.id,
@@ -328,8 +329,267 @@
     });
   }
 
+  /* ---------------- 分身绑定（QoderWake Waker · P0 只出草稿） ----------------
+   * 绑定与拟稿都在本地桥（/waker/*）：本页只做绑定 / 停用 / 解绑 / 试拟 / 复制，
+   * 没有发送通道——草稿正文只在桥进程内存与当前页面，不落盘、不进快照。
+   * 桥离线时页面其余部分仍可读快照，这里给补齐说明而不是空白。 */
+  const WK = {
+    ready: false, loading: false, err: '', status: null,
+    wakers: [], wakersNote: '', convs: [], total: 0,
+    drafts: {}, busy: {}, notes: {}
+  };
+  function wakerNote(cid, text) { WK.notes[cid] = String(text || ''); }
+  function wakerKindTag(c) {
+    return c.kind === 'group' ? '<span class="tag purple">群聊</span>' : '<span class="tag blue">单聊</span>';
+  }
+  function wakerFilters() {
+    const el = document.getElementById('wxWakerFilters');
+    if (!el) return;
+    const st = ST.waker;
+    const cnt = function (k) { return WK.convs.filter(function (c) { return k === 'all' || c.kind === k; }).length; };
+    const chip = function (k, label, c) {
+      return '<button type="button" class="chip' + (st.kind === k ? ' active' : '') + '" data-wk-kind="' + k + '">'
+        + esc(label) + '<span class="c">' + c + '</span></button>';
+    };
+    el.innerHTML = chip('all', '全部', cnt('all')) + chip('group', '群聊', cnt('group')) + chip('private', '单聊', cnt('private'))
+      + '<button type="button" class="chip' + (st.bound ? ' active' : '') + '" data-wk-bound>仅已绑定<span class="c">'
+        + WK.convs.filter(function (c) { return c.waker; }).length + '</span></button>'
+      + '<input class="chip" id="wxWakerQ" type="search" placeholder="搜会话名 / 会话ID" value="' + esc(st.q) + '" style="min-width:200px" />'
+      + '<button type="button" class="chip" id="wxWakerReload" data-tip="重读 QoderWake 的 Waker 列表与微信会话（Waker 列表有 30 秒缓存）">↻ 刷新</button>';
+    el.querySelectorAll('[data-wk-kind]').forEach(function (b) {
+      b.addEventListener('click', function () { st.kind = b.dataset.wkKind; wakerFilters(); renderWaker(); });
+    });
+    const bd = el.querySelector('[data-wk-bound]');
+    if (bd) bd.addEventListener('click', function () { st.bound = !st.bound; wakerFilters(); renderWaker(); });
+    const q = document.getElementById('wxWakerQ');
+    if (q) q.addEventListener('input', function () { st.q = q.value; renderWaker(); });
+    const rf = document.getElementById('wxWakerReload');
+    if (rf) rf.addEventListener('click', function () { WK.ready = false; wakerEnsure(true); });
+  }
+  function wakerRows() {
+    const st = ST.waker, q = st.q.trim().toLowerCase();
+    let rows = WK.convs;
+    if (st.kind !== 'all') rows = rows.filter(function (c) { return c.kind === st.kind; });
+    if (st.bound) rows = rows.filter(function (c) { return !!c.waker; });
+    if (q) rows = rows.filter(function (c) {
+      return String(c.name || '').toLowerCase().indexOf(q) >= 0 || String(c.convId || '').toLowerCase().indexOf(q) >= 0;
+    });
+    return rows;
+  }
+  /* 未绑定行的 Waker 选择器：默认选上只读预览里选过的那个，减少重复选择 */
+  let wakerPick = '';
+  function wakerSelect(c) {
+    if (!WK.wakers.length) return '<span class="dim">' + esc(WK.wakersNote || '未读取到 Waker 列表') + '</span>';
+    const opts = WK.wakers.map(function (w) {
+      return '<option value="' + esc(w.id) + '"' + (wakerPick === w.id ? ' selected' : '') + '>' + esc(w.name)
+        + (w.onlineStatus ? '（' + esc(w.onlineStatus) + '）' : '') + '</option>';
+    }).join('');
+    return '<select class="chip" data-wk-sel="' + esc(c.convId) + '" data-tip="选择用哪个 Waker 拟稿">' + opts + '</select>'
+      + '<button type="button" class="chip" data-wk-bind="' + esc(c.convId) + '">绑定</button>';
+  }
+  function wakerBindBox(c) {
+    const wb = c.waker;
+    const busy = !!WK.busy[c.convId];
+    return wb
+      ? '<span class="tag green" data-tip="该会话命中「@我」或单聊未回时，建议回复改由这个 Waker 拟稿">Waker · ' + esc(wb.wakerName || wb.wakerAgentId) + '</span>'
+        + '<button type="button" class="chip" data-wk-toggle="' + esc(c.convId) + '" data-en="' + (wb.enabled ? '0' : '1') + '" data-tip="'
+          + (wb.enabled ? '暂停后该会话不再由 Waker 拟稿（绑定保留）' : '恢复该会话的 Waker 拟稿') + '">' + (wb.enabled ? '停用' : '启用') + '</button>'
+        + '<button type="button" class="chip" data-wk-draft="' + esc(c.convId) + '"' + (busy ? ' disabled' : '')
+          + ' data-tip="按最近 20 条消息试拟一条草稿（不发送）">' + (busy ? '拟稿中…' : '试拟一条') + '</button>'
+        + '<button type="button" class="chip" data-wk-unbind="' + esc(c.convId) + '" data-tip="删除绑定（会话与游标一起清）">解绑</button>'
+      : wakerSelect(c);
+  }
+  /* 草稿与操作提示放在行外整块展示：塞进行尾会被长文本压扁会话名 */
+  function wakerExtra(c) {
+    const d = WK.drafts[c.convId];
+    const note = WK.notes[c.convId];
+    if (!d && !note) return '';
+    let h = '';
+    if (d) {
+      h += '<div class="rp-text">' + esc(d.text).replace(/\n/g, '<br>') + '</div>'
+        + '<div class="wx-bind-act"><button type="button" class="chip" data-wk-copy="' + esc(c.convId) + '">复制草稿</button>'
+        + '<a class="chip" href="weixin://" title="唤起微信后自己粘贴发送：本工作台没有微信发送通道">打开微信</a>'
+        + '<button type="button" class="chip" data-wk-again="' + esc(c.convId) + '">换一条</button>'
+        + '<span class="dim">Waker · ' + esc((d.waker && d.waker.name) || '') + ' · ' + Math.max(0, Math.round((d.ms || 0) / 100) / 10) + 's'
+        + ' · 草稿不自动发送</span></div>';
+    }
+    if (note) h += '<div class="wx-bind-act"><span class="dim">' + esc(note) + '</span></div>';
+    return '<div class="wx-detail">' + h + '</div>';
+  }
+  function renderWaker() {
+    const el = document.getElementById('wxWaker');
+    if (!el) return;
+    const hint = document.getElementById('wx-waker-hint');
+    const bound = WK.convs.filter(function (c) { return c.waker; }).length;
+    const st = WK.status || {};
+    if (hint) {
+      hint.textContent = !BRIDGE_ON ? '本地服务未连接'
+        : WK.loading ? '读取中…'
+        : WK.err ? WK.err
+        : (st.available ? 'QoderWake 可用' : 'QoderWake 未就绪')
+          + ' · Waker ' + WK.wakers.length + ' 个 · 已绑定 ' + bound + ' / ' + WK.convs.length + ' 个会话';
+    }
+    if (!BRIDGE_ON) {
+      el.innerHTML = '<div class="card pad wx-empty"><h3>本地服务未连接</h3>'
+        + '<p class="dim">分身绑定需要工作台桥在线（绑定库在 <code>~/.open-workbench/waker.db</code>，草稿由本机 QoderWake 生成）。启动本地服务后刷新本页。</p></div>';
+      return;
+    }
+    if (WK.loading) { el.innerHTML = '<div class="card pad dim">读取 Waker 列表与会话绑定…</div>'; return; }
+    if (WK.err) { el.innerHTML = '<div class="card pad dim">' + esc(WK.err) + '</div>'; return; }
+    if (!st.available) {
+      el.innerHTML = '<div class="card pad wx-empty"><h3>QoderWake 未就绪</h3>'
+        + '<p class="dim">' + esc((st.status && st.status.error) || '未找到本机 qoderwake（QODERWAKE_BIN / ~/.qoderwake / PATH）')
+        + '。装好并登录 QoderWake 后点「刷新」。技能与员工身份以 QoderWake 为事实源，本页不读取其凭据。</p></div>';
+      return;
+    }
+    const rows = wakerRows();
+    if (!WK.convs.length) {
+      el.innerHTML = '<div class="card pad dim">没有可绑定的会话——先让微信数据同步一轮（群聊页「立即同步」）。</div>';
+      return;
+    }
+    if (!rows.length) { el.innerHTML = '<div class="card pad dim">当前筛选没有会话——换个范围或清空搜索。</div>'; return; }
+    el.innerHTML = '<div class="card"><div class="list wx-list">' + rows.map(function (c) {
+      return '<div class="li wx-row wx-waker-row" data-cid="' + esc(c.convId) + '">'
+        + (c.unread ? '<span class="dot-red" data-tip="未读 ' + n(c.unread) + ' 条"></span>' : '<span class="wx-dot"></span>')
+        + '<div class="col2">'
+          + '<div class="mn">' + wakerKindTag(c) + ' ' + esc(c.name || c.convId) + '</div>'
+          + '<div class="sub">'
+            + (c.custKeys || []).slice(0, 3).map(function (k) { return '<span class="tag green">' + esc(k) + '</span>'; }).join('')
+            + (c.memberCount ? '<span class="dim">成员 ' + n(c.memberCount) + '</span>' : '')
+            + '<span class="dim">近30天 ' + n(c.msg30) + ' 条 · 最后 ' + esc(ago(c.lastAt)) + '</span>'
+          + '</div>'
+        + '</div>'
+        + '<div class="rt">' + wakerBindBox(c) + '</div>'
+      + '</div>' + wakerExtra(c);
+    }).join('') + '</div></div>';
+
+    el.querySelectorAll('.wx-waker-row').forEach(function (row) {
+      const cid = row.dataset.cid;
+      const sel = row.querySelector('[data-wk-sel]');
+      if (sel) sel.addEventListener('change', function () { wakerPick = sel.value; });
+      const bind = row.querySelector('[data-wk-bind]');
+      if (bind) bind.addEventListener('click', function () { wakerBind(cid, sel && sel.value); });
+      const tg = row.querySelector('[data-wk-toggle]');
+      if (tg) tg.addEventListener('click', function () { wakerToggle(cid, tg.dataset.en === '1'); });
+      const ub = row.querySelector('[data-wk-unbind]');
+      if (ub) ub.addEventListener('click', function () { wakerUnbind(cid); });
+      const dr = row.querySelector('[data-wk-draft]');
+      if (dr) dr.addEventListener('click', function () { wakerTry(cid, false); });
+    });
+    el.querySelectorAll('[data-wk-copy]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        const d = WK.drafts[b.dataset.wkCopy];
+        if (!d) return;
+        S.copyText(d.text);
+        wakerNote(b.dataset.wkCopy, '✅ 已复制到剪贴板');
+        renderWaker();
+      });
+    });
+    el.querySelectorAll('[data-wk-again]').forEach(function (b) {
+      b.addEventListener('click', function () { wakerTry(b.dataset.wkAgain, true); });
+    });
+  }
+  function wakerConvPatch(cid, patch) {
+    WK.convs.forEach(function (c) { if (c.convId === cid) Object.assign(c, patch); });
+  }
+  function wakerEnsure(force) {
+    if (!BRIDGE_ON) { WK.ready = true; WK.err = ''; renderWaker(); return Promise.resolve(); }
+    if (WK.loading) return Promise.resolve();
+    if (WK.ready && !force) return Promise.resolve();
+    WK.loading = true; WK.err = ''; renderWaker();
+    const get = function (p, ms) {
+      return S.bridge.get(p, ms).catch(function (e) { return { ok: false, note: String((e && e.message) || e) }; });
+    };
+    return Promise.all([
+      get('/waker/status', 90000),
+      get('/waker/wakers' + (force ? '?refresh=1' : ''), 60000),
+      get('/waker/conversations', 20000)
+    ]).then(function (rs) {
+      WK.loading = false; WK.ready = true;
+      const st = rs[0] || {}, wk = rs[1] || {}, cv = rs[2] || {};
+      WK.status = st.ok ? st : null;
+      WK.wakers = (wk.ok && Array.isArray(wk.items)) ? wk.items : [];
+      WK.wakersNote = wk.ok ? '' : ((wk.note || wk.code || '读取 Waker 列表失败') + '');
+      if (cv.ok && cv.available) {
+        WK.convs = Array.isArray(cv.items) ? cv.items : [];
+        WK.total = n(cv.total) || WK.convs.length;
+      } else {
+        WK.convs = [];
+        WK.err = (cv.note || cv.reason || '读取微信会话失败') + '';
+      }
+      if (!st.ok && !WK.err) WK.err = (st.note || '读取 QoderWake 状态失败') + '';
+      wakerFilters();
+      renderWaker();
+    }).catch(function (e) {
+      WK.loading = false; WK.ready = true; WK.err = '请求失败：' + String((e && e.message) || e).slice(0, 80);
+      renderWaker();
+    });
+  }
+  function wakerBind(cid, wakerAgentId) {
+    if (!wakerAgentId) { wakerNote(cid, '先选一个 Waker'); renderWaker(); return; }
+    wakerNote(cid, '绑定中…'); renderWaker();
+    S.bridge.post('/waker/bindings', { convId: cid, wakerAgentId: wakerAgentId, mode: 'draft' }, 60000)
+      .then(function (j) {
+        if (!j || !j.ok) throw new Error((j && j.note) || '绑定失败');
+        wakerPick = wakerAgentId;
+        wakerConvPatch(cid, { waker: j.binding });
+        wakerNote(cid, '✅ 已绑定 Waker「' + ((j.waker && j.waker.name) || '') + '」· 只出草稿，不自动发送');
+        wakerFilters(); renderWaker();
+      })
+      .catch(function (e) { wakerNote(cid, '✖ ' + String((e && e.message) || e).slice(0, 60)); renderWaker(); });
+  }
+  function wakerUnbind(cid) {
+    const c = WK.convs.filter(function (x) { return x.convId === cid; })[0];
+    if (c && !window.confirm('解绑「' + (c.name || cid) + '」？该会话将不再由 Waker 拟稿。')) return;
+    S.bridge.post('/waker/bindings/remove', { convId: cid }, 20000)
+      .then(function (j) {
+        if (!j || !j.ok) throw new Error((j && j.note) || '解绑失败');
+        wakerConvPatch(cid, { waker: null });
+        delete WK.drafts[cid];
+        wakerNote(cid, '✅ 已解绑');
+        wakerFilters(); renderWaker();
+      })
+      .catch(function (e) { wakerNote(cid, '✖ ' + String((e && e.message) || e).slice(0, 60)); renderWaker(); });
+  }
+  function wakerToggle(cid, enabled) {
+    S.bridge.post('/waker/bindings/toggle', { convId: cid, enabled: !!enabled }, 20000)
+      .then(function (j) {
+        if (!j || !j.ok) throw new Error((j && j.note) || '操作失败');
+        wakerConvPatch(cid, { waker: j.binding });
+        wakerNote(cid, enabled ? '✅ 已恢复 Waker 拟稿' : '已停用：该会话不再由 Waker 拟稿');
+        renderWaker();
+      })
+      .catch(function (e) { wakerNote(cid, '✖ ' + String((e && e.message) || e).slice(0, 60)); renderWaker(); });
+  }
+  /* 手工试拟：Waker 读最近消息后给一条草稿；只展示与复制，不发微信 */
+  function wakerTry(cid, again) {
+    if (WK.busy[cid]) return Promise.resolve(null);
+    WK.busy[cid] = true;
+    wakerNote(cid, '');
+    renderWaker();
+    return S.bridge.post('/waker/drafts', again ? { convId: cid, again: true } : { convId: cid }, 330000)
+      .then(function (j) {
+        delete WK.busy[cid];
+        if (!j || !j.ok) {
+          wakerNote(cid, '✖ ' + ((j && (j.note || j.code)) || '拟稿失败'));
+          renderWaker();
+          return null;
+        }
+        WK.drafts[cid] = { text: j.text, ms: j.ms, waker: j.waker, at: Date.now() };
+        wakerNote(cid, j.cached ? '取到刚才的草稿（会话没有新消息）' : '✅ 草稿已生成：复制后到微信手动发送');
+        renderWaker();
+        return j;
+      })
+      .catch(function (e) {
+        delete WK.busy[cid];
+        wakerNote(cid, '✖ 请求失败：' + String((e && e.message) || e).slice(0, 60));
+        renderWaker();
+        return null;
+      });
+  }
+
   /* 站内定位（msgcenter 待回复卡片 → wechat.html?conv=<会话 id>#ledger|#mine）：
-   * 群走台账并展开详情，单聊走「与我有关」；命中首个渲染后滚到该行并短暂高亮，只执行一次 */
+   * 群走群聊列表并展开详情，单聊走「与我有关」；命中首个渲染后滚到该行并短暂高亮，只执行一次 */
   const CONV_FOCUS = (function () {
     try { return String(new URLSearchParams(location.search).get('conv') || '').slice(0, 128); } catch (e) { return ''; }
   })();
@@ -365,7 +625,7 @@
       TABS && TABS.set('ledger');
       ledgerFilters(); renderLedger();
     } else {
-      /* 单聊候选按 90 天窗口找：与台账筛选的最宽窗口一致 */
+      /* 单聊候选按 90 天窗口找：与群聊筛选的最宽窗口一致 */
       convFocusSingle = single || null;
       ST.mine.kind = 'all'; ST.mine.days = 90; ST.mine.q = '';
       TABS && TABS.set('mine');
@@ -576,6 +836,7 @@
         BRIDGE_ON = true;
         if (j && j.wechat) STATE = j.wechat;
         renderFresh();
+        if (TABS && TABS.active === 'waker') wakerEnsure();
       });
       es.addEventListener('wechat-sync', function () {
         BRIDGE_ON = true;
@@ -590,12 +851,16 @@
   }
 
   S.boot(function () {
-    TABS = S.panelTabs('#wxRoot', { persist: 'wechat', initial: 'ledger' });
+    TABS = S.panelTabs('#wxRoot', {
+      persist: 'wechat', initial: 'ledger',
+      onChange: function (id) { if (id === 'waker') wakerEnsure(); }
+    });
     renderNote();
     renderKpis();
     ledgerFilters(); renderLedger();
     mineFilters(); renderMine();
     renderTodos();
+    wakerFilters(); renderWaker();
     renderGraph();
     renderFresh();
     focusConv();
@@ -608,6 +873,7 @@
         META = j.meta || null; STATE = j.state || null;
         renderFresh(); ledgerFilters();
       }).catch(function () { /* 桥在线但无此路由：静默，页面仍可读快照 */ });
+      if (TABS && TABS.active === 'waker') wakerEnsure();
     });
   });
 })();

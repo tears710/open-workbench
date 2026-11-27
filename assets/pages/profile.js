@@ -108,7 +108,7 @@
     let h = '<div class="card login-card pf-sec" id="login">'
       + '<h3>使用登录态登录（OA / SSO）</h3>'
       + '<p class="lead" style="font-size:var(--fs-body);color:var(--ink-3)">工作台不收集密码：填写你所在公司的登录入口，用浏览器登录态或粘贴 Cookie 校验身份。'
-      + '阿里 CRD 等页面可自动解析工号；通用 SSO 可填身份接口，解析不到时用下方工号兜底。</p>';
+      + '部分内网页面可自动解析工号；通用 SSO 可填身份接口，解析不到时用下方工号兜底。</p>';
     /* 从功能页提示 / 头像菜单进入：说明来因，并预告登录后跳回 */
     let backFile = '';
     try { backFile = sessionStorage.getItem('sa.loginFrom') || ''; } catch (e) { /* 隐私模式忽略 */ }
@@ -131,7 +131,7 @@
       + '<small>返回含工号 / 姓名的 JSON；留空直接请求登录入口本身</small></label></div>'
       + '<label class="fld"><span>头像模板 · 可选</span><input id="lgAvatar" type="url" spellcheck="false" autocomplete="off" value="' + esc(L.avatarTemplate || '') + '" placeholder="https://portal.example.com/avatar/{id}">'
       + '<small>必须含 {id}；留空按身份来源使用内置预设</small></label>'
-      + '<div class="pf-row" style="gap:10px"><label class="fld" style="flex:1;min-width:200px"><span>OA 名称 · 可选</span><input id="lgOaName" type="text" maxlength="60" value="' + esc(L.oaName || '') + '" placeholder="如：公司门户 / CRD"></label>'
+      + '<div class="pf-row" style="gap:10px"><label class="fld" style="flex:1;min-width:200px"><span>OA 名称 · 可选</span><input id="lgOaName" type="text" maxlength="60" value="' + esc(L.oaName || '') + '" placeholder="如：公司门户 / 目标系统"></label>'
       + '<label class="fld" style="flex:1;min-width:200px"><span>Cookie 域名后缀 · 可选</span><input id="lgDomains" type="text" spellcheck="false" value="' + esc(L.domains || '') + '" placeholder="留空按 OA 链接推导，逗号分隔"></label></div>'
       + '<div class="pf-row" style="gap:10px"><label class="fld" style="flex:1;min-width:160px"><span>工号 / 标识 · 自动识别失败时必填</span><input id="lgEmp" type="text" maxlength="32" value="' + esc(L.empId || '') + '" placeholder="如 123456"></label>'
       + '<label class="fld" style="flex:1;min-width:140px"><span>显示名 · 可选</span><input id="lgNick" type="text" maxlength="40" value="' + esc(L.nick || '') + '" placeholder="花名 / 姓名"></label></div>'
@@ -307,7 +307,7 @@
       + (u.realName && u.realName !== u.nick ? '<span>' + esc(u.realName) + '</span>' : '') + '<span class="pf-badge">' + esc(u.empId) + '</span>'
       + (u.isManager ? '<span class="tag purple">主管</span>' : '') + '</div>'
       + '<div class="pf-meta">'
-      + row('部门', esc(u.dept || u.deptShort || '') || '<span style="color:var(--ink-4)">— 刷新 OKR 后由 CRD 人员信息补全</span>')
+      + row('部门', esc(u.dept || u.deptShort || '') || '<span style="color:var(--ink-4)">— 刷新目标后由人员信息补全</span>')
       + row('职位', esc(u.job || ''))
       + row('邮箱', u.email ? '<a href="mailto:' + esc(u.email) + '">' + esc(u.email) + '</a>' : '')
       + row('BU', esc(u.bu || ''))
@@ -382,7 +382,7 @@
       + '<label class="fld" style="min-width:200px"><span>默认落地页</span><select id="pfLanding"><option value="">驾驶舱（默认）</option>' + pages.filter(function (p) { return p.id !== 'index'; }).map(function (p) {
         return '<option value="' + p.id + '"' + (pf.landing === p.id ? ' selected' : '') + '>' + esc(p.t) + '</option>';
       }).join('') + '</select></label>'
-      + '<label class="fld" style="min-width:220px"><span>OKR 周期名</span><input id="pfPeriod" maxlength="40" placeholder="如 FY27 S2" value="' + esc(pf.okrPeriod || '') + '"/></label>'
+      + '<label class="fld" style="min-width:220px"><span>目标周期名</span><input id="pfPeriod" maxlength="40" placeholder="如 FY27 S2" value="' + esc(pf.okrPeriod || '') + '"/></label>'
       + '<button class="btn sm primary" type="button" data-a="savePrefs">保存偏好</button></div>'
       + '<div class="pf-note">默认落地页：每个浏览器会话首次打开驾驶舱时跳转到所选页面。</div>'
       + cockpitPrefsHtml(pf.cockpit || {}) + '</div>';
@@ -435,7 +435,7 @@
     const c = P.cfg || {}, mem = P.memory || { dirs: [], total: 0 }, kb = P.kb || { sources: [], note: '' };
     h += '<div class="card pad"><div class="ps-list">' + (P.persona || []).map(psItemHtml).join('') + '</div>' + psEditorHtml()
       + '<div class="pf-note" style="margin-top:10px">未配置即显示「未配置」，AI 侧自动跳过该层；建议与 QoderWake Console 的人设保持同一口径。</div></div>';
-    h += '<div class="sec-h"><h3>AI 个人上下文源' + S.tipIcon('AI 能力（建议回复 / 知识库总结 / OKR 教练 / 钉群概要 / 双周报 PPL / 待办标题）调用时动态叠以下层为可信背景，让输出不脱离个人语境；开关与上限保存即生效。', '个人上下文说明') + '</h3></div>'
+    h += '<div class="sec-h"><h3>AI 个人上下文源' + S.tipIcon('AI 能力（建议回复 / 知识库总结 / 目标建议 / 群概要 / 周期总结 / 待办标题）调用时动态叠以下层为可信背景，让输出不脱离个人语境；开关与上限保存即生效。', '个人上下文说明') + '</h3></div>'
       + '<div class="card pad"><div class="ps-ctx">'
       + ctxRowHtml('persona', '人设三文件', (P.persona || []).filter(function (f) { return f.exists; }).length + ' / ' + (P.persona || []).length + ' 已配置', c.persona !== false)
       + ctxRowHtml('memory', 'Qoder 记忆', mem.dirs.map(function (d) { return d.scope + ' ' + d.files + ' 条'; }).join(' · ') || '目录不存在', c.memory !== false)

@@ -3,7 +3,7 @@
  * 唯一数据源 = 本体生效图（data/ontology_effective.js 的 __ONTOLOGY_EFFECTIVE__ 或桥 GET /ontology/graph）；
  * 视图禁止再做名称模糊拼接——群→客户等关系一律消费本体链接（bindsCustomer 等）。
  * 三个视图：starView（关系全景星图·业务核）· wxRadialView（微信确定性径向）· entity360（实体聚合）。
- * 口径红线：触达未入管线的客户只进右栏；协作人不与客户伪造连接；未解析绑定不上边。 */
+ * 口径红线：触达未入项目的客户只进右栏；协作人不与客户伪造连接；未解析绑定不上边。 */
 (function (root, factory) {
   const model = factory();
   if (typeof module !== 'undefined' && module.exports) module.exports = model;
@@ -14,7 +14,7 @@
   /* 阶段推进序（PPL projectStage → 排名；999 履约视为终态）与四档配色（星图着色/图例同源） */
   const STAGE_RANK = { '1': 1, '2': 2, '3': 3, '4': 4, '5': 5, '6': 6, '8': 7, '10': 8, '12': 9, '999': 10 };
   const BUCKETS = [
-    { id: 'pre', label: '潜在商机', color: '#94a3b8', stages: [1] },
+    { id: 'pre', label: '潜在项目', color: '#94a3b8', stages: [1] },
     { id: 'push', label: '方案推进', color: '#2563eb', stages: [2, 3, 4, 5] },
     { id: 'scale', label: '开始上量', color: '#0f9d58', stages: [6, 7] },
     { id: 'win', label: '赢收落地', color: '#d97706', stages: [8, 10, 12, 999] }
@@ -53,7 +53,7 @@
     return g.links.filter(l => l.type === type && (q.from == null || l.from === q.from) && (q.to == null || l.to === q.to));
   }
 
-  /* ================= 关系全景星图（业务核）：我 · 客户 · 客户销售 · 协作人 ·（可选）群层 ================= */
+  /* ================= 关系全景星图（业务核）：我 · 客户 · 负责人 · 协作人 ·（可选）群层 ================= */
   function starView(eff, opts) {
     opts = opts || {};
     const g = asGraph(eff);
@@ -77,7 +77,7 @@
     };
     nodes.push(me);
 
-    /* —— 客户聚合（商机 → 客户）—— */
+    /* —— 客户聚合（项目 → 客户）—— */
     const custs = new Map(); /* 本体客户 id → 聚合 */
     linksOf(g, 'hasOpportunity').forEach(l => {
       const o = objs[l.to];
@@ -129,7 +129,7 @@
           if (!n) {
             n = { name: be, wan: 0, custs: 0 };
             beMap.set(be, n);
-            nodes.push({ id: 'be:' + be, kind: 'be', oid: 'person:be:' + be, label: be, name: be, sub: '客户销售', r: 13, color: BE_COLOR, wan: 0, custs: 0 });
+            nodes.push({ id: 'be:' + be, kind: 'be', oid: 'person:be:' + be, label: be, name: be, sub: '负责人', r: 13, color: BE_COLOR, wan: 0, custs: 0 });
             links.push({ s: 'me', t: 'be:' + be, k: 'own' });
           }
           n.wan += c.wan; n.custs++;
@@ -388,14 +388,14 @@
       }).length;
       const awaitingN = g.links.filter(l => l.type === 'awaitingMe' && boundGroups.has(l.from)).reduce((s, l) => s + num(l.count || 1), 0);
       kpi.push(
-        { label: '管线', value: '¥' + wan + ' 万' },
-        { label: '商机', value: opps.length },
+        { label: '项目金额', value: '¥' + wan + ' 万' },
+        { label: '项目数', value: opps.length },
         { label: '最深阶段', value: deepest || '—' },
         { label: '赢率', value: deepestOpp && num(deepestOpp.winRate) ? num(deepestOpp.winRate) + '%' : '—' },
-        { label: '预计GAAP', value: (deepestOpp && deepestOpp.expectedGaapStartDate) || '—' },
+        { label: '预计收入', value: (deepestOpp && deepestOpp.expectedGaapStartDate) || '—' },
         { label: '触达', value: touches.reduce((s, x) => s + num(x.count), 0) + (lastTouch ? ' · ' + String(lastTouch).slice(5, 10) : '') },
         { label: '相关群', value: (groupsMap.bindsCustomer || []).length },
-        { label: '客户销售', value: (groupsMap.manages || []).map(x => x.name).join('、') || '直客' },
+        { label: '负责人', value: (groupsMap.manages || []).map(x => x.name).join('、') || '直接客户' },
         { label: '未闭环待办', value: openTasks },
         { label: '群@我', value: awaitingN }
       );
@@ -435,7 +435,7 @@
     } else if (o.type === 'person') {
       const gs = new Set((groupsMap.activeIn || []).map(x => x.id));
       kpi.push(
-        { label: '角色', value: o.role === 'me' ? '我' : o.role === 'be' ? '客户销售' : o.role === 'collaborator' ? '协作人' : '联系人' },
+        { label: '角色', value: o.role === 'me' ? '我' : o.role === 'be' ? '负责人' : o.role === 'collaborator' ? '协作人' : '联系人' },
         { label: '机构', value: o.org || (groupsMap.belongsTo || []).map(x => x.name).join('、') || '—' },
         { label: '活跃群', value: gs.size },
         { label: '负责客户', value: (groupsMap.manages || []).length },

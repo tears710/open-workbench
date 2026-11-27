@@ -87,6 +87,16 @@ function defaults() {
      * cookie 键＝域 host。缺省走注册表默认：当前已接入开、扫描发现的新项关。 */
     integrations: { cli: {}, agent: {}, cookie: {} },
     features: {},
+    /* 问题反馈（scripts/lib/feedback.js）：auto = GitHub 配齐优先，其次云效 a1 项目空间，最后本地暂存。
+     * token 只在桥内提交时读取；configView 只回 masked 视图（hasToken 布尔），绝不回显明文。 */
+    feedback: {
+      channel: 'auto',
+      github: { owner: 'open-workbench', repo: 'open-workbench', token: '' },
+      a1: { projectId: '', assignee: '' }
+    },
+    /* 入站任务审批（MCP scope: task）：confirmKinds 里的 kind 需人工令牌
+     * （scripts/approvals.js issue 签发，单次消费）才能入队；默认空 = 不强制 */
+    tasks: { confirmKinds: [] },
     /* 插件层开关（assets/models/plugins-model.js）：插件 id → auto|on|off；缺省 auto（跟随能力判定） */
     plugins: {},
     /* 原子能力开关（assets/models/atoms-model.js）：原子 id → auto|on|off；缺省 auto（依赖能力就绪即开） */
@@ -406,6 +416,16 @@ function resolved() {
     features: eff.features || {},
     plugins: eff.plugins || {},
     atoms: eff.atoms || {},
+    /* 问题反馈（设置页）：只回通道与仓库坐标，token 仅以 hasToken 暴露 */
+    feedback: (function () {
+      const f = eff.feedback || {}, g = f.github || {}, a = f.a1 || {};
+      const ch = ['auto', 'github', 'a1', 'local'].indexOf(f.channel) >= 0 ? f.channel : 'auto';
+      return {
+        channel: ch,
+        github: { owner: g.owner || '', repo: g.repo || '', hasToken: !!g.token },
+        a1: { projectId: a.projectId || '', assignee: a.assignee || '' }
+      };
+    })(),
     /* 待回复与上下文（settings 页 reply 分区读写 replyAi.context / replyAi.decision；
      * mode/send/triage 仍走手工编辑）。decisionEngine 只回就绪度与原因，不含 key。 */
     replyAi: Object.assign({}, eff.replyAi || {}, {
@@ -566,6 +586,42 @@ function sanitize(patch) {
     const list = patch.security.cookieDomains.map(s => String(s || '').trim().toLowerCase())
       .filter(s => /^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(s) && s.length <= 100);
     if (list.length) out.security = { cookieDomains: Array.from(new Set(list)).slice(0, 20) };
+  }
+  /* 问题反馈：通道四选一；GitHub owner/repo 只收合法仓库段；token 留空 = 保持原值，
+   * clearToken:true 才显式清空（避免设置页每次保存都把未回显的令牌抹掉）。 */
+  if (patch && patch.feedback && typeof patch.feedback === 'object' && !Array.isArray(patch.feedback)) {
+    const f = patch.feedback, o = {};
+    if (['auto', 'github', 'a1', 'local'].indexOf(f.channel) >= 0) o.channel = f.channel;
+    if (f.github && typeof f.github === 'object' && !Array.isArray(f.github)) {
+      const g = f.github, gg = {};
+      const seg = v => typeof v === 'string' ? v.trim() : '';
+      ['owner', 'repo'].forEach(k => {
+        if (typeof g[k] !== 'string') return;
+        const v = seg(g[k]);
+        if (!v) gg[k] = '';
+        else if (/^[A-Za-z0-9_-][A-Za-z0-9_.-]{0,99}$/.test(v) && v.indexOf('..') < 0) gg[k] = v;
+      });
+      if (g.clearToken === true) gg.token = '';
+      else if (typeof g.token === 'string' && g.token.trim()) {
+        const t = g.token.trim();
+        if (/^[A-Za-z0-9_.-]{10,500}$/.test(t)) gg.token = t;
+      }
+      if (Object.keys(gg).length) o.github = gg;
+    }
+    if (f.a1 && typeof f.a1 === 'object' && !Array.isArray(f.a1)) {
+      const a = f.a1, aa = {};
+      if (typeof a.projectId === 'string') {
+        const v = a.projectId.trim();
+        if (!v) aa.projectId = '';
+        else if (/^[0-9A-Za-z_-]{1,40}$/.test(v)) aa.projectId = v;
+      }
+      if (typeof a.assignee === 'string') {
+        const v = a.assignee.trim();
+        aa.assignee = /^[\w\u4e00-\u9fa5@.+-]{0,60}$/.test(v) ? v : '';
+      }
+      if (Object.keys(aa).length) o.a1 = aa;
+    }
+    if (Object.keys(o).length) out.feedback = o;
   }
   if (patch && patch.mcp && typeof patch.mcp === 'object') {
     const m = patch.mcp, o = {};

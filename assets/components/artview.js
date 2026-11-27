@@ -1,5 +1,5 @@
 /* Open Workbench · 素材只读预览弹层（assets/components/artview.js）
- * AI×工业软件（会话产物）与千问办公案例库（PPT / 案例卡 / GIF / 还原产物 / 操作视频）共用：
+ * 行业专题（会话产物）与千问办公案例库（PPT / 案例卡 / GIF / 还原产物 / 操作视频）共用：
  * 一处实现弹层、md 渲染与各类资产的预览方式，避免两个页面各写一套预览逻辑后又走样。
  *
  * 只认 token，不认路径：真身路径只在本机索引里（data/artifacts.index.json / data/qwc.index.json），

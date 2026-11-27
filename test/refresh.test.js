@@ -132,8 +132,8 @@ test('dingtalk page removes stale limits and renders escaped degraded source nam
   assert.match(pageSource, /数据降级/);
 });
 
-test('dingtalk page exposes the customer-group ledger DOM contract and data fields', () => {
-  assert.match(pageHtml, /客户群台账/);
+test('dingtalk page exposes the customer-group DOM contract and data fields', () => {
+  assert.match(pageHtml, /id="dt-group-body"/);
   assert.doesNotMatch(pageHtml, /dt-group-filter/);
   assert.match(pageHtml, /id="dt-group-q"/);
   assert.match(pageHtml, /id="dt-group-seg"/);
@@ -148,21 +148,6 @@ test('dingtalk page exposes the customer-group ledger DOM contract and data fiel
   assert.match(pageSource, /当前返回可能不完整，不能作完整否定/);
   assert.match(pageSource, /未知/);
   assert.match(pageSource, /S\.openCust/);
-});
-
-test('dingtalk page exposes focused campaign group ledgers', () => {
-  assert.match(pageHtml, /data-tab="campaign"/);
-  assert.match(pageHtml, /重点关注战役群台账/);
-  assert.match(pageHtml, /id="dt-campaign-body"/);
-  assert.match(pageHtml, /id="dt-campaign-activity"/);
-  assert.match(pageHtml, /id="dt-campaign-kind"/);
-  assert.match(pageHtml, /id="dt-campaign-role"/);
-  assert.match(pageHtml, /id="dt-campaign-q"/);
-  assert.match(pageHtml, /dingtalk-group-details\.js/);
-  assert.match(pageSource, /千问办公/);
-  assert.match(pageSource, /AutoWonder/);
-  assert.match(pageSource, /function renderCampaignLedger/);
-  assert.match(pageSource, /campaignsOf\(/);
 });
 
 test('dingtalk page drops active-top and todos tabs and renders off-catalog ledger groups', () => {
@@ -184,7 +169,7 @@ test('dingtalk page drops active-top and todos tabs and renders off-catalog ledg
 test('dingtalk scan copy names all authoritative and short-window sources without calling legacy union complete', () => {
   assert.match(pageSource, /group list-all/);
   assert.match(pageSource, /窗口内消息时间推导/);
-  assert.match(pageSource, /按真实 CID 关联/);
+  assert.match(pageSource, /按会话 ID 关联/);
   assert.match(pageSource, /短窗口/);
   assert.doesNotMatch(pageSource, /三通道并集而非全量会话目录/);
   assert.match(refreshSource, /totalGroups/);

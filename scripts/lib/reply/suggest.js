@@ -198,9 +198,17 @@ async function suggest(root, id, opts) {
   }
   const cloud = !!(wflow && wflow.act && wflow.act.engine === 'cloud');
 
-  /* 本机引擎缺失即硬失败 —— 不回落云端（云只在某类 workflow 显式开云时可用） */
+  /* 微信会话已绑定 Waker 时，以 Waker 为拟稿引擎（QoderWake 是数字员工的事实源）。
+   * 绑定是用户显式选择，优先于分类里的云端开关——已绑定的会话不走 DashScope。 */
+  let wakerB = null;
+  if (item.channel === 'wechat' && o.waker && typeof o.waker.bindingFor === 'function') {
+    try { wakerB = o.waker.bindingFor(item.convId); } catch (e) { wakerB = null; }
+  }
+
+  /* 本机引擎缺失即硬失败 —— 不回落云端（云只在某类 workflow 显式开云时可用）；
+   * 会话绑了 Waker 时由 Waker 拟稿，不要求本机 QoderCLI。 */
   const eng = engFn() || {};
-  if (!cloud && !eng.qodercli) {
+  if (!cloud && !wakerB && !eng.qodercli) {
     return fail('no_local_engine', '未检测到本机 QoderCLI；建议回复只走本机模型，不回落云端');
   }
 
@@ -255,38 +263,69 @@ async function suggest(root, id, opts) {
       wfRules: (wflow && wflow.rules) ? '\n' + wflow.rules.trim() + '\n' : '',
       maxChars: String((wflow && wflow.maxChars) || 200)
     };
-    const body = prompts.get('reply.suggest').render(wfVars, CTX.render(msgs));
     const pctx = persona.contextSync(ctxQuery(item, msgs), { localOnly: true });
     const t0 = nowFn();
-    let r;
-    try {
-      if (cloud) {
-        /* 该类显式开云（cloudAck 已确认）：走 DashScope 兼容接口，模型/温度/超时逐类覆盖。
-         * 仍不落盘不进日志；llm 覆盖只在本条请求内生效，不改全局 llmCfg */
-        const over = {};
-        if (wflow.act.model) over.model = wflow.act.model;
-        const askOpts = {
-          engine: 'dashscope', timeoutMs: (wflow.act.timeoutMs || cfg.timeoutMs),
-          temperature: wflow.act.temperature == null ? undefined : wflow.act.temperature, llm: over
-        };
-        r = await AI.ask(body, askOpts);
-      } else {
-        r = await AI.ask(body, { engine: 'qodercli', localOnly: true, timeoutMs: cfg.timeoutMs, skill: skill, context: pctx });
+    let r = null;
+    if (wakerB) {
+      /* Waker 拟稿：上下文线程与工作流要求一并交给 QoderWake，由数字员工按其能力出草稿。
+       * Waker 自带会话与知识，不要求 QoderCLI；输出仍只是一段文本，发送另走人工。 */
+      try {
+        const wr = await o.waker.draftFor(item, msgs, {
+          rules: (wflow && wflow.rules) || '',
+          maxChars: (wflow && wflow.maxChars) || 200,
+          contextText: ctxX.text || '',
+          again: !!o.again
+        });
+        if (wr.ok) r = { ok: true, text: wr.text, waker: wr.waker, cached: !!wr.cached };
+        else r = { ok: false, code: wr.code || 'waker_error', note: wr.note };
+      } catch (e) {
+        r = { ok: false, code: 'waker_error', note: String((e && e.message) || e).slice(0, 200) };
       }
-    } catch (e) {
-      r = { ok: false, note: String((e && e.message) || e).split('\n')[0].slice(0, 200) };
+    } else {
+      const body = prompts.get('reply.suggest').render(wfVars, CTX.render(msgs));
+      try {
+        if (cloud) {
+          /* 该类显式开云（cloudAck 已确认）：走 DashScope 兼容接口，模型/温度/超时逐类覆盖。
+           * 仍不落盘不进日志；llm 覆盖只在本条请求内生效，不改全局 llmCfg */
+          const over = {};
+          if (wflow.act.model) over.model = wflow.act.model;
+          const askOpts = {
+            engine: 'dashscope', timeoutMs: (wflow.act.timeoutMs || cfg.timeoutMs),
+            temperature: wflow.act.temperature == null ? undefined : wflow.act.temperature, llm: over
+          };
+          r = await AI.ask(body, askOpts);
+        } else {
+          r = await AI.ask(body, { engine: 'qodercli', localOnly: true, timeoutMs: cfg.timeoutMs, skill: skill, context: pctx });
+        }
+      } catch (e) {
+        r = { ok: false, note: String((e && e.message) || e).split('\n')[0].slice(0, 200) };
+      }
     }
     const ms = Math.max(0, nowFn() - t0);
 
     if (!r || !r.ok) {
-      const code = (r && r.code) === 'no_local_engine' ? 'no_local_engine' : 'ai_error';
+      const code = (r && r.code) === 'no_local_engine' ? 'no_local_engine'
+        : (r && r.code) === 'waker_error' ? 'waker_error'
+          : wakerB ? 'waker_error' : 'ai_error';
       /* 失败详情可能回显 prompt 片段，只落状态位不落 note 全文 */
       replyIndex.setState(root, id, { suggested: 'failed', engineMs: ms, note: code });
-      if (log) log('reply.suggest fail ' + code + ' ms=' + ms + ' msgs=' + msgs.length);
+      if (log) log('reply.suggest fail ' + code + ' ms=' + ms + ' msgs=' + msgs.length + (wakerB ? ' waker=1' : ''));
       return { ok: false, id: id, code: code, note: (r && r.note) || '生成失败' };
     }
 
-    const shaped = shapeResult(r.text, ms, r.engine || (cloud ? 'dashscope' : 'qodercli'), skill);
+    let shaped, wakerMeta = null;
+    if (wakerB) {
+      shaped = {
+        needReply: true, text: String(r.text || '').slice(0, DEF.maxTextChars),
+        tone: '', reason: '', gaps: [], atNames: [], crs: null,
+        ms: ms, engine: 'waker', viaSkill: false
+      };
+      wakerMeta = r.waker && r.waker.agentId
+        ? { agentId: r.waker.agentId, name: r.waker.name || '' }
+        : { agentId: wakerB.wakerAgentId, name: wakerB.wakerName || '' };
+    } else {
+      shaped = shapeResult(r.text, ms, r.engine || (cloud ? 'dashscope' : 'qodercli'), skill);
+    }
     if (wflow && wflow.tone && !shaped.tone) shaped.tone = wflow.tone;   /* 类默认语气：模型没给时兜底 */
     /* 模型给的 @ 名字必须命中本体名单（防编造）；对上近期发言人 id 的才能真 @，
      * 只有名字的条目由页面提示「无法真 @，仅文本提及」 */
@@ -302,9 +341,9 @@ async function suggest(root, id, opts) {
     };
     /* 缓存时间戳必须和 lruGet 的比对用同一个时钟，否则注入 now 时 TTL 判定会错 */
     const at = nowFn();
-    const wfMeta = wflow ? { wf: wflow.wf, wfName: wflow.wfName, via: wflow.via, engine: cloud ? 'cloud' : 'local' } : null;
+    const wfMeta = wflow ? { wf: wflow.wf, wfName: wflow.wfName, via: wflow.via, engine: wakerB ? 'waker' : (cloud ? 'cloud' : 'local') } : null;
     lruSet(item.fp, Object.assign({ at: at, partial: !!(thread && thread.partial), contextMsgs: msgs.length },
-      shaped, { atList: atList, ctx: ctxMeta, wf: wfMeta }));
+      shaped, { atList: atList, ctx: ctxMeta, wf: wfMeta, waker: wakerMeta }));
     /* 模型判「无需回复」就记进状态位：worker 下一轮起不再为这条发提醒（用户原话：
      * 只是正常问候、没有事件需要跟进的无需提醒）；判过需跟进的则清掉旧标记 */
     replyIndex.setState(root, id, { suggested: 'ready', engineMs: ms, note: null, noFollow: !shaped.needReply });
@@ -321,7 +360,7 @@ async function suggest(root, id, opts) {
       + (wflow ? ' wf=' + wflow.wf + '/' + wflow.via + (cloud ? '/cloud' : '') : '')
       + (atList.length ? ' at=' + atList.map(x => x.dtId ? 1 : 0).join('') : ''));
     return Object.assign({ ok: true, id: id, fp: item.fp, cached: false,
-      partial: !!(thread && thread.partial), contextMsgs: msgs.length }, shaped, { atList: atList, ctx: ctxMeta, wf: wfMeta });
+      partial: !!(thread && thread.partial), contextMsgs: msgs.length }, shaped, { atList: atList, ctx: ctxMeta, wf: wfMeta, waker: wakerMeta });
   };
 
   /* 并发池：最多 maxParallel 条同时生成；超出的排队，前一条结束（成功或失败）后自动补位。
@@ -350,6 +389,8 @@ function state(root, opts) {
   const cfg = cfgOf(opts);
   const eng = ((opts || {}).engines ? opts.engines() : ai.engines()) || {};
   const skill = ai.skillAllowed(cfg.skill);
+  const W = (opts && opts.waker) || null;
+  const ws = W && typeof W.state === 'function' ? W.state() : null;
   return {
     available: !!eng.qodercli,          /* 为 false 时前端整块不渲染（未配置即隐藏） */
     engine: eng.qodercli ? 'qodercli' : null,
@@ -357,7 +398,12 @@ function state(root, opts) {
     cached: lru.size, inflight: inflight.size,
     parallel: Math.max(1, Math.floor(Number(cfg.maxParallel) || DEF.maxParallel)),
     active: active, queued: pending,
-    skillReuse: skill || null, lruTtlMs: DEF.lruTtlMs
+    skillReuse: skill || null, lruTtlMs: DEF.lruTtlMs,
+    /* Waker 拟稿能力位：绑定了 Waker 的微信会话由 QoderWake 出草稿，不依赖本机 QoderCLI */
+    waker: ws ? {
+      available: !!ws.available,
+      bindings: Number((ws.store && ws.store.counts && ws.store.counts.bindings) || 0)
+    } : null
   };
 }
 

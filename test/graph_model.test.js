@@ -211,12 +211,12 @@ test('entity360：客户/群/人的聚合 KPI 与关系分组', () => {
   assert.ok(c);
   const kv = {};
   c.kpi.forEach(x => { kv[x.label] = x.value; });
-  assert.equal(kv['管线'], '¥300 万');
-  assert.equal(kv['商机'], 2);
+  assert.equal(kv['项目金额'], '¥300 万');
+  assert.equal(kv['项目数'], 2);
   assert.equal(kv['最深阶段'], '开始上量');
   assert.equal(kv['触达'], '12 · 10-10');
   assert.equal(kv['相关群'], 2);
-  assert.equal(kv['客户销售'], '负责人甲');
+  assert.equal(kv['负责人'], '负责人甲');
 
   const gp = GM.entity360(e, 'group:wx:r1');
   const gkv = {};

@@ -30,6 +30,11 @@ const DATA_MAX = 1024 * 1024;
 /* 数据面只服务这两种类型；不复用 statics.TYPES，避免把 .json 加进根静态白名单 */
 const DATA_TYPE = { '.json': 'application/json; charset=utf-8', '.js': 'text/javascript; charset=utf-8' };
 const SKIP = new Set([META, 'node_modules', '.git', TRASH, '.DS_Store']);
+const TRUST = 'trust.json';
+const KEYS_DIR = 'keys';
+const KEYID_RE = /^[A-Za-z0-9._-]{1,64}$/;
+const DIGEST_RE = /^[a-f0-9]{64}$/;
+const SIG_MAX = 4096;
 
 function homeOf(home) { return home || config.paths().home; }
 function installedDir(home) { return path.join(homeOf(home), 'plugins'); }
@@ -76,6 +81,193 @@ function digestOf(files) {
 }
 function treeDigest(dir) { return digestOf(listFiles(dir)); }
 
+/* 包摘要排除清单本身（签名写在 plugin.json 里，包含它会造成自引用）与安装指纹 */
+function packageFiles(dir) {
+  return listFiles(dir).filter(f => f.rel !== 'plugin.json' && f.rel !== META);
+}
+function packDigest(dir) { return digestOf(packageFiles(dir)); }
+
+/* ---------------- 签名与信任库 ---------------- */
+function trustFile(home) { return path.join(installedDir(home), TRUST); }
+function emptyTrust() { return { schema: SCHEMA, require: false, keys: {} }; }
+
+function readTrust(home) {
+  let raw;
+  try { raw = JSON.parse(fs.readFileSync(trustFile(home), 'utf8')); } catch (e) { return emptyTrust(); }
+  const out = emptyTrust();
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
+  out.require = raw.require === true;
+  if (raw.keys && typeof raw.keys === 'object' && !Array.isArray(raw.keys)) {
+    for (const [keyId, v] of Object.entries(raw.keys)) {
+      if (!KEYID_RE.test(keyId) || !v || typeof v.pem !== 'string' || !v.pem.trim()) continue;
+      out.keys[keyId] = {
+        pem: v.pem.trim(),
+        publisher: String(v.publisher || '').slice(0, 80),
+        addedAt: String(v.addedAt || '')
+      };
+    }
+  }
+  return out;
+}
+
+function writeTrust(home, trust) {
+  const dir = installedDir(home);
+  fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+  const fp = trustFile(home), tmp = fp + '.' + process.pid + '.tmp';
+  fs.writeFileSync(tmp, JSON.stringify({ schema: SCHEMA, require: trust.require === true, keys: trust.keys || {} }, null, 2) + '\n', { mode: 0o600 });
+  fs.renameSync(tmp, fp);
+}
+
+function keyFingerprint(pem) {
+  const key = crypto.createPublicKey(String(pem || ''));
+  return crypto.createHash('sha256').update(key.export({ type: 'spki', format: 'der' })).digest('hex').slice(0, 16);
+}
+
+function trustList(home) {
+  const t = readTrust(home);
+  return {
+    ok: true,
+    require: t.require,
+    keys: Object.entries(t.keys).map(([keyId, v]) => ({
+      keyId, publisher: v.publisher, addedAt: v.addedAt, fingerprint: keyFingerprint(v.pem)
+    }))
+  };
+}
+
+function trustAdd(options) {
+  const o = options || {};
+  const home = homeOf(o.home);
+  const pem = String(o.pem != null ? o.pem : fs.readFileSync(String(o.keyFile || ''), 'utf8')).trim();
+  const fp = keyFingerprint(pem);
+  const keyId = o.keyId ? String(o.keyId) : fp;
+  if (!KEYID_RE.test(keyId)) throw new Error('keyId 非法：' + keyId);
+  const t = readTrust(home);
+  if (t.keys[keyId] && t.keys[keyId].pem !== pem) throw new Error('keyId 已被其他公钥占用：' + keyId);
+  t.keys[keyId] = { pem, publisher: String(o.publisher || '').slice(0, 80), addedAt: new Date().toISOString() };
+  writeTrust(home, t);
+  return { ok: true, keyId, fingerprint: fp, require: t.require };
+}
+
+function trustRemove(options) {
+  const o = options || {};
+  const home = homeOf(o.home);
+  const keyId = String(o.keyId || '');
+  if (!KEYID_RE.test(keyId)) throw new Error('keyId 非法：' + keyId);
+  const t = readTrust(home);
+  if (!t.keys[keyId]) return { ok: false, keyId, reason: '信任库没有该公钥：' + keyId };
+  delete t.keys[keyId];
+  writeTrust(home, t);
+  return { ok: true, keyId };
+}
+
+function trustRequire(options) {
+  const o = options || {};
+  const home = homeOf(o.home);
+  const t = readTrust(home);
+  t.require = o.require === true;
+  writeTrust(home, t);
+  return { ok: true, require: t.require };
+}
+
+function keygen(options) {
+  const o = options || {};
+  const home = homeOf(o.home);
+  const pair = crypto.generateKeyPairSync('ed25519');
+  const publicPem = pair.publicKey.export({ type: 'spki', format: 'pem' }).toString();
+  const privatePem = pair.privateKey.export({ type: 'pkcs8', format: 'pem' }).toString();
+  const keyId = o.keyId ? String(o.keyId) : ('local-' + keyFingerprint(publicPem));
+  if (!KEYID_RE.test(keyId)) throw new Error('keyId 非法：' + keyId);
+  const dir = path.resolve(String(o.out || path.join(installedDir(home), KEYS_DIR)));
+  fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+  const privateKey = path.join(dir, keyId + '.private.pem');
+  const publicKey = path.join(dir, keyId + '.public.pem');
+  fs.writeFileSync(privateKey, privatePem, { mode: 0o600 });
+  fs.writeFileSync(publicKey, publicPem, { mode: 0o644 });
+  return { ok: true, keyId, dir, privateKey, publicKey, publicPem };
+}
+
+function signPack(options) {
+  const o = options || {};
+  const id = String(o.id || '');
+  if (!ID_RE.test(id)) throw new Error('插件 id 非法：' + id);
+  if (!o.keyFile) throw new Error('sign 需要私钥文件（--key）');
+  const cat = catalogPacks(o.root).filter(p => p.manifest.id === id)[0];
+  if (!cat) throw new Error('市场目录没有插件：' + id);
+  if (cat.error) throw new Error(cat.error);
+  const dir = cat.dir;
+  const privateKey = crypto.createPrivateKey(fs.readFileSync(String(o.keyFile), 'utf8'));
+  const publicPem = crypto.createPublicKey(privateKey).export({ type: 'spki', format: 'pem' }).toString();
+  const keyId = o.keyId ? String(o.keyId) : keyFingerprint(publicPem);
+  if (!KEYID_RE.test(keyId)) throw new Error('keyId 非法：' + keyId);
+  const m = JSON.parse(fs.readFileSync(path.join(dir, 'plugin.json'), 'utf8'));
+  m.digest = packDigest(dir);
+  m.keyId = keyId;
+  delete m.signature;
+  m.signature = crypto.sign(null, updater.canonicalBytes(m), privateKey).toString('base64');
+  const errs = validate(m);
+  if (errs.length) throw new Error(errs.join('；'));
+  const fp = path.join(dir, 'plugin.json'), tmp = fp + '.' + process.pid + '.tmp';
+  fs.writeFileSync(tmp, JSON.stringify(m, null, 2) + '\n');
+  fs.renameSync(tmp, fp);
+  return { ok: true, id, version: m.version, digest: m.digest, keyId, signature: m.signature, dir };
+}
+
+/* 验签结果不抛异常：坏包以 errors 返回，供 list / CLI 统一展示 */
+function verifyDir(dir, trust) {
+  const t = trust || emptyTrust();
+  const out = { ok: false, signed: false, trusted: false, keyId: '', digest: '', errors: [] };
+  let m;
+  try { m = readManifest(dir); } catch (e) { out.errors.push(String(e.message || e)); return out; }
+  out.keyId = String(m.keyId || '');
+  out.digest = packDigest(dir);
+  if (m.digest != null && m.digest !== out.digest) {
+    out.errors.push('包摘要不匹配：现算 ' + out.digest.slice(0, 12) + '，清单 ' + String(m.digest).slice(0, 12));
+  }
+  out.signed = !!m.signature;
+  if (out.signed) {
+    if (!out.keyId) out.errors.push('已签名但缺少 keyId');
+    const key = out.keyId ? t.keys[out.keyId] : null;
+    if (!key) {
+      out.errors.push('签名密钥未受信任：' + (out.keyId || '（缺 keyId）'));
+    } else if (!updater.verifySignature(updater.canonicalBytes(m), m.signature, key.pem)) {
+      out.errors.push('签名校验失败');
+    } else {
+      out.trusted = true;
+    }
+  } else if (t.require) {
+    out.errors.push('信任策略要求签名，但插件未签名');
+  }
+  out.ok = out.errors.length === 0;
+  return out;
+}
+
+function verify(options) {
+  const o = options || {};
+  const home = homeOf(o.home);
+  let dir = '';
+  let id = String(o.id || '');
+  if (o.dir) {
+    dir = path.resolve(String(o.dir));
+  } else {
+    if (!ID_RE.test(id)) throw new Error('插件 id 非法：' + id);
+    const cat = catalogPacks(o.root).filter(p => p.manifest.id === id)[0];
+    const inst = path.join(installedDir(home), id);
+    if (cat && !cat.error) dir = cat.dir;
+    else if (fs.existsSync(inst)) dir = inst;
+    else throw new Error('找不到插件：' + id);
+  }
+  let trust = readTrust(home);
+  if (o.publicKey || o.keyFile) {
+    const pem = String(o.publicKey || fs.readFileSync(String(o.keyFile), 'utf8')).trim();
+    let m;
+    try { m = readManifest(dir); } catch (e) { return { ok: false, id, signed: false, trusted: false, errors: [String(e.message || e)] }; }
+    trust = { require: false, keys: {} };
+    trust.keys[String(m.keyId || keyFingerprint(pem))] = { pem };
+  }
+  const r = verifyDir(dir, trust);
+  return Object.assign({ id: r.id || id, dir }, r);
+}
+
 /* ---------------- manifest 契约 ---------------- */
 function validate(m) {
   const errs = [];
@@ -87,6 +279,13 @@ function validate(m) {
   if (m.minCore != null && !updater.parseVersion(String(m.minCore))) errs.push('minCore 需语义化版本');
   if (m.description != null && String(m.description).length > 240) errs.push('description 不超过 240 字');
   if (m.publisher != null && String(m.publisher).length > 80) errs.push('publisher 不超过 80 字');
+  /* 签名块：digest 覆盖除 plugin.json 外的整包文件；signature 覆盖去掉 signature 的清单字节 */
+  if (m.digest != null && !DIGEST_RE.test(String(m.digest))) errs.push('digest 需为 64 位小写十六进制 sha256');
+  if (m.keyId != null && !KEYID_RE.test(String(m.keyId))) errs.push('keyId 需 1–64 位字母数字或 . _ -');
+  if (m.signature != null && (typeof m.signature !== 'string' || !m.signature || m.signature.length > SIG_MAX)) {
+    errs.push('signature 需为 base64 字符串');
+  }
+  if (m.signature != null && m.keyId == null) errs.push('签名需同时声明 keyId');
 
   const modules = Array.isArray(m.modules) ? m.modules : [];
   const modIds = new Set();
@@ -216,6 +415,7 @@ function list(options) {
   const o = options || {};
   const home = homeOf(o.home);
   const state = readState(home);
+  const trust = readTrust(home);
   const inst = installedPacks(home);
   const byId = {};
   for (const it of inst) byId[it.manifest.id] = it;
@@ -224,27 +424,34 @@ function list(options) {
     const id = cat.manifest.id, got = byId[id];
     seen.add(id);
     const enabled = !!(got && state.packs[id] && state.packs[id].enabled);
+    const ver = cat.error ? null : verifyDir(cat.dir, trust);
     return Object.assign({
       id, name: cat.manifest.name, version: cat.manifest.version, description: cat.manifest.description || '',
       publisher: cat.manifest.publisher || '', tags: cat.manifest.tags || [], minCore: cat.manifest.minCore || '',
       pages: cat.manifest.pages || [], modules: cat.manifest.modules || [], data: cat.manifest.data || [],
       installed: !!got, installedVersion: got ? got.meta.version : '', enabled,
       updateAvailable: !!(got && updater.compareVersion(cat.manifest.version, got.meta.version) > 0),
-      modified: !!(got && got.modified), error: cat.error || ''
+      modified: !!(got && got.modified), error: cat.error || '',
+      signed: !!(ver && ver.signed), trusted: !!(ver && ver.trusted), keyId: (ver && ver.keyId) || '',
+      verifyError: ver && !ver.ok ? ver.errors.join('；') : ''
     });
   });
   for (const it of inst) {
     if (seen.has(it.manifest.id)) continue;
+    const ver = verifyDir(it.dir, trust);
     packs.push({
       id: it.manifest.id, name: it.manifest.name, version: it.manifest.version, description: it.manifest.description || '',
       publisher: it.manifest.publisher || '', tags: it.manifest.tags || [], minCore: it.manifest.minCore || '',
       pages: it.manifest.pages || [], modules: it.manifest.modules || [], data: it.manifest.data || [],
       installed: true, installedVersion: it.meta.version, enabled: !!(state.packs[it.manifest.id] && state.packs[it.manifest.id].enabled),
-      updateAvailable: false, modified: it.modified, error: '', orphan: true
+      updateAvailable: false, modified: it.modified, error: '', orphan: true,
+      signed: ver.signed, trusted: ver.trusted, keyId: ver.keyId || '',
+      verifyError: ver.ok ? '' : ver.errors.join('；')
     });
   }
   return {
     ok: true, dir: installedDir(home), catalog: catalogDir(o.root),
+    trust: { require: trust.require, keys: Object.keys(trust.keys).length },
     summary: {
       total: packs.length,
       installed: packs.filter(p => p.installed).length,
@@ -264,6 +471,14 @@ function install(options) {
   const cat = catalogPacks(o.root).filter(p => p.manifest.id === id)[0];
   if (!cat) throw new Error('市场目录没有插件：' + id);
   if (cat.error) throw new Error(cat.error);
+
+  /* 签名门禁：签名无效 / 摘要不符 / 密钥不受信任一律拒绝；未签名包只在信任策略关闭时放行 */
+  const trust = readTrust(home);
+  const ver = verifyDir(cat.dir, trust);
+  if (!ver.ok) return { ok: false, action: 'blocked', id, target: packDir(home, id), reason: ver.errors.join('；') };
+  if (o.requireSignature === true && !ver.signed) {
+    return { ok: false, action: 'blocked', id, target: packDir(home, id), reason: '本次安装要求签名的插件包（未签名）' };
+  }
 
   const root = o.root || config.ROOT;
   const core = updater.readPackage(root);
@@ -305,7 +520,8 @@ function install(options) {
     const digest = treeDigest(stage);
     writeMeta(stage, {
       schemaVersion: SCHEMA, id, version: cat.manifest.version,
-      source: 'catalog', installedAt: new Date().toISOString(), digest
+      source: 'catalog', installedAt: new Date().toISOString(), digest,
+      packDigest: ver.digest, signed: ver.signed, trusted: ver.trusted, keyId: ver.keyId || ''
     });
   } catch (e) {
     try { fs.rmSync(stage, { recursive: true, force: true }); } catch (e2) { /* 忽略 */ }
@@ -484,5 +700,7 @@ module.exports = {
   validate, readManifest, inspect, readMeta,
   catalogDir, installedDir, stateFile, list, install, toggle, uninstall,
   activePacks, registry, visibility,
-  resolvePage, resolveAsset, resolveData, treeDigest
+  resolvePage, resolveAsset, resolveData, treeDigest, packDigest,
+  trustFile, readTrust, trustList, trustAdd, trustRemove, trustRequire,
+  keygen, sign: signPack, verify, verifyDir
 };

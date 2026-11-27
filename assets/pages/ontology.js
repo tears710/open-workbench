@@ -24,9 +24,9 @@
   };
   const byId = id => (((ST.graph && ST.graph.objects) || []).filter(x => x.id === id)[0] || null);
   /* 相关实体明细：沿用 entity360 的 KPI 口径，按类型挑 3 个能说明「是谁、到哪一步」的字段，
-   * 让关系列表不只是名字——客户看管线/阶段/群，群看绑定客户/@我/待办，人看角色/机构/活跃群。 */
+   * 让关系列表不只是名字——客户看项目/阶段/群，群看绑定客户/@我/待办，人看角色/机构/活跃群。 */
   const BRIEF_KPI = {
-    customer: ['管线', '最深阶段', '相关群'],
+    customer: ['项目', '最深阶段', '相关群'],
     group: ['平台', '绑定客户', '@我待回', '未闭环待办', '成员'],
     person: ['角色', '机构', '活跃群'],
     opportunity: ['金额', '阶段'],
@@ -229,7 +229,7 @@
     if (!el) return;
     el.innerHTML = '<b style="font-size:var(--fs-h)">关系图谱</b>'
       + '<span class="ti" tabindex="0" aria-label="关系图谱说明" data-tip-html="#tip-ont-graph"></span>'
-      + '<div id="tip-ont-graph" hidden>统一关系图谱：微信 + 钉钉两个旧图谱已合并于此，节点与关系一律来自本体生效图（不做名称拼接）。「我」居中：客户（按管线额着色分档）、客户销售、协作人，群层可切钉钉/微信/仅客户绑定/全部——群为圆角方块，绑定客户的群实心、未绑定虚边弱化；群→客户的绑定边来自 bindsCustomer（confirmed 人工 / aligned 精确 / inferred 唯一推断），悬停看绑定客户与群内未闭环待办。上限截断时客户绑定群优先（其次 @我待回、近窗活跃）。布局可切力导星图（拖拽回稳）或环形（确定性、稳定可读）。点任意节点在右栏看<b>实体 360</b>（KPI · 关系分组 · 行为留痕），可继续跳实体管理做策展。</div>'
+      + '<div id="tip-ont-graph" hidden>统一关系图谱：微信 + 钉钉两个旧图谱已合并于此，节点与关系一律来自本体生效图（不做名称拼接）。「我」居中：客户（按项目额着色分档）、负责人、协作人，群层可切钉钉/微信/仅客户绑定/全部——群为圆角方块，绑定客户的群实心、未绑定虚边弱化；群→客户的绑定边来自 bindsCustomer（confirmed 人工 / aligned 精确 / inferred 唯一推断），悬停看绑定客户与群内未闭环待办。上限截断时客户绑定群优先（其次 @我待回、近窗活跃）。布局可切力导星图（拖拽回稳）或环形（确定性、稳定可读）。点任意节点在右栏看<b>实体 360</b>（KPI · 关系分组 · 行为留痕），可继续跳实体管理做策展。</div>'
       + '<span class="rs" style="margin-left:10px">布局</span>'
       + '<button type="button" class="rchip' + (ST.layout === 'force' ? ' on' : '') + '" data-og-layout="force">力导星图</button>'
       + '<button type="button" class="rchip' + (ST.layout === 'radial' ? ' on' : '') + '" data-og-layout="radial">环形</button>'
@@ -258,7 +258,7 @@
     const kinds = {};
     v.nodes.forEach(n => { kinds[n.kind] = true; });
     const ringOrder = [{ kind: 'col', frac: 0.35 }, { kind: 'be', frac: 0.5 }, { kind: 'cust', frac: 0.72 }, { kind: 'group', frac: 0.95 }];
-    const sub = v.stats.cust + ' 家客户 · 管线 ' + fmtWan(v.stats.pipelineWan) + ' · 协作人 ' + v.stats.col
+    const sub = v.stats.cust + ' 家客户 · 项目额 ' + fmtWan(v.stats.pipelineWan) + ' · 协作人 ' + v.stats.col
       + (v.stats.groups ? ' · 群 ' + v.stats.groups + '（' + (v.stats.bound ? '绑定客户 ' + v.stats.bound : '未绑定') + (v.stats.awaiting ? ' · @我待回 ' + v.stats.awaiting : '') + '）' : '')
       + (v.stats.unresolved ? ' · 触达待确认 ' + v.stats.unresolved : '');
     window.OW_ONGRAPH.mount(el, {
@@ -272,11 +272,11 @@
       tipHtml: function (n) {
         if (n.kind === 'cust')
           return '<div class="tp-h">' + esc(dn(n.fullName || n.name)) + '<span class="tag" style="background:' + n.color + ';color:#fff">' + esc(n.bucketLabel) + '</span></div>'
-            + '<div class="tp-d">管线 <b>¥' + fmtWan(n.wan) + '</b> · ' + n.projects + ' 个项目 · ' + esc(n.stageName || '')
-            + ((n.bes || []).length ? '<br>客户销售：' + esc(n.bes.map(dn).join('、')) : '') + (n.touched ? '<br>台账触达 ' + n.touched + ' 次' : '') + '</div>';
+            + '<div class="tp-d">项目额 <b>¥' + fmtWan(n.wan) + '</b> · ' + n.projects + ' 个项目 · ' + esc(n.stageName || '')
+            + ((n.bes || []).length ? '<br>负责人：' + esc(n.bes.map(dn).join('、')) : '') + (n.touched ? '<br>触达 ' + n.touched + ' 次' : '') + '</div>';
         if (n.kind === 'be')
-          return '<div class="tp-h">' + esc(dn(n.name)) + '<span class="tag" style="background:' + n.color + ';color:#fff">客户销售</span></div>'
-            + '<div class="tp-d">在管 <b>' + n.custs + '</b> 家客户 · 管线 <b>¥' + fmtWan(n.wan) + '</b></div>';
+          return '<div class="tp-h">' + esc(dn(n.name)) + '<span class="tag" style="background:' + n.color + ';color:#fff">负责人</span></div>'
+            + '<div class="tp-d">关联 <b>' + n.custs + '</b> 家客户 · 项目额 <b>¥' + fmtWan(n.wan) + '</b></div>';
         if (n.kind === 'group') {
           const d = n.data || {};
           const cust = (d.custs || []).length ? d.custs.map(dn).join('/') : ((d.custKeys || []).length ? d.custKeys.map(dn).join('/') + '（待确认）' : '待确认');
@@ -298,7 +298,7 @@
         { id: 'grp', label: '群', count: v.stats.groups, enabled: ST.groupMode !== 'none', match: n => n.kind === 'group' }
       ],
       legend: v.buckets.map(x => '<span class="lg"><i style="background:' + x.color + '"></i>' + esc(x.label) + '</span>').join('')
-        + '<span class="lg"><i style="background:#0f766e"></i>客户销售</span>'
+        + '<span class="lg"><i style="background:#0f766e"></i>负责人</span>'
         + '<span class="lg"><i style="background:#334155"></i>协作人·已对接</span>'
         + '<span class="lg"><i style="background:#b6c2d4"></i>协作人</span>'
         + (v.stats.groups ? '<span class="lg"><i style="background:#2563eb;border-radius:3px"></i>钉钉群</span><span class="lg"><i style="background:#0f9d58;border-radius:3px"></i>微信群</span>'

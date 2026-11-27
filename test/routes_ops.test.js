@@ -23,6 +23,7 @@ function fakeCtx(over) {
     owner: () => ({ empId: 'T00001' }),
     logauditState: () => ({ enabled: true, intervalMs: 60000, lastRunAt: 't', lastError: null }),
     logauditView: o => ({ ok: true, opts: o }),
+    collections: o => ({ ok: true, got: o }),
     home: () => '/home/u',
     root: '/repo'
   }, over || {});
@@ -111,4 +112,16 @@ test('/logs/audit parses window params and defaults', () => {
 
   const off = call(fakeCtx({ logauditState: () => null }), 'GET', '/logs/audit').sent[0].obj;
   assert.equal(off.opts.monitor, null);
+});
+
+test('/collections parses kind / present and defaults to all kinds', () => {
+  const d = call(fakeCtx(), 'GET', '/collections').sent[0];
+  assert.equal(d.code, 200);
+  assert.equal(d.obj.got.kind, '');
+  assert.equal(d.obj.got.present, false);
+
+  const q = call(fakeCtx(), 'GET', '/collections?kind=plugin&present=true').sent[0].obj;
+  assert.equal(q.got.kind, 'plugin');
+  assert.equal(q.got.present, true);
+  assert.equal(call(fakeCtx(), 'GET', '/collections?present=1').sent[0].obj.got.present, false, '只认 present=true');
 });

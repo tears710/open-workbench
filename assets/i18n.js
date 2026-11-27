@@ -14,6 +14,8 @@
         cockpit: 'Cockpit',
         comm: 'Communication',
         knowledge: 'Knowledge',
+        ontology: 'Ontology',
+        cases: 'Case Library',
         system: 'System'
       },
       pages: {
@@ -27,7 +29,7 @@
         kb: 'Knowledge Base',
         ontology: 'Ontology',
         cases: 'Case Library',
-        industry: 'AI × Industrial Software',
+        industry: 'Industry Topics',
         qwc: 'Qwen Office',
         intel: 'Case Index',
         pet: 'Xiaocheng',
@@ -48,7 +50,7 @@
         shelf: 'library switch',
         palette: 'Search pages, customers, entries, repos'
       },
-      actions: { market: 'Plugin Market' }
+      actions: { market: 'Plugin Market', feedback: 'Send Feedback' }
     }
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = DICT;

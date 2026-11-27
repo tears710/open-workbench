@@ -588,8 +588,8 @@ test('qwenView：回退超过 7 天不沿用；allocRows 只收同时有在用�
 
   const v = M.aitableView({ aitable: QWEN_GAP });
   assert.equal(v.allocRows.length, 2);
-  assert.equal(v.allocRows[0].primary, true, '千问办公是主读数');
-  assert.equal(v.allocRows[0].name, '千问办公');
+  assert.equal(v.allocRows[0].primary, true, '订阅用量是主读数');
+  assert.equal(v.allocRows[0].name, '订阅用量');
   assert.equal(v.allocRows[0].pct, 42);
   assert.equal(v.allocRows[0].asOf, '2026-11-02');
   const cn = v.allocRows.find(r => r.name === 'Qoder CN');

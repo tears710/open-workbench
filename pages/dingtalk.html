@@ -22,7 +22,6 @@
 <script src="../data/dingtalk.js" onerror="window.__DINGTALK_ERR__=1"></script>
 <script src="../data/dingtalk-todos.js" onerror="window.__DINGTALK_TODOS_ERR__=1"></script>
 <script src="../data/dingtalk-today.js" onerror="window.__DINGTALK_TODAY_ERR__=1"></script>
-<script src="../data/dingtalk-group-details.js" onerror="window.__DT_GROUPS_ERR__=1"></script>
 <script src="../data/campaign.js"></script>
 </head>
 <body data-page="dingtalk">
@@ -37,7 +36,7 @@
     </div>
     <nav class="nav" id="nav"></nav>
     <div class="side-foot sf-tip">
-      <span class="ti" tabindex="0" aria-label="站点说明" data-tip="数据由本地服务自动维护&#10;口径红线：不报价 · DTU 不透卡型 · POC 不对客"></span>
+      <span class="ti" tabindex="0" aria-label="站点说明" data-tip="数据由本地服务自动维护&#10;数据仅本机展示 · 对外转发前确认口径"></span>
     </div>
   </aside>
 
@@ -64,15 +63,14 @@
     <div class="wrap">
       <section>
         <p class="lead"><b>钉钉办公</b><span class="ti" tabindex="0" aria-label="钉钉办公说明" data-tip-html="#tip-dt-lead"></span></p>
-        <div id="tip-dt-lead" hidden>钉钉客户群台账：以 <code>chat group list-all</code> 获取钉群目录（含创建时间），按群名自动关联客户；不进目录的客户群（外部群/互通群等）由定向搜索与消息扫描按 CID 补入。只列出近 30 天活跃的客户群（活跃由窗口内消息时间按真实 CID 推导，仅取会话 ID 与时间），其他群不列入列表。旧会话、消息与待办分析继续使用短窗口来源；数据来自本地（由本地服务自动维护，消息内容仅存本机，不入仓库）。</div>
+        <div id="tip-dt-lead" hidden>钉钉群聊盘面：以 <code>chat group list-all</code> 获取钉群目录（含创建时间），按群名自动关联客户；不进目录的群（外部群/互通群等）由定向搜索与消息扫描按会话 ID 补入。客户群只列出近 30 天活跃的群（活跃由窗口内消息时间推导，仅取会话 ID 与时间），其他群不列入列表。旧会话、消息与待办分析继续使用短窗口来源；数据来自本地（由本地服务自动维护，消息内容仅存本机，不入仓库）。</div>
 
         <div class="sec-h"><h3>钉群盘面<span class="ti" tabindex="0" aria-label="钉群盘面说明" data-tip="活跃判定：窗口内有消息即活跃（窗口天数随配置，见右侧读数）&#10;指标悬停看口径"></span></h3><span class="hint" id="dtGroupWindowHint">活跃窗口 · 近 30 天</span></div>
       <div class="pt-root" id="dtRoot">
         <div class="ptabs">
           <div class="dt-kstrip" id="dtKpis"></div>
           <button type="button" class="tabbtn pt-tab active" data-tab="today">今日活跃会话</button>
-          <button type="button" class="tabbtn pt-tab" data-tab="ledger">客户群台账</button>
-          <button type="button" class="tabbtn pt-tab" data-tab="campaign">战役群台账</button>
+          <button type="button" class="tabbtn pt-tab" data-tab="ledger">客户群</button>
           <button type="button" class="tabbtn pt-tab" data-tab="rt">实时待办候选</button>
           <button type="button" class="tabbtn pt-tab" data-tab="matrix">会话矩阵</button>
           <button type="button" class="tabbtn pt-tab" data-tab="docs" hidden>最近文档</button>
@@ -83,7 +81,7 @@
 
         <div class="ppanel fill active" data-panel="today">
           <div class="sec-h"><h3>今日活跃会话<span class="ti" tabindex="0" aria-label="今日活跃会话说明" data-tip-html="#tip-dt-today"></span></h3><span class="hint" id="dt-today-hint">当日 · —</span><span id="dt-today-live"></span></div>
-          <div id="tip-dt-today" hidden>当日（本机 00:00 起）有消息的会话，桥内定时增量扫描 <code>dws chat message list-all + list-mentions</code> 聚合，不整页刷新。只列两类：<b>客户群聊</b>（按真实 CID 命中群台账已关联客户）与<b>客户/BTE 私聊</b>（会话名或首条发言人命中客户名单/别名，或命中 BTE 名单），另加<b>任意会话的 @我 消息</b>（内部会话标注「仅@我」，其任务清单只纳入 @我 消息）；其余会话只进「未列入」计数，不落名字与明细。只存会话元数据（名称/条数/首末时间/发言人展示名），<b>不存消息正文</b>。<br/><b>与我有关任务</b>：行内「任务 N」展开该会话的任务清单——规则计分（@我/强请求/行动/截止/风险/机会）达阈值即入列，桥内定时（默认 5 分钟）调模型把规则原句提炼成短标题（可开关 <code>OW_TASK_AI=off</code>）。<br/><b>红点＝未回复</b>：当日最后一条不是我发的（我发言即清零），悬停看未回复条数、等待时长与最近发言人；新任务候选即时推消息中心，未回复超阈值（默认 30 分钟）每会话每日至多一次超时提醒（<code>OW_NOTIFY=off</code> 可关）。<br/><b>点击会话名</b>经 <code>dingtalk://</code> 深链在钉钉客户端打开该会话。需本地桥在线：<code>npm run bridge</code>。</div>
+          <div id="tip-dt-today" hidden>当日（本机 00:00 起）有消息的会话，桥内定时增量扫描 <code>dws chat message list-all + list-mentions</code> 聚合，不整页刷新。只列两类：<b>客户群聊</b>（按会话 ID 命中群目录已关联客户）与<b>客户/协作私聊</b>（会话名或首条发言人命中客户名单/别名，或命中协作名单），另加<b>任意会话的 @我 消息</b>（内部会话标注「仅@我」，其任务清单只纳入 @我 消息）；其余会话只进「未列入」计数，不落名字与明细。只存会话元数据（名称/条数/首末时间/发言人展示名），<b>不存消息正文</b>。<br/><b>与我有关任务</b>：行内「任务 N」展开该会话的任务清单——规则计分（@我/强请求/行动/截止/风险/机会）达阈值即入列，桥内定时（默认 5 分钟）调模型把规则原句提炼成短标题（可开关 <code>OW_TASK_AI=off</code>）。<br/><b>红点＝未回复</b>：当日最后一条不是我发的（我发言即清零），悬停看未回复条数、等待时长与最近发言人；新任务候选即时推消息中心，未回复超阈值（默认 30 分钟）每会话每日至多一次超时提醒（<code>OW_NOTIFY=off</code> 可关）。<br/><b>点击会话名</b>经 <code>dingtalk://</code> 深链在钉钉客户端打开该会话。需本地桥在线：<code>npm run bridge</code>。</div>
           <div class="card pad" style="padding:12px 14px">
             <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px">
               <div class="dt-kstrip" id="dt-today-kpis"></div>
@@ -91,7 +89,7 @@
                 <option value="all">全部</option>
                 <option value="group">客户群</option>
                 <option value="single">私聊</option>
-                <option value="bte">BTE 私聊</option>
+                <option value="bte">协作私聊</option>
                 <option value="unreplied">未回复</option>
                 <option value="tasks">有任务</option>
               </select>
@@ -107,14 +105,14 @@
         </div>
 
         <div class="ppanel fill" data-panel="ledger">
-          <div class="sec-h"><h3>客户群台账<span class="ti" tabindex="0" aria-label="客户群台账说明" data-tip="只列出近30天活跃且已关联客户的群，其他群不列入&#10;目录外客户群（外部群/互通群）由定向搜索与消息扫描补入，创建时间与角色未知&#10;全量目录与待确认数见「钉群盘面」统计 · 活跃与创建时间独立核查"></span></h3><span class="hint" id="dtGroupCount">客户群 · 近30天活跃</span></div>
+          <div class="sec-h"><h3>客户群<span class="ti" tabindex="0" aria-label="客户群说明" data-tip="只列出近30天活跃且已关联客户的群，其他群不列入&#10;目录外的群（外部群/互通群）由定向搜索与消息扫描补入，创建时间与角色未知&#10;全量目录与待确认数见「钉群盘面」统计 · 活跃与创建时间独立核查"></span></h3><span class="hint" id="dtGroupCount">客户群 · 近30天活跃</span></div>
           <div class="card pad" style="padding:12px 14px">
             <div style="display:flex;gap:8px;align-items:flex-start;flex-wrap:wrap">
               <select class="ct-search" id="dt-group-seg" aria-label="按客户分层筛选" style="max-width:130px">
                 <option value="all">全部分层</option>
-                <option value="KA">KA</option>
-                <option value="MaaS 平台类">MaaS 平台类</option>
-                <option value="AICoding">AICoding</option>
+                <option value="KA">重点客户</option>
+                <option value="MaaS 平台类">平台类</option>
+                <option value="AICoding">工具类</option>
                 <option value="none">未分层</option>
               </select>
               <select class="ct-search" id="dt-group-days" aria-label="按活跃时段筛选" style="max-width:130px">
@@ -128,7 +126,7 @@
                 <option value="群主">我是群主</option>
                 <option value="普通成员">普通成员</option>
               </select>
-              <input class="ct-search" id="dt-group-q" placeholder="搜索客户群 / 客户…" aria-label="搜索客户群台账">
+              <input class="ct-search" id="dt-group-q" placeholder="搜索群 / 客户…" aria-label="搜索客户群">
             </div>
             <div id="dt-group-warning" class="dim" style="margin:0 0 9px;font-size:var(--fs-sub)"></div>
             <div class="ctbl-wrap">
@@ -140,52 +138,12 @@
           </div>
         </div>
 
-        <div class="ppanel fill" data-panel="campaign">
-          <div class="sec-h"><h3>重点关注战役群台账<span class="ti" tabindex="0" aria-label="重点关注战役群台账说明" data-tip="按群名关键词归入千问办公 / Qoder / AutoWonder 三个重点战役&#10;包含内部群、客户群与目录外补入群；客户群显示关联客户，群名可点击时经钉钉客户端打开&#10;最近活跃＝30天消息扫描与群明细边车最后消息取较新值，都没有时标未知，不代表不活跃&#10;一个群名同时命中多个战役时标多个战役标签"></span></h3><span class="hint" id="dtCampaignHint">三个战役 · —</span></div>
-          <div class="card pad" style="padding:12px 14px">
-            <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px">
-              <div class="dt-kstrip" id="dtCampaignKpis"></div>
-              <div id="dtCampaignChips" style="display:flex;gap:6px;flex-wrap:wrap"></div>
-            </div>
-            <div style="display:flex;gap:8px;align-items:flex-start;flex-wrap:wrap">
-              <select class="ct-search" id="dt-campaign-activity" aria-label="按最近活跃筛选" style="max-width:140px">
-                <option value="all">全部活跃度</option>
-                <option value="3">近3天活跃</option>
-                <option value="7">近7天活跃</option>
-                <option value="30">近30天活跃</option>
-                <option value="dormant">近30天无消息</option>
-                <option value="unknown">最近消息未知</option>
-              </select>
-              <select class="ct-search" id="dt-campaign-kind" aria-label="按群类型筛选" style="max-width:130px">
-                <option value="all">全部类型</option>
-                <option value="internal">内部群</option>
-                <option value="external">外部群</option>
-                <option value="unknown">未标注类型</option>
-              </select>
-              <select class="ct-search" id="dt-campaign-role" aria-label="按我的角色筛选" style="max-width:130px">
-                <option value="all">全部角色</option>
-                <option value="群主">我是群主</option>
-                <option value="群管理员">群管理员</option>
-                <option value="普通成员">普通成员</option>
-              </select>
-              <input class="ct-search" id="dt-campaign-q" placeholder="搜索群 / 客户 / 战役…" aria-label="搜索战役群台账">
-            </div>
-            <div id="dt-campaign-warning" class="dim" style="margin:0 0 9px;font-size:var(--fs-sub)"></div>
-            <div class="ctbl-wrap">
-              <table class="ctbl">
-                <thead><tr><th scope="col">战役</th><th scope="col">钉群</th><th scope="col">类型</th><th scope="col">关联客户</th><th scope="col">最近活跃</th><th scope="col">创建时间</th><th scope="col">角色/人数</th></tr></thead>
-                <tbody id="dt-campaign-body"></tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-
         <div class="ppanel fill" data-panel="rt">
-          <div class="sec-h"><h3>实时客户待办候选<span class="ti" tabindex="0" aria-label="实时客户待办候选说明" data-tip="事件来源 all-group + at-me · 按真实 CID 白名单过滤 · 按消息 ID 去重&#10;一期只生成工作台候选，候选需人工确认，不写入钉钉待办"></span></h3><span class="hint">只读候选 · 需人工确认</span><span id="dt-live"></span></div>
+          <div class="sec-h"><h3>实时待办候选<span class="ti" tabindex="0" aria-label="实时待办候选说明" data-tip="事件来源 all-group + at-me · 按会话白名单过滤 · 按消息 ID 去重&#10;一期只生成工作台候选，候选需人工确认，不写入钉钉待办"></span></h3><span class="hint">只读候选 · 需人工确认</span><span id="dt-live"></span></div>
           <div class="card pad" style="padding:12px 14px">
             <div class="grid kpis" style="margin-bottom:12px">
               <div class="kpi"><div class="n" id="dt-rt-status">未启动</div><div class="l">监听状态</div><div class="s" id="dt-rt-last-event">最后事件 · —</div></div>
-              <div class="kpi"><div class="n" id="dt-rt-groups">0</div><div class="l">覆盖客户群</div><div class="s">真实 CID 白名单</div></div>
+              <div class="kpi"><div class="n" id="dt-rt-groups">0</div><div class="l">覆盖群</div><div class="s">会话 ID 白名单</div></div>
               <div class="kpi"><div class="n" id="dt-rt-candidates">0</div><div class="l">候选待办</div><div class="s">候选需人工确认</div></div>
               <div class="kpi"><div class="n" id="dt-rt-high">0</div><div class="l">高优先</div><div class="s">评分达到 6 分</div></div>
             </div>
@@ -205,16 +163,16 @@
         </div>
 
         <div class="ppanel fill" data-panel="matrix">
-          <div class="sec-h"><h3>客户 &amp; BTE 相关会话<span class="ti" tabindex="0" aria-label="会话矩阵说明" data-tip="短窗口会话分析（窗口随配置，见右侧读数），不代表全部钉群&#10;&#10;标签口径：客户＝会话名命中客户池/画像名单；KA＝关联客户为述职 KA 分层；BTE＝单聊对象或群内发言命中商务经理名单（tools/dingtalk_watch.json 个人配置）；活跃＝窗口内最近 N 天有消息。"></span></h3><span class="hint" id="dtWindowHint">短窗口会话分析 · —</span></div>
+          <div class="sec-h"><h3>客户与协作会话<span class="ti" tabindex="0" aria-label="会话矩阵说明" data-tip="短窗口会话分析（窗口随配置，见右侧读数），不代表全部钉群&#10;&#10;标签口径：客户＝会话名命中客户池/画像名单；重点＝关联客户为重点分层；协作＝单聊对象或群内发言命中协作名单（tools/dingtalk_watch.json 个人配置）；活跃＝窗口内最近 N 天有消息。"></span></h3><span class="hint" id="dtWindowHint">短窗口会话分析 · —</span></div>
           <div class="card pad" style="padding:12px 14px">
             <div style="display:flex;gap:8px;align-items:flex-start;flex-wrap:wrap;margin-bottom:10px">
               <select class="ct-search" id="dt-tag-filter" aria-label="按标签筛选会话" style="max-width:130px">
                 <option value="all">全部标签</option>
                 <option value="customer">客户</option>
-                <option value="bte">BTE</option>
+                <option value="bte">协作</option>
                 <option value="recent">活跃</option>
               </select>
-              <input class="ct-search" id="dt-q" aria-label="搜索会话名、客户或 BTE" placeholder="搜索会话名 / 客户 / BTE…">
+              <input class="ct-search" id="dt-q" aria-label="搜索会话名、客户或协作" placeholder="搜索会话名 / 客户 / 协作…">
             </div>
             <div class="ctbl-wrap">
               <table class="ctbl">

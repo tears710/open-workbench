@@ -104,7 +104,7 @@ live 六工具直连 `/live` 网关（缓存 / 上游 MCP / 降级链与页面�
 | `sa_live_dingtalk_recentDocs` | live | force? | 钉钉近期文档 |
 | `sa_snapshot_list` | snapshot | — | 快照清单：文件 / mtime / 大小 / missing |
 | `sa_snapshot_read` | snapshot | **file**, path? | 读 `data/*.js` 快照（vm 沙箱求值；`path` 点路径取子树；512KB 截断指引用 path 细分） |
-| `sa_collections` | snapshot | kind?, present? | 统一数据目录：核心快照 / CSV-JSON 连接器 / IM 待办 / 插件数据集（文件、行数、是否就位，不含行内容） |
+| `sa_collections` | snapshot | kind?, present? | 统一数据目录 v1：核心快照 / CSV-JSON 连接器 / IM 待办 / 插件数据集（文件、行数、就位、`schema` 指针与插件 `signed/trusted/keyId` 来源，不含行内容）；页面经 `GET /collections` 复用同一实现 |
 | `sa_kb_search` | kb | **q**, sources?[] | 知识库联邦检索 |
 | `sa_kb_read` | kb | **source**, **id** | 读知识库文档 |
 | `sa_kb_list` | kb | **source**, space?, parent? | 列知识库目录 |
@@ -117,7 +117,7 @@ live 六工具直连 `/live` 网关（缓存 / 上游 MCP / 降级链与页面�
 | `sa_freshness` | meta | — | 快照与 live 缓存新鲜度 |
 | `sa_router_plan` | meta | **text**, limit?, capabilities?[] | Router-Worker v0 只读规划：任务描述 → 候选 Worker（不执行、不回显原文） |
 | `sa_catalog` | meta | — | 本服务目录自述（live 面 + 快照 + scope 清单） |
-| `sa_task_submit` | task | **kind**, ref?, priority?, by? | 提交白名单长任务（同 kind + ref 去重），返回 job.id |
+| `sa_task_submit` | task | **kind**, ref?, priority?, by?, approval? | 提交白名单长任务（同 kind + ref 去重），返回 job.id；`tasks.confirmKinds` 命中时须带审批令牌 |
 | `sa_task_get` | task | **id** | 查询 Agent 提交的长任务状态 / 进度 / 结果 |
 | `sa_task_cancel` | task | **id**, by? | 取消排队中 / 执行中的 Agent 任务 |
 | `sa_task_list` | task | state?, limit? | 列本机 Agent 任务（默认 20 条，≤50） |
@@ -141,8 +141,24 @@ MCP 连接器管理（`/mcp/server`）、`/live/auth`、`kb/config` PUT、`repor
 - 去重：同 `kind + ref` 的 queued / running 任务直接返回已有 job，吸收 Agent 重试风暴。
 - 隔离：`by` 统一加 `agent:` 前缀，`get / cancel / list` 只作用于 Agent 任务，本机页面任务不外露。
 - `ref` 只是 ≤200 字业务引用标签，正文与凭据不落 `jobs.json`；结果结构由执行器回写（≤4KB）。
-- 队列开关沿用 `OW_JOBS=off` / `jobs.mode:'off'`；关停时任务工具返回 `disabled`，只读面不受影响。
+- 数据库开关沿用 `OW_JOBS=off` / `jobs.mode:'off'`；关停时任务工具返回 `disabled`，只读面不受影响。
 - 突发流量由 key 的令牌桶兜底（`--capacity` / `--refill`），单 key 默认 20 次 / 0.2 次每秒。
+
+### 人工审批令牌（写类任务）
+
+在 `config.json` 的 `tasks.confirmKinds` 里列出的 kind（建议含对外发送的 `report.weekly`），
+Agent 提交时必须附带一次性审批令牌；其余 kind 行为不变（默认空数组 = 不强制）。
+
+```bash
+node scripts/approvals.js issue --kind report.weekly --ref W47   # 操作者在终端签发
+# 输出 apr_xxx；有效期默认 10 分钟（--ttl 分钟，上限 30），单次消费
+```
+
+- Agent 把 `apr_xxx` 作为 `sa_task_submit` 的 `approval` 传入；校验通过后置 `used`，重放返回 `need_approval`。
+- 签发时给了 `--ref` / `--by` 即绑定这两项；kind 始终绑定。过期 / 吊销 / 类型或引用不符都拒绝。
+- 账本 `~/.open-workbench/approvals.json`（0600，`config.secureWrite`）：只记 kind / ref / by / 时间 / 状态，
+  不放正文与凭据；`list` / `revoke` 可回看与收回。
+- 拒绝响应带 `hint`，直接给出可复制的签发命令；`reason` 区分 `expired` / `used` / `kind_mismatch` 等。
 
 ## Router-Worker v0（只读规划）
 

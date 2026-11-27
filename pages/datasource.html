@@ -31,7 +31,7 @@
     </div>
     <nav class="nav" id="nav"></nav>
     <div class="side-foot sf-tip">
-      <span class="ti" tabindex="0" aria-label="站点说明" data-tip="数据由本地服务自动维护&#10;口径红线：不报价 · DTU 不透卡型 · POC 不对客"></span>
+      <span class="ti" tabindex="0" aria-label="站点说明" data-tip="数据由本地服务自动维护&#10;数据仅本机展示 · 对外转发前确认口径"></span>
     </div>
   </aside>
 
@@ -58,7 +58,7 @@
     <div class="wrap">
       <section>
         <p class="lead"><b>数据源</b><span class="ti" tabindex="0" aria-label="数据源说明" data-tip-html="#tip-ds-lead"></span></p>
-        <div id="tip-ds-lead" hidden>数据源管理页：每个通道<b>怎么管</b>（凭据续期 / 配置位置 / 触发命令 / 护栏）、九个刷新组<b>怎么触发</b>（本地桥在线一键刷新，离线给终端命令）、40 个数据源<b>从哪来到哪去</b>（总表）。八类通道：<b>Cookie 直连原始平台 API</b>（鲲鹏 / devata / CRD）、<b>钉钉 AI 表格</b>、<b>钉钉 DWS CLI</b>、<b>本机 CLI</b>、<b>无凭据探针</b>、<b>外部大模型</b>、<b>本机文件与个人配置</b>、<b>仓库内静态数据</b>。注册表在 <b>assets/models/datasource-model.js</b>——新增数据源必须同时在此登记，否则本页与健康检测都看不到它。</div>
+        <div id="tip-ds-lead" hidden>数据源管理页：每个通道<b>怎么管</b>（凭据续期 / 配置位置 / 触发命令 / 护栏）、各组刷新<b>怎么触发</b>（本地桥在线一键刷新，离线给终端命令）、40 个数据源<b>从哪来到哪去</b>（总表）。八类通道：<b>Cookie 直连原始平台 API</b>（CRM / 目标系统等）、<b>钉钉 AI 表格</b>、<b>钉钉 DWS CLI</b>、<b>本机 CLI</b>、<b>无凭据探针</b>、<b>外部大模型</b>、<b>本机文件与个人配置</b>、<b>仓库内静态数据</b>。注册表在 <b>assets/models/datasource-model.js</b>——新增数据源必须同时在此登记，否则本页与健康检测都看不到它。</div>
       <div class="pt-root" id="dsRoot">
         <div class="ptabs">
           <button type="button" class="tabbtn pt-tab active" data-tab="channels">取数通道</button>
@@ -86,7 +86,7 @@
 
         <div class="ppanel" data-panel="schedule">
           <div class="sec-h"><h3>定时任务<span class="ti" tabindex="0" aria-label="定时任务说明" data-tip-html="#tip-ds-schedule"></span></h3><span class="hint" id="dsSchSt">本地桥检测中…</span></div>
-          <div id="tip-ds-schedule" hidden>工作台全部数据定时任务的一处汇总与设置，分三层：<b>数据自动补刷监督器</b>（按各组 TTL 判过期后自动挑一组补刷，TTL 口径在 <code>assets/models/datasource-model.js</code>，前后端同一张表，页面不改 TTL）；<b>常驻 worker</b>（桥内轮询任务，改 mode / 周期保存即生效——worker 每轮重读配置，被关停的会在保存后自动拉起）；<b>远端 ECS QoderWake</b>（日报三任务的排程在 ECS 侧，此处只读展示，编辑走 <code>qoderwake automation</code>）。组级「参与自动更新」开关与系统设置「数据更新」写同一份配置。</div>
+          <div id="tip-ds-schedule" hidden>工作台全部数据定时任务的一处汇总与设置，分三层：<b>数据自动补刷监督器</b>（按各组 TTL 判过期后自动挑一组补刷，TTL 口径在 <code>assets/models/datasource-model.js</code>，前后端同一张表，页面不改 TTL）；<b>常驻 worker</b>（桥内轮询任务，改 mode / 周期保存即生效——worker 每轮重读配置，被关停的会在保存后自动拉起）；<b>远端 ECS QoderWake</b>（周期报告任务的排程在 ECS 侧，此处只读展示，编辑走 <code>qoderwake automation</code>）。组级「参与自动更新」开关与系统设置「数据更新」写同一份配置。</div>
           <div id="dsSchedule"></div>
         </div>
 

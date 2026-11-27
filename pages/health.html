@@ -30,7 +30,7 @@
     </div>
     <nav class="nav" id="nav"></nav>
     <div class="side-foot sf-tip">
-      <span class="ti" tabindex="0" aria-label="站点说明" data-tip="数据由本地服务自动维护&#10;口径红线：不报价 · DTU 不透卡型 · POC 不对客"></span>
+      <span class="ti" tabindex="0" aria-label="站点说明" data-tip="数据由本地服务自动维护&#10;数据仅本机展示 · 对外转发前确认口径"></span>
     </div>
   </aside>
 
@@ -125,7 +125,7 @@
             <h3>Agent 应用<span class="ti" tabindex="0" aria-label="Agent 应用说明" data-tip-html="#tip-h-agents"></span></h3>
             <div class="sec-act"><span class="hint" id="agMeta"></span><button type="button" class="btn sm" data-recheck="agents">重新检测</button></div>
           </div>
-          <div id="tip-h-agents" hidden>自动扫描本机<b>编码 / 协同智能体</b>（QoderCLI、QoderWake、Claude Code、Codex、OpenCode、OpenClaw、WorkBuddy、Gemini CLI、Qwen Code 等市面主流）：bin 沿 PATH ＋ 工作台补充目录解析，配置目录（<code>~/.codex</code>、<code>~/.openclaw</code> 一类特征）作为旁证——bin 不在 PATH 但目录在也算「本机在用」。注册表在 <code>assets/models/datasource-model.js</code> 的 <code>AGENT_APPS</code>，扫描由 <code>scripts/lib/scan.js</code> 执行，只探存在与版本号（<code>--version</code> 类只读参数），不碰登录态与凭据。工作台当前已接入的（QoderCLI AI 通道 / QoderWake 数字员工）默认开启；扫描发现的其他项<b>默认关闭、默认隐藏</b>——展开「未接入」可开启或关闭单项，开关持久化在 <code>~/.open-workbench/config.json</code> 的 <code>integrations.agent</code>。</div>
+          <div id="tip-h-agents" hidden>自动扫描本机<b>编码 / 协同智能体</b>（QoderCLI、QoderWake、Claude Code、Codex、OpenCode、OpenClaw、WorkBuddy、Gemini CLI、Qwen Code 等市面主流）：bin 沿 PATH ＋ 工作台补充目录解析，配置目录（<code>~/.codex</code>、<code>~/.openclaw</code> 一类特征）作为旁证——bin 不在 PATH 但目录在也算「本机在用」。注册表在 <code>assets/models/datasource-model.js</code> 的 <code>AGENT_APPS</code>，扫描由 <code>scripts/lib/scan.js</code> 执行，只探存在与版本号（<code>--version</code> 类只读参数），不碰登录态与凭据。工作台当前已接入的（QoderCLI AI 通道 / QoderWake 本地 Agent）默认开启；扫描发现的其他项<b>默认关闭、默认隐藏</b>——展开「未接入」可开启或关闭单项，开关持久化在 <code>~/.open-workbench/config.json</code> 的 <code>integrations.agent</code>。</div>
           <div class="mcp-bar" id="agScanBar" hidden></div>
           <div class="mcp-grid" id="agGrid"><div class="pf-note">加载中…</div></div>
         </div>

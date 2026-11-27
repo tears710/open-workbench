@@ -29,6 +29,14 @@ function create(ctx) {
       };
     },
 
+    /* 统一数据目录 v1：只回元数据（存在性 / 字节 / 行数），kind 枚举与 present 过滤交给 collections 校验 */
+    'GET /collections': function (u) {
+      return ctx.collections({
+        kind: u.searchParams.get('kind') || '',
+        present: u.searchParams.get('present') === 'true'
+      });
+    },
+
     'GET /health/state': function () {
       return {
         ok: true, snapshot: ctx.healthSnapshot(), groups: ctx.healthGroups(),

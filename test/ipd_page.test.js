@@ -98,7 +98,7 @@ test('包骨架：六 Tab 收口与持久化接线', () => {
 test('解耦：核心不再登记 ipd，插件注册表在运行时并入导航（仅 http 托管）', () => {
   const core = read('assets/components/core.js');
   assert.doesNotMatch(core, /id: 'ipd', file: 'ipd\.html'/, 'PAGES 不再内置 ipd');
-  assert.match(core, /pages: \['ask', 'kb', 'ontology', 'cases', 'industry', 'qwc', 'intel', 'pet'\]/, 'knowledge 域清单已移除 ipd');
+  assert.match(core, /pages: \['ask', 'kb', 'pet'\]/, 'knowledge 域清单已移除 ipd');
   assert.match(core, /CAPS\.registry/, '导航合并插件注册表');
   assert.match(core, /location\.protocol === 'file:'/, 'file:// 直开不并入（插件页面只由桥托管）');
   assert.ok(!fs.existsSync(path.join(ROOT, 'pages', 'ipd.html')), '根级页面已迁出');

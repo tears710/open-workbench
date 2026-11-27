@@ -164,7 +164,7 @@ function buildTools(deps) {
   tools.push({
     name: 'sa_collections',
     scope: 'snapshot',
-    description: '统一数据目录：核心快照 / CSV-JSON 连接器 / IM 待办 / 插件数据集（文件、行数、是否就位，不含行内容）',
+    description: '统一数据目录 v1：核心快照 / CSV-JSON 连接器 / IM 待办 / 插件数据集（文件、行数、就位、schema 指针与插件签名来源，不含行内容）',
     inputSchema: {
       type: 'object',
       properties: {
@@ -376,14 +376,15 @@ function buildTools(deps) {
   tools.push({
     name: 'sa_task_submit',
     scope: 'task',
-    description: '提交白名单长任务（' + TASKS.KINDS.join(' / ') + '）；同 kind + ref 的活动任务去重，返回 job.id 供轮询',
+    description: '提交白名单长任务（' + TASKS.KINDS.join(' / ') + '）；同 kind + ref 的活动任务去重，返回 job.id 供轮询；写类任务可要求人工审批令牌',
     inputSchema: {
       type: 'object',
       properties: {
         kind: { type: 'string', enum: TASKS.KINDS.slice(), description: '任务类型（白名单）' },
         ref: { type: 'string', description: '业务引用标签（≤200 字），不要放消息正文' },
         priority: { type: 'integer', minimum: 0, maximum: 2, description: '0 高 / 1 中（默认）/ 2 低' },
-        by: { type: 'string', description: '调用方名称，审计用（自动加 agent: 前缀）' }
+        by: { type: 'string', description: '调用方名称，审计用（自动加 agent: 前缀）' },
+        approval: { type: 'string', description: '人工审批令牌（tasks.confirmKinds 命中时必填）：node scripts/approvals.js issue --kind <kind> 签发，单次有效' }
       },
       required: ['kind']
     },

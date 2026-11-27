@@ -1,4 +1,4 @@
-/* Open Workbench · AI×工业软件（cases.html 的 AI×工业软件库面板与 tools/fetch/industry_fetch.js 共用；UMD，浏览器挂 window.OW_INDUSTRY）
+/* Open Workbench · 行业专题（cases.html 的 行业专题库面板与 tools/fetch/industry_fetch.js 共用；UMD，浏览器挂 window.OW_INDUSTRY）
  * 快照契约 window.__INDUSTRY__ = {
  *   fetchedAt, status, note, domains[], profile{name,pos,kernel,customers,lines[],ai[],entry[]},
  *   works[]{id,title,summary,domain,kind,date,tags[],session{cwd,turns},artifacts[],auto},

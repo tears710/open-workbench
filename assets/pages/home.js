@@ -1,7 +1,7 @@
-/* 驾驶舱：Agent & MaaS 日报（钉钉 AI 表格「Agent&MaaS日报」快照）· 右栏：客户机会挖掘（钉群 AI 扫描）
- * · 今日任务（桥 /reply/tasks）· 本周重点客户安排 · 客户群 @我 · 团队动向。
- * 驾驶舱数据口径：客户机会、今日任务、本周安排与团队动向。
- * 金额为日报口径万元，与战役 / BI 口径不可相加；规则在 assets/models/cockpit-model.js，口径见 docs/cockpit-revamp-spec.md。 */
+/* 驾驶舱：可选接入的业务快照（指标 / 日报 / 用量结构）· 右栏：机会信号（群聊 AI 扫描）
+ * · 今日任务（桥 /reply/tasks）· 本周安排 · 群聊 @我 · 团队动态。
+ * 驾驶舱数据口径：机会信号、今日任务、本周安排与团队动态。
+ * 金额与口径以接入源为准；规则在 assets/models/cockpit-model.js。 */
 (function () {
   'use strict';
   const S = window.SA, M = window.OW_COCKPIT, OM = window.OW_OPPORTUNITY, esc = S.esc;
@@ -72,9 +72,9 @@
     const fresh = [];
     if (dt) fresh.push({ id: 'dingtalk', label: '钉钉办公', group: 'dingtalk', ms: dt._fetchedAt || dt.fetchedAt, staleH: th.staleDingtalkH });
     if (profiles) fresh.push({ id: 'cust', label: '客户池', group: 'cust', ms: window.__CUST_FETCHED_AT__, staleH: th.staleCustH });
-    if (ppl) fresh.push({ id: 'ppl', label: 'PPL', group: 'ppl', ms: ppl.fetchedAt, staleH: th.stalePplH });
-    if (okr) fresh.push({ id: 'okr', label: 'OKR', group: 'okr', ms: okr._fetchedAt || okr.generatedAt, staleH: th.staleOkrH });
-    if (team) fresh.push({ id: 'team', label: '团队周报', group: 'team', ms: team._fetchedAt, bad: team.status === 'degraded' });
+    if (ppl) fresh.push({ id: 'ppl', label: '商务项目', group: 'ppl', ms: ppl.fetchedAt, staleH: th.stalePplH });
+    if (okr) fresh.push({ id: 'okr', label: '目标', group: 'okr', ms: okr._fetchedAt || okr.generatedAt, staleH: th.staleOkrH });
+    if (team) fresh.push({ id: 'team', label: '团队动态', group: 'team', ms: team._fetchedAt, bad: team.status === 'degraded' });
     const names = Object.assign({}, S.CUST_SHORT);
     Object.keys(S.CUST_META || {}).forEach(function (k) { names[k] = k; });
     return { now: Date.now(), th: prefs(), dingtalk: dt, ppl: ppl, okr: okr, aitable: ad, worklog: wl, team: team,
@@ -87,7 +87,7 @@
     return S.atom.custChip(name, { plain: true });
   }
 
-  /* ---- Agent & MaaS 日报：KPI 带 + 三板块（汇总 / MaaS / Agent），按数据日期分区（T+1） ---- */
+  /* ---- 业务日报：KPI 带 + 三板块（汇总 / 业务线 / 产品线），按数据日期分区（T+1） ---- */
   /* 日报金额本身就是万元（与 S.wan 的元→万元换算不同口径），直接两位小数；
    * 上游「新上量与放量」以元计量的极小金额会舍成 0.00，小额保留四位避免看起来没数据 */
   function wan2(v) {
@@ -105,7 +105,7 @@
   function stamp(s) { return String(s || '').slice(0, 16).replace('T', ' '); }
   function fmtN(v) { const n = +v; return isFinite(n) ? (Math.abs(n) >= 1000 ? n.toLocaleString('en-US') : String(n)) : '—'; }
   function arrow(v) { const n = +v; if (v == null || !isFinite(n) || Math.abs(n) < 0.00005) return 'dim'; return n > 0 ? 'up' : 'down'; }
-  function dualTag(dual) { return dual ? ' <span class="tag amber" title="双战役客户（Agent 与 MaaS 双侧有量）">双</span>' : ''; }
+  function dualTag(dual) { return dual ? ' <span class="tag amber" title="重点客户（两条产品线均有量）">双</span>' : ''; }
   function drvCell(r) {
     const drv = (r.models || []).slice(0, 2).map(function (d) {
       return '<span class="mi-drv">' + esc(d.model) + ' <b class="' + arrow(d.delta) + '">' + esc(signed(d.delta)) + '</b></span>';
@@ -144,16 +144,16 @@
     const vs = v.verdictSummary.slice(0, 2).map(function (x) { return x.label + ' ' + x.n; }).join(' · ');
     const kpis = [
       { l: '合计', n: wan2(k.total), u: '万', d: k.totalPct == null ? '' : pct(k.totalPct), dc: arrow(k.totalPct),
-        t: '合计日 GAAP（万）· 环比 ' + pct(k.totalPct) + (prevTot != null ? ' · 前日 ' + wan2(prevTot) : '') + ' · 点击穿透变化构成', drill: 'total' },
-      { l: 'MaaS', n: wan2(k.maas), u: '万', d: k.maasPct == null ? '' : pct(k.maasPct), dc: arrow(k.maasPct),
-        t: 'MaaS 日 GAAP（万）· 环比 ' + pct(k.maasPct) + ' · 点击穿透变化构成', drill: 'maas' },
-      { l: 'Agent', n: wan2(k.agent), u: '万', d: k.agentPct == null ? '' : pct(k.agentPct), dc: arrow(k.agentPct),
-        t: 'Agent 日 GAAP（万）· 环比 ' + pct(k.agentPct) + ' · 点击穿透变化构成', drill: 'agent' },
-      { l: '席位', n: k.seatTotal == null ? '—' : fmtN(k.seatTotal),
+        t: '合计日收入（万）· 环比 ' + pct(k.totalPct) + (prevTot != null ? ' · 前日 ' + wan2(prevTot) : '') + ' · 点击穿透变化构成', drill: 'total' },
+      { l: '业务线', n: wan2(k.maas), u: '万', d: k.maasPct == null ? '' : pct(k.maasPct), dc: arrow(k.maasPct),
+        t: '业务线日收入（万）· 环比 ' + pct(k.maasPct) + ' · 点击穿透变化构成', drill: 'maas' },
+      { l: '产品线', n: wan2(k.agent), u: '万', d: k.agentPct == null ? '' : pct(k.agentPct), dc: arrow(k.agentPct),
+        t: '产品线日收入（万）· 环比 ' + pct(k.agentPct) + ' · 点击穿透变化构成', drill: 'agent' },
+      { l: '在用席位', n: k.seatTotal == null ? '—' : fmtN(k.seatTotal),
         d: k.seatDelta ? (k.seatDelta > 0 ? '+' : '') + k.seatDelta : '', dc: arrow(k.seatDelta),
-        t: 'Agent 席位合计 · Qoder ' + (k.seatQoder == null ? '—' : k.seatQoder) + ' · CN ' + (k.seatQoderCn == null ? '—' : k.seatQoderCn)
-          + ' · 千问 ' + (k.seatQwen == null ? '—' : k.seatQwen) + (k.seatDelta ? ' · Δ' + (k.seatDelta > 0 ? '+' : '') + k.seatDelta : '') + ' · 点击穿透产品与客户构成', drill: 'seat' },
-      { l: '双战役', n: String(v.campaign.length), t: '双战役客户 · ' + (vs || '两侧均有量的客户') }
+        t: '在用席位合计 · 按产品拆分：' + (k.seatQoder == null ? '—' : k.seatQoder) + ' / ' + (k.seatQoderCn == null ? '—' : k.seatQoderCn)
+          + ' / ' + (k.seatQwen == null ? '—' : k.seatQwen) + (k.seatDelta ? ' · Δ' + (k.seatDelta > 0 ? '+' : '') + k.seatDelta : '') + ' · 点击穿透产品与客户构成', drill: 'seat' },
+      { l: '重点客户', n: String(v.campaign.length), t: '重点客户 · ' + (vs || '两条产品线均有量的客户') }
     ];
     document.getElementById('adKpis').innerHTML = kpis.map(function (x) {
       return '<span class="ad-k' + (x.drill ? ' drillable' : '') + '"' + (x.drill ? ' data-drill="' + x.drill + '" role="button" tabindex="0"' : '')
@@ -164,7 +164,7 @@
     return v;
   }
 
-  /* ---- 汇总板块：结论与建议 + 双战役客户 ---- */
+  /* ---- 汇总板块：结论与建议 + 重点客户 ---- */
   const KIND_CLS = { '增长驱动': 'green', '风险关注': 'red', '信号识别': 'blue', '席位运营': 'purple', '转化机会': 'amber' };
   const VERDICT_CLS = { '待转化机会': 'amber', 'MaaS为主': 'blue', 'Agent为主': 'purple', '已转向Agent': 'green' };
   function renderSum(v) {
@@ -188,11 +188,11 @@
       any = true;
       secShow('cb', cb, true);
       document.getElementById('cbCount').textContent = v.campaign.length;
-      document.getElementById('cbMeta').textContent = 'Agent 占比＝Agent GAAP ÷ 合计 · 按合计降序';
+      document.getElementById('cbMeta').textContent = '产品线占比＝产品线收入 ÷ 合计 · 按合计降序';
       const hasVerdict = v.campaign.some(function (r) { return r.verdict; });
       document.getElementById('cbTable').innerHTML = '<table class="ctbl"><thead><tr><th>客户</th>'
-        + '<th class="num">MaaS（万）</th><th class="num">Agent（万）</th><th class="num">合计（万）</th>'
-        + '<th class="num">Agent 占比</th>' + (hasVerdict ? '<th>转化判断</th>' : '') + '</tr></thead><tbody>'
+        + '<th class="num">业务线（万）</th><th class="num">产品线（万）</th><th class="num">合计（万）</th>'
+        + '<th class="num">产品线占比</th>' + (hasVerdict ? '<th>转化判断</th>' : '') + '</tr></thead><tbody>'
         + v.campaign.map(function (r) {
           return '<tr><td class="dm-c">' + custChip({ cust: r.cust }) + '</td>'
             + '<td class="num">' + (r.maas == null ? '<span class="dm-nil">—</span>' : wan2(r.maas)) + '</td>'
@@ -205,7 +205,7 @@
     return any;
   }
 
-  /* ---- 客户机会挖掘：钉群 AI 扫描 × S2 战略轨道（口径在 assets/models/opportunity-model.js） ---- */
+  /* ---- 机会信号：群聊 AI 扫描 × 目标匹配（口径在 assets/models/opportunity-model.js） ---- */
   let OP_TRACK = 'all';
   function opAt(s) { return String(s || '').slice(0, 16).replace('T', ' '); }
   function opTrackTag(t) { return '<span class="tag ' + esc(t.color) + '">' + esc(t.short) + '</span>'; }
@@ -222,7 +222,7 @@
     const confCls = it.confidence === 'high' ? 'green' : it.confidence === 'low' ? 'tbd' : 'blue';
     return '<article class="op-card">'
       + '<div class="op-card-h"><div class="op-card-t">' + esc(it.title) + '</div>'
-      + '<div class="op-fit" title="机会与战略轨道、客户现状的匹配度（0-100）"><b>' + it.fit + '</b><small>匹配</small></div></div>'
+      + '<div class="op-fit" title="机会与目标、客户现状的匹配度（0-100）"><b>' + it.fit + '</b><small>匹配</small></div></div>'
       + '<div class="op-tags">' + S.atom.custChip(it.customer, { plain: true }) + it.trackLabels.map(opTrackTag).join('')
       + '<span class="tag ' + confCls + '">' + esc(it.confidenceLabel) + '</span><span class="tag tbd">' + esc(it.stageLabel) + '</span></div>'
       + (it.need ? '<p class="op-need">' + esc(it.need) + '</p>' : '')
@@ -251,13 +251,13 @@
     const capDown = S.capState && S.capState('ops') === 'unconfigured';
     const warn = capDown ? '<span class="tag amber" title="dws / AI 依赖未就绪：展示最近一次扫描结果，恢复后下一轮自动刷新">依赖未就绪 · 最近扫描</span>'
       : v.status === 'degraded' ? '<span class="tag amber" title="' + esc(v.note || '部分群未完成，展示已识别机会') + '">部分群未完成</span>' : '';
-    return '<div class="op-hero-h"><span class="tag b">S2 战略匹配</span><b>' + esc(v.strategy.headline || '战略快照未配置') + '</b>' + warn + '</div>'
+    return '<div class="op-hero-h"><span class="tag b">目标匹配</span><b>' + esc(v.strategy.headline || '目标快照未配置') + '</b>' + warn + '</div>'
       + '<div class="op-hero-m">' + esc(bits.join(' · ')) + '</div>'
       + (v.strategy.paths.length ? '<div class="op-paths">' + v.strategy.paths.map(function (p) { return '<span>' + esc(p) + '</span>'; }).join('') + '</div>' : '');
   }
   function opEmpty(v) {
     const sc = v.scan || {};
-    return '<div class="card pad op-empty"><b>本轮未识别出与战略匹配的机会</b><p>已扫描 ' + (sc.groups || 0) + ' 个群、' + (sc.messages || 0) + ' 条消息，AI 提炼 ' + (sc.aiCalls || 0) + ' 个群'
+    return '<div class="card pad op-empty"><b>本轮未识别出与目标匹配的机会</b><p>已扫描 ' + (sc.groups || 0) + ' 个群、' + (sc.messages || 0) + ' 条消息，AI 提炼 ' + (sc.aiCalls || 0) + ' 个群'
       + (sc.deferred ? '，另有 ' + sc.deferred + ' 个群因预算或依赖未跑' : '') + '。下一轮刷新会自动补跑；也可以在群聊里多给客户一些具体需求信号。</p></div>';
   }
   function renderOpp(inp) {
@@ -296,7 +296,7 @@
     return v;
   }
 
-  /* ---- MaaS 板块：客户 TOP10 / 模型 TOP10 / 新上量与放量 / 场景归因 ---- */
+  /* ---- 业务线板块：客户 TOP10 / 模型 TOP10 / 新增与增长 / 场景归因 ---- */
   function renderMaasTab(v) {
     let any = false;
     const mc = document.getElementById('mcSec');
@@ -304,10 +304,10 @@
       any = true;
       secShow('mc', mc, true);
       document.getElementById('mcCount').textContent = v.custTop10.maas.length;
-      document.getElementById('mcMeta').textContent = '按变化额绝对值排序 · Agent 侧为该客户同日 Agent GAAP';
+      document.getElementById('mcMeta').textContent = '按变化额绝对值排序 · 另一侧为该客户同日产品线收入';
       document.getElementById('mcTable').innerHTML = '<table class="ctbl"><thead><tr><th class="num">#</th><th>客户</th>'
         + '<th class="num">前日 → 当日</th><th class="num">变化额（万）</th><th class="num">环比</th>'
-        + '<th class="num">Agent 侧（万）</th><th>主要驱动模型</th></tr></thead><tbody>'
+        + '<th class="num">产品线（万）</th><th>主要驱动模型</th></tr></thead><tbody>'
         + v.custTop10.maas.map(function (r) {
           return '<tr><td class="num dim">' + r.rank + '</td><td class="dm-c">' + custChip({ cust: r.cust }) + dualTag(r.dual) + '</td>'
             + prevCurD(r)
@@ -335,11 +335,11 @@
       any = true;
       secShow('ln', ln, true);
       document.getElementById('lnCount').textContent = launches.length;
-      document.getElementById('lnMeta').textContent = '新上量 ' + v.launches.new.length + ' · 显著放量 ' + v.launches.surge.length;
+      document.getElementById('lnMeta').textContent = '新增 ' + v.launches.new.length + ' · 显著增长 ' + v.launches.surge.length;
       document.getElementById('lnTable').innerHTML = '<table class="ctbl"><thead><tr><th>类型</th><th>客户</th><th>模型</th>'
         + '<th class="num">前日 → 当日</th><th class="num">变化额（万）</th><th class="num">增幅</th><th>信号</th></tr></thead><tbody>'
         + launches.map(function (l) {
-          return '<tr><td><span class="tag ' + (l.kind === 'new' ? 'green' : 'blue') + '">' + (l.kind === 'new' ? '新上量' : '显著放量') + '</span></td>'
+          return '<tr><td><span class="tag ' + (l.kind === 'new' ? 'green' : 'blue') + '">' + (l.kind === 'new' ? '新增' : '显著增长') + '</span></td>'
             + '<td class="dm-c">' + custChip({ cust: l.cust }) + '</td>'
             + '<td><code class="mono">' + esc(l.model) + '</code></td>'
             + '<td class="num">' + (l.prev == null ? '—' : wan2(l.prev)) + ' → <b>' + wan2(l.cur) + '</b></td>'
@@ -366,7 +366,7 @@
     return any;
   }
 
-  /* ---- 席位变化：置顶常显，不随板块 Tab 切换 ---- */
+  /* ---- 用量结构变化：置顶常显，不随板块 Tab 切换 ---- */
   function renderSeats(v) {
     const box = document.getElementById('blkSeats');
     const seats = v.seats, keys = Object.keys(seats);
@@ -375,7 +375,7 @@
     document.getElementById('sdCount').textContent = keys.length;
     document.getElementById('sdList').innerHTML = keys.map(function (pk) {
       const item = seats[pk], mks = Object.keys(item.metrics || {});
-      return '<div class="card sd-card drillable" data-drill="seat" title="点击穿透席位变化构成（产品明细与客户近似归因）"><div class="sd-t">' + esc(item.product || pk) + '</div>'
+      return '<div class="card sd-card drillable" data-drill="seat" title="点击穿透用量变化构成（产品明细与客户近似归因）"><div class="sd-t">' + esc(item.product || pk) + '</div>'
         + mks.map(function (mk) {
           const m = item.metrics[mk];
           return '<div class="sd-m"><span class="sd-k">' + esc(mk) + '</span>'
@@ -387,7 +387,7 @@
     }).join('');
   }
 
-  /* ---- 核心三指标：Agent 日收入 / 席位分配率 / 席位使用率（置顶放大，点击穿透构成） ---- */
+  /* ---- 核心指标：产品线日收入 / 席位分配率 / 席位使用率（置顶放大，点击穿透构成） ---- */
   function renderFocus(v) {
     const box = document.getElementById('blkFocus');
     if (!box) return;
@@ -403,8 +403,8 @@
         return '<i' + (t.date === v.date ? ' class="on"' : '') + ' style="height:' + Math.max(4, Math.round((+t.agent || 0) / max * 100))
           + '%" title="' + esc(String(t.date).slice(5) + ' · ' + wan2(t.agent) + ' 万') + '"></i>';
       }).join('') + '</div>' : '';
-      tiles.push('<div class="card fc-card" data-tone="purple" data-drill="agent" role="button" tabindex="0" title="Agent 日 GAAP 与近 14 天走势 · 点击穿透变化构成">'
-        + '<div class="fc-top"><span class="fc-l">Agent 收入</span><span class="tag purple">日 GAAP</span><span class="fc-date">' + esc(v.date.slice(5)) + '</span></div>'
+      tiles.push('<div class="card fc-card" data-tone="purple" data-drill="agent" role="button" tabindex="0" title="产品线日收入与近 14 天走势 · 点击穿透变化构成">'
+        + '<div class="fc-top"><span class="fc-l">产品线收入</span><span class="tag purple">日收入</span><span class="fc-date">' + esc(v.date.slice(5)) + '</span></div>'
         + '<div class="fc-main"><b>' + wan2(k.agent) + '</b><u>万元</u>'
         + (k.agentPct == null ? '' : '<i class="' + arrow(k.agentPct) + '">' + esc(pct(k.agentPct)) + '</i>') + '</div>'
         + '<div class="fc-sub">占合计 ' + (share == null ? '—' : share.toFixed(1) + '%')
@@ -416,13 +416,13 @@
       const asOf = String(meta.asOf || v.date);
       const note = meta.fallback ? '已分配数据截至 ' + asOf.slice(5) + '，本分区未更新' : '数据日 ' + asOf.slice(5);
       tiles.push('<div class="card fc-card" data-tone="amber" data-drill="seat" role="button" tabindex="0" title="分配率＝已分配 ÷ 在用 · 点击穿透席位构成">'
-        + '<div class="fc-top"><span class="fc-l">席位分配率</span><span class="tag">千问办公</span></div>'
+        + '<div class="fc-top"><span class="fc-l">席位分配率</span><span class="tag">订阅</span></div>'
         + '<div class="fc-main"><b>' + qr.alloc.toFixed(1) + '</b><u>%</u></div>'
         + '<div class="fc-track"><i style="width:' + Math.min(100, qr.alloc) + '%"></i></div>'
         + '<div class="fc-sub">已分配 ' + fmtN(meta.assigned) + ' / 在用 ' + fmtN(meta.seats) + '</div>'
         + '<div class="fc-foot">' + esc(note) + (other ? ' · ' + esc(other.name) + ' ' + other.pct.toFixed(1) + '%' : '') + '</div></div>');
     } else {
-      tiles.push('<div class="card fc-card" data-tone="amber"><div class="fc-top"><span class="fc-l">席位分配率</span><span class="tag">千问办公</span></div>'
+      tiles.push('<div class="card fc-card" data-tone="amber"><div class="fc-top"><span class="fc-l">席位分配率</span><span class="tag">订阅</span></div>'
         + '<div class="fc-main"><b>—</b><u>%</u></div><div class="fc-foot">最新分区未产出「已分配席位」，暂无法计算分配率</div></div>');
     }
     if (qr.use != null) {
@@ -431,14 +431,14 @@
       if (qr.paidShare != null) foot.push('付费占比 ' + qr.paidShare.toFixed(1) + '%');
       if (qr.activeAlloc != null) foot.push('已分配活跃率 ' + qr.activeAlloc.toFixed(1) + '%');
       tiles.push('<div class="card fc-card" data-tone="green" data-drill="seat" role="button" tabindex="0" title="使用率＝当日活跃席位 ÷ 在用席位 · 点击穿透席位构成">'
-        + '<div class="fc-top"><span class="fc-l">席位使用率</span><span class="tag">千问办公</span></div>'
+        + '<div class="fc-top"><span class="fc-l">席位使用率</span><span class="tag">订阅</span></div>'
         + '<div class="fc-main"><b>' + qr.use.toFixed(1) + '</b><u>%</u>'
         + (q.active && q.active.delta ? '<i class="' + arrow(q.active.delta) + '">' + (q.active.delta > 0 ? '+' : '') + fmtN(q.active.delta) + '</i>' : '') + '</div>'
         + '<div class="fc-track"><i style="width:' + Math.min(100, qr.use) + '%"></i></div>'
         + '<div class="fc-sub">活跃 ' + fmtN(active) + ' / 在用 ' + fmtN(seats) + '</div>'
         + '<div class="fc-foot">' + esc(foot.join(' · ') || '当日活跃口径') + '</div></div>');
     } else {
-      tiles.push('<div class="card fc-card" data-tone="green"><div class="fc-top"><span class="fc-l">席位使用率</span><span class="tag">千问办公</span></div>'
+      tiles.push('<div class="card fc-card" data-tone="green"><div class="fc-top"><span class="fc-l">席位使用率</span><span class="tag">订阅</span></div>'
         + '<div class="fc-main"><b>—</b><u>%</u></div><div class="fc-foot">最新分区未产出「当日消耗 credits 席位」，暂无法计算使用率</div></div>');
     }
     box.hidden = false;
@@ -446,7 +446,7 @@
     document.getElementById('fcList').innerHTML = tiles.join('');
   }
 
-  /* ---- 千问办公：积分与付费结构（口径见悬浮提示；使用率/分配率见上方核心三指标） ---- */
+  /* ---- 用量与付费结构（口径见悬浮提示；使用率/分配率见上方核心指标） ---- */
   function renderQwen(v) {
     const box = document.getElementById('blkQwen');
     const q = v.qwen;
@@ -473,7 +473,7 @@
         t: '人均＝当日消耗 ÷ 当日活跃席位；上游单位为万元时按元换算' },
       { l: '付费 / 试用', n: fv(cur(q.paid)), u: '付费',
         s: '试用 ' + fv(cur(q.trial)) + ' · 付费占比 ' + (paidShare == null ? '—' : paidShare.toFixed(1) + '%'),
-        t: '付费权益席位 / 免费试用席位；当日 GAAP ' + (cur(q.gaap) == null ? '—' : cur(q.gaap) + ' 万元') },
+        t: '付费权益席位 / 免费试用席位；当日收入 ' + (cur(q.gaap) == null ? '—' : cur(q.gaap) + ' 万元') },
       { l: '已分配活跃率', n: activeAlloc == null ? '—' : activeAlloc.toFixed(1), u: '%',
         s: '活跃 ' + fv(ac) + ' / 已分配 ' + fv(q.allocMeta && q.allocMeta.assigned),
         t: '已分配活跃率＝当日活跃席位 ÷ 已分配席位；已分配席位取最近一次上游口径' }
@@ -507,7 +507,7 @@
     }).join('') + '</div>' + fallbackHtml + gapHtml + trendHtml;
   }
 
-  /* ---- Agent 板块：产品变化 / 客户 TOP10 ---- */
+  /* ---- 产品线板块：产品变化 / 客户 TOP10 ---- */
   function renderAgentTab(v) {
     let any = false;
     const pc = document.getElementById('pcSec');
@@ -528,10 +528,10 @@
       any = true;
       secShow('ac', ac, true);
       document.getElementById('acCount').textContent = v.custTop10.agent.length;
-      document.getElementById('acMeta').textContent = '按变化额绝对值排序 · MaaS 侧为该客户同日 MaaS GAAP';
+      document.getElementById('acMeta').textContent = '按变化额绝对值排序 · 另一侧为该客户同日业务线收入';
       document.getElementById('acTable').innerHTML = '<table class="ctbl"><thead><tr><th class="num">#</th><th>客户</th><th>主要产品</th>'
         + '<th class="num">前日 → 当日</th><th class="num">变化额（万）</th><th class="num">环比</th>'
-        + '<th class="num">MaaS 侧（万）</th><th class="num">Agent 占比</th><th>归因说明</th></tr></thead><tbody>'
+        + '<th class="num">业务线（万）</th><th class="num">产品线占比</th><th>归因说明</th></tr></thead><tbody>'
         + v.custTop10.agent.map(function (r) {
           return '<tr><td class="num dim">' + r.rank + '</td><td class="dm-c">' + custChip({ cust: r.cust }) + dualTag(r.dual) + '</td>'
             + '<td>' + (r.product ? '<span class="tag purple">' + esc(r.product) + '</span>' : '<span class="dm-nil">—</span>') + '</td>'
@@ -623,7 +623,7 @@
     }).catch(function (e) { TK.busy = ''; TK.err = '操作失败：' + tkNote(e); renderTasks(); });
   }
 
-  /* ---- 右栏：本周重点客户安排 ---- */
+  /* ---- 右栏：本周安排 ---- */
   function evRow(e) {
     const deals = e.deals.map(function (d) {
       return '<div class="wk-dl"><span class="tag' + (d.stage && d.stage !== '潜在商机' ? ' b' : '') + '">' + esc(d.stage || '未标阶段') + '</span>'
@@ -633,11 +633,11 @@
     }).join('');
     const rest = e.dealTotal > e.deals.length
       ? '<div class="wk-more">另有 ' + (e.dealTotal - e.deals.length) + ' 个项目'
-        + (e.dealPotential ? '（含 ' + e.dealPotential + ' 个潜在商机）' : '') + '</div>'
+        + (e.dealPotential ? '（含 ' + e.dealPotential + ' 个潜在项目）' : '') + '</div>'
       : '';
     return '<div class="wk-ev"><div class="wk-t">' + esc(e.time) + '</div><div class="wk-m">'
       + '<div class="wk-ti">' + custChip({ cust: e.cust }) + esc(e.title) + '</div>'
-      + (deals ? '<div class="wk-deals">' + deals + '</div>' : '<div class="wk-more">该客户暂无 PPL 商机记录</div>')
+      + (deals ? '<div class="wk-deals">' + deals + '</div>' : '<div class="wk-more">该客户暂无商务项目记录</div>')
       + rest + '</div>'
       + '<a class="qgo" href="' + esc(S.safeUrl(e.href)) + '">钉钉日程 ›</a></div>';
   }
@@ -648,7 +648,7 @@
     blkShow('week', box, true);
     document.getElementById('wkCount').textContent = v.eventCount;
     document.getElementById('wkMeta').textContent = v.eventCount + ' 场客户会议 · ' + v.custCount + ' 个客户 · 未来 ' + v.span + ' 天'
-      + (v.hasPpl ? ' · 已关联 PPL' : ' · PPL 未配置');
+      + (v.hasPpl ? ' · 已关联商务项目' : ' · 商务项目未配置');
     const root = document.getElementById('weekPlan');
     if (!v.days.length) {
       root.innerHTML = '<div class="card"><div class="wk-none">未来 ' + v.span + ' 天没有匹配到客户的日程。日程按客户词典匹配，内部会议不进入驾驶舱。</div></div>';
@@ -661,7 +661,7 @@
     }).join('');
   }
 
-  /* ---- 右栏：客户群 @我（单聊 / 内部群不进驾驶舱） ---- */
+  /* ---- 右栏：群聊 @我（单聊 / 内部群不进驾驶舱） ---- */
   function tdItem(i) {
     const due = i.dueText ? '<span class="tag' + (i.bucket === 'over' ? ' red' : '') + '">' + esc(i.dueText) + '</span>' : '';
     return '<div class="qrow"><div class="qi"><div class="qm"><div class="qa">' + custChip({ cust: i.cust }) + ' ' + esc(i.title) + '</div>'
@@ -675,10 +675,10 @@
     if (!v) { blkShow('todo', box, false); return; }
     blkShow('todo', box, true);
     document.getElementById('tdCount').textContent = v.total;
-    document.getElementById('tdMeta').textContent = v.convCount + ' 个客户群有 @我 · 同群合并 · 近 ' + v.th.atMaxD + ' 天';
+    document.getElementById('tdMeta').textContent = v.convCount + ' 个群有 @我 · 同群合并 · 近 ' + v.th.atMaxD + ' 天';
     const root = document.getElementById('todoFeed');
     if (!v.total) {
-      root.innerHTML = '<div class="card"><div class="wk-none">客户群没有需要回复的 @我，内部群与单聊不进驾驶舱。</div></div>';
+      root.innerHTML = '<div class="card"><div class="wk-none">群聊没有需要回复的 @我，单聊不进驾驶舱。</div></div>';
       return;
     }
     root.innerHTML = M.TODO_BUCKETS.map(function (b) {
@@ -689,11 +689,11 @@
     }).join('');
   }
 
-  /* ---- 右栏：团队动向（钉钉日志收件箱 → M.teamFeed 聚合） ----
-   * SA / BTE 同学在客户侧的新进展优先；无 AI 判定时回退各成员最新一篇，整块隐藏与「未配置即隐藏」同口径 */
+  /* ---- 右栏：团队动态（日志收件箱 → M.teamFeed 聚合） ----
+   * 成员在客户侧的新进展优先；无 AI 判定时回退各成员最新一篇，整块隐藏与「未配置即隐藏」同口径 */
   const TM_KIND_CLS = { '风险': 'red', '商机': 'green', '交付': 'blue', '协同': 'purple' };
   function tmItem(x) {
-    const role = x.cls === 'sa' ? ['SA', 'green'] : x.cls === 'bte' ? ['BTE', 'blue'] : ['成员', ''];
+    const role = x.cls === 'sa' ? ['负责人', 'green'] : x.cls === 'bte' ? ['协作', 'blue'] : ['成员', ''];
     const kc = TM_KIND_CLS[x.kind];
     return '<div class="qrow"><div class="qi"><div class="qm">'
       + '<div class="qa"><span class="tag ' + role[1] + '">' + role[0] + '</span> <b>' + esc(x.name) + '</b>'
@@ -733,7 +733,7 @@
     if (inp.aitable) {
       /* 新鲜度锚在数据日期（T+1 上午更新），拉取时间每小时都变、不能反映数据新旧 */
       const anchor = new Date(inp.aitable.date + 'T09:00:00+08:00');
-      const it = { label: 'Agent&MaaS 日报', warnMs: 36 * 3600000,
+      const it = { label: '业务日报', warnMs: 36 * 3600000,
         hint: inp.aitable.source || (S.fresh.note('aitable') + ' · 数据日期 ' + inp.aitable.date) };
       if (!isNaN(anchor.getTime())) it.fetchedMs = anchor.getTime();
       else it.fetchedAt = inp.aitable.fetchedAt;
@@ -784,7 +784,7 @@
         }).join('') + '</tbody></table></div></div>');
     }
     if (v.products && v.products.length) {
-      h.push('<div class="cd-sec"><h4>产品席位（' + v.products.length + '）</h4>'
+      h.push('<div class="cd-sec"><h4>产品用量（' + v.products.length + '）</h4>'
         + v.products.map(function (p) {
           return '<div class="card sd-card"><div class="sd-t">' + esc(p.name) + '</div>'
             + p.metrics.map(function (m) {
@@ -797,9 +797,9 @@
         }).join('') + '</div>');
     }
     if (v.signals && v.signals.length) {
-      h.push('<div class="cd-sec"><h4>新上量与放量（' + v.signals.length + '）</h4><div class="dd-signals">'
+      h.push('<div class="cd-sec"><h4>新增与增长（' + v.signals.length + '）</h4><div class="dd-signals">'
         + v.signals.map(function (l) {
-          return '<span class="dd-sig"><span class="tag ' + (l.kind === 'new' ? 'green' : 'blue') + '">' + (l.kind === 'new' ? '新上量' : '显著放量') + '</span>'
+          return '<span class="dd-sig"><span class="tag ' + (l.kind === 'new' ? 'green' : 'blue') + '">' + (l.kind === 'new' ? '新增' : '显著增长') + '</span>'
             + custChip({ cust: l.cust }) + ' <code class="mono">' + esc(l.model) + '</code> <i class="' + arrow(l.delta) + '">' + esc(signed(l.delta)) + '</i>'
             + (l.versionSignal ? '<span class="tag amber">版本升级</span>' : '') + '</span>';
         }).join('') + '</div></div>');
@@ -812,8 +812,8 @@
         }).join('') + '</div></div>');
     }
     if (v.campaign && v.campaign.length) {
-      h.push('<div class="cd-sec"><h4>双战役客户（' + v.campaign.length + '）</h4><div class="ctbl-wrap"><table class="ctbl">'
-        + '<thead><tr><th>客户</th><th class="num">MaaS（万）</th><th class="num">Agent（万）</th><th class="num">合计（万）</th><th>转化判断</th></tr></thead><tbody>'
+      h.push('<div class="cd-sec"><h4>重点客户（' + v.campaign.length + '）</h4><div class="ctbl-wrap"><table class="ctbl">'
+        + '<thead><tr><th>客户</th><th class="num">业务线（万）</th><th class="num">产品线（万）</th><th class="num">合计（万）</th><th>转化判断</th></tr></thead><tbody>'
         + v.campaign.map(function (r) {
           return '<tr><td class="dm-c">' + custChip({ cust: r.cust }) + '</td>'
             + '<td class="num">' + (r.maas == null ? '—' : wan2(r.maas)) + '</td>'
@@ -832,15 +832,15 @@
     let sum = '';
     if (v.profile) {
       sum += '<div class="dd-facts">'
-        + ddFact('上月 GAAP', v.profile.lmGaap != null ? S.wan(v.profile.lmGaap) + ' 万' : '—')
-        + ddFact('日 GAAP', v.profile.gaapD != null && v.profile.gaapD !== '' ? S.wan(v.profile.gaapD) + ' 万' : '—')
+        + ddFact('上月收入', v.profile.lmGaap != null ? S.wan(v.profile.lmGaap) + ' 万' : '—')
+        + ddFact('当日收入', v.profile.gaapD != null && v.profile.gaapD !== '' ? S.wan(v.profile.gaapD) + ' 万' : '—')
         + ddFact('行业', v.profile.biz || '—') + ddFact('地区', v.profile.area || '—')
         + (v.profile.layer ? ddFact('分层', v.profile.layer) : '')
         + '</div>';
     }
     if (d.sides && d.sides.length) {
       sum += '<div class="dd-evside">' + d.sides.map(function (s) {
-        return '<span class="dd-ev"><span class="tag ' + (s.side === 'maas' ? 'blue' : 'purple') + '">' + esc(s.side.toUpperCase()) + '</span> '
+        return '<span class="dd-ev"><span class="tag ' + (s.side === 'maas' ? 'blue' : 'purple') + '">' + (s.side === 'maas' ? '业务线' : '产品线') + '</span> '
           + (s.prev == null ? '—' : wan2(s.prev)) + ' → <b>' + wan2(s.cur) + '</b> <i class="' + arrow(s.delta) + '">' + esc(signed(s.delta)) + '</i>'
           + (s.attribution ? '<span class="dd-evnote">' + esc(s.attribution) + '</span>' : '') + '</span>';
       }).join('') + '</div>';
@@ -863,19 +863,19 @@
         + (a.topic ? '<div class="dd-tls">' + esc(a.topic) + '</div>' : '')
         + (a.note ? '<div class="dd-tls">' + esc(a.note) + '</div>' : '') + '</div></div>';
     }, '工作日志还没有该客户的记录，动作时间线暂缺'));
-    h.push(ddList('客户群最近在说（' + v.touches.total + '）', v.touches.rows, function (t) {
+    h.push(ddList('群聊最近在说（' + v.touches.total + '）', v.touches.rows, function (t) {
       return '<div class="dd-tl"><span class="dd-date">' + esc(t.time) + '</span><div class="dd-tlm"><div class="dd-tlt">' + esc(t.sender)
         + (t.atMe ? '<span class="tag amber">@我</span>' : '') + '<span class="dim">· ' + esc(t.conv) + '</span></div>'
         + '<div class="dd-tls">' + esc(t.text) + '</div></div></div>';
-    }, '快照窗口内没有该客户群的消息'));
+    }, '快照窗口内没有该群的消息'));
     const pplBits = [];
-    if (v.people.bte.length) pplBits.push('<div class="dd-prow"><span class="dd-pk">BTE 对接</span>' + v.people.bte.map(function (n) { return '<span class="tag">' + esc(n) + '</span>'; }).join('') + '</div>');
+    if (v.people.bte.length) pplBits.push('<div class="dd-prow"><span class="dd-pk">协作对接</span>' + v.people.bte.map(function (n) { return '<span class="tag">' + esc(n) + '</span>'; }).join('') + '</div>');
     if (v.people.senders.length) pplBits.push('<div class="dd-prow"><span class="dd-pk">客户侧</span>' + v.people.senders.map(function (n) { return '<span class="tag">' + esc(n) + '</span>'; }).join('') + '</div>');
     if (v.people.sources.length) pplBits.push('<div class="dd-prow"><span class="dd-pk" title="动作来自哪个会话 / 渠道">动作来源</span>'
       + v.people.sources.map(function (s) { return '<span class="tag purple">' + esc(s.name) + ' ×' + s.n + '</span>'; }).join('') + '</div>');
     if (pplBits.length) h.push('<div class="cd-sec"><h4>谁在上面</h4>' + pplBits.join('') + '</div>');
     if (v.deals.length) {
-      h.push('<div class="cd-sec"><h4>在谈商机（' + v.dealTotal + '）</h4><div class="card qlist">'
+      h.push('<div class="cd-sec"><h4>进行中项目（' + v.dealTotal + '）</h4><div class="card qlist">'
         + v.deals.map(function (p) {
           return '<div class="qrow"><div class="qi"><div class="qm"><div class="qa"><span class="tag' + (p.stage && p.stage !== '潜在商机' ? ' b' : '') + '">'
             + esc(p.stage || '未标阶段') + '</span> ' + esc(p.name)
@@ -954,7 +954,7 @@
       if (v) DR.title = v.title;
       document.getElementById('dd-title').textContent = v ? v.title + ' · 变化穿透' : '数字穿透';
       crumb.innerHTML = '<span class="dd-c on">数字层</span><span class="dd-hint">点客户「链」进入全链</span>';
-      body.innerHTML = v ? ddMetric(v) : '<div class="dd-empty">日报快照未就绪，暂时无法穿透。</div>';
+      body.innerHTML = v ? ddMetric(v) : '<div class="dd-empty">业务快照未就绪，暂时无法穿透。</div>';
     } else {
       const v = M.custChain(LAST_INP, DR.cust);
       document.getElementById('dd-title').textContent = DR.cust + ' · 全链透视';

@@ -56,7 +56,7 @@
     return /^dingtalk:\/\/dingtalkclient\/page\/(?:conversation|singleconversation)\?[a-z]+=[0-9:]+$/.test(String(link || '')) ? String(link) : '';
   }
   /* 站内兜底页：两页都支持 ?conv=<会话 id> 定位并高亮。
-   * 微信页群会话在「群-客户台账」，单聊在「与我有关」；钉钉页固定在「今日活跃会话」。
+   * 微信页群会话在「群聊」，单聊在「与我有关」；钉钉页固定在「今日活跃会话」。
    * 站内链接一律过 safeUrl；客户端深链不过（会被打成 #），护栏是上面的 dtConvUrl 正则。 */
   function dtPageUrl(it) {
     const conv = String((it && it.convId) || '');
@@ -218,7 +218,7 @@
       return;
     }
     if (!ST.total) {
-      listEl.innerHTML = '<div class="mc-empty">收件箱为空。<br>刷新降级 / 日报提醒 / 线索与钉钉动静会出现在这里（桥内 outbox 每 10s 收件）。</div>';
+      listEl.innerHTML = '<div class="mc-empty">收件箱为空。<br>刷新降级 / 定时提醒 / 新线索与钉钉动静会出现在这里（桥内 outbox 每 10s 收件）。</div>';
       moreEl.hidden = true;
       return;
     }
@@ -397,7 +397,7 @@
       '<span class="mc-stat"><b>' + (s.total || 0) + '</b>待回复</span>'
     ];
     if (s.agedOut) parts.push('<span class="mc-stat" title="超出收件窗口（群 @我 ' + (w.todo || 14) + ' 天 / 单聊 '
-      + (w.single || 7) + ' 天），全量台账见微信页与钉钉页">更早<b>' + s.agedOut + '</b></span>');
+      + (w.single || 7) + ' 天），全量列表见微信页与钉钉页">更早<b>' + s.agedOut + '</b></span>');
     if (s.greet) parts.push('<span class="mc-stat" title="寒暄 / AI 判过无需跟进：不发提醒，默认不进「需跟进」视图，切「全部」可见">寒暄<b>' + s.greet + '</b></span>');
     /* 时间口径拆成两个（2026-10-27）：worker 每 60s 重算，但「无增量零动作」不写盘，
      * updatedAt 只在候选集合真变了才推进。只摆 updatedAt 会让人以为聚合停摆——
@@ -503,7 +503,9 @@
   function rpAiBody(it) {
     const c = RP.cache[it.id];
     if (rpBusy(it.id)) {
-      return '<div class="rp-skel"><span class="rp-spin"></span>正在请本机模型阅读上下文并拟稿…（约 15–60 秒 · 正文不出本机）</div>';
+      return it.waker
+        ? '<div class="rp-skel"><span class="rp-spin"></span>正在请 Waker「' + esc(it.waker.name || '已绑定') + '」拟稿…（约 10–60 秒 · 只出草稿，发送仍需人工确认）</div>'
+        : '<div class="rp-skel"><span class="rp-spin"></span>正在请本机模型阅读上下文并拟稿…（约 15–60 秒 · 正文不出本机）</div>';
     }
     if (c && c.err) {
       return '<div class="rp-err">' + esc(c.err) + '</div>'
@@ -517,7 +519,8 @@
         + crs
         + '<div class="rp-act"><button class="btn xs" type="button" data-a="again">换一个</button></div>';
     }
-    const meta = [c.tone ? '语气 ' + c.tone : '', c.reason || '', c.ms ? Math.round(c.ms / 1000) + 's' : '',
+    const meta = [c.engine === 'waker' ? 'Waker 拟稿' + (c.waker && c.waker.name ? ' · ' + c.waker.name : '') : '',
+      c.tone ? '语气 ' + c.tone : '', c.reason || '', c.ms ? Math.round(c.ms / 1000) + 's' : '',
       c.viaSkill ? '经技能 ' + c.viaSkill : '', c.via === 'db' ? '取自本地草稿库' : '',
       c.partial ? '钉钉侧上下文有限' : ''].filter(Boolean).join(' · ');
     return '<div class="rp-text">' + esc(c.text).replace(/\n/g, '<br>') + '</div>'
@@ -528,13 +531,14 @@
   }
   function rpSummaryText(it) {
     const st = it.state || {};
-    if (RP.cache[it.id] || rpBusy(it.id)) return '✦ AI 建议回复';
+    const head = it.waker ? '✦ Waker 建议回复' : '✦ AI 建议回复'; // taste-skill-ignore: ✦ 是工作台全站 AI 记号（okr.js 同款），非 emoji
+    if (RP.cache[it.id] || rpBusy(it.id)) return head;
     /* 草稿库里有这个会话的最近草稿：展开即取库，不必重新生成 */
-    if (it.draft) return '✦ AI 建议回复 · 本地已有草稿'; // taste-skill-ignore: ✦ 为工作台全站 AI 记号（okr.js 同款），非 emoji
-    if (st.suggested === 'failed') return '✦ AI 建议回复 · 上次失败，点击重试'; // taste-skill-ignore: ✦ 为工作台全站 AI 记号（okr.js 同款），非 emoji
+    if (it.draft) return head + ' · 本地已有草稿'; // taste-skill-ignore: ✦ 为工作台全站 AI 记号（okr.js 同款），非 emoji
+    if (st.suggested === 'failed') return head + ' · 上次失败，点击重试'; // taste-skill-ignore: ✦ 为工作台全站 AI 记号（okr.js 同款），非 emoji
     /* 状态位是落盘的、建议正文只在内存：桥或页面重启后 ready 意味着「生成过但文本已不在」，如实说明 */
-    if (st.suggested === 'ready') return '✦ AI 建议回复 · 需重新生成';  /* 无草稿库记录时才这么说 */ // taste-skill-ignore: ✦ 为工作台全站 AI 记号（okr.js 同款），非 emoji
-    return '✦ AI 建议回复'; // taste-skill-ignore: ✦ 为工作台全站 AI 记号（okr.js 同款），非 emoji
+    if (st.suggested === 'ready') return head + ' · 需重新生成';  /* 无草稿库记录时才这么说 */ // taste-skill-ignore: ✦ 为工作台全站 AI 记号（okr.js 同款），非 emoji
+    return head; // taste-skill-ignore: ✦ 为工作台全站 AI 记号（okr.js 同款），非 emoji
   }
   function replyCard(it) {
     const ch = RP_CH[it.channel] || ['b', it.channel];
@@ -544,7 +548,9 @@
     const chips = (it.custKeys || []).slice(0, 3).map(function (k) {
       return '<span class="tag b" title="关联客户 ' + esc(k) + '">' + esc((S.CUST_SHORT && S.CUST_SHORT[k]) || k) + '</span>';
     }).join('');
-    const flags = (st.sentAt ? rpSentTag(st.sentAt) : '')
+    const flags = (it.waker ? '<span class="tag purple" title="该会话已在微信页绑定 Waker：草稿由 QoderWake 出，发送仍需人工确认">Waker · '
+        + esc(it.waker.name || '已绑定') + '</span>' : '')
+      + (st.sentAt ? rpSentTag(st.sentAt) : '')
       + (st.copiedAt ? '<span class="tag green">已复制 ' + esc(relMs(st.copiedAt)) + '</span>' : '')
       + (st.suggested === 'failed' && !RP.cache[it.id] ? '<span class="tag red">生成失败</span>' : '');
     /* 分类标签（2026-10-24）：候选带 wf 即渲染类名；引擎出机（cloud）的加红色提示 */
@@ -649,10 +655,18 @@
 
   /* 右下角角标：实时层状态不进页面流，默认隐藏，只在异常或有较紧急项时出现 */
   const RP_FAB_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>';
+  /* 待回复整块的可用性：本机 QoderCLI 缺失时，若已有 Waker 绑定的会话仍可用（Waker 自带拟稿能力） */
+  function rpOff() {
+    const e = RP.engine || {};
+    return !e.qodercli && !(e.waker && e.waker.available && e.waker.bindings > 0);
+  }
   function rpIssue() {
     if (!RP.gotData) return null;
-    if (!RP.engine || !RP.engine.qodercli) {
-      return { level: 'bad', label: '本机模型不可用', note: '未检测到本机 QoderCLI，「待回复」整块已隐藏。该能力只走本机模型，不会改走云端。<br>装好后（<code>bins.qodercli</code>）刷新本页即恢复。' };
+    if (rpOff()) {
+      return { level: 'bad', label: '本机模型不可用', note: '未检测到本机 QoderCLI，「待回复」整块已隐藏。该能力只走本机模型，不会改走云端。<br>装好后（<code>bins.qodercli</code>）刷新本页即恢复；或到微信页「分身绑定」把 Waker 绑到会话，由 Waker 拟稿。' };
+    }
+    if (RP.engine && !RP.engine.qodercli) {
+      return { level: 'warn', label: '仅 Waker 可拟稿', note: '未检测到本机 QoderCLI：只有已绑定 Waker 的微信会话能出草稿，其余会话展开会失败。' };
     }
     const w = RP.worker || {};
     if (w.lastStatus === 'error') return { level: 'warn', label: '聚合失败', note: '待回复聚合上一轮失败：' + esc(w.lastError || '未知错误') };
@@ -701,8 +715,9 @@
           }
         }).catch(function () { /* 离线/旧桥：标签降级隐藏 */ });
       }
-      /* 本机模型不可用 → 整块隐藏（含筛选与统计），只留角标说明原因 */
-      const off = !RP.engine || !RP.engine.qodercli;
+      /* 本机模型不可用 → 整块隐藏（含筛选与统计），只留角标说明原因。
+       * 例外：已有 Waker 绑定会话时，待回复仍可列、草稿由 Waker 出。 */
+      const off = rpOff();
       if (MC_TABS) MC_TABS.show('reply', !off);
       if (off) { RP.items = []; paintRpDock(); return; }
       if (!silent) RP.shown = RP_PAGE;
@@ -759,7 +774,7 @@
       }
       c.crsDraft = { id: j.draft.id, warnings: j.warnings || [] };
       paintCard(id);
-      rpFlash('已生成报备草稿（' + (j.draft.form.bpid ? 'bpid ' + j.draft.form.bpid : '缺 bpid，需补') + '）：到客户运营 D·MaaS 报备核对后确认入队', false);
+      rpFlash('已生成报备草稿（' + (j.draft.form.bpid ? 'bpid ' + j.draft.form.bpid : '缺 bpid，需补') + '）：到客户运营报备核对后确认入队', false);
       return j;
     }).catch(function (e) {
       c.crsDraft = { err: '请求失败：' + errNote(e) };
@@ -776,8 +791,9 @@
       delete RP.busy[id];
       if (!j || !j.ok) {
         const msg = j && j.code === 'no_local_engine' ? '本机模型不可用，建议回复只走本机、不改走云端'
-          : j && j.code === 'rate_limited' ? (j.note || '前面还有建议在生成')
-            : '生成失败：' + ((j && j.note) || '桥应答异常');
+          : j && j.code === 'waker_error' ? ('Waker 拟稿失败：' + ((j && j.note) || '未知错误'))
+            : j && j.code === 'rate_limited' ? (j.note || '前面还有建议在生成')
+              : '生成失败：' + ((j && j.note) || '桥应答异常');
         RP.cache[id] = { err: msg };
         paintCard(id);
         return null;

@@ -35,7 +35,7 @@ const TYPES = {
   },
   product: {
     label: '产品技术', primary: ['kb', 'cases'], secondary: ['work'], kb: true,
-    criteria: '问产品能力、模型/接口、技术方案、配置方法、限流、报备',
+    criteria: '问产品能力、模型/接口、技术方案、配置方法、限流、配额',
     keywords: [/限流|报备|额度|并发|RPM|TPM|QPS/i, /怎么(配|设置|开通|申请)/, /(支持吗|能不能|可以吗)/, /报错|异常|故障/, /\b(qwen|ECS|OSS|PAI|SLS|VPC|CDN|FC|GPU|Pod)\b/i, /模型|接口|部署|配置/],
     answerGuide: '产品能力与配置口径优先引阿里云官方文档片段；限流/报备给当前已报备数据与口径，没有就说缺。'
   },
@@ -53,16 +53,16 @@ const TYPES = {
     answerGuide: '从协作关系与本体给人选：角色、负责域、是否已对接；区分事实与推断，给可找的人而非泛泛名单。'
   },
   worklog: {
-    label: '工作台账', primary: ['work'], secondary: ['customers'], kb: false,
-    criteria: '问我/我们做过什么、历史工作、日报台账、待跟进',
+    label: '工作记录', primary: ['work'], secondary: ['customers'], kb: false,
+    criteria: '问我/我们做过什么、历史工作、周期记录、待跟进',
     keywords: [/(我|我们)[^，。？!！]{0,6}(做了|干过|干了|在忙|忙什么|忙啥)/, /待跟进|待办/, /日报|台账|周报/, /历史工作|做过什么/],
-    answerGuide: '按时间线汇总工作台账与日报结论，先总量再分项；「待跟进」单列。'
+    answerGuide: '按时间线汇总工作记录与周期总结，先总量再分项；「待跟进」单列。'
   },
   customer: {
-    label: '客户与商机', primary: ['customers', 'work'], secondary: ['ontology', 'relations'], kb: false,
-    criteria: '问客户、商机、进展、画像、GAAP、报价、商务阶段',
+    label: '客户与项目', primary: ['customers', 'work'], secondary: ['ontology', 'relations'], kb: false,
+    criteria: '问客户、项目、进展、画像、GAAP、报价、阶段',
     keywords: [/进展|情况怎么样|最近动态|画像|分层|GAAP|商机|PPL|报价|金额|阶段|推什么|下一步/],
-    answerGuide: '先给该客户的一句话现状（分层/GAAP/最新触达），再列商机与最近工作记录；没覆盖到的客户直说快照里没有。'
+    answerGuide: '先给该客户的一句话现状（分层/GAAP/最新触达），再列项目与最近工作记录；没覆盖到的客户直说快照里没有。'
   },
   misc: {
     label: '未分类', primary: [], secondary: [], kb: null,

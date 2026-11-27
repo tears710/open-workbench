@@ -1242,7 +1242,8 @@ test('桥装配：/reply/history 只读路由 + 复制动作回写草稿库 + �
 
 test('页面：草稿存在的会话不再说「需重新生成」，展开标注取自本地草稿库', function () {
   const src = fs.readFileSync(path.join(__dirname, '..', 'assets', 'pages', 'msgcenter.js'), 'utf8');
-  assert.ok(src.indexOf("if (it.draft) return '✦ AI 建议回复 · 本地已有草稿';") >= 0, 'draft 会话应有独立文案');
+  assert.ok(src.indexOf("const head = it.waker ? '✦ Waker 建议回复' : '✦ AI 建议回复';") >= 0, 'Waker 绑定的会话应有独立抬头');
+  assert.ok(src.indexOf("if (it.draft) return head + ' · 本地已有草稿';") >= 0, 'draft 会话应有独立文案');
   assert.ok(src.indexOf("c.via === 'db' ? '取自本地草稿库' : ''") >= 0, '展开元信息应标注来源');
   const html = fs.readFileSync(path.join(__dirname, '..', 'pages', 'msgcenter.html'), 'utf8');
   assert.ok(html.indexOf('reply-suggest.db') >= 0, '页内说明应交代草稿库位置与口径');

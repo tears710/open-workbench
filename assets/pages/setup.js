@@ -7,7 +7,7 @@
 (function () {
   'use strict';
   const S = window.SA, esc = S.esc;
-  const ST = { on: false, cfg: null, health: null, auth: null, data: null, cur: 'welcome', busy: '' };
+  const ST = { on: false, cfg: null, health: null, auth: null, data: null, coll: null, cur: 'welcome', busy: '' };
 
   const WSTEPS = [
     { id: 'welcome', t: '欢迎', ico: '👋' },
@@ -37,7 +37,8 @@
   function cliItems() { return (ST.health && ST.health.cli) || []; }
   function agentItems() { return ((ST.health && ST.health.scan) || {}).agents || []; }
   function cookieOk() { return !!(ST.auth && (ST.auth.user || ST.auth.authenticated === true)); }
-  function dataReady() { return !!(ST.data && DATA_PROBES.some(function (p) { return ST.data[p.id] === true; })); }
+  function collCounts() { return (ST.coll && ST.coll.counts) || null; }
+  function dataReady() { return !!((collCounts() && collCounts().present) || (ST.data && DATA_PROBES.some(function (p) { return ST.data[p.id] === true; }))); }
   function autoState(id) {
     if (id === 'welcome' || id === 'done') return '';
     if (id === 'env') return ST.on ? 'done' : '';
@@ -86,6 +87,14 @@
       + '<div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap">'
       + (ST.on ? btn('recheck', '现场重检') : '') + nextBtn('env') + '</div></div>';
   }
+  /* 统一目录概览：与 MCP sa_collections 同源，插件 / 连接器自动纳入，不必逐项配置 */
+  function collSummary() {
+    const c = collCounts();
+    if (!c) return '';
+    return '<div class="rs" style="margin-top:10px;line-height:1.9">统一目录（MCP <code>sa_collections</code> 同源）：已就位 <b>' + c.present + '</b> 项'
+      + ' · core ' + c.core + ' · 连接器 ' + c.connector + ' · IM ' + c.im + ' · 插件数据集 ' + c.plugin
+      + '<br/>下面四条是开箱路径；连接器与已启用插件声明的数据集会自动进入盘点。</div>';
+  }
   function dataPanel() {
     const rows = DATA_PROBES.map(function (p) {
       const ok = ST.data ? ST.data[p.id] === true : null;
@@ -100,6 +109,7 @@
       + '<div class="rs" style="margin-top:10px">先看效果：<code>npm run demo</code>（内置合成数据，<code>http://127.0.0.1:8899</code>，不连本地桥）</div>'
       + (!ST.on ? '<div class="rs" style="margin-top:8px">本地服务未运行：快照盘点需要本地桥；服务恢复后点「重新检测」。</div>'
         : '<table class="st-users" style="margin-top:8px"><tbody>' + rows + '</tbody></table>')
+      + collSummary()
       + '<div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap">'
       + (ST.on ? btn('checkData', '重新盘点') : btn('reping', '重新检测'))
       + '<a class="btn sm" href="datasource.html">数据源管理 →</a>'
@@ -143,7 +153,7 @@
   }
   function aitablePanel() {
     return '<div class="card pad"><h3>◱ AI 表格存储（可选）</h3>'
-      + '<div class="rs" style="line-height:1.9">工作台有 8 处功能以钉钉 AI 表格为存储介质（拓新雷达 / 协作关系 / 历史工作 / 日报等）。'
+      + '<div class="rs" style="line-height:1.9">工作台有 8 处功能以钉钉 AI 表格为存储介质（线索 / 协作关系 / 历史工作 / 周期报告等）。'
       + '一键接入会在你的钉钉创建「Open Workbench 数据」多维表、批量建好 12 张数据表并自动写回本地配置。</div>'
       + '<div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap">'
       + '<a class="btn sm primary" href="setup.html#guide/aitable-all">进入「AI 表格一键接入」指引 →</a>'
@@ -151,7 +161,7 @@
   }
   function ontologyPanel() {
     return '<div class="card pad"><h3>◎ 个人本体（可选）</h3>'
-      + '<div class="rs" style="line-height:1.9">把钉钉（会话 / 关系台账）与微信（wxdump 产物导入）的人脉 / 群 / 项目归一成个人本体，供关系星图与本体 MCP 服务消费。'
+      + '<div class="rs" style="line-height:1.9">把钉钉（会话 / 关系数据）与微信（wxdump 产物导入）的人脉 / 群 / 项目归一成个人本体，供关系星图与本体 MCP 服务消费。'
       + '微信源须先通过端侧登录与数据完备性预检。</div>'
       + '<div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap">'
       + (ST.on ? btn('buildOntology', '立即构建', 'primary') : '') + skipBtn('ontology') + nextBtn('ontology') + '</div></div>';
@@ -215,17 +225,23 @@
 
   function loadHealth() { return S.bridge.get('/health/state').then(function (j) { if (j && j.ok && j.snapshot) ST.health = j.snapshot; }); }
   function loadAuth() { return S.bridge.get('/auth/status').then(function (j) { ST.auth = j && j.ok ? j : null; }); }
-  /* 快照盘点：同源 HEAD 探 data/*，只关心存在性；file:// 或桥离线时保持“未知” */
+  /* 快照盘点：同源 HEAD 探 data/*（只关心存在性）+ 统一目录 /collections（覆盖连接器 / 插件）；
+   * file:// 或桥离线时保持“未知”，目录接口不可用时退回纯 HEAD 探针 */
   function probeData() {
     ST.data = null;
+    ST.coll = null;
     if (!ST.on) return Promise.resolve();
-    return Promise.all(DATA_PROBES.map(function (p) {
+    const head = Promise.all(DATA_PROBES.map(function (p) {
       return fetch('../' + p.file, { method: 'HEAD', cache: 'no-store' }).then(function (r) { return !!r.ok; }).catch(function () { return false; });
     })).then(function (rows) {
       const out = {};
       DATA_PROBES.forEach(function (p, i) { out[p.id] = rows[i]; });
       ST.data = out;
     });
+    const coll = S.bridge.get('/collections').then(function (j) {
+      if (j && j.ok && Array.isArray(j.collections)) ST.coll = j;
+    });
+    return Promise.all([head, coll]);
   }
   function bootLoad() {
     S.bridge.ping(true).then(function (on) {

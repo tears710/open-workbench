@@ -1202,9 +1202,9 @@ test('realtime page labels windowed and stale states and escapes every candidate
 test('page contract loads the candidate snapshot and exposes read-only realtime filters without internal ids', () => {
   const html = fs.readFileSync(pagePath, 'utf8');
   const script = fs.readFileSync(pageScriptPath, 'utf8');
-  const realtimeHeading = html.indexOf('实时客户待办候选');
-  const ledgerHeading = html.indexOf('客户群台账');
-  const oldAnalysisHeading = html.indexOf('客户 &amp; BTE 相关会话');
+  const realtimeHeading = html.indexOf('<h3>实时待办候选');
+  const ledgerHeading = html.indexOf('id="dt-group-body"');
+  const oldAnalysisHeading = html.indexOf('客户与协作会话');
 
   assert.match(html, /\.\.\/data\/dingtalk-todos\.js[^>]+__DINGTALK_TODOS_ERR__/);
   assert.ok(ledgerHeading >= 0 && realtimeHeading > ledgerHeading && realtimeHeading < oldAnalysisHeading);

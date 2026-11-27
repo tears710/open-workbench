@@ -30,19 +30,19 @@
   })();
 
   const DEFAULT_SCOPES = [
-    { id: 'ontology', label: '本体', desc: '人物、客户、商机、目标、群组与关系边', network: false },
+    { id: 'ontology', label: '本体', desc: '人物、客户、项目、目标、群组与关系边', network: false },
     { id: 'kb', label: '知识库', desc: '钉钉 / Obsidian / 百炼 / 阿里云文档', network: true },
     { id: 'relations', label: '协作关系', desc: '角色、负责域、是否已对接', network: false },
-    { id: 'customers', label: '客户与商机', desc: '客户画像、GAAP 与 PPL 商机', network: false },
-    { id: 'okr', label: 'OKR', desc: '目标、关键结果与完成口径', network: false },
-    { id: 'cases', label: '案例与拓新', desc: '方案案例、拓新雷达线索', network: false },
-    { id: 'work', label: '工作台账', desc: '历史工作、日报结论、资源报备', network: false }
+    { id: 'customers', label: '客户与项目', desc: '客户画像、收入与项目记录', network: false },
+    { id: 'okr', label: '目标', desc: '目标、关键结果与完成口径', network: false },
+    { id: 'cases', label: '案例与线索', desc: '方案案例与线索', network: false },
+    { id: 'work', label: '工作记录', desc: '历史工作、周期总结与资源记录', network: false }
   ];
   const SUGS = [
     '我负责哪些客户？各自最近的进展是什么',
     '最近一周我做了什么、有哪些待跟进',
     '云网络方向可以找谁协作',
-    '当前 OKR 有哪些风险或缺口'
+    '当前目标有哪些风险或缺口'
   ];
   const PET_SUGS = [
     '帮我总结一下今天的工作重点',
@@ -574,7 +574,7 @@
     /* 智能路由开关：判型→按类型给各范围分配检索预算；关掉则七范围均摊（旧行为） */
     + (isPet() ? '' : '<button type="button" class="ask-chip route' + (ST.smartRoute ? ' on' : '') + '" data-route-chip="1"'
       + ' aria-pressed="' + (ST.smartRoute ? 'true' : 'false') + '"'
-      + ' title="自动判定问题类型（客户/案例/找人/OKR/台账…），主范围深取、其余浅取；判型仅发送问题文本">智能路由</button>');
+      + ' title="自动判定问题类型（客户/案例/找人/目标/记录…），主范围深取、其余浅取；判型仅发送问题文本">智能路由</button>');
   }
   function renderNote() {
     const n = ST.el.note;
@@ -773,7 +773,7 @@
         }).join('') + '</div></div>';
     }
     return '<div class="ask-empty"><div class="ae-ico">问</div><h3>工作台里的一切，直接问</h3>'
-      + '<p>本体关系、知识库、协作关系、客户商机、OKR、案例拓新、工作台账；<br>自动判定问题类型、主范围深取，回答带引用编号可回原页核对；支持上传文件与截图，也能一键生成可发送的回复草稿。</p>'
+      + '<p>本体关系、知识库、协作关系、客户项目、目标、案例线索、工作记录；<br>自动判定问题类型、主范围深取，回答带引用编号可回原页核对；支持上传文件与截图，也能一键生成可发送的回复草稿。</p>'
       + '<div class="ask-sugs">' + SUGS.map(function (q) {
         return '<button type="button" class="ask-sug" data-sug="' + S.esc(q) + '">' + S.esc(q) + '</button>';
       }).join('') + '</div></div>';

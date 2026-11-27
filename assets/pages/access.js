@@ -141,7 +141,7 @@
   function devicesHtml() {
     const can = !!(ST.devices && ST.devices.canManage);
     const rows = deviceRows();
-    return '<div class="card pad st-sec"><h3>设备台账 ' + (can ? '' : tag('只读设备')) + '</h3>'
+    return '<div class="card pad st-sec"><h3>受信设备 ' + (can ? '' : tag('只读设备')) + '</h3>'
       + '<div class="sub">同一浏览器保持设备身份；踢下线会清理该设备全部会话与免密信任。设备令牌只以摘要形式落盘。</div>'
       + (rows
         ? '<div class="ctbl-wrap" style="max-height:none"><table class="st-users"><thead><tr><th>设备</th><th>状态</th><th>权限</th><th>最近活动</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div>'

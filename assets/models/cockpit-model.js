@@ -19,8 +19,8 @@
     staleDingtalkH: [1, 720], staleCustH: [1, 720], stalePplH: [1, 720], staleOkrH: [1, 2160]
   };
   const LABELS = {
-    atRecentH: '客户群@我进「今天」(小时)', atMaxD: '客户群@我淘汰(天)',
-    staleDingtalkH: '钉钉过期(小时)', staleCustH: '客户池过期(小时)', stalePplH: 'PPL 过期(小时)', staleOkrH: 'OKR 过期(小时)'
+    atRecentH: '群聊@我进「今天」(小时)', atMaxD: '群聊@我淘汰(天)',
+    staleDingtalkH: '钉钉过期(小时)', staleCustH: '客户池过期(小时)', stalePplH: '商务项目过期(小时)', staleOkrH: '目标过期(小时)'
   };
   const DAY = 86400000, HOUR = 3600000;
 
@@ -244,7 +244,7 @@
     if (qwen && qwen.rates && qwen.rates.alloc != null) {
       const meta = qwen.allocMeta || {};
       const row = {
-        name: '千问办公', pct: qwen.rates.alloc, assigned: meta.assigned, seats: meta.seats,
+        name: '订阅用量', pct: qwen.rates.alloc, assigned: meta.assigned, seats: meta.seats,
         asOf: meta.asOf || String(date || ''), fallback: !!meta.fallback, primary: true
       };
       const i = rows.findIndex(function (r) { return /千问/.test(r.name); });
@@ -523,10 +523,10 @@
       ].filter(function (s) { return s.n != null; });
       const cls = v.conclusions.filter(function (c) { return !c.cust || /席位/.test(c.kind) || contrib.some(function (r) { return r.cust === c.cust; }); });
       return {
-        key: 'seat', side: 'seat', title: 'Agent 席位', unit: '席',
+        key: 'seat', side: 'seat', title: '产品用量', unit: '席',
         cur: k.seatTotal, delta: k.seatDelta, pct: null,
         split: split, products: prods,
-        contributors: contrib, shareNote: contrib.length ? '客户列按 Agent GAAP 变化近似（席位无客户级快照）' : '',
+        contributors: contrib, shareNote: contrib.length ? '客户列按产品线收入变化近似（席位无客户级快照）' : '',
         proxy: true, conclusions: cls,
         empty: contrib.length || prods.length ? '' : '席位快照还没有产品明细'
       };
@@ -545,7 +545,7 @@
       if (!kw) return true;
       return (c.cust && custs[c.cust]) || c.kind.indexOf(kw) >= 0;
     });
-    const title = { total: '合计 GAAP', maas: 'MaaS GAAP', agent: 'Agent GAAP' }[key];
+    const title = { total: '合计收入', maas: '业务线收入', agent: '产品线收入' }[key];
     return {
       key: key, side: key, title: title, unit: '万',
       cur: cur, delta: k[key + 'Delta'] != null ? k[key + 'Delta'] : null, pct: pctv,

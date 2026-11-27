@@ -72,3 +72,28 @@ test('未接线 store：所有入口返回 disabled 而不是抛错', () => {
   assert.equal(off.list().code, 'disabled');
   assert.equal(off.cancel('job_abcdefgh12').code, 'disabled');
 });
+
+test('submit：confirmKinds 命中需一次性审批令牌，kind/ref 绑定生效', () => {
+  const approvals = require('../scripts/lib/approvals').create({ home: home });
+  const strict = inboundMod.create({ store: store, approvals: approvals, confirmKinds: ['report.weekly'] });
+
+  const no = strict.submit({ kind: 'report.weekly', ref: 'APR1' });
+  assert.equal(no.ok, false);
+  assert.equal(no.code, 'need_approval');
+  assert.match(no.hint, /approvals\.js issue/);
+
+  const token = approvals.issue({ kind: 'report.weekly', ref: 'APR1' }).approval.id;
+  const ok = strict.submit({ kind: 'report.weekly', ref: 'APR1', approval: token });
+  assert.equal(ok.ok, true);
+  assert.equal(ok.job.state, 'queued');
+
+  const reuse = strict.submit({ kind: 'report.weekly', ref: 'APR2', approval: token });
+  assert.equal(reuse.code, 'need_approval');
+  assert.equal(reuse.reason, 'used');
+
+  const wrong = approvals.issue({ kind: 'crs.scan' }).approval.id;
+  const mism = strict.submit({ kind: 'report.weekly', ref: 'APR3', approval: wrong });
+  assert.equal(mism.reason, 'kind_mismatch');
+
+  assert.equal(strict.submit({ kind: 'crs.scan', ref: 'APR4' }).ok, true, '未列入 confirmKinds 的 kind 不校验');
+});

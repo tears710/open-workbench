@@ -123,7 +123,7 @@
   }
 
   /* ---------------- 定时任务（监督器 + 常驻 worker + 远端 QoderWake） ----------------
-   * 桥在线：GET /schedule（状态与当前节奏配置）+ GET /report/automations（远端日报任务，SSH 读有缓存）。
+   * 桥在线：GET /schedule（状态与当前节奏配置）+ GET /report/automations（远端定时任务，SSH 读有缓存）。
    * 桥离线：仍用共享注册表渲染 17 组 TTL 只读清单；设置区隐藏，不装样子。 */
   const SCH = { data: null, remote: null, remoteNote: '', busy: null, msg: {} };
   /* 页面可编辑项的分钟区间（与服务端 sanitize 钳制同口径；越界保存会被服务端夹紧） */
@@ -267,7 +267,7 @@
       + schSaveBtn('workers', '保存 worker 设置')
       + '</div>';
   }
-  const REMOTE_KEY_T = { draft: '日报初稿', submit: '日报提交', weekly: '双周报' };
+  const REMOTE_KEY_T = { draft: '报告初稿', submit: '报告提交', weekly: '周期报告' };
   function schRemoteSec() {
     let inner = '';
     if (!BRIDGE.on) {
@@ -283,12 +283,12 @@
       }).join('') + '</div>'
         + '<div class="tsub" style="margin-top:8px">编辑排程 / 触发条件需在 ECS 上改 QoderWake automation（<code>qoderwake automation</code>）</div>';
     } else if (SCH.remote) {
-      inner = '<div class="tsub">' + esc((SCH.remote && SCH.remote.note) || '未配置远端日报任务（daily_report.json remote 段）；不影响本机定时任务。') + '</div>';
+      inner = '<div class="tsub">' + esc((SCH.remote && SCH.remote.note) || '未配置远端定时任务（daily_report.json remote 段）；不影响本机定时任务。') + '</div>';
     } else {
       inner = '<div class="tsub">读取中…（经 SSH 查询 ECS QoderWake，首次可能要十几秒）</div>';
     }
     return '<div class="card pad st-sec" id="sch-remote"><h3>远端定时任务（ECS QoderWake）</h3>'
-      + '<div class="sub">日周报三任务跑在 ECS 上：初稿生成 / 定时提交 / 双周报生成。此处只读汇总，改动在 ECS 侧。</div>' + inner + '</div>';
+      + '<div class="sub">周期报告任务跑在 ECS 上：初稿生成 / 定时提交 / 周期汇总。此处只读汇总，改动在 ECS 侧。</div>' + inner + '</div>';
   }
   function renderSchedule() {
     const el = document.getElementById('dsSchedule');
@@ -459,9 +459,9 @@
       + '<b>凭据红线</b>：Chrome Cookie 只在 Python 侧内存里拼请求头，绝不打印 / 落盘；Node 不碰凭据。'
       + 'Basic Auth / API Key / SSH 密钥经 <code>tools/credctl.js</code> 加密托管（AES-256-GCM，<code>~/.open-workbench/</code>，刻意在站点目录之外），值不入页面、不入数据文件、不入 git。<br>'
       + '<b>隐私边界</b>：钉群消息只在更新进程内存中流转，落盘仅存 AI 概要 / 机会 / 风险 / 待办与计数，不存消息原文；钉钉日志摘录 ≤120 字。<br>'
-      + '<b>写通道</b>：全站只有两条对外部系统的写——CRD OKR 回写（<code>tools/sync/okr_write.py</code>）与钉钉 AI 表格 upsert。'
+      + '<b>写通道</b>：全站只有两条对外部系统的写——目标系统回写（<code>tools/sync/okr_write.py</code>）与钉钉 AI 表格 upsert。'
       + '两者都必须逐项人工确认（本地桥 <code>/sync-dry</code> → <code>/sync-confirm</code>），不自动跳过任何一步。<br>'
-      + '<b>口径红线</b>：不报价 · DTU 不透卡型 · POC 不对客；战役口径（FBI 1842553，山东区域 44 户）/ 述职池口径 / BI detail-166 全产品口径三套不可相加。';
+      + '<b>口径提示</b>：对外引用前确认统计口径；不同来源的统计范围与时间窗不同，不可直接相加。';
   }
 
   S.boot(function () {

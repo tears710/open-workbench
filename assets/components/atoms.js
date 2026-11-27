@@ -79,7 +79,7 @@
     if (!d || typeof d !== 'object') return '';
     const parts = [];
     if (d.chat) parts.push('单聊 ' + (M.DSG_T[d.chat] || d.chat));
-    if (d.aitable) parts.push('台账 ' + (M.DSG_T[d.aitable] || d.aitable));
+    if (d.aitable) parts.push('记录 ' + (M.DSG_T[d.aitable] || d.aitable));
     if (!parts.length) return '';
     const bad = d.chat === 'failed' || d.aitable === 'failed';
     return '<span class="mc-dsg' + (bad ? ' bad' : '') + '"' + (d.note ? ' title="' + esc(d.note) + '"' : '') + '>页外分发：' + esc(parts.join(' · ')) + '</span>';

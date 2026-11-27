@@ -44,7 +44,9 @@
 | CSP 收紧 | ✅ | 34 个静态壳统一 CSP meta：禁远程脚本 / object / base / 表单外发；`test/csp.test.js` 守住，运行时 CDP 扫描无违规 |
 | 升级清单签名 + SBOM | ✅ | ed25519 清单签名与 CycloneDX SBOM 已落地并在发布链路校验 |
 | 桌面代码签名 / 公证 | ⏳ | 构建已按 `CSC_LINK` / `APPLE_*` 接线，仓库未配置证书与 Secrets，故未实测公证产物 |
-| 模板市场 | ✅ | 仓库内模板目录（`plugins/<id>`）+ `npm run plugins -- list/validate/install/enable/disable/uninstall`；远端第三方分发与签名信任链仍待平台证书 |
+| 插件市场 v1 | ✅ | 仓库内目录（`plugins/<id>`）+ `list/validate/install/enable/disable/uninstall`；安装态在 `~/.open-workbench/plugins` |
+| 插件签名与本地信任库 | ✅ | `keygen/sign/verify/trust` + ed25519 清单签名 + 包摘要 + 安装门禁；信任库在 `plugins/trust.json`，`trust require on` 强制签名 |
+| 远端第三方分发与平台信任链 | ⏳ | 远端索引、内置发行公钥、撤销列表仍待平台证书；当前为「用户显式信任公钥」的本地模型 |
 
 ## 取舍记录
 

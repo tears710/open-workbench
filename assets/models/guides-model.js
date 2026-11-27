@@ -16,12 +16,12 @@
 
   /* 8 个 AI 表格依赖点：schema id（scripts/lib/aitable_schemas.js）→ 指引文案与关联能力 */
   const AITABLE = [
-    { schema: 'leads', guide: 'aitable-leads', cap: 'leads', t: '拓新雷达 · AI 表格接入', d: '创建「拓新企业清单」表并写入 tools/aitable_leads.json' },
-    { schema: 'relations', guide: 'aitable-relations', cap: 'relations', t: '协作关系台账 · AI 表格接入', d: '创建「协作关系表」并写入 tools/aitable_relations.json' },
+    { schema: 'leads', guide: 'aitable-leads', cap: 'leads', t: '线索 · AI 表格接入', d: '创建「线索清单」表并写入 tools/aitable_leads.json' },
+    { schema: 'relations', guide: 'aitable-relations', cap: 'relations', t: '协作关系 · AI 表格接入', d: '创建「协作关系表」并写入 tools/aitable_relations.json' },
     { schema: 'daily', guide: 'aitable-daily', cap: 'aitableDaily', t: 'Agent&MaaS 日报 · AI 表格接入', d: '创建「Agent&MaaS日报」表并写入 tools/aitable_daily.json' },
     { schema: 'worklog', guide: 'aitable-worklog', cap: 'worklog', t: '历史工作 · AI 表格接入', d: '创建「历史工作记录」表并写入 tools/aitable_worklog.json' },
     { schema: 'custfiles', guide: 'aitable-custfiles', cap: 'custfiles', t: '客户文件清单 · AI 表格接入', d: '创建「客户文件清单」表并写入 tools/aitable_custfiles.json' },
-    { schema: 'dttask', guide: 'aitable-dttask', cap: null, t: '会话/任务台账 · AI 表格接入', d: '创建「钉钉会话台账」「与我有关任务」两表并写入 tools/aitable_dttask.json' },
+    { schema: 'dttask', guide: 'aitable-dttask', cap: null, t: '会话与任务 · AI 表格接入', d: '创建「会话表」「与我有关任务」两表并写入 tools/aitable_dttask.json' },
     { schema: 'daily_report', guide: 'aitable-daily-report', cap: 'report', t: '日周报 · AI 表格接入', d: '创建「日报记录」表并写入 tools/daily_report.json（oa/weekly/remote 段需后续手工补全）' },
     { schema: 'business', guide: 'aitable-business', cap: null, t: '业务域回写 · AI 表格接入', d: '创建客户主数据等 4 表并写入 tools/aitable_business.json' }
   ];

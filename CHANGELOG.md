@@ -13,6 +13,10 @@
 ### 用户可见更新
 
 - 顶栏右上角常驻「插件市场」入口：任意页面一键直达设置页市场分栏（移动端只留图标）。
+- 通用化文案：沟通协作、知识资产、系统页与数据源分组统一为中性口径（项目 / 目标 / 线索 / 工作记录等），
+  移除战役、拓新、台账、商机、OKR、PPL 等组织内业务术语；案例库「AI×工业软件」更名为「行业专题」。
+- 左侧导航调整：「本体管理」「案例库」提为一级入口（案例库单页域，进入后由库切换器在统一库 /
+  行业专题 / 产品案例 / 案例索引之间切换）；「知识资产」保留工作台问答与知识库。
 - 移除数字员工、汇报复盘、目标战略、客户经营四个专题域及其插件包（`agentops` / `sales` / `growth`）：
   核心左栏只保留驾驶舱 / 沟通协作 / 知识资产与系统入口，仓库随附插件仅保留 `plugins/ipd`；
   后端数据能力（OKR 同步 / 资源报备 / 日报 / 台账 / 团队周报等）与 MCP 工具面保留，对应页面与导航入口删除。
@@ -35,6 +39,9 @@
 - 统一数据目录 v0：新增 `scripts/lib/collections` 与 `sa_collections`，把核心快照、CSV / JSON
   连接器、IM 待办与已启用插件声明的数据集（经 `/plugin-data` 读取）收进一张清单
   （文件 / 行数 / 是否就位，不含行内容），外部 Agent 可先发现再读取。
+- 统一数据目录 v1：清单带 `version: 1`；core 条目透出 `schema` 契约路径；plugin 条目透出
+  安装时的签名来源（`signed` / `trusted` / `keyId` / `publisher` / `installedAt`），与插件信任链对齐。
+  接入向导「数据接入」叠加同一目录盘点（`GET /collections`），连接器与已启用插件的数据集自动出现。
 - 知识库新增「本地文件夹」源：任意目录的 Markdown / 纯文本只读接入，支持子目录过滤；不依赖 Obsidian，
   未装任何知识库产品的客户也能在设置页一处接入并参与统一检索。
 - 保存知识库配置后自动重估页面可见性（`data/_caps.js`），新增来源后左侧「知识库」入口即时出现，
@@ -43,6 +50,12 @@
   按文件 ACL 与登录限流（scrypt 口令、HttpOnly 会话、同源校验）；令牌仍可作管理员应急入口。
 - 界面语言（壳与导航）：`?lang=en-US` 或头像菜单切换英文，产品域名 / 页面标题 / 导航 Tab / 命令面板
   使用 `assets/i18n.js` 词典并记住偏好；缺词回落中文，页面正文暂为中文（见 [i18n](docs/i18n.md)）。
+- 微信页新增「分身绑定」：把 QoderWake 的 Waker 绑到指定群聊 / 单聊，绑定后该会话的「AI 建议回复」
+  改由 Waker 拟稿，不再依赖本机 QoderCLI；可停用 / 解绑 / 试拟草稿并一键复制。**P0 只出草稿**，
+  微信仍无发送通道；消息中心卡片标出「Waker」并在仅有 Waker 时仍显示待回复区。
+- 问题反馈入口：顶栏按钮、头像菜单与 ⌘K 都能打开反馈弹窗，提交后按设置页配置写入 GitHub Issues 或
+  云效工作项（问题 → 缺陷、建议 → 需求）；远端写失败自动暂存 `~/.open-workbench/feedback.jsonl`，
+  并给出 GitHub 预填 issue 链接，反馈不会丢。设置页新增「问题反馈」分栏配置通道与仓库。
 
 ### 开发者与治理更新
 
@@ -52,6 +65,9 @@
 - 补齐 `data/todo.js` / `todo.json` 模板并纳入用户空间切换清单，避免跨账号快照串用。
 - 新增 `scripts/demo.js` + `scripts/lib/demo-snapshot.js` 及其测试；`demo` 加入统一 CLI。
 - 桥新增 `GET /metrics`：聚合 uptime / busy / 数据补刷 / 任务队列计数，无路径与凭据，需桥请求头。
+- 桥新增 `GET /feedback`（通道就绪度，token 只回 `hasToken`）与 `POST /feedback`（GitHub REST / 云效 a1 CLI，
+  远端失败落本地 JSONL）；`config.feedback` 白名单在 `scripts/lib/config.js`，提交单飞 + 15s 冷却，
+  token 只在提交时读取、不进日志与错误消息。
 - 插件 Extension API v1：清单 `data[]` 声明只读数据集，`/plugin-data/<id>/<name>` 仅暴露已声明文件
   （扩展名白名单、≤1MB、安装/启停即时生效；未声明一律 404）。
 - 无障碍静态冒烟 `test/a11y.test.js`：lang / viewport、唯一 id、label 落点、控件与按钮名称、图片 alt、新窗口 rel。
@@ -61,7 +77,11 @@
 - CSP 收紧：34 个静态壳统一 `Content-Security-Policy` meta（禁远程脚本 / object / 外链 base / 表单外发，
   连接仅放行本机桥；iframe 与媒体仍可走 https），`test/csp.test.js` 作为回归门禁。
 - 桥路由表拆分：只读运维组 `GET /metrics`、`/health/state`、`/logs/audit` 移到 `scripts/lib/routes/ops.js`，
-  依赖由桥注入，行为不变；新增 `test/routes_ops.test.js` 直接验证响应形状。
+  依赖由桥注入，行为不变；新增 `test/routes_ops.test.js` 直接验证响应形状。运维组再增 `GET /collections`，
+  与 MCP `sa_collections` 同源（kind / present 过滤），接入向导与数据源页共用。
+- MCP 任务面审批令牌：`config.tasks.confirmKinds` 命中的任务须附 `approval`；
+  `scripts/lib/approvals.js` + `node scripts/approvals.js issue|list|revoke` 提供一次性令牌
+  （默认 10 分钟、单次消费、按 kind/ref/by 绑定，账本 `~/.open-workbench/approvals.json` 0600）。
 - 通用 CSV/JSON 连接器：`npm run connect -- add|run|list|remove` 把本机 CSV/TSV/JSON 物化为
   `data/conn_*` 只读快照；字段 `--redact` / `--drop`、大小与行列上限、覆盖 marker 保护、登记文件 0600，
   见 [连接器](docs/connectors.md)。
@@ -77,6 +97,15 @@
   `test/team_access.test.js` 覆盖登录/越权/登出/限流与配置校验；默认令牌模式行为不变。
 - 插件市场 CLI：`npm run plugins -- list/validate/install/enable/disable/uninstall`，与设置页共用安装器
   （摘要幂等、改动保护、`minCore`、回收目录）；支持 `--json`、`--dry-run` 与 `--home`/`--root` 覆盖。
+- 插件包签名与信任库：`plugins keygen/sign/verify/trust` 与安装门禁。ed25519 清单签名 + 包摘要
+  （覆盖除 `plugin.json` 外的整包文件）；信任库 `~/.open-workbench/plugins/trust.json`、私钥默认
+  `~/.open-workbench/plugins/keys/`（均 0600）。`trust require on` 或 `install --require-signature`
+  强制签名；签名无效、摘要不符、密钥未受信任一律拒绝安装，`GET /plugins` 透出 `signed/trusted/verifyError`。
+- Waker 微信接入（P0）：`scripts/lib/waker/`（CLI 薄适配 + 绑定库 + 服务）与桥 `/waker/*` 路由
+  （status / wakers / conversations / bindings[+toggle·remove] / drafts / runs）；绑定库
+  `~/.open-workbench/waker.db`（0600）只存会话 ID、Waker、游标与问答复元数据（消息哈希，不存正文），
+  草稿正文只驻桥进程内存；`reply/suggest` 对绑定会话改走 Waker 且不要求 QoderCLI，
+  `waker_error` 不回退本机模型。测试 `test/waker_{store,client,service,reply}.test.js`。
 
 ## [2.0.0] - 2026-11-25
 

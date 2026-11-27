@@ -2,8 +2,9 @@
  * 系统设置 settings.html
  * 分区：能力与页面（插件中心＋能力开关，唯一开关家）/ 插件市场（外置包安装·升级·启停·卸载）/ 本地桥 /
  *       可执行文件与路径 / 浏览器 / 数据刷新 / 本地工作 LIVE / AI 提示词 / 待回复与上下文 / 知识库接入 /
- *       用户空间 / 安全 / 公众号与品牌 / 系统工具 / 版本与升级 / 关于
+ *       用户空间 / 安全 / 公众号与品牌 / 系统工具 / 问题反馈 / 版本与升级 / 关于
  * 数据：本地桥 GET|PUT /config · GET|POST /plugins* · GET /users · DELETE /users/:empId · GET /health · GET|PUT /wechat-qr
+ *      问题反馈通道状态读 GET /feedback（不含 token），页面提交走顶栏反馈弹窗。
  *      品牌 Logo 图片经 POST /brand/logo 上传到 OSS 复用桶（默认 example-owner），返回 URL 回填 brand.logo 后显式保存
  * AI 提示词分区改的是 config.json 的 prompts 段（scripts/lib/prompts.js 覆盖层），提交带 baseHash，
  * 与其他 tab 同时编辑时后到者得 409 并可一键载入对方的改动，不会静默互相覆盖。
@@ -13,7 +14,7 @@
   'use strict';
   const S = window.SA, esc = S.esc;
   const root = document.getElementById('stRoot');
-  const ST = { on: false, cfg: null, users: null, health: null, caps: null, pk: null, wechat: null, upd: null, updCheck: null, busy: '', msg: {} };
+  const ST = { on: false, cfg: null, users: null, health: null, caps: null, pk: null, wechat: null, upd: null, updCheck: null, busy: '', msg: {}, fb: null };
   const VERSION = '2.0.0';
 
   const SECS = [
@@ -31,6 +32,7 @@
     { id: 'security', t: '安全' },
     { id: 'wechat', t: '公众号与品牌' },
     { id: 'syslinks', t: '系统工具' },
+    { id: 'feedback', t: '问题反馈' },
     { id: 'update', t: '版本与升级' },
     { id: 'about', t: '关于' }
   ];
@@ -39,12 +41,12 @@
   const BIN_META = {
     a1: { t: 'a1 CLI', d: 'Aone / NCS 登录态探活与代码库清单（data 组）' },
     dws: { t: '钉钉 DWS CLI', d: '日程 / 待办 / 知识库 / 钉群（dingtalk · presales · ops 组）' },
-    qoderwake: { t: 'qoderwake CLI', d: '数字员工 daemon 探活与端点（data · presales 组）' },
+    qoderwake: { t: 'qoderwake CLI', d: '本地 daemon 探活与端点（data · presales 组）' },
     python3: { t: 'python3', d: 'tools/*.py 取数脚本解释器' },
     bl: { t: '百炼 CLI（bl）', d: '待回复判定层：decision-model-preview（npm i -g bailian-cli）' },
     kunpengTools: { t: 'kunpengTools 目录', d: 'kunpeng_ecid.py 所在目录；留空按 ~/.qoder/skills/kunpeng-ecid-mcp → ~/.qoderwork/tools/kunpeng-ecid 自动查找' }
   };
-  const GROUP_T = { data: '探针聚合', okr: 'OKR 目标', cust: '客户画像', custfiles: '客户文件', leads: '拓新雷达', ppl: '商务项目', presales: '售前与知识', ops: '钉群运营', dingtalk: '钉钉办公', worklog: '工作日志' };
+  const GROUP_T = { data: '探针聚合', okr: '目标', cust: '客户画像', custfiles: '客户文件', leads: '线索', ppl: '商务项目', presales: '知识与资料', ops: '群运营', dingtalk: '钉钉办公', worklog: '工作日志' };
 
   function fmtTime(ts) {
     if (!ts) return '—';
@@ -270,7 +272,7 @@
       ? '<span class="tag green">运行中</span>' + (snap.status === 'degraded' ? ' <span class="tag amber">部分实例异常</span>' : '')
       : (watcher.enabled === false ? '<span class="tag tbd">已关停</span>' : '<span class="tag red">未运行</span>');
     return '<div class="card pad st-sec" id="wlive"><h3>本地工作 LIVE</h3>'
-      + '<div class="sub">桥内 watcher 每 ' + esc(String(cfg.pollSec || 45)) + 's 自动扫描本机 Qoder* / QwenWork* / Codex 智能体会话（AI 初分类，走 QoderCLI 免 Key），并监听下列人工治理目录的文件变更；统一落 <code>data/worklog-live.js</code>，workflow 页「执行台账」顶部待复核。保存后自动重载 watcher</div>'
+      + '<div class="sub">桥内 watcher 每 ' + esc(String(cfg.pollSec || 45)) + 's 自动扫描本机 Qoder* / QwenWork* / Codex 智能体会话（AI 初分类，走 QoderCLI 免 Key），并监听下列人工治理目录的文件变更；统一落 <code>data/worklog-live.js</code>，工作流页「执行记录」顶部待复核。保存后自动重载 watcher</div>'
       + '<div class="st-row"><div><b>采集器状态</b><div class="rs">更新于 ' + esc(fmtTime((snap.lastRunAt || '').replace('T', ' '))) + ' · 清单 ' + esc(String((snap.counts && snap.counts.total) || 0)) + ' 项 · 实例在线 ' + ((snap.instances || []).filter(function (x) { return x.ok; }).length) + '/' + ((snap.instances || []).length) + '</div></div><div>' + wstate + '</div><span></span></div>'
       + '<div class="st-row"><div><b>人工治理目录</b><div class="rs">文件变更防抖 6s 归并；仓库内目录存相对路径，仓库外用绝对路径</div></div>'
       + '<div><table class="st-users"><tbody>' + dirRows + '</tbody></table>'
@@ -335,7 +337,7 @@
   /* ---------------- 待回复与上下文 ----------------
    * 改 config.json 的 replyAi.context 段（scripts/lib/reply/enrich.js 消费）：
    * KB 联邦检索的查询词只由会话名 / 客户名 / 机会名拼出（绝不含聊天正文），默认全关、在此逐源放开；
-   * 客户组织架构台账存 data/cust_org.json（仓库外 0600），与画像 / 本体找人一样恒本机。 */
+   * 客户组织架构数据存 data/cust_org.json（仓库外 0600），与画像 / 本体找人一样恒本机。 */
   const CO_SAMPLE = '{"customers":{"示例客户":{"items":[{"dept":"交付部","name":"张三","title":"交付经理","contact":"钉钉：张三"}]}}}';
   function replySec() {
     const ra = (ST.cfg || {}).replyAi || {};
@@ -359,7 +361,7 @@
         + '<td class="mono" style="text-align:right">' + esc(String(cu.rows || 0)) + ' 行</td></tr>';
     }).join('');
     return '<div class="card pad st-sec" id="reply"><h3>AI 上下文增强</h3>'
-      + '<div class="sub">「消息中心 → 待回复」展开生成建议时自动叠加四类上下文：客户画像（<code>data/cust_profiles.js</code>）、组织架构台账、本体找人（谁管这个客户 / 谁在群里）、知识库产品资料。前三类恒本机不出网；知识库检索经云通道，查询词只由<b>会话名 / 客户名 / 机会名</b>拼出（绝不含聊天正文），默认全关、在此逐源放开。钉钉建议可勾选 @ 本体找到的人，发送时随正文 @ 对方。</div>'
+      + '<div class="sub">「消息中心 → 待回复」展开生成建议时自动叠加四类上下文：客户画像（<code>data/cust_profiles.js</code>）、组织架构数据、本体找人（谁管这个客户 / 谁在群里）、知识库产品资料。前三类恒本机不出网；知识库检索经云通道，查询词只由<b>会话名 / 客户名 / 项目名</b>拼出（绝不含聊天正文），默认全关、在此逐源放开。钉钉建议可勾选 @ 本体找到的人，发送时随正文 @ 对方。</div>'
       + '<div class="st-row"><div><b>知识库产品资料检索</b><div class="rs">开启后按会话名查已勾选的知识库源，命中片段注入建议生成；AI 只可引用、不作事实依据</div></div>'
       + '<div><label class="st-sw"><input type="checkbox" data-rkc="kben"' + (kb.enabled ? ' checked' : '') + '/>' + (kb.enabled ? '启用' : '停用') + '</label></div><span></span></div>'
       + '<div class="st-row"><div><b>参与检索的源</b><div class="rs">只列「知识库接入」里已启用的源；全部不勾＝不做 KB 检索</div></div>'
@@ -409,7 +411,7 @@
         if (ta) ta.value = '';
         return S.bridge.get('/custorg').then(function (v) {
           if (v && v.ok) ST.custorg = v;
-          ST.msg.custorg = { ok: true, t: '已导入 ' + j.added + ' 行 · 覆盖 ' + j.convs + ' 个客户 · 台账共 ' + j.total + ' 行' };
+          ST.msg.custorg = { ok: true, t: '已导入 ' + j.added + ' 行 · 覆盖 ' + j.convs + ' 个客户 · 共 ' + j.total + ' 行' };
           render();
         });
       }
@@ -418,7 +420,7 @@
     });
   }
   function custorgClear() {
-    if (!confirm('清空全部客户组织架构台账？该操作不可恢复。')) return;
+    if (!confirm('清空全部客户组织架构数据？该操作不可恢复。')) return;
     ST.busy = 'custorg'; ST.msg.custorg = null; render();
     S.bridge.post('/custorg/clear', {}).then(function (j) {
       ST.busy = '';
@@ -563,6 +565,12 @@
       if (p.updateAvailable) tags.push('<span class="tag amber">可升级 ' + esc(p.version) + '</span>');
       if (p.modified) tags.push('<span class="tag red" title="安装后文件被改动">本地已修改</span>');
       if (p.orphan) tags.push('<span class="tag b">市场外</span>');
+      if (p.signed) {
+        tags.push('<span class="tag ' + (p.trusted ? 'green' : 'red') + '" title="' + esc('keyId=' + (p.keyId || '') + (p.verifyError ? ' · ' + p.verifyError : '')) + '">'
+          + (p.trusted ? '已签名·受信任' : '签名未受信任') + '</span>');
+      } else {
+        tags.push('<span class="tag b" title="未签名：安装时不做来源校验">未签名</span>');
+      }
       if (p.error) tags.push('<span class="tag red" title="' + esc(p.error) + '">清单异常</span>');
       const deps = [];
       (p.pages || []).forEach(function (pg) { (pg.requires || []).forEach(function (c) { if (deps.indexOf(c) < 0) deps.push(c); }); });
@@ -594,10 +602,58 @@
     };
     return '<div class="card pad st-sec" id="market"><h3>插件市场</h3>'
       + '<div class="sub">目录 <code class="mono">' + esc(d.catalog || 'plugins/') + '</code> · 共 ' + (sum.total || 0) + ' 个 · 已安装 ' + (sum.installed || 0)
-      + ' · 已启用 ' + (sum.enabled || 0) + ' · 可升级 ' + (sum.updates || 0) + (sum.errors ? ' · 清单异常 ' + sum.errors : '') + '</div>'
-      + '<div class="sub">外置包只声明页面与产品域，页面随包安装；安装 / 启用 / 停用后刷新页面，左侧导航即出现或消失。卸载移入回收目录，可人工还原。</div>'
+      + ' · 已启用 ' + (sum.enabled || 0) + ' · 可升级 ' + (sum.updates || 0) + (sum.errors ? ' · 清单异常 ' + sum.errors : '')
+      + (d.trust ? ' · ' + (d.trust.require ? '要求签名' : '未强制签名') + '（已信任 ' + (d.trust.keys || 0) + ' 个公钥）' : '') + '</div>'
+      + '<div class="sub">外置包只声明页面与产品域，页面随包安装；安装 / 启用 / 停用后刷新页面，左侧导航即出现或消失。卸载移入回收目录，可人工还原；签名与信任库用 <code class="mono">npm run plugins -- keygen|sign|trust</code> 管理。</div>'
       + (packs.length ? packs.map(row).join('') : '<div class="rs">市场目录为空：在仓库 plugins/ 下新建插件包后重新打开本页。</div>')
       + '<div class="pf-row" style="margin-top:12px">' + msgHtml('market') + '</div></div>';
+  }
+  /* 问题反馈：顶栏反馈弹窗与这里读写同一份 config.feedback。
+   * token 输入永不回显：留空保持原值，显式勾选「清除」才清空。 */
+  function feedbackSec() {
+    const f = (ST.cfg && ST.cfg.feedback) || {};
+    const g = f.github || {}, a = f.a1 || {};
+    const st = ST.fb;
+    const ch = f.channel || 'auto';
+    const opt = function (v, t) { return '<option value="' + v + '"' + (ch === v ? ' selected' : '') + '>' + t + '</option>'; };
+    const field = function (label, desc, html) {
+      return '<div class="st-row"><div><b>' + label + '</b>' + (desc ? '<div class="rs">' + desc + '</div>' : '') + '</div><div>' + html + '</div><span></span></div>';
+    };
+    let status = '<span class="tag b">未检测</span> <span class="rs">本地桥未运行</span>';
+    if (st) {
+      const label = st.active === 'github' ? 'GitHub · ' + st.github.owner + '/' + st.github.repo
+        : st.active === 'a1' ? '云效工作项 · 项目 ' + st.a1.projectId
+          : '本地暂存';
+      status = '<span class="tag ' + (st.ready ? 'green' : 'amber') + '">' + esc(label) + (st.ready ? '' : ' · 未就绪') + '</span>'
+        + ' <span class="rs">' + esc(st.note || '') + '</span>';
+      if (st.local && st.local.count) status += ' <span class="tag b">本地暂存 ' + st.local.count + ' 条</span>';
+    }
+    const a1Bin = st && st.a1 && st.a1.bin
+      ? '<div class="rs">a1：<span class="mono">' + esc(st.a1.bin) + '</span> ' + (st.a1.exists ? '<span class="tag green">存在</span>' : '<span class="tag red">未找到</span>')
+      + '（需在终端完成 <code>a1 auth</code> 登录）</div>'
+      : '';
+    return '<div class="card pad st-sec" id="feedback"><h3>问题反馈</h3>'
+      + '<div class="sub">顶栏「问题反馈」、头像菜单与 ⌘K 提交都写到这里配置的通道：GitHub Issues 或云效项目空间工作项；'
+      + '自动模式按 GitHub → 云效 → 本地暂存的顺序选择。远端写失败会落本地 <span class="mono">~/.open-workbench/feedback.jsonl</span>，反馈不会丢。</div>'
+      + '<div class="st-row"><b>当前通道</b><div>' + status + '</div><span></span></div>'
+      + field('写入通道', '自动 = GitHub 配齐优先；仅本地暂存不会写远端', '<select data-fbk="channel">'
+        + opt('auto', '自动（GitHub 优先）') + opt('github', 'GitHub Issues') + opt('a1', '云效工作项（a1）') + opt('local', '仅本地暂存')
+        + '</select>')
+      + field('GitHub 仓库', 'owner/repo，如 <span class="mono">open-workbench/open-workbench</span>',
+        '<div style="display:flex;gap:8px;flex-wrap:wrap">'
+        + '<input data-fbk="owner" value="' + esc(g.owner || '') + '" placeholder="owner" spellcheck="false" style="max-width:200px"/>'
+        + '<input data-fbk="repo" value="' + esc(g.repo || '') + '" placeholder="repo" spellcheck="false" style="max-width:220px"/>'
+        + '</div>')
+      + field('GitHub token', '需目标仓库 Issues 写权限（细粒度 token 勾选 Issues: Read and write）',
+        '<input type="password" data-fbk="token" value="" autocomplete="new-password" spellcheck="false" style="max-width:420px" placeholder="'
+        + (g.hasToken ? '已配置（留空保持不变）' : 'ghp_… / github_pat_…') + '"/>'
+        + (g.hasToken ? '<label class="rs" style="display:flex;align-items:center;gap:5px;margin-top:6px"><input type="checkbox" data-fbk="clearToken"> 清除已保存令牌</label>' : ''))
+      + field('云效项目空间', '项目 ID（数字或标识），工作项按「问题 → 缺陷 / 建议 → 需求」创建', a1Bin
+        + '<div style="display:flex;gap:8px;flex-wrap:wrap">'
+        + '<input data-fbk="project" value="' + esc(a.projectId || '') + '" placeholder="项目空间 ID，如 2124174" spellcheck="false" style="max-width:220px"/>'
+        + '<input data-fbk="assignee" value="' + esc(a.assignee || '') + '" placeholder="经办人（可选：花名 / 工号 / 邮箱）" spellcheck="false" style="max-width:260px"/>'
+        + '</div>')
+      + saveBtn('feedback') + '</div>';
   }
   function updateSec() {
     const u = ST.upd || {};
@@ -671,7 +727,7 @@
         refresh: refreshSec(), wlive: wliveSec(), prompts: promptsSec(),
         reply: replySec(),
         kb: '<div class="card pad st-sec" id="kb"></div>',
-        users: usersSec(), security: securitySec(), wechat: wechatSec(), syslinks: syslinksSec(), update: updateSec(), about: aboutSec()
+        users: usersSec(), security: securitySec(), wechat: wechatSec(), syslinks: syslinksSec(), feedback: feedbackSec(), update: updateSec(), about: aboutSec()
       };
       const bar = '<div class="ptabs">' + SECS.map(function (s) {
         return '<button type="button" class="tabbtn pt-tab" data-tab="' + s.id + '">' + esc(s.t) + '</button>';
@@ -699,7 +755,7 @@
     return S.bridge.ping(true).then(function (on) {
       ST.on = !!on; ST.health = ST.on ? S.bridge.state().health : null;
       if (!ST.on) { render(); return; }
-      return Promise.all([S.bridge.get('/config'), S.bridge.get('/users'), S.bridge.get('/caps'), S.bridge.get('/wechat-qr'), S.bridge.get('/worklog-live'), S.bridge.get('/kb/config'), S.bridge.get('/custorg'), S.bridge.get('/update/status'), S.bridge.get('/plugins')]).then(function (r) {
+      return Promise.all([S.bridge.get('/config'), S.bridge.get('/users'), S.bridge.get('/caps'), S.bridge.get('/wechat-qr'), S.bridge.get('/worklog-live'), S.bridge.get('/kb/config'), S.bridge.get('/custorg'), S.bridge.get('/update/status'), S.bridge.get('/plugins'), S.bridge.get('/feedback')]).then(function (r) {
         ST.cfg = r[0] && r[0].ok ? r[0] : null;
         if (!ST.cfg) ST.msg.load = { ok: false, t: (r[0] && r[0].note) || '未知错误' };
         ST.users = r[1] && r[1].ok ? r[1] : null;
@@ -711,6 +767,7 @@
         ST.custorg = r[6] && r[6].ok ? r[6] : null;
         ST.upd = r[7] && r[7].ok ? r[7] : null;
         ST.pk = r[8] && r[8].ok ? r[8] : null;
+        ST.fb = r[9] && r[9].ok ? r[9] : null;
         render();
         applyHash();
       });
@@ -824,6 +881,22 @@
         decision: { mode: modeEl ? modeEl.value : 'auto', workspaceId: ws, maxPerTick: maxPerTick }
       } };
     }
+    if (k === 'feedback') {
+      const v = function (name) {
+        const el = root.querySelector('[data-fbk="' + name + '"]');
+        return el ? String(el.value || '').trim() : '';
+      };
+      const out = {
+        channel: v('channel') || 'auto',
+        github: { owner: v('owner'), repo: v('repo'), token: v('token') },
+        a1: { projectId: v('project'), assignee: v('assignee') }
+      };
+      const clear = root.querySelector('[data-fbk="clearToken"]');
+      if (clear && clear.checked) out.github.clearToken = true;
+      if (out.channel === 'github' && (!out.github.owner || !out.github.repo)) return { err: 'GitHub 通道需要填写 owner 与 repo' };
+      if (out.channel === 'a1' && !out.a1.projectId) return { err: '云效通道需要填写项目空间 ID' };
+      return { feedback: out };
+    }
     return {};
   }
   function save(k) {
@@ -843,6 +916,11 @@
         }
         ST.cfg = j; ST.msg[k] = { ok: true, t: '已保存 · ' + fmtTime(new Date().toISOString()) };
         if (k === 'brand') ST.msg.brandlogo = null;
+        if (k === 'feedback') {
+          render();
+          S.bridge.get('/feedback').then(function (r) { ST.fb = r && r.ok ? r : ST.fb; render(); });
+          return;
+        }
         if (k === 'caps' || k === 'plugins') {
           render();
           S.bridge.get('/caps').then(function (r) { ST.caps = r && r.ok ? r : null; render(); });

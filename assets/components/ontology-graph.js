@@ -9,7 +9,7 @@
   const S = window.SA, esc = S.esc;
   const RM = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
   const dn = (s) => (S && S.demoText ? S.demoText(s) : s);
-  const LINK_LABEL = { own: '销售归属', lead: '销售负责', direct: '直客', col: '协作关系', grp: '我在群', gcust: '群绑定客户', gme: '我在群发言', pgrp: '活跃于群' };
+  const LINK_LABEL = { own: '负责人', lead: '项目负责', direct: '直接客户', col: '协作关系', grp: '我在群', gcust: '群绑定客户', gme: '我在群发言', pgrp: '活跃于群' };
   const BASIS_LABEL = { fact: '事实', confirmed: '人工确认', aligned: '对齐', inferred: '名称推断' };
   const SVG_FS = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M16 3h3a2 2 0 0 1 2 2v3"/><path d="M8 21H5a2 2 0 0 1-2-2v-3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg>';
   const SVG_FSX = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h3a2 2 0 0 0 2-2V3"/><path d="M21 8h-3a2 2 0 0 1-2-2V3"/><path d="M3 16h3a2 2 0 0 1 2 2v3"/><path d="M21 16h-3a2 2 0 0 0-2 2v3"/></svg>';
@@ -19,7 +19,7 @@
   function d5(d) { return String(d || '').slice(5, 10); }
   function kindLabel(n) {
     if (n.kind === 'cust') return '客户';
-    if (n.kind === 'be') return '客户销售';
+    if (n.kind === 'be') return '负责人';
     if (n.kind === 'col') return '协作人';
     if (n.kind === 'group') return (n.data && n.data.platform === 'wechat') ? '微信群' : '钉钉群';
     if (n.kind === 'person') return '联系人';
@@ -30,15 +30,15 @@
     const r = [];
     if (n.kind === 'cust') {
       if (n.wan != null) {
-        r.push('管线 <b>¥' + fmtWan(n.wan) + '</b> · ' + n.projects + ' 个项目' + (n.stageName ? ' · ' + esc(n.stageName) : ''));
-        r.push('客户销售：' + esc(((n.bes || []).length ? n.bes : ['直客']).map(dn).join('、')));
-        if (n.touched) r.push('台账触达 ' + n.touched + ' 次' + (n.lastTouch ? ' · ' + d5(n.lastTouch) : ''));
+        r.push('项目额 <b>¥' + fmtWan(n.wan) + '</b> · ' + n.projects + ' 个项目' + (n.stageName ? ' · ' + esc(n.stageName) : ''));
+        r.push('负责人：' + esc(((n.bes || []).length ? n.bes : ['直接客户']).map(dn).join('、')));
+        if (n.touched) r.push('触达 ' + n.touched + ' 次' + (n.lastTouch ? ' · ' + d5(n.lastTouch) : ''));
       } else {
-        /* 微信径向的客户节点只有绑定数（wxRadialView 无管线字段） */
+        /* 微信径向的客户节点只有绑定数（wxRadialView 无项目字段） */
         r.push('相关群 <b>' + (n.groups || 0) + '</b> 个');
       }
     } else if (n.kind === 'be') {
-      r.push('在管 <b>' + n.custs + '</b> 家客户 · 管线 <b>¥' + fmtWan(n.wan) + '</b>');
+      r.push('关联 <b>' + n.custs + '</b> 家客户 · 项目额 <b>¥' + fmtWan(n.wan) + '</b>');
     } else if (n.kind === 'col') {
       if ((n.roles || []).length) r.push(esc((n.roles || []).join('/')));
       if (n.domain) r.push(esc(n.domain));
@@ -53,7 +53,7 @@
       if (d.groups) r.push('活跃群 ' + d.groups + ' 个');
     } else if (n.kind === 'me') {
       if (n.job) r.push(esc(n.job));
-      if ((n.okr || []).length) r.push('OKR ' + n.okr.length + ' 条');
+      if ((n.okr || []).length) r.push('目标 ' + n.okr.length + ' 条');
     }
     return r;
   }
@@ -126,7 +126,7 @@
     const byId = {}; nodes.forEach(o => { byId[o.n.id] = o; });
     const links = spec.view.links.map(l => ({ l: l, a: byId[l.s], b: byId[l.t], el: null })).filter(l => l.a && l.b);
 
-    /* 极角播种：环内均匀 + 客户绕各自销售成扇区 + 群/人按邻居角度 */
+    /* 极角播种：环内均匀 + 客户绕各自负责人成扇区 + 群/人按邻居角度 */
     const kinds = {};
     nodes.forEach(o => { (kinds[o.n.kind] = kinds[o.n.kind] || []).push(o); });
     Object.keys(kinds).forEach(kind => {
@@ -134,7 +134,7 @@
       const arr = kinds[kind];
       arr.forEach((o, i) => {
         let a = (i / Math.max(1, arr.length)) * Math.PI * 2 - Math.PI / 2;
-        /* 有既有邻居（如销售→客户）时取邻居均值角，形成扇区 */
+        /* 有既有邻居（如负责人→客户）时取邻居均值角，形成扇区 */
         const nb = links.filter(L => L.b === o && L.a.n.kind !== (spec.centerId || 'me'));
         if (nb.length) {
           let sx = 0, sy = 0;
@@ -174,7 +174,7 @@
     if (o.n.ringFrac) return o.n.ringFrac * s.R;
     const f = (s.spec.ringFrac || {})[o.n.kind];
     if (f != null) return f * s.R;
-    /* 有「上级邻居」（销售→客户、群→我之外的边）的外层节点放外环 */
+    /* 有「上级邻居」（负责人→客户、群→我之外的边）的外层节点放外环 */
     const hasUpper = s.links.some(L => L.b === o && L.a.n.kind !== (s.spec.centerId || 'me'));
     return (hasUpper ? 0.86 : 0.62) * s.R;
   }

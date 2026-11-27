@@ -194,14 +194,16 @@
     document.addEventListener('scroll', function () { if (TIP.cur) tipPlace(); }, true);
   }
 
-  /* ---------------- 页面导航（单点定义 · 7 个产品域） ----------------
+  /* ---------------- 页面导航（单点定义 · 产品域） ----------------
    * 左栏只渲染 MODULES（产品域），域内页面收进顶部 Tab 条（initModuleTabs）。
    * grp → 所属域 id；tab:false → 不进域内 Tab 条（配置页 / 助手页 / 系统页），仅 ⌘K 与头像菜单可达。
    * 域内可见页全隐藏时域入口一并隐藏；system 域 hidden 不进侧栏，统一由头像菜单与 ⌘K 承载。 */
   const MODULES = [
-    { id: 'cockpit', t: '驾驶舱', ico: '◎', d: '今天先看什么：待办清单、经营盘面、今日行动与团队动向', pages: ['index', 'todo'] },
+    { id: 'cockpit', t: '驾驶舱', ico: '◎', d: '今天先看什么：待办清单、指标快照、今日行动与团队动态', pages: ['index', 'todo'] },
     { id: 'comm', t: '沟通协作', ico: '✉', d: '谁在等我：待回复、钉钉与微信三渠道', pages: ['msgcenter', 'dingtalk', 'wechat', 'reply-workflow'] },
-    { id: 'knowledge', t: '知识资产', ico: '▤', d: '找答案、找弹药：问答、知识库、本体图谱与案例库（下设工业软件 / 千问办公 / 案例索引）；IPD 等专题认知由插件市场按需安装', pages: ['ask', 'kb', 'ontology', 'cases', 'industry', 'qwc', 'intel', 'pet'] },
+    { id: 'knowledge', t: '知识资产', ico: '▤', d: '找答案：工作台问答、多源知识库检索与个人助手；IPD 等专题认知由插件市场按需安装', pages: ['ask', 'kb', 'pet'] },
+    { id: 'ontology', t: '本体管理', ico: '⌬', d: '把人、客户、项目、群组与关系边沉淀成可查询的个人本体', pages: ['ontology'] },
+    { id: 'cases', t: '案例库', ico: '⌸', d: '多源案例与素材汇总：统一库叠加解决方案、行业专题、产品案例与案例索引', pages: ['cases', 'industry', 'qwc', 'intel'] },
     { id: 'system', t: '系统', ico: '⚙', d: '环境入口 / 数据源 / 健康 / 日志合并为一个系统工作台（头像菜单 / ⌘K 可达）', pages: ['env', 'datasource', 'arch', 'health', 'logs', 'setup', 'profile', 'settings', 'access'], hidden: true }
   ];
   const MODULE_T = {};      /* 域 id → 域标题 */
@@ -245,13 +247,13 @@
     { id: 'reply-workflow', file: 'reply-workflow.html', t: '回复工作流', ico: '⎇', tab: false, grp: 'comm' },
     { id: 'ask', file: 'ask.html', t: '工作台问答', ico: '◐', grp: 'knowledge' },
     { id: 'kb', file: 'kb.html', t: '知识库', ico: '▤', cap: 'kb', grp: 'knowledge' },
-    { id: 'ontology', file: 'ontology.html', t: '本体管理', ico: '⌬', cap: 'ontology', grp: 'knowledge' },
-    { id: 'cases', file: 'cases.html', t: '案例库', ico: '⌸', cap: 'cases', grp: 'knowledge' },
+    { id: 'ontology', file: 'ontology.html', t: '本体管理', ico: '⌬', cap: 'ontology', grp: 'ontology' },
+    { id: 'cases', file: 'cases.html', t: '案例库', ico: '⌸', cap: 'cases', grp: 'cases' },
     /* 案例库的两个子库不再是独立页面：作为 cases.html 的库面板存在，file 自带 #/<id>，
      * 子库条与 ⌘K 点击都是同页切面板（不重载）；cap / 插件开关仍按各自 id 生效 */
-    { id: 'industry', file: 'cases.html#/industry', t: 'AI×工业软件', ico: '⧉', cap: 'industry', grp: 'knowledge', sub: 'cases' },
-    { id: 'qwc', file: 'cases.html#/qwc', t: '千问办公', ico: '◫', cap: 'qwc', grp: 'knowledge', sub: 'cases' },
-    { id: 'intel', file: 'cases.html#/intel', t: '案例索引', ico: '⌗', cap: 'intel', grp: 'knowledge', sub: 'cases' },
+    { id: 'industry', file: 'cases.html#/industry', t: '行业专题', ico: '⧉', cap: 'industry', grp: 'cases', sub: 'cases' },
+    { id: 'qwc', file: 'cases.html#/qwc', t: '产品案例', ico: '◫', cap: 'qwc', grp: 'cases', sub: 'cases' },
+    { id: 'intel', file: 'cases.html#/intel', t: '案例索引', ico: '⌗', cap: 'intel', grp: 'cases', sub: 'cases' },
     { id: 'pet', file: 'pet.html', t: '小橙', ico: '◕', tab: false, grp: 'knowledge' },
     { id: 'env', file: 'env.html', t: '环境入口', ico: '⌂', grp: 'system' },
     { id: 'datasource', file: 'datasource.html', t: '数据源', ico: '⊞', grp: 'system' },
@@ -280,36 +282,36 @@
   function subPagesOf(id) {
     return PAGES.filter(function (p) { return p.sub === id && p.tab !== false && pageVisible(p.id); });
   }
-  /* 办公场景价值头：总览三页面向高管，其余业务页在顶部用经营语言说明「这一页为经营带来什么」。
-   * pts 固定三维：经营 / 提效 / 风控；up 指向该场景汇入的总览页；
+  /* 办公场景价值头：总览三页面向负责人，其余页面在顶部用价值语言说明「这一页能解决什么」。
+   * pts 固定三维：价值 / 提效 / 风控；up 指向该场景汇入的总览页；
    * k 仅存英文后缀，前缀取所在产品域名（MODULE_T），菜单域名与 kicker 单点对齐。 */
   const SCENE_VALUE = {
     todo: { k: 'TODO', up: 'index', t: '把散在各处的待办，收成今天该做的一件事', d: '钉钉 @我、待回复、聊天任务、审批与任务中心汇成一条清单，按逾期 / 今天 / 本周排开，日历视图看未来安排。',
       pts: ['多个入口的待办不再靠记忆拼接', '逾期与今日事项优先露出', '完成与忽略本地留痕，随时可放回'] },
-    dingtalk: { k: 'DINGTALK', up: 'index', t: '把客户群里的信号变成可跟进的事项', d: '活跃客户群自动归户，待办候选从对话中识别，消息内容只存本机。',
-      pts: ['客户沟通热度按客户维度可见', '待办自动识别，跟进不漏项', '消息内容不出本机，数据可控'] },
-    wechat: { k: 'WECHAT', up: 'index', t: '微信里的客户沟通，同样纳入经营视野', d: '微信客户群与钉钉同一口径归户，与我有关的消息集中呈现，数据全程不出本机。',
-      pts: ['双渠道客户沟通统一归户', '与我有关的消息集中处理', '本机处理、不联网，不留外泄口'] },
-    msgcenter: { k: 'RESPONSE', up: 'index', t: '谁在等我回复，一个入口看全', d: '微信与钉钉的待回复汇成一条按紧急度排序的收件流，可结合客户上下文生成回复建议。',
-      pts: ['客户响应不遗漏，服务体验有保障', '回复建议参考客户画像与历史上下文', '正文不出本机，发送前由本人逐条确认'] },
+    dingtalk: { k: 'DINGTALK', up: 'index', t: '把群聊里的信号变成可跟进的事项', d: '活跃群聊自动归户，待办候选从对话中识别，消息内容只存本机。',
+      pts: ['群聊沟通热度按对象维度可见', '待办自动识别，跟进不漏项', '消息内容不出本机，数据可控'] },
+    wechat: { k: 'WECHAT', up: 'index', t: '微信里的日常沟通，同样纳入统一视野', d: '微信群聊与钉钉同一口径归户，与我有关的消息集中呈现，数据全程不出本机。',
+      pts: ['双渠道沟通统一归户', '与我有关的消息集中处理', '本机处理、不联网，不留外泄口'] },
+    msgcenter: { k: 'RESPONSE', up: 'index', t: '谁在等我回复，一个入口看全', d: '微信与钉钉的待回复汇成一条按紧急度排序的收件流，可结合对象上下文生成回复建议。',
+      pts: ['重要消息不遗漏，响应更及时', '回复建议参考对象画像与历史上下文', '正文不出本机，发送前由本人逐条确认'] },
     kb: { k: 'KNOWLEDGE', up: 'index', t: '一次提问，检索全部可用知识', d: '多个知识库并发检索、融合排序，AI 总结附带引用出处，只读不写回。',
       pts: ['分散的经验与资料变成可复用能力', '免逐库翻找，答案集中给出', '结论附出处，可核对、可追溯'] },
     ontology: { k: 'ONTOLOGY', up: 'index', t: '把人、客户、项目的关系沉淀为组织资产', d: '从日常协作中自动构建关系图谱，机器构建与人工整理并存。',
       pts: ['关系网络不随人员变动而流失', '找谁协同有据可查', '每次修改经校验与审计，可回溯'] },
     cases: { k: 'CASES', up: 'index', t: '让成功方案沉淀下来、复用出去', d: '已发布的方案与演示材料统一汇总，对外与内部材料分级标注。',
       pts: ['成功经验可复制到同类客户', '快速找到同类案例与方案', '对外可用材料明确标识，内部材料不外流'] },
-    industry: { k: 'INDUSTRY', up: 'cases', t: '把工业软件的行业理解，变成可复用的方案弹药', d: '历史工作、行业案例与沙龙现场收在一页：方向分布、厂商实践与客户证据放在同一个上下文里。',
-      pts: ['按方向沉淀可复用的行业判断', '厂商实践与量化结果一处可查', '客户现场素材本机浏览，对外有边界'] },
-    qwc: { k: 'QWENWORK', up: 'cases', t: '把千问办公的官方案例，变成随手可用的弹药', d: '官方案例库的本地镜像：场景提示词、还原产物与效果 GIF 直接看，客户级 PPT、案例卡与逐字稿按客户归档。',
+    industry: { k: 'INDUSTRY', up: 'cases', t: '把行业理解变成可复用的方案素材', d: '历史工作、行业案例与现场记录收在一页：方向分布、厂商实践与客户证据放在同一个上下文里。',
+      pts: ['按方向沉淀可复用的行业判断', '厂商实践与量化结果一处可查', '现场素材本机浏览，对外有边界'] },
+    qwc: { k: 'PRODUCT CASES', up: 'cases', t: '把产品官方案例变成随手可用的素材', d: '产品官方案例库的本地镜像：场景提示词、还原产物与效果 GIF 直接看，客户级 PPT、案例卡与逐字稿按客户归档。',
       pts: ['场景先看效果，再决定做不做', '提示词原样保留，制作同款少走一轮探索', '对外素材按客户口径标注，避免误用'] },
     intel: { k: 'CASE INDEX', up: 'cases', t: '做 PPT 时，先在这里找到能引用的证据', d: '跨来源的案例索引：每条只留主体、可引用事实与索引地址，数字带口径与时点，来源按访问级别标注。',
       pts: ['找案例从翻材料变成一次筛选', '引用块直接带口径与出处，减少核对', 'A / B / C 分级，对外使用边界清楚'] },
-    hub: { k: 'CASE HUB', up: 'index', t: '四个案例库，一个找法', d: '发布材料、千问办公弹药、内部证据与工业软件案例收进同一个筛选器：按客户 / 行业找素材，按口径判断能不能对外讲，按形态直达用法。',
+    hub: { k: 'CASE HUB', up: 'index', t: '所有案例，一个找法', d: '发布材料、产品资料、内部证据与行业案例收进同一个筛选器：按客户 / 行业找素材，按口径判断能不能对外讲，按形态直达用法。',
       pts: ['找素材不再先想进哪个库', '客户 / 行业 / 口径一次筛到位', '可复现 Demo 与发布材料直达用法'] },
     ipd: { k: 'AI×IPD', up: 'kb', t: '把 IPD 的组织母语，变成 AI 方案的切入地图', d: 'IPD 整体认知（脉络 / 六阶段 / 双评审 / 词典 / 案例）＋ AI 在每个阶段的落点：软硬一体客户讲 AI，先对齐他们的研发流程语言。',
       pts: ['对客讲研发管理变革有共同语言', 'AI 切入点按阶段对齐客户流程', '内网与公开来源分级可追溯'] }
   };
-  const SV_DIMS = ['经营', '提效', '风控'];
+  const SV_DIMS = ['价值', '提效', '风控'];
   /* 默认压成一行标题，把首屏留给数据；价值说明按需展开，不跨页记忆——记住展开会让 30 页一起撑高。 */
   let svEl = null, svId = '';
   /* 价值头按场景 id 渲染：合并页（案例库三库同页）切库时用 sceneSet 换成该库的价值口径 */
@@ -426,24 +428,28 @@
     const cur = pageOf(pid);
     if (!m || !cur || cur.tab === false) return;
     const tabs = moduleTabs(m);
-    if (tabs.length < 2) return;
     const main = document.querySelector('.main');
     const topbar = main && main.querySelector('.topbar');
     if (!main || !topbar) return;
-    const bar = document.createElement('nav');
-    bar.className = 'modtabs';
-    bar.setAttribute('aria-label', m.t + ' · ' + tr('ui', 'inDomain', '域内导航'));
-    bar.innerHTML = '<div class="modtabs-in">'
-      + (m.hidden ? '<span class="modtabs-tag" aria-hidden="true">' + esc(m.t) + '</span>' : '')
-      + tabs.map(function (p) {
-        return '<a class="modtab' + (p.id === pid ? ' active' : '') + '" href="' + p.file + '"'
-          + (p.id === pid ? ' aria-current="page"' : '') + '>'
-          + '<span class="ico" aria-hidden="true">' + p.ico + '</span><span>' + esc(p.t) + '</span></a>';
-      }).join('') + '</div>';
-    topbar.insertAdjacentElement('afterend', bar);
-    /* 第二级：案例库下设子库（AI×工业软件 / 千问办公）。子库已并进父页做库面板，
-     * 所以这一条就是「三选一切换器」：父库自己也是可点项，子库 href 自带 #/<id>，
-     * 同页点击只改 hash（不重载）由父页脚本切面板；active 由 syncSubNav 跟随 hash。 */
+    let anchor = topbar;
+    if (tabs.length >= 2) {
+      const bar = document.createElement('nav');
+      bar.className = 'modtabs';
+      bar.setAttribute('aria-label', m.t + ' · ' + tr('ui', 'inDomain', '域内导航'));
+      bar.innerHTML = '<div class="modtabs-in">'
+        + (m.hidden ? '<span class="modtabs-tag" aria-hidden="true">' + esc(m.t) + '</span>' : '')
+        + tabs.map(function (p) {
+          return '<a class="modtab' + (p.id === pid ? ' active' : '') + '" href="' + p.file + '"'
+            + (p.id === pid ? ' aria-current="page"' : '') + '>'
+            + '<span class="ico" aria-hidden="true">' + p.ico + '</span><span>' + esc(p.t) + '</span></a>';
+        }).join('') + '</div>';
+      topbar.insertAdjacentElement('afterend', bar);
+      anchor = bar;
+    }
+    /* 第二级：案例库下设子库（行业专题 / 产品案例 / 案例索引）。子库已并进父页做库面板，
+     * 所以这一条就是「多选一切换器」：父库自己也是可点项，子库 href 自带 #/<id>，
+     * 同页点击只改 hash（不重载）由父页脚本切面板；active 由 syncSubNav 跟随 hash。
+     * 案例库是单页域，没有一级域内 Tab 时仍要渲染这一条。 */
     const fam = cur.sub || (subPagesOf(pid).length ? pid : '');
     if (!fam) return;
     const kids = subPagesOf(fam);
@@ -457,7 +463,7 @@
         return '<a class="modtab" data-page="' + esc(p.id) + '" href="' + esc(safeUrl(p.file)) + '">'
           + '<span class="ico" aria-hidden="true">' + p.ico + '</span><span>' + esc(p.t) + '</span></a>';
       }).join('') + '</div>';
-    bar.insertAdjacentElement('afterend', sub);
+    anchor.insertAdjacentElement('afterend', sub);
     syncSubNav();
     window.addEventListener('hashchange', syncSubNav);
   }
@@ -565,7 +571,7 @@
   }
   function capOk(id) { return capState(id) === 'ok'; }
   /* 远端镜像（serve.js）不提供依赖「访问者自己 127.0.0.1」的页面：
-   * 数字员工 Console 内嵌的是桥主机的本地 daemon，远端浏览器没有这个端口。 */
+   * 本机助手 Console 内嵌的是桥主机的本地 daemon，远端浏览器没有这个端口。 */
   const REMOTE_HIDDEN = ['agents'];
   /* 插件层优先（data/_caps.js plugins 段，P0 起物化）；旧快照无 plugins 字段时回落能力层 pages 判定 */
   function pageVisible(id) {
@@ -1046,6 +1052,7 @@
       + item('a', 'href="datasource.html"', 'database', '数据源')
       + item('a', 'href="health.html"', 'shield', '系统健康', TOP_SUM.text ? '<span class="um-r ' + TOP_SUM.cls + '"><i class="bd"></i>' + esc(TOP_SUM.text) + '</span>' : '')
       + item('a', 'href="settings.html"', 'wrench', '系统设置')
+      + item('button', 'type="button" data-act="feedback"', 'message', '问题反馈')
       + item('a', 'href="' + esc(safeUrl(langHref())) + '"', 'globe', currentLang() === 'en-US' ? '中文' : 'English')
       + (setupDone ? '' : item('a', 'href="setup.html"', 'compass', '接入向导'))
       + '</div>';
@@ -1197,6 +1204,7 @@
       if (act === 'logout') doLogout(false);
       else if (act === 'switch') doLogout(true);
       else if (act === 'own') ownerRefreshClick();
+      else if (act === 'feedback') openFeedback();
     });
     document.addEventListener('click', function (e) { if (UM.open && !wrap.contains(e.target)) umClose(false); });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && UM.open) { e.stopPropagation(); umClose(true); } }, true);
@@ -1605,7 +1613,7 @@
   }
 
   /* ---------------- 客户画像抽屉（#/cust/ 深链） ---------------- */
-  const CD_FOOT_CUST = CAMP_LABELS.footer || 'GAAP 为客户池口径，MaaS/Agent 为战役口径，与其他口径不可相加。';
+  const CD_FOOT_CUST = CAMP_LABELS.footer || '收入口径以客户池为准，产品线拆分以接入快照为准，与其他口径不可相加。';
   /* live.js 按需加载：抽屉要在全部页面可用，不为 16 个 html 各加 script 标签 */
   let LIVE_LOADER = null;
   function loadLive() {
@@ -1661,6 +1669,26 @@
       document.head.appendChild(s);
     });
     return ASK_LOADER;
+  }
+  /* feedback.js 按需加载：顶栏 / 头像菜单 / ⌘K 三处入口共用，页面零 script 行 */
+  let FBK_LOADER = null;
+  function loadFeedback() {
+    if (window.SA && window.SA.feedback) return Promise.resolve(window.SA.feedback);
+    if (FBK_LOADER) return FBK_LOADER;
+    FBK_LOADER = new Promise(function (resolve) {
+      const s = document.createElement('script');
+      s.src = '../assets/components/feedback.js';
+      s.onload = function () { resolve(window.SA && window.SA.feedback ? window.SA.feedback : null); };
+      s.onerror = function () { resolve(null); };
+      document.head.appendChild(s);
+    });
+    return FBK_LOADER;
+  }
+  function openFeedback() {
+    loadFeedback().then(function (f) {
+      if (f) f.open();
+      else alert('反馈组件加载失败，请刷新页面重试');
+    });
   }
   /* qr-tree.js 组件化注入：右下角公众号二维码卡片全站常驻，页面零 script 行；
    * 先加载个人数据 data/wechat_qr.js（缺失/加载失败即无卡片），再挂组件
@@ -1732,7 +1760,7 @@
   }
   function valueHtml(v) {
     const ld = (v.layerDesc && v.layerDesc.length > 40) ? v.layerDesc.slice(0, 40) + '…' : (v.layerDesc || '');
-    return sec('价值评估（鲲鹏）', [
+    return sec('价值评估', [
       cdCell('价值分层', v.layerLabel || '—'),
       cdCell('综合分', v.sumScore != null && v.sumScore !== '' ? v.sumScore : '—'),
       cdCell('潜客分', v.latentScore != null && v.latentScore !== '' ? v.latentScore : '—'),
@@ -1881,11 +1909,11 @@
       cdCell('ecid', ecid || '—')
     ]));
     if (m) {
-      B.push(sec('战役口径（述职 / FBI）', [cdCell('MaaS', m.maas), cdCell('Agent', m.agent), cdCell('MC 等级', m.mc || '—')]));
+      B.push(sec('业务口径', [cdCell('业务线', m.maas), cdCell('产品线', m.agent), cdCell('分层', m.mc || '—')]));
       B.push('<div class="cd-sec"><h4>合作动态与 S2 打法</h4></div><div class="cd-dyn">' + esc(m.dyn || '暂未录入') + '</div>');
     }
-    B.push(secLv('cd-lv-org', '企业信息（鲲鹏）') + '<div id="cd-sec-org">' + (P && P.org && Object.keys(P.org).length ? orgHtml(P.org) : cdSkeleton()) + '</div>');
-    B.push(secLv('cd-lv-value', '价值评估（鲲鹏）') + '<div id="cd-sec-value">' + (P && P.value && (P.value.sumScore != null || P.value.layerLabel) ? valueHtml(P.value) : cdSkeleton()) + '</div>');
+    B.push(secLv('cd-lv-org', '企业信息') + '<div id="cd-sec-org">' + (P && P.org && Object.keys(P.org).length ? orgHtml(P.org) : cdSkeleton()) + '</div>');
+    B.push(secLv('cd-lv-value', '价值评估') + '<div id="cd-sec-value">' + (P && P.value && (P.value.sumScore != null || P.value.layerLabel) ? valueHtml(P.value) : cdSkeleton()) + '</div>');
     B.push(secLv('cd-lv-ppl', '商务项目管线（实时）') + '<div id="cd-sec-ppl">' + cdSkeleton() + '</div>');
     if (P) {
       const h = P.hr || {};
@@ -1957,8 +1985,9 @@
     const vico = { index: 'home', todo: 'list-checks', workflow: 'git-branch', strategy: 'compass', lifecycle: 'shuffle', presales: 'edit', leads: 'radar', okr: 'target', dingtalk: 'message', report: 'trend', msgcenter: 'mail', agents: 'bot', agentloop: 'satellite', dispatch: 'shuffle', kb: 'book', ask: 'message', pet: 'bot', cases: 'file', env: 'globe', datasource: 'database', health: 'shield', logs: 'trend', profile: 'id', settings: 'wrench', setup: 'compass', access: 'shield', 'reply-workflow': 'message' };
     PAGES.forEach(function (p) { if (!pageVisible(p.id)) return; items.push({ g: MODULE_T[p.grp] || '页面', ico: vico[p.id] || 'arrow-right', t: p.t, d: p.id === 'pet' ? '人设 · 技能 · 记忆 · 进化（也可右键桌宠）' : (p.plugin ? '插件『' + p.plugin + '』· 打开页面' : '打开页面'), run: function () { location.href = safeUrl(p.file); } }); });
     items.push({ g: '操作', ico: 'command', t: document.body.classList.contains('smin') ? '展开侧栏' : '收起侧栏', d: '⌘\\ 收起 / 展开侧栏', run: function () { toggleSideMin(); } });
-    items.push({ g: '操作', ico: 'message', t: '问工作台', d: '检索本体 / 知识库 / 关系 / 客户 / OKR / 案例 / 台账并生成带引用回答', run: function () { loadAsk().then(function (a) { if (a) a.open(); }); } });
+    items.push({ g: '操作', ico: 'message', t: '问工作台', d: '检索本体 / 知识库 / 关系 / 客户 / 目标 / 案例并生成带引用回答', run: function () { loadAsk().then(function (a) { if (a) a.open(); }); } });
     items.push({ g: '操作', ico: 'bot', t: '问小橙', d: '小橙个人助手 · 人设 / 记忆 / 已启用技能 · 仅本机生成', run: function () { loadAsk().then(function (a) { if (a) a.open({ profile: 'pet' }); }); } });
+    items.push({ g: '操作', ico: 'message', t: '问题反馈', d: '提交问题或建议，写入仓库 issue（GitHub / 云效工作项）', run: openFeedback });
     items.push({ g: '操作', ico: 'bot', t: window.SA && window.SA.pet && window.SA.pet.on() ? '隐藏桌宠' : '显示桌宠', d: '右下角桌宠 · 右键可换宠物 / 尺寸', run: function () { loadPet().then(function (p) { if (p) p.toggle(); }); } });
     const opened = {};
     if (capOk('cust')) Object.keys(window.__CUST_PROFILES__ || {}).forEach(function (k) {
@@ -2192,6 +2221,22 @@
       + '<span class="mk-t">' + esc(tr('actions', 'market', '插件市场')) + '</span>';
     meta.appendChild(a);
   }
+  /* 顶栏常驻问题反馈入口：与插件市场并排，所有页面零 HTML 改动 */
+  function injectFeedbackBtn() {
+    const meta = document.querySelector('.topbar .meta');
+    if (!meta || document.getElementById('feedbackBtn')) return;
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.id = 'feedbackBtn';
+    b.className = 'kbtn';
+    b.title = tr('actions', 'feedback', '问题反馈') + '：提交问题或建议，写入仓库 issue（GitHub / 云效工作项）';
+    b.setAttribute('aria-label', tr('actions', 'feedback', '问题反馈'));
+    b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8M8 13h5"/></svg>'
+      + '<span class="mk-t">' + esc(tr('actions', 'feedback', '问题反馈')) + '</span>';
+    b.addEventListener('click', openFeedback);
+    const m = document.getElementById('marketBtn');
+    if (m && m.parentNode === meta) meta.insertBefore(b, m); else meta.appendChild(b);
+  }
 
   function injectBrand() {
     const el = document.querySelector('.brand');
@@ -2240,7 +2285,7 @@
       const el = document.createElement('div');
       el.id = 'cap-gate';
       el.innerHTML = '<div class="card pad" style="text-align:center;min-width:250px;box-shadow:var(--shadow)">'
-        + '<b style="font-size:var(--fs-h)">「数字员工」在远程镜像下不可用</b>'
+        + '<b style="font-size:var(--fs-h)">本机助手控制台在远程镜像下不可用</b>'
         + '<div style="margin-top:8px;font-size:var(--fs-sub);color:var(--ink-3)">该页内嵌 MacMini 本机 daemon，请回 MacBook 打开 · 3 秒后返回驾驶舱</div></div>';
       document.body.appendChild(el);
       GATE_TM = setTimeout(function () { location.replace('index.html'); }, 3000);
@@ -2287,6 +2332,7 @@
       initTip();
       renderTop();
       injectMarketBtn();
+      injectFeedbackBtn();
       initUserMenu();
       initNewDataBanner();
       DM.init();
@@ -2405,7 +2451,7 @@
     setFresh: setFresh, FRESH_GROUPS: FRESH_GROUPS, fresh: fresh, copyText: copyText,
     wakeFrames: wakeFrames, renderTop: renderTop, cdCell: cdCell, cdLi: cdLi,
     panelTabs: panelTabs, sceneSet: sceneSet,
-    openCust: openCust, closeCust: closeCust, boot: boot,
+    openCust: openCust, closeCust: closeCust, boot: boot, openFeedback: openFeedback,
     custOpenable: custOpenable, poolRow: poolRow, loadLive: loadLive, loadAsk: loadAsk, normCustBase: normCustBase, normCustValue: normCustValue,
     bizErrHtml: bizErrHtml, normPplRows: normPplRows, pplPipeHtml: pplPipeHtml, overviewHtml: overviewHtml,
     bridge: bridge, bridgeRemote: REMOTE, access: ACCESS, user: getUser, setUser: setUser, onUser: onUser, userKey: userKey,

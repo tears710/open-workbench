@@ -1,4 +1,4 @@
-/* 钉钉办公：会话盘面 KPI / 客户&BTE 相关会话矩阵 / 近期活跃群 / 聊天待办工作项 */
+/* 钉钉办公：会话盘面 KPI / 客户与协作会话矩阵 / 近期活跃群 / 聊天待办工作项 */
 (function () {
   'use strict';
   const S = window.SA, esc = S.esc;
@@ -66,12 +66,12 @@
     const kpi = function (n, l, s, color) { return '<span class="dt-k" tabindex="0" data-tip="' + esc(l + '：' + s) + '"><b' + (color ? ' style="color:' + color + '"' : '') + '>' + n + '</b>' + l + '</span>'; };
     document.getElementById('dtGroupWindowHint').textContent = '活跃窗口 · 近 ' + groupDays + ' 天';
     el.innerHTML =
-      kpi(catalog, '钉群目录', (convAdds ? '另有目录外客户群 ' + convAdds + ' 补入台账；' : '') + (groupCatalogComplete(d) ? 'group list-all 完整返回' : '目录可能不完整')) +
+      kpi(catalog, '钉群目录', (convAdds ? '另有目录外群 ' + convAdds + ' 补入客户群；' : '') + (groupCatalogComplete(d) ? 'group list-all 完整返回' : '目录可能不完整')) +
       kpi(st.customerMatchedGroups || 0, '客户已关联', '按规范化群名包含匹配' + (convAdds ? ' · 含目录外补入' : ''), st.customerMatchedGroups ? '#3b82f6' : null) +
       kpi(st.pendingCustomerGroups || 0, '待确认', '群名未命中客户短名/全名', st.pendingCustomerGroups ? '#d97706' : null) +
-      kpi(st.activeGroups90 || 0, '近' + groupDays + '天活跃', '按真实会话 ID 关联', st.activeGroups90 ? '#0f9d58' : null) +
+      kpi(st.activeGroups90 || 0, '近' + groupDays + '天活跃', '按会话 ID 关联', st.activeGroups90 ? '#0f9d58' : null) +
       kpi(st.knownCreatedGroups || 0, '创建时间已知', '群列表 createAt 字段') +
-      kpi(st.todos || 0, '短窗口待办', '@我 / BTE 请求 / 关键词请求', st.todos ? '#e11d48' : null);
+      kpi(st.todos || 0, '短窗口待办', '@我 / 强请求 / 关键词请求', st.todos ? '#e11d48' : null);
   }
 
   /* ---------------- 降级提示卡 ---------------- */
@@ -81,14 +81,14 @@
       ? '暂无钉钉数据。本地服务运行后会自动取数；首次需本机 dws CLI 已登录钉钉（<code>dws auth login</code>）。'
       : '当前为占位模板（<code>npm run init</code> 铺设）。本地服务会在下一轮自动取数，也可到<a href="datasource.html">数据源页</a>立即更新。';
     return '<div class="card pad" style="grid-column:1/-1;font-size:var(--fs-body);color:var(--ink-3);line-height:1.9">' + note +
-      '<br/><span style="color:var(--ink-4)">全部钉群目录来自 chat group list-all；客户群台账只列近 ' + ((D() && D().window && D().window.groupActivityDays) || 30) + ' 天活跃的客户群（活跃由窗口内消息时间推导，仅取会话 ID 与时间）；消息与待办继续使用短窗口来源。</span></div>';
+      '<br/><span style="color:var(--ink-4)">全部钉群目录来自 chat group list-all；客户群只列近 ' + ((D() && D().window && D().window.groupActivityDays) || 30) + ' 天活跃的群（活跃由窗口内消息时间推导，仅取会话 ID 与时间）；消息与待办继续使用短窗口来源。</span></div>';
   }
 
-  /* ---------------- 客户群台账（只列窗口内活跃的客户群） ---------------- */
+  /* ---------------- 客户群（只列窗口内活跃的客户群） ---------------- */
   function customerChip(key) {
     const seg = segOf(key);
     const cls = seg === 'KA' ? ' amber' : seg === 'MaaS 平台类' ? ' blue' : seg === 'AICoding' ? ' purple' : '';
-    /* 台账里的客户群不一定在快照池内：openable 强制为真，点开由抽屉按需实时拉取 */
+    /* 客户群里的客户不一定在快照池内：openable 强制为真，点开由抽屉按需实时拉取 */
     return S.atom.custChip(key, { cls: cls, openable: true, title: '打开客户画像' });
   }
   function bindCustomerChips(root) {
@@ -108,7 +108,7 @@
     if (!groupsReady()) {
       warning.textContent = '';
       count.textContent = '客户群 · 近30天活跃';
-      body.innerHTML = '<tr><td colspan="5" class="dim" style="padding:18px;text-align:center">当前尚无钉群台账，本地服务取数后即见。</td></tr>';
+      body.innerHTML = '<tr><td colspan="5" class="dim" style="padding:18px;text-align:center">当前尚无群目录数据，本地服务取数后即见。</td></tr>';
       return;
     }
     const groupDays = (d.window && d.window.groupActivityDays) || 30;
@@ -126,7 +126,7 @@
     const segFilter = document.getElementById('dt-group-seg') ? document.getElementById('dt-group-seg').value : 'all';
     const daysFilter = document.getElementById('dt-group-days') ? document.getElementById('dt-group-days').value : 'all';
     const roleFilter = document.getElementById('dt-group-role') ? document.getElementById('dt-group-role').value : 'all';
-    /* 台账口径：未关联客户、或窗口内未见活跃的群不进列表（全量目录与待确认数见钉群盘面统计） */
+    /* 客户群口径：未关联客户、或窗口内未见活跃的群不进列表（全量目录与待确认数见钉群盘面统计） */
     let rows = d.groups.filter(function (group) { return group.customerStatus === 'matched' && group.active90 === true; });
     if (segFilter === 'none') {
       rows = rows.filter(function (group) { return !(group.custKeys || []).some(function (k) { return segOf(k); }); });
@@ -175,214 +175,6 @@
         ? '当前筛选无匹配客户群。'
         : '近' + groupDays + '天无活跃客户群。';
       return '<tr><td colspan="5" class="dim" style="padding:18px;text-align:center">' + text + (incomplete ? '当前返回可能不完整，不能作完整否定。' : '') + '</td></tr>';
-    })();
-    bindCustomerChips(body);
-  }
-
-  /* ---------------- 重点关注战役群台账 ----------------
-   * 归类只看群名关键词，不改钉钉快照：千问办公 / Qoder（含 QoderWork、QoderWake、QoderCN、灵码旧称）/ AutoWonder。
-   * 群类型与最后消息时间优先取群明细边车（data/dingtalk-group-details.js，只覆盖客户群），
-   * 缺失时退回群名前缀与 30 天消息扫描；两者都没有时标未知，不当作不活跃。 */
-  const CAMPAIGNS = [
-    { name: '千问办公', cls: 'blue', re: /千问\s*办公|qwen\s*office|qwenwork/i },
-    { name: 'Qoder', cls: 'purple', re: /qoder|灵码/i },
-    { name: 'AutoWonder', cls: 'green', re: /auto\s*wonder|(^|[^a-z])aw([^a-z]|$)/i }
-  ];
-  let campaignFilter = 'all';
-
-  function campaignsOf(name) {
-    const text = String(name || '');
-    return CAMPAIGNS.filter(function (c) { return c.re.test(text); });
-  }
-  function campaignDetail(group) {
-    const det = window.__DT_GROUPS__;
-    const map = det && det.groups;
-    return map && group && group.id != null && map[group.id] ? map[group.id] : null;
-  }
-  function campaignKind(group, detail) {
-    const kind = detail && detail.kind;
-    if (kind === 'internal') return { key: 'internal', label: '内部群', cls: '' };
-    if (kind === 'external') return { key: 'external', label: '外部群', cls: 'blue' };
-    const name = String((group && group.name) || '');
-    if (/【\s*(内|云钉内部)|^内[-—]/.test(name)) return { key: 'internal', label: '内部群', cls: '' };
-    if (/【\s*(客|客户)|^客[-—]|\[客\]/.test(name)) return { key: 'external', label: '外部群', cls: 'blue' };
-    return { key: 'unknown', label: '未标注', cls: '' };
-  }
-  function campaignLastActive(group, detail) {
-    const scanAt = group && group.lastActiveAtMs ? Number(group.lastActiveAtMs) : 0;
-    const detailAt = detail && detail.lastMsgAtMs ? Number(detail.lastMsgAtMs) : 0;
-    if (detailAt > scanAt) return { at: detailAt, src: 'detail' };
-    if (scanAt) return { at: scanAt, src: 'scan' };
-    return null;
-  }
-  /* 目录外群（只在会话索引里）也纳入：缺创建时间与角色，如实标注 */
-  function campaignGroups(d) {
-    const groups = Array.isArray(d.groups) ? d.groups.slice() : [];
-    const seen = new Set(groups.map(function (g) { return String(g.id); }));
-    (Array.isArray(d.conversations) ? d.conversations : []).forEach(function (c) {
-      if (!c || c.single || !c.id || seen.has(String(c.id))) return;
-      if (!campaignsOf(c.name).length) return;
-      seen.add(String(c.id));
-      groups.push({
-        id: String(c.id),
-        name: c.name,
-        custKeys: c.custKeys || [],
-        customerStatus: (c.custKeys || []).length ? 'matched' : 'pending',
-        memberCount: c.memberCount != null ? c.memberCount : null,
-        myRole: null,
-        createdAt: null,
-        createdAtMs: 0,
-        createdKnown: false,
-        ledgerSource: 'conv',
-        active90: c.lastMsgAtMs ? true : null,
-        lastActiveAt: c.lastMsgAt || null,
-        lastActiveAtMs: c.lastMsgAtMs || 0
-      });
-    });
-    return groups;
-  }
-  function campaignRows() {
-    const d = D();
-    if (!d) return [];
-    const rows = [];
-    campaignGroups(d).forEach(function (group) {
-      const camps = campaignsOf(group.name);
-      if (!camps.length) return;
-      const detail = campaignDetail(group);
-      rows.push({ group: group, camps: camps, detail: detail, kind: campaignKind(group, detail), last: campaignLastActive(group, detail) });
-    });
-    return rows;
-  }
-  function campaignRowIn(row, filter) {
-    if (filter === 'all') return true;
-    if (filter === 'unknown') return !row.last;
-    if (filter === 'dormant') {
-      const since = Date.now() - 30 * 86400000;
-      if (row.last) return row.last.at < since;
-      return row.group.active90 === false;
-    }
-    if (!row.last) return false;
-    return row.last.at >= Date.now() - Number(filter) * 86400000;
-  }
-  function campaignTag(name) {
-    const def = CAMPAIGNS.filter(function (c) { return c.name === name; })[0];
-    return '<span class="tag' + (def && def.cls ? ' ' + def.cls : '') + '">' + esc(name) + '</span>';
-  }
-  function renderCampaignLedger() {
-    const body = document.getElementById('dt-campaign-body');
-    if (!body) return;
-    const d = D();
-    const all = campaignRows();
-    const since30 = Date.now() - 30 * 86400000;
-    const idOf = function (r) { return String(r.group.id); };
-    const totalGroups = new Set(all.map(idOf)).size;
-    const activeGroups = new Set(all.filter(function (r) { return r.last && r.last.at >= since30; }).map(idOf)).size;
-    const custGroups = new Set(all.filter(function (r) { return (r.group.custKeys || []).length; }).map(idOf)).size;
-
-    const kpis = document.getElementById('dtCampaignKpis');
-    if (kpis) {
-      const kpi = function (n, l, s, color) { return '<span class="dt-k" tabindex="0" data-tip="' + esc(l + '：' + s) + '"><b' + (color ? ' style="color:' + color + '"' : '') + '>' + n + '</b>' + l + '</span>'; };
-      kpis.innerHTML = kpi(totalGroups, '战役群', '千问办公 / Qoder / AutoWonder 按群名关键词命中', null)
-        + kpi(activeGroups, '近30天活跃', '30 天消息扫描或群明细最后消息落在窗口内', activeGroups ? '#0f9d58' : null)
-        + kpi(custGroups, '已关联客户', '群名匹配到客户池实体', custGroups ? '#3b82f6' : null);
-    }
-    const warning = document.getElementById('dt-campaign-warning');
-    if (warning) {
-      const notes = [];
-      if (d && !groupCatalogComplete(d)) notes.push('群目录返回可能不完整，战役群可能有遗漏');
-      if (!window.__DT_GROUPS__) notes.push('群明细未加载：类型与部分最近消息时间缺失，深链不可用');
-      if (d && d.groupLedgerStatus === 'degraded') notes.push('活跃扫描降级：未知不代表不活跃');
-      warning.textContent = notes.length ? notes.join(' · ') + '。' : '';
-    }
-
-    const chips = document.getElementById('dtCampaignChips');
-    if (chips) {
-      const countOf = function (name) {
-        return new Set(all.filter(function (r) {
-          return r.camps.some(function (c) { return c.name === name; });
-        }).map(idOf)).size;
-      };
-      chips.innerHTML = '<button type="button" class="chip' + (campaignFilter === 'all' ? ' active' : '') + '" data-camp="all">全部<span class="c">' + totalGroups + '</span></button>'
-        + CAMPAIGNS.map(function (c) {
-          return '<button type="button" class="chip' + (campaignFilter === c.name ? ' active' : '') + '" data-camp="' + esc(c.name) + '">' + esc(c.name) + '<span class="c">' + countOf(c.name) + '</span></button>';
-        }).join('');
-      chips.querySelectorAll('[data-camp]').forEach(function (btn) {
-        btn.onclick = function () { campaignFilter = btn.dataset.camp; renderCampaignLedger(); };
-      });
-    }
-
-    const activity = document.getElementById('dt-campaign-activity');
-    const kind = document.getElementById('dt-campaign-kind');
-    const role = document.getElementById('dt-campaign-role');
-    const qEl = document.getElementById('dt-campaign-q');
-    const af = activity ? activity.value : 'all';
-    const kf = kind ? kind.value : 'all';
-    const rf = role ? role.value : 'all';
-    const query = (qEl && qEl.value ? qEl.value : '').trim().toLowerCase();
-    const rows = all.filter(function (r) {
-      if (campaignFilter !== 'all' && !r.camps.some(function (c) { return c.name === campaignFilter; })) return false;
-      if (kf !== 'all' && r.kind.key !== kf) return false;
-      if (rf !== 'all' && r.group.myRole !== rf) return false;
-      if (!campaignRowIn(r, af)) return false;
-      if (query) {
-        const hay = ((r.group.name || '') + ' ' + (r.group.custKeys || []).join(' ') + ' '
-          + r.camps.map(function (c) { return c.name; }).join(' ')).toLowerCase();
-        if (hay.indexOf(query) < 0) return false;
-      }
-      return true;
-    });
-    const order = {};
-    CAMPAIGNS.forEach(function (c, i) { order[c.name] = i; });
-    rows.sort(function (a, b) {
-      const ca = order[a.camps[0].name];
-      const cb = order[b.camps[0].name];
-      if (ca !== cb) return ca - cb;
-      const la = a.last ? a.last.at : 0;
-      const lb = b.last ? b.last.at : 0;
-      if (lb !== la) return lb - la;
-      return String(a.group.name || '').localeCompare(String(b.group.name || ''), 'zh-CN');
-    });
-
-    const hint = document.getElementById('dtCampaignHint');
-    if (hint) hint.textContent = '三个战役 · 共 ' + totalGroups + ' 个群 · 近30天活跃 ' + activeGroups;
-    body.innerHTML = rows.length ? rows.map(function (r) {
-      const group = r.group;
-      const url = dingtalkConvUrl(r.detail && r.detail.link);
-      const nameHtml = url
-        ? '<a href="' + url + '" title="在钉钉客户端打开该群">' + esc(group.name || '未知') + '</a>'
-        : esc(group.name || '未知');
-      const offCatalog = group.ledgerSource === 'conv'
-        ? ' <span class="tag" title="不在群目录（外部群/互通群等），由会话扫描补入，创建时间与角色未知">目录外</span>'
-        : '';
-      const customers = (group.custKeys || []).map(customerChip).join(' ') || '<span class="dim">—</span>';
-      let lastHtml;
-      if (r.last) {
-        const rel = S.relAgeMs(r.last.at);
-        const src = r.last.src === 'detail' ? '群明细最后消息' : '30 天消息扫描';
-        lastHtml = '<span title="' + esc(ledgerDate(r.last.at) + ' · ' + src) + '">' + esc(rel.text) + '</span>';
-      } else if (group.active90 === false) {
-        lastHtml = '<span class="dim" title="30 天消息扫描完整且窗口内无消息">近30天无消息</span>';
-      } else {
-        lastHtml = '<span class="dim" title="30 天消息扫描未覆盖该群，且群明细无最后消息记录">未知</span>';
-      }
-      const created = group.createdKnown === true && group.createdAtMs ? esc(ledgerDate(group.createdAtMs)) : '<span class="dim">未知</span>';
-      const roleText = group.myRole == null || group.myRole === '' ? '未知' : String(group.myRole);
-      const members = group.memberCount == null ? '未知' : String(group.memberCount) + ' 人';
-      return '<tr>' +
-        '<td>' + r.camps.map(function (c) { return campaignTag(c.name); }).join(' ') + '</td>' +
-        '<td><b>' + nameHtml + '</b>' + offCatalog + '</td>' +
-        '<td><span class="tag' + (r.kind.cls ? ' ' + r.kind.cls : '') + '">' + esc(r.kind.label) + '</span></td>' +
-        '<td>' + customers + '</td>' +
-        '<td>' + lastHtml + '</td>' +
-        '<td>' + created + '</td>' +
-        '<td>' + esc(roleText) + ' / ' + esc(members) + '</td>' +
-        '</tr>';
-    }).join('') : (function () {
-      const filtered = campaignFilter !== 'all' || af !== 'all' || kf !== 'all' || rf !== 'all' || !!query;
-      const text = !d ? '暂无钉钉数据，本地服务取数后即见。'
-        : filtered ? '当前筛选无匹配群。'
-          : '群目录未命中千问办公 / Qoder / AutoWonder 相关群。';
-      return '<tr><td colspan="7" class="dim" style="padding:18px;text-align:center;line-height:1.9">' + text + '</td></tr>';
     })();
     bindCustomerChips(body);
   }
@@ -506,8 +298,8 @@
       return '<span class="dt-k" tabindex="0" data-tip="' + esc(l + '：' + sub) + '"><b' + (color ? ' style="color:' + color + '"' : '') + '>' + n + '</b>' + l + '</span>';
     };
     kpis.innerHTML =
-      kpi(s.groups || 0, '客户群', 'CID 命中群台账', (s.groups || 0) ? '#3b82f6' : null) +
-      kpi(s.singles || 0, '客户/BTE 私聊', '其中 BTE ' + (s.bteSingles || 0) + ' 个', (s.singles || 0) ? '#0f9d58' : null) +
+      kpi(s.groups || 0, '客户群', '会话 ID 命中客户群', (s.groups || 0) ? '#3b82f6' : null) +
+      kpi(s.singles || 0, '客户/协作私聊', '其中协作 ' + (s.bteSingles || 0) + ' 个', (s.singles || 0) ? '#0f9d58' : null) +
       kpi(s.customers || 0, '涉及客户', '去重客户短名') +
       kpi(s.messages || 0, '今日消息', '仅列入会话', (s.messages || 0) ? '#e11d48' : null) +
       (v2 ? kpi(s.tasks || 0, '与我有关任务', '高 ' + (s.tasksHigh || 0) + ' · 中 ' + (s.tasksMedium || 0) + (s.tasksTruncated ? ' · 有截断' : ''), (s.tasks || 0) ? '#e11d48' : null)
@@ -541,7 +333,7 @@
       const expanded = todayExpanded.has(c.id);
       const custs = (c.custKeys || []).map(customerChip).join(' ') || '<span class="dim">—</span>';
       const bteTag = c.bte
-        ? ' <span class="tag purple" title="命中 BTE 名单（tools/dingtalk_watch.json）">BTE'
+        ? ' <span class="tag purple" title="命中协作名单（tools/dingtalk_watch.json）">协作'
           + ((c.btePersons || []).length ? ' · ' + esc(c.btePersons.join('、')) : '') + '</span>'
         : '';
       const partialTag = c.partial
@@ -585,7 +377,7 @@
         ? ((f === 'unreplied' || f === 'tasks') && !v2
           ? '当日数据为旧版口径（无「任务 / 未回复」字段）；本地服务完成下一轮扫描后本页自动升级，无需操作。'
           : '当前筛选无匹配会话。')
-        : '当日暂无客户群、客户/BTE 私聊或 @我 消息。其他会话 ' + ((s.otherGroups || 0) + (s.otherSingles || 0)) + ' 个未列入（口径见区块说明）。')
+        : '当日暂无客户群、客户/协作私聊或 @我 消息。其他会话 ' + ((s.otherGroups || 0) + (s.otherSingles || 0)) + ' 个未列入（口径见区块说明）。')
       + '</td></tr>';
     bindCustomerChips(body);
     /* 任务 chip → 切换展开态后整表重渲染；展开集合在模块级，SSE 刷新不丢 */
@@ -711,7 +503,7 @@
       const due = candidate.dueHint
         ? '<span class="tag amber">截止提示：' + esc(candidate.dueHint) + '</span>'
         : '';
-      /* 点名模型：与客户全生命周期页「MaaS 资源报备」的报备单按模型名对齐，这里只做展示 */
+      /* 点名模型：与报备单按模型名对齐，这里只做展示 */
       const models = (candidate.models || []).map(function (model) {
         return '<span class="tag purple">' + esc(model) + '</span>';
       }).join(' ');
@@ -733,7 +525,7 @@
     bindCustomerChips(list);
   }
 
-  /* ---------------- 客户 & BTE 相关会话矩阵 ---------------- */
+  /* ---------------- 客户与协作会话矩阵 ---------------- */
   function renderMatrix() {
     const body = document.getElementById('dt-body');
     const d = D();
@@ -770,7 +562,7 @@
     body.innerHTML = rows.length ? rows.map(function (c) {
       const tags = (c.tags || []).map(function (t) {
         if (t === 'customer') return '<span class="tag blue">客户</span>';
-        if (t === 'bte') return '<span class="tag purple">BTE</span>';
+        if (t === 'bte') return '<span class="tag purple">协作</span>';
         if (t === 'recent') return '<span class="tag green">活跃</span>';
         return '<span class="tag">' + esc(t) + '</span>';
       }).join(' ');
@@ -787,7 +579,7 @@
         '<td class="' + (clsMap[last.cls] || 'dim') + '" title="' + esc(c.lastMsgAt || '') + '">' + last.text + '</td>' +
         '</tr>';
     }).join('') : '<tr><td colspan="5" class="dim" style="padding:18px;text-align:center">'
-      + (tagSel !== 'all' ? '当前标签筛选无匹配会话。' : '窗口内无打标会话（客户 / BTE / 活跃 均未命中）') + '</td></tr>';
+      + (tagSel !== 'all' ? '当前标签筛选无匹配会话。' : '窗口内无打标会话（客户 / 协作 / 活跃 均未命中）') + '</td></tr>';
 
     /* 客户 chip → 画像抽屉（无画像时静默） */
     body.querySelectorAll('.cchip[data-cust]').forEach(function (b) {
@@ -820,18 +612,17 @@
         + (failureNames.length ? '（' + failureNames.map(esc).join('、') + '）' : '') + '。当前返回可能不完整，不能作完整否定。</span>'
       : '';
     el.innerHTML =
-      '<b>群台账链路</b>：钉群目录来自 <code>dws chat group list-all --format json</code>（含创建时间）；不进目录的客户群（外部群/互通群等）由定向搜索与消息扫描按真实 CID 补入台账（创建时间与角色未知）；近 ' + groupDays + ' 天活跃由窗口内消息时间推导（一次消息扫描同时供台账活跃与短窗口分析，活跃判定仅取会话 ID 与消息时间、不落正文），按真实 CID 关联。<b>台账只列出近 ' + groupDays + ' 天活跃的客户群，未关联客户或窗口内未见活跃的群不进列表。</b>' +
-      '<br/><b>重点关注战役群台账</b>：按群名关键词归入千问办公 / Qoder（含 QoderWork、QoderWake、QoderCN、灵码旧称）/ AutoWonder，包含内部群、客户群与目录外补入群；最近活跃取「30 天消息扫描」与「群明细边车最后消息」的较新值，未知不代表不活跃。' +
-      '<br/><b>今日活跃链路</b>：桥内定时（默认 90 秒）按游标增量扫 <code>dws chat message list-all</code>，窗口＝当日 00:00 起、相邻两轮重叠 ' + ((TD() && TD().source && TD().source.overlapSec) || 120) + ' 秒并按消息 ID 去重；跨日自动重置当日口径，扫描失败不推进游标（下一轮从同一起点重扫，计数不留空洞）。<b>只列两类</b>：客户群（按真实 CID 命中群台账 <code>customerStatus=matched</code>，台账无此 CID 时退回群名匹配）与客户/BTE 私聊（会话名或首条发言人命中客户名单/别名，或命中 BTE 名单）；归类在会话当日首次出现时确定，之后不随发言人变化改判。其余会话只进「未列入」计数（仅记会话 ID 去重，不落名字与明细）。' +
-      '<br/><b>与我有关任务 / 未回复</b>：会话行「任务 N」展开该会话与我有关的任务清单，候选沿用同一规则计分（阈值见 <code>source.taskMinScore</code>），桥内定时（默认 5 分钟）调本地配置的模型把命中线索提炼成短标题（<code>data/dingtalk-tasks.ai.json</code> 旁挂，只送已发布的标题/摘要/会话名/发言人），失败退回规则原句。<b>未回复</b>＝当日最后一条不是我发的（我发言即清零，红点＋等待时长）；新任务候选即时推消息中心，未回复超 ' + ((TD() && TD().source && TD().source.unrepliedNotifyMin != null) ? TD().source.unrepliedNotifyMin : 30) + ' 分钟每会话每日至多推一次超时提醒。候选为提示性线索而非确定性任务，请以钉钉客户端为准。<b>落表</b>：会话台账与任务清单由桥内定时（默认 10 分钟，<code>OW_DTTASK=off</code> 关停）幂等上推到钉钉 AI 表格「Open Workbench 数据」两张表（<code>tools/aitable_dttask.json</code> 未配置则跳过），只推变化行。' +
-      '<br/><b>实时事件链路</b>：事件来源 <code>all-group + at-me</code>；仅按客户群真实 CID 白名单过滤，按消息 ID 去重。一期只进入工作台候选，不写入钉钉待办，候选需人工确认。监听进程显示“监听中”，定时短窗口使用“窗口采集”；最后处理超过 5 分钟会标记“监听陈旧”。<b>该链路依赖 <code>dws event +listen-im</code> 命令面（需 dws ≥1.0.62 并已登录；当前 QoderWork shim 已升级到 v1.0.68，具备该命令面）</b>；仅在二进制过旧或未登录时，宿主才会标 <code>fatal</code> 停机（不再空转重试），此时本区块为空、今日活跃会话仍按扫描通道独立工作。' +
-      '<br/><b>短窗口会话分析</b>：置顶 + 按客户/BTE 名定向搜索 + 短窗口消息仅用于原会话、消息与待办分析，不代表全部钉群。' +
+      '<b>客户群链路</b>：钉群目录来自 <code>dws chat group list-all --format json</code>（含创建时间）；不进目录的群（外部群/互通群等）由定向搜索与消息扫描按会话 ID 补入（创建时间与角色未知）；近 ' + groupDays + ' 天活跃由窗口内消息时间推导（一次消息扫描同时供客户群活跃与短窗口分析，活跃判定仅取会话 ID 与消息时间、不落正文），按会话 ID 关联。<b>客户群只列出近 ' + groupDays + ' 天活跃且已关联客户的群，未关联或窗口内未见活跃的群不进列表。</b>' +
+      '<br/><b>今日活跃链路</b>：桥内定时（默认 90 秒）按游标增量扫 <code>dws chat message list-all</code>，窗口＝当日 00:00 起、相邻两轮重叠 ' + ((TD() && TD().source && TD().source.overlapSec) || 120) + ' 秒并按消息 ID 去重；跨日自动重置当日口径，扫描失败不推进游标（下一轮从同一起点重扫，计数不留空洞）。<b>只列两类</b>：客户群（按会话 ID 命中客户群 <code>customerStatus=matched</code>，未命中时退回群名匹配）与客户/协作私聊（会话名或首条发言人命中客户名单/别名，或命中协作名单）；归类在会话当日首次出现时确定，之后不随发言人变化改判。其余会话只进「未列入」计数（仅记会话 ID 去重，不落名字与明细）。' +
+      '<br/><b>与我有关任务 / 未回复</b>：会话行「任务 N」展开该会话与我有关的任务清单，候选沿用同一规则计分（阈值见 <code>source.taskMinScore</code>），桥内定时（默认 5 分钟）调本地配置的模型把命中线索提炼成短标题（<code>data/dingtalk-tasks.ai.json</code> 旁挂，只送已发布的标题/摘要/会话名/发言人），失败退回规则原句。<b>未回复</b>＝当日最后一条不是我发的（我发言即清零，红点＋等待时长）；新任务候选即时推消息中心，未回复超 ' + ((TD() && TD().source && TD().source.unrepliedNotifyMin != null) ? TD().source.unrepliedNotifyMin : 30) + ' 分钟每会话每日至多推一次超时提醒。候选为提示性线索而非确定性任务，请以钉钉客户端为准。<b>落表</b>：会话与任务两张表由桥内定时（默认 10 分钟，<code>OW_DTTASK=off</code> 关停）幂等上推到钉钉 AI 表格「Open Workbench 数据」（<code>tools/aitable_dttask.json</code> 未配置则跳过），只推变化行。' +
+      '<br/><b>实时事件链路</b>：事件来源 <code>all-group + at-me</code>；仅按客户群会话 ID 白名单过滤，按消息 ID 去重。一期只进入工作台候选，不写入钉钉待办，候选需人工确认。监听进程显示“监听中”，定时短窗口使用“窗口采集”；最后处理超过 5 分钟会标记“监听陈旧”。<b>该链路依赖 <code>dws event +listen-im</code> 命令面（需 dws ≥1.0.62 并已登录；当前 QoderWork shim 已升级到 v1.0.68，具备该命令面）</b>；仅在二进制过旧或未登录时，宿主才会标 <code>fatal</code> 停机（不再空转重试），此时本区块为空、今日活跃会话仍按扫描通道独立工作。' +
+      '<br/><b>短窗口会话分析</b>：置顶 + 按客户/协作名定向搜索 + 短窗口消息仅用于原会话、消息与待办分析，不代表全部钉群。' +
       (scan.totalGroups != null ? '<br/>本次返回：' + scan.totalGroups + ' 个钉群；旧会话分析 ' + (scan.conversations || 0) + ' 个会话 / ' + (scan.messagesScanned || 0) + ' 条短窗口消息' + (scan.truncated ? '（消息结果不完整）' : '') + '。' : '') +
       degradedNote +
-      (btes ? '<br/><b>BTE 名单</b>（tools/dingtalk_watch.json 个人配置）：' + btes + '。' : '<br/><b>BTE 名单</b>：未配置（复制 tools/dingtalk_watch.json.example 为 dingtalk_watch.json 后填入）。') +
+      (btes ? '<br/><b>协作名单</b>（tools/dingtalk_watch.json 个人配置）：' + btes + '。' : '<br/><b>协作名单</b>：未配置（复制 tools/dingtalk_watch.json.example 为 dingtalk_watch.json 后填入）。') +
       '<br/><b>客户关联</b>：仅按群名包含客户 short/full 的规范化字符串匹配；零命中标记“待确认”，不读取消息正文、不做模糊猜测。' +
       '<br/><b>待办口径</b>：启发式按维度计分——@我 +3；强请求 +2；行动、截止各 +1；风险、机会各 +2，同一维度只计一次。普通非 @ 消息会先抑制“不需要跟进、无需处理、不用回复、勿同步、已解决、已恢复、已关闭”等否定/完成表达，且剩余正文必须包含请求或行动意图、总分至少 3 分才进入候选。为提示性线索而非确定性任务，请以钉钉客户端为准。' +
-      '<br/><b>隐私边界</b>：实时候选摘要会写入本机 <code>data/dingtalk-todos.json</code>、<code>data/dingtalk-todos.js</code>，含内部标识的私有 state 写入 <code>data/dingtalk-realtime.state.json</code>；这些文件与短窗口消息数据均在本机 gitignore，不入仓库。今日活跃会话写入 <code>data/dingtalk-today.json</code>、<code>data/dingtalk-today.js</code>（会话名、单聊/群聊、客户键、条数、首末消息时间、发言人展示名与计数，<b>不含消息正文</b>）；<b>任务候选</b>另含规则标题与脱敏摘要（令牌/凭据等按关键词打码、截断 ≤200 字），模型提炼标题旁挂 <code>data/dingtalk-tasks.ai.json</code>——发送给模型的只限候选已发布的规则标题、脱敏摘要、会话名与发言人，无消息 ID、无 CID、无其他会话内容；<b>消息正文不进任何本机数据文件</b>。会话 CID 进页面仅用于拼 <code>dingtalk://</code> 深链（与 <code>data/dingtalk.js</code> 的 <code>conversations[].id</code> 同暴露级别），去重用的消息 ID 只留在 <code>data/dingtalk-today.state.json</code>、不进页面；三者同样 gitignore（0600）、不随站点分发。AI 表格两张表（会话台账 / 任务清单）的行键为当日哈希键（<code>dtconv:&lt;day&gt;:&lt;sha1 前 12 位&gt;</code> / <code>dttask:&lt;day&gt;:&lt;dtt-…&gt;</code>），推送字段与页面已发布字段同级，<b>无原始 CID、无消息 ID</b>；本地 <code>data/dttask.sync-state.json</code> 缓存行键↔recordId 映射（不入 git）。凭据由 dws CLI 自管（OAuth），本站与脚本不接触 token。';
+      '<br/><b>隐私边界</b>：实时候选摘要会写入本机 <code>data/dingtalk-todos.json</code>、<code>data/dingtalk-todos.js</code>，含内部标识的私有 state 写入 <code>data/dingtalk-realtime.state.json</code>；这些文件与短窗口消息数据均在本机 gitignore，不入仓库。今日活跃会话写入 <code>data/dingtalk-today.json</code>、<code>data/dingtalk-today.js</code>（会话名、单聊/群聊、客户键、条数、首末消息时间、发言人展示名与计数，<b>不含消息正文</b>）；<b>任务候选</b>另含规则标题与脱敏摘要（令牌/凭据等按关键词打码、截断 ≤200 字），模型提炼标题旁挂 <code>data/dingtalk-tasks.ai.json</code>——发送给模型的只限候选已发布的规则标题、脱敏摘要、会话名与发言人，无消息 ID、无 CID、无其他会话内容；<b>消息正文不进任何本机数据文件</b>。会话 CID 进页面仅用于拼 <code>dingtalk://</code> 深链（与 <code>data/dingtalk.js</code> 的 <code>conversations[].id</code> 同暴露级别），去重用的消息 ID 只留在 <code>data/dingtalk-today.state.json</code>、不进页面；三者同样 gitignore（0600）、不随站点分发。AI 表格两张表（会话 / 任务）的行键为当日哈希键（<code>dtconv:&lt;day&gt;:&lt;sha1 前 12 位&gt;</code> / <code>dttask:&lt;day&gt;:&lt;dtt-…&gt;</code>），推送字段与页面已发布字段同级，<b>无原始 CID、无消息 ID</b>；本地 <code>data/dttask.sync-state.json</code> 缓存行键↔recordId 映射（不入 git）。凭据由 dws CLI 自管（OAuth），本站与脚本不接触 token。';
   }
 
   /* ---------------- 最近文档（dingtalk.recentDocs · live） ----------------
@@ -937,10 +728,6 @@
       todayStatus: todayStatus,
       renderToday: renderToday,
       localDay: localDay,
-      campaignsOf: campaignsOf,
-      campaignKind: campaignKind,
-      campaignLastActive: campaignLastActive,
-      renderCampaignLedger: renderCampaignLedger,
       setBridgeState: function (on, todayEnabled) { BRIDGE_ON = !!on; TODAY_ENABLED = todayEnabled !== false; }
     };
   }
@@ -956,7 +743,7 @@
     /* 深链直达（env.html「关系全景 →」）：hash 命中 Tab 时无视上次停留的 Tab */
     const hTab = (location.hash || '').slice(1);
     if (hTab && Array.prototype.some.call(document.querySelectorAll('#dtRoot .pt-tab'), function (b) { return b.dataset.tab === hTab; })) TABS.set(hTab);
-    /* 客户台账 → 客户群：?q=<客户名> 强制台账 Tab 并预填群筛选（lifecycle 客户矩阵 / 台账明细入口） */
+    /* 客户群深链：?q=<客户名> 强制客户群 Tab 并预填群筛选（客户矩阵入口） */
     const groupSeed = new URLSearchParams(location.search).get('q');
     if (groupSeed) {
       TABS.set('ledger');
@@ -974,7 +761,6 @@
     renderKpis();
     renderToday();
     renderGroupLedger();
-    renderCampaignLedger();
     renderRealtimeTodos();
     renderMatrix();
     renderNote();
@@ -984,12 +770,6 @@
     });
     const groupQ = document.getElementById('dt-group-q');
     if (groupQ) groupQ.addEventListener('input', renderGroupLedger);
-    ['dt-campaign-activity', 'dt-campaign-kind', 'dt-campaign-role'].forEach(function (id) {
-      const select = document.getElementById(id);
-      if (select) select.addEventListener('change', renderCampaignLedger);
-    });
-    const campaignQ = document.getElementById('dt-campaign-q');
-    if (campaignQ) campaignQ.addEventListener('input', renderCampaignLedger);
     const todayQ = document.getElementById('dt-today-q');
     const todayFilter = document.getElementById('dt-today-filter');
     if (todayQ) todayQ.addEventListener('input', renderToday);

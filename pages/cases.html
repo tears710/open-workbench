@@ -36,7 +36,7 @@
     </div>
     <nav class="nav" id="nav"></nav>
     <div class="side-foot sf-tip">
-      <span class="ti" tabindex="0" aria-label="站点说明" data-tip="数据由本地服务自动维护&#10;口径红线：不报价 · DTU 不透卡型 · POC 不对客"></span>
+      <span class="ti" tabindex="0" aria-label="站点说明" data-tip="数据由本地服务自动维护&#10;数据仅本机展示 · 对外转发前确认口径"></span>
     </div>
   </aside>
 
@@ -71,7 +71,7 @@
           <div class="cs-stats" id="hbKpis"></div>
           <div class="cs-bar"><span class="hint dim" id="hbTotal"></span></div>
         </div>
-        <div id="tip-hub-lead" hidden>四个案例库（发布材料 / 千问办公 / 内部证据 / 工业软件）归一成一个列表与一套筛选，不用先想进哪个库。&#10;&#10;筛选按使用排序：客户 · 主体与行业找素材做 PPT；口径轴统一回答「能不能对外讲」（对外可讲 / 需确认 / 仅内部，由各库原有口径映射）；形态轴直达用法（发布材料 / 可复现 Demo / 实践案例 / 文章证据 / 厂商案例 / 视频）；「来源」可切回单库视角。&#10;&#10;卡片与详情复用各库原有呈现（提示词翻面、全屏放映、素材预览、引用块、视频播放）。数据随四库刷新自动重建，也可 npm run casehub 单独重建。</div>
+        <div id="tip-hub-lead" hidden>四个案例库（发布材料 / 千问办公 / 内部证据 / 行业专题）归一成一个列表与一套筛选，不用先想进哪个库。&#10;&#10;筛选按使用排序：客户 · 主体与行业找素材做 PPT；口径轴统一回答「能不能对外讲」（对外可讲 / 需确认 / 仅内部，由各库原有口径映射）；形态轴直达用法（发布材料 / 可复现 Demo / 实践案例 / 文章证据 / 厂商案例 / 视频）；「来源」可切回单库视角。&#10;&#10;卡片与详情复用各库原有呈现（提示词翻面、全屏放映、素材预览、引用块、视频播放）。数据随四库刷新自动重建，也可 npm run casehub 单独重建。</div>
         <div id="hbNote"></div>
 
         <div class="pt-root" id="hbRoot">
@@ -163,7 +163,7 @@
                 <p class="bld-lead">真正让人疲惫的不是工作量大，而是同一份信息要反复确认。系统要解决的，是这三件每天都在重复的小事。</p>
                 <div class="bld-probs">
                   <div class="bld-pb"><span>找信息</span><h4>客户近况散在多个地方</h4><p>项目阶段、对接人、历史承诺分别记在客户系统、文档、聊天和表格里，见客户前要重新对一遍。</p></div>
-                  <div class="bld-pb"><span>拼现状</span><h4>汇报靠回忆拼出来</h4><p>周报与复盘需要从多个系统截取、复制、对齐口径，写完只代表“记得住的部分”。</p></div>
+                  <div class="bld-pb"><span>拼现状</span><h4>总结靠回忆拼出来</h4><p>总结与回顾需要从多个系统截取、复制、对齐口径，写完只代表“记得住的部分”。</p></div>
                   <div class="bld-pb"><span>重做材料</span><h4>同类方案没有沉淀</h4><p>做过的好材料留在本地目录里，下一次同类需求仍然从零开始。</p></div>
                 </div>
               </section>
@@ -175,7 +175,7 @@
                   <div class="bld-tli">
                     <div class="bld-tlw">第 1 周<small>10 月 8 日 – 12 日</small></div>
                     <div class="bld-tld"><i></i></div>
-                    <div class="bld-tlb"><h4>先有骨架</h4><p>从客户、目标、看板三页开始，接上第一批真实数据。目标不是“做个系统”，而是替代每天打开多个系统查数的动作。</p>
+                    <div class="bld-tlb"><h4>先有骨架</h4><p>从工作、目标、看板三页开始，接上第一批真实数据。目标不是“做个系统”，而是替代每天打开多个系统查数的动作。</p>
                       <div class="bld-ev"><span>客户视图</span><span>目标看板</span><span>首次演示模式</span></div></div>
                   </div>
                   <div class="bld-tli">
@@ -193,7 +193,7 @@
                   <div class="bld-tli">
                     <div class="bld-tlw">第 4 周<small>10 月 20 日 – 25 日</small></div>
                     <div class="bld-tld"><i></i></div>
-                    <div class="bld-tlb"><h4>收口与复用</h4><p>补上异常审计、团队视图与案例库，做了一轮全量安全复盘；把个人用法整理成可复制的岗位能力。</p>
+                    <div class="bld-tlb"><h4>收口与复用</h4><p>补上异常审计、团队视图与案例库，做了一轮全量安全审计；把个人用法整理成可复制的岗位能力。</p>
                       <div class="bld-ev"><span>异常审计</span><span>案例库</span><span>全量校验</span></div></div>
                   </div>
                 </div>
@@ -216,7 +216,7 @@
                 <div class="bld-flow">
                   <div class="bld-fs"><b>早上 · 先做重要的</b><h4>今日行动</h4><p>谁在等我回复、哪个客户长期没触达、哪条任务逾期，按影响排序。</p><em>不先做“响”的，先做“重要”的。</em></div>
                   <div class="bld-fs"><b>见客户前 · 一页看全</b><h4>客户视图</h4><p>阶段、项目、历史沟通与相关案例在同一页。</p><em>不用临场回忆，也不用翻四个系统。</em></div>
-                  <div class="bld-fs"><b>一天结束 · 记录归位</b><h4>工作记录</h4><p>本地记录按客户与阶段归类，汇报初稿由此生成。</p><em>写周报从“回忆”变成“审阅”。</em></div>
+                  <div class="bld-fs"><b>一天结束 · 记录归位</b><h4>工作记录</h4><p>本地记录按客户与阶段归类，总结初稿由此生成。</p><em>写总结从“回忆”变成“审阅”。</em></div>
                   <div class="bld-fs"><b>方案交付后 · 经验留下</b><h4>案例沉淀</h4><p>已发布材料按客户与类型归档，同类需求直接复用。</p><em>经验不随项目结束而消失。</em></div>
                 </div>
               </section>
@@ -231,7 +231,7 @@
                   <div class="bld-arr" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></div>
                   <div class="bld-layer l3"><b><i></i>工作台</b><p>今日行动 · 客户与项目 · 汇报 · 知识检索 · 案例</p></div>
                   <div class="bld-arr" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></div>
-                  <div class="bld-layer l4"><b><i></i>输出</b><p>对客材料 · 周报与复盘 · 回复建议 · 可复用案例</p></div>
+                  <div class="bld-layer l4"><b><i></i>输出</b><p>对客材料 · 总结与回顾 · 回复建议 · 可复用案例</p></div>
                 </div>
                 <div class="bld-principles">
                   <div class="bld-pr"><b>本地优先</b><span>数据默认落在本机，本地处理优先</span></div>
@@ -296,11 +296,11 @@
 
         <div class="cslib" data-lib="industry" hidden>
         <div class="cs-head">
-          <p class="lead"><b>AI×工业软件</b><span class="ti" tabindex="0" aria-label="库说明" data-tip-html="#tip-ind-lead"></span></p>
+          <p class="lead"><b>行业专题</b><span class="ti" tabindex="0" aria-label="库说明" data-tip-html="#tip-ind-lead"></span></p>
           <div class="cs-stats" id="indKpis"></div>
           <div class="cs-bar" id="indBar"></div>
         </div>
-        <div id="tip-ind-lead" hidden>把与工业软件（CAD / CAE / PLM / MOM / EDA / GIS / 质检 / 内核工具链）相关的历史工作、行业案例与沙龙分享收在一页。&#10;&#10;三个来源：① 工作沉淀＝Qoder / QoderWork 会话自动发现（只读文件头尾片段，不落原文，不进仓库）＋ tools/industry.json 人工口径；② 行业案例＝人工整理的厂商案例清单，只存摘要与官方来源链接；③ 沙龙案例＝本地挂载的视频，播放走本地桥流式传输，URL 不含真实路径。&#10;&#10;口径：自动发现只做线索，标题与结论以人工整理为准；案例视频来自客户现场，对外点名与公开传播需客户书面确认。</div>
+        <div id="tip-ind-lead" hidden>把某一行业/领域的历史工作、行业案例与沙龙分享收在一页；领域方向与打分词表在本机 tools/industry.json 配置（示例为工业软件方向）。&#10;&#10;三个来源：① 工作沉淀＝Qoder / QoderWork 会话自动发现（只读文件头尾片段，不落原文，不进仓库）＋ tools/industry.json 人工口径；② 行业案例＝人工整理的厂商案例清单，只存摘要与官方来源链接；③ 沙龙案例＝本地挂载的视频，播放走本地桥流式传输，URL 不含真实路径。&#10;&#10;口径：自动发现只做线索，标题与结论以人工整理为准；案例视频来自客户现场，对外点名与公开传播需客户书面确认。</div>
         <div id="indNote"></div>
 
         <div class="pt-root" id="indRoot">
@@ -315,7 +315,7 @@
           <div class="ppanel active" data-panel="overview" id="indOverview"></div>
 
           <div class="ppanel" data-panel="works" id="indWorks">
-            <div class="sec-h"><h3>工作沉淀<span class="ti" tabindex="0" aria-label="工作沉淀说明" data-tip="人工整理优先，自动发现补充：Qoder 会话按工业软件词表打分（标题命中权重最高），只读文件头尾片段做判定，不保存对话原文。&#10;自动条目标 auto，标题取自会话首条人类消息，可能与实际内容有偏差——以工作台整理稿为准。"></span></h3><span class="hint dim" id="wkTotal"></span></div>
+            <div class="sec-h"><h3>工作沉淀<span class="ti" tabindex="0" aria-label="工作沉淀说明" data-tip="人工整理优先，自动发现补充：Qoder 会话按行业词表打分（词表可配置，标题命中权重最高），只读文件头尾片段做判定，不保存对话原文。&#10;自动条目标 auto，标题取自会话首条人类消息，可能与实际内容有偏差——以工作台整理稿为准。"></span></h3><span class="hint dim" id="wkTotal"></span></div>
             <div class="card pad">
               <div class="toolbar" id="wkFilters" style="margin-bottom:10px"></div>
               <input class="ct-search" id="wk-q" placeholder="搜索工作标题 / 摘要 / 标签…">
@@ -324,7 +324,7 @@
           </div>
 
           <div class="ppanel" data-panel="cases" id="indCases">
-            <div class="sec-h"><h3>行业案例<span class="ti" tabindex="0" aria-label="行业案例说明" data-tip="按方向整理的厂商案例：CAD / CAE / PLM / MOM / EDA / GIS / 工业质检 / 内核与工具链。&#10;只存一句摘要、量化指标与官方来源链接，不复制原文；链接指向厂商官网 / 官方文档 / 公开报道。"></span></h3><span class="hint dim" id="indCsTotal"></span></div>
+            <div class="sec-h"><h3>行业案例<span class="ti" tabindex="0" aria-label="行业案例说明" data-tip="按方向整理的厂商案例，方向随 tools/industry.json 配置。&#10;只存一句摘要、量化指标与官方来源链接，不复制原文；链接指向厂商官网 / 官方文档 / 公开报道。"></span></h3><span class="hint dim" id="indCsTotal"></span></div>
             <div class="card pad">
               <div class="toolbar" id="indCsFilters" style="margin-bottom:10px"></div>
               <input class="ct-search" id="indCsQ" placeholder="搜索案例标题 / 厂商 / 客户 / 标签…">

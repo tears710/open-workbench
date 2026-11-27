@@ -737,7 +737,7 @@
     { k: 'crd', cap: 'okr', name: 'CRD 目标管理' },
     { k: 'kunpeng', cap: 'cust', name: '鲲鹏 / 企典 Cookie' },
     { k: 'devata', cap: 'cust', name: '鲲鹏 CRM（devata）' },
-    { k: 'opportunity', cap: 'ppl', name: '商机中心' }
+    { k: 'opportunity', cap: 'ppl', name: '项目中心' }
   ];
   function sessItem(color, name, note, fix) {
     return '<div class="sess-it" title="' + esc(note || '') + '"><span class="d" style="background:' + color + '"></span><b>' + esc(name) + '</b>'

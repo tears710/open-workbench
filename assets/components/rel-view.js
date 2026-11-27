@@ -1,7 +1,7 @@
 /* Open Workbench · 关系全景装配层（dingtalk.html「关系全景」Tab）
  * 数据：本体生效图单源（data/ontology_effective.js）→ OW_GRAPH_MODEL.starView 业务核（无群层）。
  * 渲染：左右栏由本文件拼装，中央星图统一交 OW_ONGRAPH（force 布局）。
- * 口径：协作人只连「我」；触达未入管线的客户只进右栏；客户节点可点击打开画像抽屉。 */
+ * 口径：协作人只连「我」；触达未入项目的客户只进右栏；客户节点可点击打开画像抽屉。 */
 (function () {
   'use strict';
   const S = window.SA, GM = window.OW_GRAPH_MODEL, esc = S.esc;
@@ -16,7 +16,7 @@
   function dayShort(d) { const m = /^(\d{4})-?(\d{2})-?(\d{2})/.exec(String(d || '')); return m ? m[2] + '-' + m[3] : ''; }
   function tags(list, cls) { return (list || []).map(t => '<span class="tag ' + (cls || 'blue') + '">' + esc(t) + '</span>').join(''); }
 
-  /* ---------------- 左栏：身份 / 组织链 / OKR ---------------- */
+  /* ---------------- 左栏：身份 / 组织链 / 目标 ---------------- */
   function railLeft(v) {
     const me = v.me;
     const krSum = me.okr.reduce((s, o) => s + (o.kr || 0), 0);
@@ -32,7 +32,7 @@
       + '<div class="idmeta"><span class="tag b">' + esc(me.deptChain.length ? me.deptChain[me.deptChain.length - 1].t : 'SA') + '</span>'
       + '<span class="tag blue">' + v.stats.cust + ' 客户</span><span class="tag purple">' + v.stats.col + ' 协作人</span></div></div>'
       + (chain ? '<div class="rcard"><h4>组织链</h4><div class="deptchain">' + chain + '</div></div>' : '')
-      + (okr || verdicts ? '<div class="rcard"><h4>OKR 对齐<span class="h4n">' + me.okr.length + ' 目标' + (krSum ? ' · ' + krSum + ' KR' : '') + '</span></h4>'
+      + (okr || verdicts ? '<div class="rcard"><h4>目标对齐<span class="h4n">' + me.okr.length + ' 目标' + (krSum ? ' · ' + krSum + ' KR' : '') + '</span></h4>'
         + '<div class="okr-mini">' + okr + '</div>' + (verdicts ? '<div class="idmeta" style="margin-top:9px">' + verdicts + '</div>' : '') + '</div>' : '')
       + '</aside>';
   }
@@ -41,14 +41,14 @@
   function railRight(v) {
     const rank = v.salesRank.slice(0, 6).map((b, i) =>
       '<div class="rankrow" data-focus="be:' + esc(b.name) + '"><span class="rkn">' + (i + 1) + '</span>'
-      + '<div class="rkbody"><div class="rkname">' + esc(b.name) + '</div><div class="rksub">在管 ' + b.custs + ' 家客户</div></div>'
-      + '<div class="rkval"><b>' + thou(b.wan) + '</b><span>万管线</span></div></div>').join('');
+      + '<div class="rkbody"><div class="rkname">' + esc(b.name) + '</div><div class="rksub">关联 ' + b.custs + ' 家客户</div></div>'
+      + '<div class="rkval"><b>' + thou(b.wan) + '</b><span>万项目额</span></div></div>').join('');
     const touches = v.touches.map(t => {
       const pending = t.basis === 'unresolved';
       const flag = pending ? '待确认' : t.basis === 'inferred' ? '推断' : '';
       const tip = pending
-        ? (t.reason === 'ambiguous' ? '多个候选：' + (t.candidates || []).join('、') : '客户池/画像/管线均无此客户') + '\n在 data/entity_alias.js 登记 ECID 即确认'
-        : '→ ' + t.entity + '（' + (BASIS_LABEL[t.basis] || t.basis || '') + '）' + (t.inPipe ? '' : '\n不在管线，不上星图');
+        ? (t.reason === 'ambiguous' ? '多个候选：' + (t.candidates || []).join('、') : '客户池/画像/项目均无此客户') + '\n在 data/entity_alias.js 登记 ECID 即确认'
+        : '→ ' + t.entity + '（' + (BASIS_LABEL[t.basis] || t.basis || '') + '）' + (t.inPipe ? '' : '\n不在项目，不上星图');
       return '<div class="touchrow"' + (t.custId ? ' data-focus="' + esc(t.custId) + '"' : '') + ' data-tip="' + esc(tip) + '">'
         + '<span class="tn-dot" style="background:' + (t.inPipe ? 'var(--green)' : 'var(--line)') + '"></span>'
         + '<span class="tn-name">' + esc(t.name)
@@ -62,9 +62,9 @@
         + '<span class="tn-meta">' + esc((p.roles || []).join('/')) + (p.domain ? ' · ' + esc(p.domain) : '') + '</span></div>';
     }).join('');
     return '<aside class="rel-aside">'
-      + '<div class="rcard"><h4>客户销售 · 管线榜</h4><div class="ranklist">' + (rank || '<div class="rel-note">暂无商务项目数据</div>') + '</div>'
-      + (v.directCusts ? '<div class="rel-note" style="margin-top:8px">另有 ' + v.directCusts + ' 家直客由我直连 · ' + fmtWan(v.directWan) + '</div>' : '') + '</div>'
-      + '<div class="rcard"><h4>近期触达<span class="h4n">台账 ' + v.stats.touch + ' 家' + (v.stats.unresolved ? ' · 待确认 ' + v.stats.unresolved : '') + '</span></h4><div class="touchlist">' + (touches || '<div class="rel-note">暂无触达台账数据</div>') + '</div></div>'
+      + '<div class="rcard"><h4>负责人 · 项目榜</h4><div class="ranklist">' + (rank || '<div class="rel-note">暂无商务项目数据</div>') + '</div>'
+      + (v.directCusts ? '<div class="rel-note" style="margin-top:8px">另有 ' + v.directCusts + ' 家直接客户由我直连 · ' + fmtWan(v.directWan) + '</div>' : '') + '</div>'
+      + '<div class="rcard"><h4>近期触达<span class="h4n">触达 ' + v.stats.touch + ' 家' + (v.stats.unresolved ? ' · 待确认 ' + v.stats.unresolved : '') + '</span></h4><div class="touchlist">' + (touches || '<div class="rel-note">暂无触达记录</div>') + '</div></div>'
       + '<div class="rcard"><h4>协作人<span class="h4n">' + (v.stats.col ? v.stats.col + ' · 已对接 ' + v.stats.met : '未配置') + '</span></h4>'
       + '<div class="touchlist">' + (rels || '<div class="rel-note">协作关系表暂无数据（tools/aitable_relations.json），配置后随本体构建自动带上</div>') + '</div></div>'
       + imCard(v)
@@ -93,12 +93,12 @@
     if (n.kind === 'cust') {
       const go = n.drawerKey ? '<br><span style="color:var(--brand-ink);font-weight:650">点击查看客户画像 →</span>' : '';
       return '<div class="tp-h">' + esc(dn(n.fullName || n.name)) + '<span class="tag" style="background:' + n.color + ';color:#fff">' + esc(n.bucketLabel) + '</span></div>'
-        + '<div class="tp-d">管线 <b>¥' + fmtWan(n.wan) + '</b> · ' + n.projects + ' 个项目 · ' + esc(n.stageName || '') + '<br>'
-        + '客户销售：' + esc((n.bes || []).length ? n.bes.join('、') : '直客') + (n.touched ? '<br>台账触达 ' + n.touched + ' 次 · ' + dayShort(n.lastTouch) + (n.touchBasis === 'inferred' ? '（名称推断）' : '') : '') + go + '</div>';
+        + '<div class="tp-d">项目额 <b>¥' + fmtWan(n.wan) + '</b> · ' + n.projects + ' 个项目 · ' + esc(n.stageName || '') + '<br>'
+        + '负责人：' + esc((n.bes || []).length ? n.bes.join('、') : '直接客户') + (n.touched ? '<br>触达 ' + n.touched + ' 次 · ' + dayShort(n.lastTouch) + (n.touchBasis === 'inferred' ? '（名称推断）' : '') : '') + go + '</div>';
     }
     if (n.kind === 'be')
-      return '<div class="tp-h">' + esc(dn(n.name)) + '<span class="tag" style="background:' + n.color + ';color:#fff">客户销售</span></div>'
-        + '<div class="tp-d">在管 <b>' + n.custs + '</b> 家客户 · 管线 <b>¥' + fmtWan(n.wan) + '</b></div>';
+      return '<div class="tp-h">' + esc(dn(n.name)) + '<span class="tag" style="background:' + n.color + ';color:#fff">负责人</span></div>'
+        + '<div class="tp-d">关联 <b>' + n.custs + '</b> 家客户 · 项目额 <b>¥' + fmtWan(n.wan) + '</b></div>';
     if (n.kind === 'group')
       return '<div class="tp-h">' + esc(dn(n.name)) + '<span class="tag" style="background:' + n.color + ';color:#fff">' + (n.data.platform === 'wechat' ? '微信群' : '钉钉群') + '</span></div>'
         + '<div class="tp-d">' + (n.data.awaiting ? '<b>@我待回 ' + n.data.awaiting + '</b> · ' : '')
@@ -111,7 +111,7 @@
 
   function legendHtml(v) {
     return v.buckets.map(x => '<span class="lg"><i style="background:' + x.color + '"></i>' + esc(x.label) + '</span>').join('')
-      + '<span class="lg"><i style="background:#0f766e"></i>客户销售</span>'
+      + '<span class="lg"><i style="background:#0f766e"></i>负责人</span>'
       + '<span class="lg"><i style="background:#334155"></i>协作人·已对接</span>'
       + '<span class="lg"><i style="background:#b6c2d4"></i>协作人</span>'
       + '<span class="lg"><i style="background:transparent;box-shadow:0 0 0 1.5px var(--green)"></i>近期触达</span>';
@@ -141,7 +141,7 @@
       if (names.length) S.demoLearn(names);
     }
     root.innerHTML = railLeft(v) + '<div id="relMount" style="min-width:0;min-height:0;display:flex"></div>' + railRight(v);
-    const sub = v.stats.cust + ' 家客户 · 管线 ' + fmtWan(v.stats.pipelineWan) + ' · 客户销售 ' + v.stats.be + ' · 协作人 ' + v.stats.col + '（已对接 ' + v.stats.met + '）'
+    const sub = v.stats.cust + ' 家客户 · 项目额 ' + fmtWan(v.stats.pipelineWan) + ' · 负责人 ' + v.stats.be + ' · 协作人 ' + v.stats.col + '（已对接 ' + v.stats.met + '）'
       + (v.stats.unresolved ? ' · 待确认 ' + v.stats.unresolved : '');
     const filters = [{ id: 'cust', label: '客户', count: v.stats.cust, enabled: true, match: n => n.kind === 'cust' || n.kind === 'be' }]
       .concat(v.roleChips.map(c => ({
@@ -153,7 +153,7 @@
       ringFrac: RING_FRAC, linkLen: LINK_LEN,
       toolbar: '<span class="rt-title">关系全景<span class="ti" tabindex="0" aria-label="关系全景口径" data-tip-html="#tip-rel-lead"></span></span>'
         + '<span class="rt-sub">' + esc(sub) + '</span>'
-        + '<div id="tip-rel-lead" hidden>「我」居中：内环为<b>协作人</b>（钉钉 AI 表格协作关系表，只连我、不与客户连线），中环为<b>客户销售</b>，外环为<b>客户</b>——点大小按管线金额、颜色按推进阶段、绿圈为台账近期有触达。悬停看关系卡与关联高亮，客户节点点击打开画像抽屉；节点可拖拽，松手自动回稳。全量关系探索（含钉钉群/微信群层）在<b>本体管理 → 关系图谱</b>。<br>口径：客户以 ECID 归一；台账触达按「人工别名 → 画像/客户池精确对齐 → 名称唯一推断」连回，多候选或无候选标<b>待确认</b>、不上星图，在 data/entity_alias.js 登记即确认。</div>',
+        + '<div id="tip-rel-lead" hidden>「我」居中：内环为<b>协作人</b>（钉钉 AI 表格协作关系表，只连我、不与客户连线），中环为<b>负责人</b>，外环为<b>客户</b>——点大小按项目金额、颜色按推进阶段、绿圈为近期有触达。悬停看关系卡与关联高亮，客户节点点击打开画像抽屉；节点可拖拽，松手自动回稳。全量关系探索（含钉钉群/微信群层）在<b>本体管理 → 关系图谱</b>。<br>口径：客户以 ECID 归一；触达按「人工别名 → 画像/客户池精确对齐 → 名称唯一推断」连回，多候选或无候选标<b>待确认</b>、不上星图，在 data/entity_alias.js 登记即确认。</div>',
       tipHtml: tipHtml,
       onNodeClick: function (n) {
         if (n.kind === 'cust' && n.drawerKey && S.openCust) S.openCust(n.drawerKey);

@@ -2,7 +2,7 @@
  *
  * 五个库同在 cases.html：#/hub 统一库（默认落地，assets/components/hub-view.js 编排四库快照）＋本页脚本是
  * 切换壳（面板显隐 / 标题 / 价值头 / 深链判库 / 新鲜度合成）＋解决方案案例库视图，另有三个视图模块——
- * industry-view.js（AI×工业软件）、qwc-view.js（千问办公）与 intel-view.js（内部案例索引）。
+ * industry-view.js（行业专题）、qwc-view.js（千问办公）与 intel-view.js（内部案例索引）。
  * 切库只改 hash（#/hub · #/cases · #/industry · #/qwc · #/intel），不重载页面，各库筛选态与页签原地保留；
  * 库切换条是 core.js 渲染的 .modtabs.sub，选中态由 core 跟 hash 同步。
  *
@@ -350,7 +350,7 @@
       const canOpen = known && S.atom.enabled('cust-profile');
       B.push('<div class="cd-sec"><h4>客户</h4></div><div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">'
         + S.atom.custChip(c.cust, { openable: known, naTitle: '不在客户池，无画像' })
-        + (canOpen ? '<span class="dim" style="font-size:var(--fs-sub)">点击查看鲲鹏 + 企典画像</span>'
+        + (canOpen ? '<span class="dim" style="font-size:var(--fs-sub)">点击查看客户画像</span>'
           : '<span class="dim" style="font-size:var(--fs-sub)">' + (known ? '客户画像能力已关闭' : '不在客户池，无画像') + '</span>') + '</div>');
     }
     document.getElementById('cd-body').innerHTML = B.join('');
@@ -438,7 +438,7 @@
     });
   }
 
-  /* ---------------- 五库切换壳（统一库 / 案例库 / AI×工业软件 / 千问办公 / 内部案例索引） ---------------- */
+  /* ---------------- 五库切换壳（统一库 / 案例库 / 行业专题 / 千问办公 / 内部案例索引） ---------------- */
   const SRC_LIBS = ['cases', 'industry', 'qwc', 'intel'];
   const LIBS = ['hub'].concat(SRC_LIBS); /* hub（统一库）排最前：cases.html 默认落地 */
   const VIEWS = {};
@@ -476,7 +476,7 @@
     /* 构建历程只属于案例库面板：body 标记跟着库走，别把别的库页头一起藏了 */
     if (id === 'cases') { if (TABS) document.body.dataset.cstab = TABS.active; }
     else delete document.body.dataset.cstab;
-    if (S.sceneSet) S.sceneSet(id); /* 价值头换成当前库的经营口径 */
+    if (S.sceneSet) S.sceneSet(id); /* 价值头换成当前库的通用口径 */
     const v = VIEWS[id];
     if (v && v.retitle) v.retitle();
     else { TITLE = '案例库'; DOCTITLE = '案例库'; sayTitle(); }
