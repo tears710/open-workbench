@@ -3299,7 +3299,9 @@ function cleanupPid() {
   if (WAKE_PROXIES) { try { WAKE_PROXIES.close(); } catch (e) { /* 已闭 */ } }
 }
 /* SIGTERM 是 launchd 停桥走的路径，必须与 SIGINT 同样停全所有常驻 worker（含微信同步与过期监督器） */
-const stopAll = () => { evhost.stop(); consumer.stop(); twinFeed.stop(); todayScan.stop(); taskAi.stop(); dttask.stop(); wlive.stop(); wxSync.stop(); staleSup.stop(); replyW.stop(); triageW.stop(); crsW.stop(); jobsW.stop(); watchdogW.stop(); petSvc.stop(); wakerAutoSvc.stop(); wechatSvc.close(); wakerSvc.close(); if (LOGAUDIT) LOGAUDIT.stop(); try { packsHost.disposeAll(); } catch (e) { /* 包已摘表 */ } };
+/* 包注销可能因单包 dispose 抛错中断退出流程，统一收口在 helper 里（stopAll 保持无嵌套花括号） */
+const disposePacks = () => { try { packsHost.disposeAll(); } catch (e) { /* 包已摘表 */ } };
+const stopAll = () => { evhost.stop(); consumer.stop(); twinFeed.stop(); todayScan.stop(); taskAi.stop(); dttask.stop(); wlive.stop(); wxSync.stop(); staleSup.stop(); replyW.stop(); triageW.stop(); crsW.stop(); jobsW.stop(); watchdogW.stop(); petSvc.stop(); wakerAutoSvc.stop(); wechatSvc.close(); wakerSvc.close(); if (LOGAUDIT) LOGAUDIT.stop(); disposePacks(); };
 process.on('SIGINT', () => { stopAll(); cleanupPid(); process.exit(0); });
 process.on('SIGTERM', () => { stopAll(); cleanupPid(); process.exit(0); });
 process.on('exit', () => { stopAll(); cleanupPid(); });
