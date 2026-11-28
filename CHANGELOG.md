@@ -3,7 +3,7 @@
 记录 Open Workbench 的版本变更。新条目由 `npm run release:prepare -- <patch|minor|major|x.y.z>` 生成，
 每版固定三段：发布概览 / 用户可见更新 / 开发者与治理更新；发布正文由 `npm run release:notes` 从本文件抽取。
 
-## [Unreleased]
+## [0.1.0] - 2026-11-28
 
 ### 发布概览
 

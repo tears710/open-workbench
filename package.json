@@ -1,6 +1,6 @@
 {
   "name": "open-workbench",
-  "version": "2.0.0",
+  "version": "0.1.0",
   "description": "Open Workbench · 纯静态多页快照站（零依赖，file:// 双击直开，npm run refresh 刷新数据）",
   "private": true,
   "bin": {
