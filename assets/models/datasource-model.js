@@ -149,34 +149,52 @@
    * tools/fetch/gen_sysstatus.py），此处只登记「检测什么、怎么判、坏了怎么修」，不含任何凭据。
    * 未装 / 未配置即整项隐藏（不渲染灰色行）——与 caps「未配置即隐藏」同口径。 */
 
+  /* CLI 用途分组（健康页「接入管理」按此顺序呈现，分组全选/清空按组生效）。
+   * 未登记 cat 的项归「其他」，新增 CLI 只需补 cat 与 caps，页面无需再改分组逻辑。 */
+  const CLI_CATS = [
+    { id: 'aliyun', t: '阿里云' },
+    { id: 'dingtalk', t: '钉钉' },
+    { id: 'dev', t: '代码平台' },
+    { id: 'ai', t: 'AI 网关' },
+    { id: 'other', t: '其他' }
+  ];
+
   /* CLI 登录态：bin 走 config.json bins.* 解析；kind=exec 跑子命令解析输出，kind=http 带 Bearer 打只读接口。
    * ok = JSON 点路径须为真值；pick = 展示用非敏感字段 [点路径, 标签]；expires = 到期时间点路径；
-   * match = 文本输出的取值正则（源串，捕获组 1 为数值）；cred = 凭据门（缺失即隐藏，值永不入快照）。 */
+   * match = 文本输出的取值正则（源串，捕获组 1 为数值）；cred = 凭据门（缺失即隐藏，值永不入快照）。
+   * cat = CLI_CATS 用途分组；caps = 可提供的数据能力短标签；fixHref = 登录 / 修复的目标页面。 */
   const CLI_CHECKS = [
     { k: 'a1', name: 'a1（Aone / 内网研发）', ico: '🅰', bin: 'a1', cap: 'aone',
+      cat: 'dev', caps: ['代码库', '代码评审'], fixHref: 'datasource.html',
       kind: 'exec', cmd: ['auth', 'whoami', '-f', 'json'], out: 'json', ok: 'account',
       pick: [['account', '账号'], ['nickname', '花名'], ['source', '登录源']],
       fix: 'a1 auth login（NCS 内网登录态，免令牌）', fixCmd: 'a1 auth login' },
     { k: 'aliyun', name: 'aliyun CLI（阿里云 OpenAPI）', ico: '☁️', bin: 'aliyun',
+      cat: 'aliyun', caps: ['OpenAPI 只读调用'], fixHref: 'datasource.html',
       kind: 'exec', cmd: ['sts', 'GetCallerIdentity'], out: 'json', ok: 'Arn',
       pick: [['Arn', '身份'], ['IdentityType', '类型']],
       fix: 'aliyun configure（AK / profile 与默认 region）', fixCmd: 'aliyun configure list' },
     { k: 'ossutil', name: 'ossutil（OSS）', ico: '🪣', bin: 'ossutil',
+      cat: 'aliyun', caps: ['OSS 对象存储'], fixHref: 'datasource.html',
       kind: 'exec', cmd: ['ls'], out: 'text', match: ['Bucket Number is:\\s*(\\d+)', 'Bucket', ' 个'],
       fix: 'ossutil config（写 ~/.ossutilconfig，脚本不读 AK）', fixCmd: 'ossutil config' },
     { k: 'dws', name: '钉钉 DWS', ico: '💬', bin: 'dws', cap: 'dingtalk',
+      cat: 'dingtalk', caps: ['日程', '待办', '群消息', 'AI 表格'], fixHref: 'dingtalk.html',
       /* 到期看 refresh token（30 天）而非 access token（约 2h，CLI 用 refresh 自动续）——
        * 拿 access token 当到期会把「还能取数」误报成过期 */
       kind: 'exec', cmd: ['auth', 'status'], out: 'json', ok: 'authenticated', expires: 'refresh_expires_at',
       pick: [['corp_name', '组织'], ['user_name', '账号']],
       fix: 'dws auth login 完成钉钉授权', fixCmd: 'dws auth login' },
     { k: 'qodercli', name: 'QoderCLI（本机 AI 通道）', ico: '🧩', bin: 'qodercli',
+      cat: 'ai', caps: ['AI 通道'], fixHref: 'settings.html',
       kind: 'exec', cmd: ['--version'], out: 'text', match: ['(\\d+\\.\\d+\\.\\d+)', '版本', ''],
       fix: '随 Qoder 应用安装/更新（~/.qoder/bin/qodercli 下取版本号最新）', fixCmd: 'qodercli --version' },
     { k: 'bl', name: '百炼 CLI（bl）', ico: '🧠', bin: 'bl',
+      cat: 'ai', caps: ['百炼 CLI'], fixHref: 'settings.html',
       kind: 'exec', cmd: ['--version'], out: 'text', match: ['(\\d+\\.\\d+\\.\\d+)', '版本', ''],
       fix: 'npm i -g bailian-cli（待回复判定层 decision-model-preview）', fixCmd: 'npm i -g bailian-cli' },
     { k: 'dashscope', name: '百炼 DashScope', ico: '📊', bin: 'dashscope', cred: 'llm-api-key',
+      cat: 'ai', caps: ['模型 API'], fixHref: 'settings.html',
       kind: 'http', url: 'https://dashscope.aliyuncs.com/compatible-mode/v1/models', auth: 'cred',
       fix: 'credctl set llm-api-key，或 export DASHSCOPE_API_KEY / OW_LLM_API_KEY',
       fixCmd: 'node tools/credctl.js set llm-api-key' }
@@ -184,14 +202,15 @@
 
   /* CLI 市场：CLI_CHECKS 之外、本机可能装了的数据 / 研发 CLI 候选（无登录态规格，只探存在与版本）。
    * 由 scripts/lib/scan.js 自动扫描：发现即列入「接入管理」（默认关闭、默认隐藏），
-   * 显式开启后才进 CLI 表。ver 为版本探测参数（缺省 --version）。 */
+   * 显式开启后才进 CLI 表。ver 为版本探测参数（缺省 --version）。
+   * caps 为空串数组＝工作台暂无数据适配：页面标「暂不支持接入」，只做存在与版本监控。 */
   const CLI_MARKET = [
-    { k: 's', name: 's（Serverless Devs）', ico: '🚀', bin: 's', ver: ['-v'] },
-    { k: 'kubectl', name: 'kubectl（K8s）', ico: '☸️', bin: 'kubectl', ver: ['version', '--client'] },
-    { k: 'helm', name: 'helm（K8s 包管理）', ico: '⛵', bin: 'helm' },
-    { k: 'terraform', name: 'Terraform（IaC）', ico: '🏗️', bin: 'terraform' },
-    { k: 'gh', name: 'GitHub CLI', ico: '🐙', bin: 'gh' },
-    { k: 'git', name: 'git', ico: '🌱', bin: 'git' }
+    { k: 's', name: 's（Serverless Devs）', ico: '🚀', bin: 's', ver: ['-v'], cat: 'aliyun', caps: [] },
+    { k: 'kubectl', name: 'kubectl（K8s）', ico: '☸️', bin: 'kubectl', ver: ['version', '--client'], cat: 'other', caps: [] },
+    { k: 'helm', name: 'helm（K8s 包管理）', ico: '⛵', bin: 'helm', cat: 'other', caps: [] },
+    { k: 'terraform', name: 'Terraform（IaC）', ico: '🏗️', bin: 'terraform', cat: 'other', caps: [] },
+    { k: 'gh', name: 'GitHub CLI', ico: '🐙', bin: 'gh', cat: 'dev', caps: [] },
+    { k: 'git', name: 'git', ico: '🌱', bin: 'git', cat: 'dev', caps: [] }
   ];
 
   /* Agent 应用：本机编码 / 协同智能体注册表（含市面主流）。bins 为命令名候选（沿 PATH ＋ 工作台补充目录解析），
@@ -799,6 +818,7 @@
   function capOf(id) { return caps.filter(function (c) { return c.id === id; })[0] || null; }
   function cliCheck(k) { return CLI_CHECKS.filter(function (c) { return c.k === k; })[0] || null; }
   function cliMarket() { return CLI_MARKET; }
+  function cliCats() { return CLI_CATS; }
   function agentApps() { return AGENT_APPS; }
   /* CLI 扫描全集 = 已接入检测规格 ＋ 市场候选（键不重复；重复时检测规格优先） */
   function cliScanSet() {
@@ -838,6 +858,7 @@
     healthGroups: healthGroups,
     cliChecks: cliChecks,
     cliMarket: cliMarket,
+    cliCats: cliCats,
     agentApps: agentApps,
     cliScanSet: cliScanSet,
     mcpSources: mcpSources,
