@@ -39,7 +39,7 @@ function fakeClient(over) {
         'SCOPE: agent (agent-1)',
         'LABEL: Agent Memory',
         'VIEW: index',
-        'ROOT: /Users/someone/.qoderwake/data/workers/agent-1',
+        'ROOT: /home/waker/.qoderwake/data/workers/agent-1',
         '',
         '## INDEX',
         '',
@@ -105,7 +105,7 @@ test('overview：空通道/空群给明确提示，不含简介正文', async fu
   assert.ok(v.notes.indexOf('QoderWake 里还没接入 IM 通道') > -1);
   assert.ok(v.notes.indexOf('还没有群，仅观测本机 Waker 会话') > -1);
   assert.strictEqual(JSON.stringify(v).indexOf('不应出现在观测摘要里的简介'), -1);
-  assert.strictEqual(JSON.stringify(v).indexOf('/Users/someone'), -1);
+  assert.strictEqual(JSON.stringify(v).indexOf('/home/waker'), -1);
   assert.strictEqual(JSON.stringify(v).indexOf('客户陈总偏好邮件'), -1);
   assert.strictEqual(v.memory.lifecycle.expired, 1);
   assert.strictEqual(v.skills.mutable, 1);

@@ -10,8 +10,8 @@
     "node": ">=22.5.0"
   },
   "scripts": {
-    "test": "node --test test/",
-    "test:coverage": "node --test --experimental-test-coverage --test-coverage-lines=70 test/",
+    "test": "node --test \"test/**/*.test.js\"",
+    "test:coverage": "node --test --experimental-test-coverage --test-coverage-lines=70 \"test/**/*.test.js\"",
     "validate:data": "node scripts/validate-data.js",
     "refresh": "node scripts/refresh.js",
     "refresh:dingtalk:import": "node tools/fetch/import_dingtalk_snapshot.js",
