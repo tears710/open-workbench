@@ -36,7 +36,8 @@ function domainsForUrl(url) {
   const out = [host];
   if (labels.length >= 3) {
     const last2 = labels.slice(-2).join('.');
-    out.push(SECOND_LEVEL.includes(last2) && labels.length >= 4 ? labels.slice(-3).join('.') : last2);
+    const reg = SECOND_LEVEL.includes(last2) ? labels.slice(-3).join('.') : last2;
+    if (reg !== host) out.push(reg);
   }
   return Array.from(new Set(out));
 }

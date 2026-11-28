@@ -80,6 +80,12 @@ test('空 config.json 的默认值与迁移：provider generic、cookieDomains �
   const c3 = config.load();
   assert.deepEqual(c3.login.domains, ['sso.corp.com.cn', 'corp.com.cn']);
   assert.equal(c3.login.domains.includes('com.cn'), false);
+
+  /* 3 段公共后缀主机：注册域即 host 本身，不得再追加公共后缀 */
+  fs.writeFileSync(path.join(home, 'config.json'), JSON.stringify({ login: { oaUrl: 'https://example.com.cn/x' } }));
+  const c4 = config.load();
+  assert.deepEqual(c4.login.domains, ['example.com.cn']);
+  assert.equal(c4.login.domains.includes('com.cn'), false);
 });
 
 test('环境矩阵：核心默认空，配置清洗白名单，站点快照带出 envSections', (t) => {

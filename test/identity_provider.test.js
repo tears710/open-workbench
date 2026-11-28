@@ -60,6 +60,20 @@ test('config 读时迁移：com.cn 等多级公共后缀只推导到注册域', 
   assert.equal(c.login.domains.includes('cn'), false);
 });
 
+test('config 读时迁移：3 段 com.cn 主机只保留自身，不产出公共后缀', (t) => {
+  const home = tmpHome(t);
+  fs.writeFileSync(path.join(home, 'config.json'), JSON.stringify({ login: { oaUrl: 'https://example.com.cn/x' } }));
+  const c = config.load();
+  assert.deepEqual(c.login.domains, ['example.com.cn']);
+  assert.equal(c.login.domains.includes('com.cn'), false);
+});
+
+test('domainsForUrl：3 段公共后缀主机不追加后缀本身', () => {
+  assert.deepEqual(identity.domainsForUrl('https://example.com.cn/x'), ['example.com.cn']);
+  assert.deepEqual(identity.domainsForUrl('https://weibo.com.cn/z'), ['weibo.com.cn']);
+  assert.deepEqual(identity.domainsForUrl('https://sso.corp.com.cn/login'), ['sso.corp.com.cn', 'corp.com.cn']);
+});
+
 test('resolve：通用 SSO 不再回落阿里地址与头像', () => {
   const r = identity.resolve({ provider: 'generic', oaUrl: 'https://sso.corp.example.com/login' });
   assert.equal(r.provider, 'generic');
