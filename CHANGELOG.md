@@ -3,6 +3,26 @@
 记录 Open Workbench 的版本变更。新条目由 `npm run release:prepare -- <patch|minor|major|x.y.z>` 生成，
 每版固定三段：发布概览 / 用户可见更新 / 开发者与治理更新；发布正文由 `npm run release:notes` 从本文件抽取。
 
+## [Unreleased]
+
+### 发布概览
+
+- 修复双主题叠加：把 `app.css` 末尾未加作用域的深色层迁入 `assets/css/theme-dark.css`，每条规则收敛到 `html[data-theme="dark"]`；浅色恢复为唯一默认主题。
+
+### 用户可见更新
+
+- 修复浅色主题下白字白底 / 浅底深块（侧栏标题、页签选中态、分段控件、价值头、表格首列等）：深色规则不再泄漏到浅色页面。
+- 设置页新增「外观」：自动（跟随系统）/ 浅色 / 深色三态即时切换，偏好只存本机（`sa.theme`），默认浅色；`file://` 直开可用，本地存储不可用时仅当前页生效。
+- 演示模式强制深色，退出后恢复用户上次选择；`?demo=1` 首屏即深色。
+- 场景价值头改为可开关的原子能力（设置页「能力与页面」），默认关闭，开启后全站 12 页出现；旧快照也不显示。
+- 全站字体统一 sans，取消价值头宋体标题。
+
+### 开发者与治理更新
+
+- 新增 `assets/css/theme-dark.css`（唯一深色层）与 `assets/components/theme-boot.js`（head 内同步，避免闪屏）；`core.js` 导出 `SA.theme` 薄封装，`renderSceneValue()` 增加原子闸门，`demo-mode.js` 进入/退出同步主题。
+- `scripts/lib/caps.js` 支持原子 `defaultMode:'off'`；新增 `test/theme.test.js`，`test/atoms.test.js` 补默认关闭断言。
+- 与双浮层导航（60660）对齐：`glass.css` 只保留浅色玻璃与 rail/panel 布局，`theme-dark.css` 仅换材质与色彩、不再携带旧栅格侧栏规则；浅色下 rail 补回 `--gl-*` 定位令牌。
+
 ## [0.1.0] - 2026-11-28
 
 ### 发布概览

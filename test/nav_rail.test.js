@@ -1,7 +1,7 @@
 'use strict';
 
 /* 双浮层导航契约（工单 60660）：
- * - app.css 只保留浅色底，暗色「深空极光」块必须放在 glass.css 末尾才不会被后加载的浅色令牌覆盖；
+ * - app.css 只保留结构，浅色玻璃在 glass.css（默认主题），暗色「深空极光」统一收敛到 theme-dark.css；
  * - 主区单列、正文左补偿 = rail + 16px，不再有 248px 栅格与 smin +184px 补偿；
  * - rail 56px / 面板 220px，面板挂 body（避开 .side 的 backdrop-filter 包含块）；
  * - 交互时序与账号菜单一致（120ms 开 / 250ms 关），ARIA 菜单语义与键盘路径齐全；
@@ -22,14 +22,16 @@ function corePages() {
   return fs.readdirSync(path.join(root, 'pages')).filter(f => f.endsWith('.html')).map(f => 'pages/' + f).sort();
 }
 
-test('主题层：暗色块只在 glass.css 末尾，位于浅色令牌之后', () => {
+test('主题层：glass.css 只保留浅色，暗色统一收敛到 theme-dark.css', () => {
   assert.ok(!appCss.includes('color-scheme:dark'), 'app.css 不应再持有暗色令牌');
   assert.ok(!appCss.includes('深空极光'), '深空极光整段应从 app.css 移出');
-  const light = glassCss.indexOf('color-scheme:light');
-  const dark = glassCss.indexOf('color-scheme:dark');
-  assert.ok(light >= 0 && dark > light, 'glass.css 应先浅色令牌、后暗色令牌');
-  assert.ok(glassCss.indexOf('--gl-tint:') > dark, '暗色玻璃变量应在暗色块内定义');
-  assert.ok(glassCss.indexOf('深空极光') > light, '暗色主题块应位于文件后段');
+  assert.ok(glassCss.includes('color-scheme:light'), 'glass.css 应先浅色令牌');
+  assert.ok(!glassCss.includes('color-scheme:dark'), 'glass.css 不应再持有暗色令牌（已迁 theme-dark.css）');
+  assert.ok(!glassCss.includes('深空极光'), '深空极光整段应从 glass.css 移出');
+  const darkCss = read('assets/css/theme-dark.css');
+  assert.ok(darkCss.includes('color-scheme:dark'), 'theme-dark.css 承载暗色令牌');
+  assert.ok(darkCss.includes('--gl-tint:'), '暗色玻璃变量在 theme-dark.css 内定义');
+  assert.ok(darkCss.includes('深空极光'), '暗色主题块位于 theme-dark.css');
 });
 
 test('布局：单列主区 + 56px rail + 220px 悬浮面板，无 248px 栅格与 +184px 补偿', () => {

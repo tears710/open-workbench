@@ -1,6 +1,6 @@
 /* ============================================================
  * 系统设置 settings.html
- * 分区：能力与页面（插件中心＋能力开关，唯一开关家）/ 插件市场（外置包安装·升级·启停·卸载）/ 本地桥 /
+ * 分区：能力与页面（插件中心＋能力开关，唯一开关家）/ 插件市场（外置包安装·升级·启停·卸载）/ 外观（浅色·深色·自动）/ 本地桥 /
  *       可执行文件与路径 / 浏览器 / 数据刷新 / 本地工作 LIVE / AI 提示词 / 待回复与上下文 / 知识库接入 /
  *       用户空间 / 安全 / 公众号与品牌 / 系统工具 / 问题反馈 / 版本与升级 / 关于
  * 数据：本地桥 GET|PUT /config · GET|POST /plugins* · GET /users · DELETE /users/:empId · GET /health · GET|PUT /wechat-qr
@@ -20,6 +20,7 @@
   const SECS = [
     { id: 'caps', t: '能力与页面' },
     { id: 'market', t: '插件市场' },
+    { id: 'appearance', t: '外观' },
     { id: 'skillmcp', t: '技能与 MCP' },
     { id: 'bridge', t: '本地桥' },
     { id: 'bins', t: '可执行文件与路径' },
@@ -840,6 +841,28 @@
       + '</div>' + msgHtml('update') + '</div>';
   }
 
+  /* 外观：三态主题开关。偏好只存本机 localStorage('sa.theme')，不进仓库数据；
+   * 演示模式强制深色，期间禁用切换（退出后恢复用户选择）。离线分支也渲染本卡。 */
+  function appearanceSec() {
+    const mode = S.theme ? S.theme.get() : 'light';
+    const demo = document.documentElement.classList.contains('demo');
+    const MODE_T = { auto: '自动', light: '浅色', dark: '深色' };
+    const btn = function (v, d) {
+      return '<button type="button"' + (mode === v ? ' class="on"' : '') + ' data-theme-mode="' + v + '"'
+        + (demo ? ' disabled' : '') + ' aria-pressed="' + (mode === v) + '" title="' + esc(d) + '">' + MODE_T[v] + '</button>';
+    };
+    return '<div class="card pad st-sec" id="appearance"><h3>外观</h3><div class="sub">主题偏好只存本机浏览器（sa.theme），不写入仓库数据；默认浅色。</div>'
+      + '<div class="st-row"><b>主题</b><div><div class="seg" role="group" aria-label="主题模式">'
+      + btn('auto', '自动：跟随系统的深色 / 浅色设置')
+      + btn('light', '浅色：始终使用浅色主题')
+      + btn('dark', '深色：始终使用深色主题')
+      + '</div><div class="rs" style="margin-top:6px">自动＝跟随系统；默认浅色。file:// 直开或浏览器禁用本地存储时，主题仅当前页生效。</div>'
+      + (demo ? '<div class="rs" style="margin-top:4px">演示模式强制深色，退出后恢复你的选择。</div>' : '')
+      + '</div><span></span></div>'
+      + msgHtml('appearance')
+      + '</div>';
+  }
+
   function aboutSec() {
     const c = ST.cfg || {};
     const row = function (k, v) { return '<div class="st-row"><b>' + k + '</b><div>' + v + '</div><span></span></div>'; };
@@ -858,12 +881,13 @@
   let TABS = null;
   function render() {
     let body;
-    if (!ST.on) body = offlineHtml() + bridgeSec() + aboutSec();
+    if (!ST.on) body = offlineHtml() + appearanceSec() + bridgeSec() + aboutSec();
     else if (!ST.cfg) body = '<div class="card pad">读取配置失败。' + msgHtml('load') + '</div>';
     else {
       const secHtml = {
         caps: pluginsSec(),
         market: marketSec(),
+        appearance: appearanceSec(),
         skillmcp: skillMcpSec(),
         bridge: bridgeSec(), bins: binsSec(), browser: browserSec(),
         refresh: refreshSec(), wlive: wliveSec(), prompts: promptsSec(),
@@ -1239,6 +1263,16 @@
     const t = e.target.closest('button,a');
     if (!t) return;
     if (t.dataset.a === 'reping') { load(); return; }
+    if (t.dataset.themeMode) {
+      /* 立即生效的前端偏好：落盘失败（隐私模式 / file:// 受限）仍对当前页生效 */
+      const v = t.dataset.themeMode;
+      const ok = S.theme ? S.theme.set(v) : false;
+      ST.msg.appearance = ok
+        ? { ok: true, t: '已切换到「' + ({ auto: '自动', light: '浅色', dark: '深色' }[v] || v) + '」' }
+        : { ok: false, t: '浏览器禁用了本地存储，主题仅本页生效' };
+      render();
+      return;
+    }
     if (t.dataset.a === 'wlive-pick') { pickWliveDir(); return; }
     if (t.dataset.brandUpload != null) {
       const f = root.querySelector('[data-brand-file]');

@@ -276,16 +276,3 @@ body[data-page="ask"] #askRoot{flex:1;min-height:0;display:flex}
 /* ---------- 小橙画像头像（AI 生成真人风数字人） ---------- */
 .ask-av.pav{padding:0;overflow:hidden;background:#efe4d8}
 .ask-av.pav img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 30%}
-
-/* ========== 液态玻璃 · 深空极光补丁（与 app.css 主题同源） ========== */
-.ask-shell[data-profile="pet"] .ask-head{background:linear-gradient(120deg,rgba(255,143,79,.12),rgba(255,255,255,.02) 60%),var(--panel)}
-.ask-att.error,.ask-mic.rec{border-color:rgba(255,120,150,.40);background:rgba(255,90,120,.12);color:#ffb3c2}
-.ask-rec .ask-ib{color:#ffd7e0;border-color:rgba(255,120,150,.45)}
-.ask-note{color:#9cc2ff}
-.ask-note.warn{background:rgba(255,196,107,.10);color:#ffd494;border-color:rgba(255,196,107,.28)}
-.ask-draft-err,.ask-att em.bad,.ask-att-x:hover,.ask-rr.fail .rr-i::before,.ask-rr.abort .rr-i::before{color:#ff9fb4}
-.ask-send.stop{background:#e5484d;border-color:#e5484d}
-.ask-offline{background:rgba(255,196,107,.10);border-color:rgba(255,196,107,.30);color:#ffd494}
-.ask-offline code{background:rgba(255,255,255,.07);color:#ffe0b3}
-.ask-vtog.on,.ask-vcog.on{border-color:rgba(255,143,79,.42)}
-.ask-av.pav{background:#1a2138}

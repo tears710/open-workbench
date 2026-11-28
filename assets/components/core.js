@@ -316,6 +316,9 @@
   let svEl = null, svId = '';
   /* 价值头按场景 id 渲染：合并页（案例库三库同页）切库时用 sceneSet 换成该库的价值口径 */
   function renderSceneValue(id) {
+    /* 原子闸门：scene-value 未登记（旧快照）或已关闭时整段不渲染 */
+    const st = atomState('scene-value');
+    if (!st || st.enabled === false) return;
     const sv = SCENE_VALUE[id];
     const host = document.querySelector('.wrap');
     if (!sv || !host) return;
@@ -758,6 +761,9 @@
    * 关闭的原子由组件层降级为只读文本或空串，页面给出说明，绝不抛错。 */
   function atomState(id) { return (CAPS && CAPS.atoms && CAPS.atoms[id]) || null; }
   function atomEnabled(id) { const a = atomState(id); return !a || a.enabled !== false; }
+  /* 主题薄封装：解析逻辑只在 theme-boot.js（head 内同步），这里只转发 */
+  function themeGet() { const T = window.OW_THEME; return T ? T.mode() : 'light'; }
+  function themeSet(m) { const T = window.OW_THEME; return T ? T.setMode(m) : false; }
   function capName(id) { const c = MODEL.capOf(id); return c ? c.t : id; }
   /* 健康键 k 的关联能力集合（由引用它的取数源反推） */
   function hkCaps(k) {
@@ -2612,6 +2618,7 @@
     esc: esc, safeUrl: safeUrl, wan: wan, fmtPct: fmtPct, stColor: stColor, stText: stText, stTag: stTag,
     cap: capOk, capState: capState, pageVisible: pageVisible, capName: capName, pluginState: pluginState,
     atomState: atomState, atomEnabled: atomEnabled,
+    theme: { get: themeGet, set: themeSet },
     capMissing: function (id) { const c = CAPS && CAPS.caps && CAPS.caps[id]; return (c && c.missing) || []; },
     hkVisible: hkVisible, groupCapOk: groupCapOk,
     healthCls: healthCls, healthLabel: healthLabel, healthState: healthState, relAge: relAge,

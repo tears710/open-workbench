@@ -212,7 +212,3 @@ html.demo .qdc-cover,html.demo .qdc-pcover{height:64px;background:var(--line-2)}
   .qdc-dbody{grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}
   .qdc-segwrap{margin-left:0}
 }
-
-/* ========== 液态玻璃 · 深空极光补丁（与 app.css 主题同源） ========== */
-.qwc-fs-media iframe{background:#0b1220}
-.qdc-plink{color:#93b8ff}

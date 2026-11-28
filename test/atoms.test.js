@@ -31,7 +31,9 @@ test('原子注册表：id 唯一、影响页面真实存在、依赖能力真�
     assert.ok(Array.isArray(a.pages) && a.pages.length, a.id + '：未声明影响页面');
     for (const p of a.pages) assert.ok(pages.has(p), a.id + ' 引用了不存在的页面 ' + p);
     for (const d of a.deps || []) assert.ok(capIds.has(d), a.id + ' 依赖了不存在的能力 ' + d);
+    if (a.defaultMode != null) assert.equal(a.defaultMode, 'off', a.id + '：defaultMode 目前只支持 off');
   }
+  assert.equal(MODEL.atomOf('scene-value').defaultMode, 'off', '场景价值头必须声明默认关闭');
 });
 
 test('custChip 模型：可点 / 不可点 / 被关闭三种归一化', () => {
@@ -102,6 +104,11 @@ test('atomsVisible：auto 跟随依赖，on 强制，off 关闭', () => {
   const on = caps.atomsVisible({ cases: { state: 'unconfigured' } }, { atoms: { 'case-card': 'on' } });
   assert.equal(on['case-card'].enabled, true, '强制开启不看依赖');
   assert.equal(on['case-card'].depsOk, false, '依赖就绪度如实上报');
+
+  const defOff = caps.atomsVisible(results, { atoms: {} })['scene-value'];
+  assert.equal(defOff.enabled, false, 'defaultMode:off 的原子缺省关闭');
+  assert.equal(defOff.mode, 'off');
+  assert.equal(caps.atomsVisible(results, { atoms: { 'scene-value': 'auto' } })['scene-value'].enabled, false, '自动在 defaultMode:off 下等于关');
 });
 
 test('配置层：atoms 只收合法键与 auto/on/off，且整段替换', () => {

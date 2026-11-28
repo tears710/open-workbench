@@ -404,6 +404,10 @@
   }
   function demoApply(on) {
     document.documentElement.classList.toggle('demo', on);
+    /* 演示态强制深色 / 退出时按用户选择重算（theme-boot 依据 sa.demo 判定，这里只触发） */
+    const T = window.OW_THEME;
+    if (T) T.set(T.mode());
+    else document.documentElement.setAttribute('data-theme', on ? 'dark' : 'light');
     const btn = document.getElementById('demoBtn');
     if (btn) {
       btn.classList.toggle('on', on);
