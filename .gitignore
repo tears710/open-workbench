@@ -7,6 +7,8 @@ logs/
 
 # Backups & local artifacts
 .backup/
+# E2E / 测试证据（截图与 summary，含本机路径，不入库）
+/artifacts/
 
 # OS files
 .DS_Store
