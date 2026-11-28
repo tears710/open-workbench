@@ -3,7 +3,7 @@
  * Open Workbench · 数字分身本地库（node:sqlite，零依赖）
  *
  * 库文件在 OW_HOME（~/.open-workbench/twins.db），仓库外、0600，不进同步/上推链路。
- * 表与 docs/twin-management-requirements.md §8.3 对齐：
+ * 表与 docs/business/twin-management-requirements.md §8.3 对齐：
  *   twin / twin_version / context_pack / context_item / binding / binding_mount /
  *   mount_snapshot / session_map / qa / audit_event
  *

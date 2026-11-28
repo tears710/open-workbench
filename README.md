@@ -11,7 +11,7 @@
 导航与原子能力重构见 [信息架构重构](docs/ia-refactor.md)，实时化历史方案见
 [实时化改造历史方案](docs/archive/live-architecture-plan.md)。
 办公室 MacMini 主节点部署（联网组 + 完整桥 + 登录页/设备权限对外服务、两机快照互通）见
-[MacMini 部署手册](docs/macmini-deploy.md)。
+[MacMini 部署手册](docs/business/macmini-deploy.md)。
 
 ## 开源发行版
 
@@ -251,7 +251,7 @@ npm run refresh                  # 再拉真实数据
 
 钉钉办公的「当日会话台账 / 与我有关任务清单」同样落到钉钉 AI 表格：`tools/sync/aitable_dttask_sync.js` 以 `data/dingtalk-today.json` 数据产物（与页面同源同级，不新增暴露面）为输入，桥内每 10 分钟幂等上推变化行到「Open Workbench 数据」两张表（`OW_DTTASK=off` 关停；配置在本机 `tools/aitable_dttask.json`，未配置整块跳过）。行键为当日哈希键（`dtconv:<day>:<sha1 前 12 位>` / `dttask:<day>:<dtt-…>`，**无原始 CID、无消息 ID**），本地 `data/dttask.sync-state.json`（0600，不入 git）缓存键↔recordId 与行内容 Hash，diff 无变化则不调远端；写后回读校验收录 recordId。手动运行见上文 `dttask:plan` / `dttask:push`。
 
-历史工作以钉钉 AI 表格为权威源，`tools/sync/aitable_worklog_sync.js` 采用全表扫描 + 本地 Hash 增量处理；配置在本机 `tools/aitable_worklog.json`（不入库），实现细节见 [AI 表格增量同步方案](docs/aitable-worklog-sync-design.md)，全工作台演进见 [全量 AI 表格数据 Hub 方案](docs/aitable-data-hub-design.md)。`tools/inbox/worklog.md` 保留为 Qoder 历史上推源与未配置环境的回退源。`refresh` 的 worklog 组每轮先跑 `tools/fetch/worklog_collect.js` 增量采集本地任务——Qoder / QoderCN 桌面端（state.vscdb localHistory，人发起的交互会话）与 QoderWork / QwenWorkCN 千问办公（agents.db chats，chat_type='task'）按水位扫新、去不可见字符后落 `tools/inbox/worklog-inbox.json`，再由 push 按 `<实例>:<sessionId>` 源记录键幂等上推；新记录规则分类、置信度「待复核」，人工在表格修正并把环节来源改为「人工」后即永不被覆盖。生命周期配置见 `tools/lifecycle.json.example`，钉钉办公关注名单见 `tools/dingtalk_watch.json.example`（BTE 商务经理 / 扫描窗口 / 关键词）。运营群在 `ops.groups` 显式配置（`{ "group": "<钉钉群名>", "cust": "<客户短名>" }`）；AI 能力（OKR 建议 / 群运营概要）默认复用 **QoderCLI**（随 Qoder 安装，免 Key），无 QoderCLI 时才需要百炼 Key——优先读 `OW_LLM_API_KEY`，也可通过 stdin 写入加密凭据库：
+历史工作以钉钉 AI 表格为权威源，`tools/sync/aitable_worklog_sync.js` 采用全表扫描 + 本地 Hash 增量处理；配置在本机 `tools/aitable_worklog.json`（不入库），实现细节见 [AI 表格增量同步方案](docs/business/aitable-worklog-sync-design.md)，全工作台演进见 [全量 AI 表格数据 Hub 方案](docs/business/aitable-data-hub-design.md)。`tools/inbox/worklog.md` 保留为 Qoder 历史上推源与未配置环境的回退源。`refresh` 的 worklog 组每轮先跑 `tools/fetch/worklog_collect.js` 增量采集本地任务——Qoder / QoderCN 桌面端（state.vscdb localHistory，人发起的交互会话）与 QoderWork / QwenWorkCN 千问办公（agents.db chats，chat_type='task'）按水位扫新、去不可见字符后落 `tools/inbox/worklog-inbox.json`，再由 push 按 `<实例>:<sessionId>` 源记录键幂等上推；新记录规则分类、置信度「待复核」，人工在表格修正并把环节来源改为「人工」后即永不被覆盖。生命周期配置见 `tools/lifecycle.json.example`，钉钉办公关注名单见 `tools/dingtalk_watch.json.example`（BTE 商务经理 / 扫描窗口 / 关键词）。运营群在 `ops.groups` 显式配置（`{ "group": "<钉钉群名>", "cust": "<客户短名>" }`）；AI 能力（OKR 建议 / 群运营概要）默认复用 **QoderCLI**（随 Qoder 安装，免 Key），无 QoderCLI 时才需要百炼 Key——优先读 `OW_LLM_API_KEY`，也可通过 stdin 写入加密凭据库：
 
 ```bash
 printf '%s' '{"password":"YOUR_API_KEY"}' | node tools/credctl.js set llm-api-key
@@ -280,7 +280,7 @@ assets/components/core.js          数据加载降级 / 新鲜度徽章 / 导航
 assets/models/atoms-model.js      原子能力注册表与数据契约（客户 chip / 案例卡 / 消息条目 / 刷新组；浏览器挂 window.OW_ATOMS_MODEL，Node 可 require，浏览器与测试共用）
 assets/components/atoms.js        原子能力渲染层（SA.atom.*；能力关闭时降级为纯文本或空态）
 assets/models/workflow-model.js  SA 四阶段九环节标准模型（浏览器与 Node 共用）
-assets/models/datasource-model.js  数据源注册表：八类取数通道（含管理要点）/ 九刷新组 / 40 个源 / 环境入口目录 envSections（浏览器与 Node 共用）
+assets/models/datasource-model.js  数据源注册表：8 类取数通道（含管理要点）/ 24 个刷新组 / 56 个源 / 30 项能力 / 环境入口目录 envSections（浏览器与 Node 共用）
 assets/pages/*.js       各页渲染逻辑（纯函数，无 API 依赖）
 assets/components/qr-tree.js       微信公众号二维码树组件（右下角微信图标、悬停展开取景窗，core.js 全站统一注入、页面零 script 行；嵌入 ICQR Magic Tree 服务 tree.icqr.com，点击树就地摊平；读 data/wechat_qr.js，未配置则不渲染；链接经系统设置页或桥 /wechat-qr 维护）
 data/                   数据产物（gitignore；*.example 模板入库）
@@ -296,7 +296,8 @@ docs/branching.md       分支模型与命名规范（master / develop / release
 docs/ia-refactor.md     信息架构重构（历史设计稿）：7 产品域 / 系统 Tab 工作台 / 原子能力层（客户经营、复盘目标、数字员工页面已移除，数据侧能力保留）
 docs/plugins.md         外置插件包：清单契约 / 安装升级启停卸载 / 页面托管与护栏
 plugins/<id>/           外置插件包市场目录（plugin.json + pages/ + assets/）
-docs/archive/            一次性 spec 归档（历史方案快照，现状以 architecture.md 为准）
+docs/archive/            一次性 spec 归档（历史方案快照，现状以 architecture.md 为准；见 docs/archive/README.md）
+docs/business/           业务文档（非通用底座，随业务包维护；索引见 docs/business/README.md）
 ```
 
 ## 功能线收口规范（每条功能线合并前过一遍）

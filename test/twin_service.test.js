@@ -1,5 +1,5 @@
 'use strict';
-/* 数字分身 · 本地桥服务契约（docs/twin-management-requirements.md §8.4 接口、§6 主链路）
+/* 数字分身 · 本地桥服务契约（docs/business/twin-management-requirements.md §8.4 接口、§6 主链路）
  *
  * 覆盖：
  *   ① 五步向导落库 → 发布不可变版本 → 回滚指针

@@ -5,7 +5,7 @@
  *   node tools/sync/role.js --role macbook --peer-root "$(ssh macmini 'echo $HOME')/open-workbench"
  *   node tools/sync/role.js --role macmini --peer-host macbook.local --peer-root "$HOME/open-workbench"
  *
- * 归属原则（见 docs/macmini-deploy.md）：
+ * 归属原则（见 docs/business/macmini-deploy.md）：
  *   macbook  只跑本地文件相关组（微信 / 本体 / CRS / 案例 / 工业软件 / 千问案例 / 售前），其余联网组交给 MacMini；
  *   macmini  只跑办公网登录态相关组，本地文件组不跑（由 MacBook 推快照）。
  *   data（探针/健康）两机各自跑，主机的 data/health/sysstatus 永不跨机。

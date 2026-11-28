@@ -1,5 +1,5 @@
 'use strict';
-/* 数字分身 · 策略与本地库（docs/twin-management-requirements.md §9 硬规则、§8.3 数据模型）
+/* 数字分身 · 策略与本地库（docs/business/twin-management-requirements.md §9 硬规则、§8.3 数据模型）
  *
  * 锁定：
  *   ① 分级校验：声明敏感级不得超过能力上限；工具只认只读白名单
