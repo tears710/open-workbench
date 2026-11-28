@@ -93,12 +93,12 @@ npm run desktop:verify    # 复核产物 sha256 清单
 
 ## 装完先自检
 
-装完（或接手 clone 并 `npm run init` 之后），在仓库根目录依次跑这三行确认可用：
+装完（或接手 clone 并 `npm run init` 之后）先跑一次 `npm run serve:init` 生成登录口令，再在仓库根目录依次跑这三行确认可用（对外服务默认 8780，避开历史源头项目 sa-workbench 的 8765）：
 
 ```bash
 npm run doctor -- --json                       # 能力体检；退出码 0 = 至少一项能力就绪
-node bin/open-workbench.js bridge              # 起本地桥，默认 http://127.0.0.1:8765（端口占用自动顺延）
-curl -s http://127.0.0.1:8765/health           # 探活；应返回 "service":"open-workbench-bridge"
+node bin/open-workbench.js serve               # 起对外服务，默认 http://127.0.0.1:8780
+curl -s http://127.0.0.1:8780/health           # 另开终端探活；应返回 "service":"sa-serve"
 ```
 
 ## 使用路径
