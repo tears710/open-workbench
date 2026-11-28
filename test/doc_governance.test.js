@@ -46,6 +46,28 @@ test('业务与归档文档有索引并标注仅历史', () => {
   assert.ok(fs.existsSync(business), 'docs/business/README.md 缺失');
   assert.ok(fs.existsSync(archive), 'docs/archive/README.md 缺失');
   assert.match(fs.readFileSync(archive, 'utf8'), /仅历史/);
+  const packs = path.join(ROOT, 'docs', 'business-packs', 'README.md');
+  assert.ok(fs.existsSync(packs), 'docs/business-packs/README.md 缺失');
+  assert.ok(
+    fs.readFileSync(packs, 'utf8').includes('../business/README.md'),
+    '业务能力包 README 未指向 docs/business/ 索引'
+  );
+});
+
+test('非通用词严格模式阻断且豁免目录不命中', () => {
+  const r = run('generic-terms.js', ['--json', '--strict']);
+  assert.equal(r.status, 1, '有命中时 --strict 应退出 1');
+  const out = JSON.parse(r.stdout);
+  assert.equal(out.mode, 'strict');
+  assert.ok(out.total > 0);
+  assert.ok(Array.isArray(out.sample));
+  const plain = run('generic-terms.js', ['--json']);
+  const hits = JSON.parse(plain.stdout).sample;
+  for (const h of hits) {
+    assert.ok(!h.file.startsWith('docs/business/'), `豁免目录仍命中 ${h.file}`);
+    assert.ok(!h.file.startsWith('docs/business-packs/'), `豁免目录仍命中 ${h.file}`);
+    assert.ok(!h.file.startsWith('docs/archive/'), `豁免目录仍命中 ${h.file}`);
+  }
 });
 
 test('治理清单已脱敏', () => {

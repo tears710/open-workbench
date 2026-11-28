@@ -1,8 +1,9 @@
 {
   "exemptDirs": [
     "docs/business/",
+    "docs/business-packs/",
     "docs/archive/",
-    "plugins/",
+    "skill-packs/business/",
     "skill/references/",
     "test/fixtures/"
   ],
