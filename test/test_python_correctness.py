@@ -10,9 +10,11 @@ import json
 import os
 import pathlib
 import sqlite3
+import struct
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tools", "fetch"))
 
@@ -614,6 +616,146 @@ class OaDiscover(unittest.TestCase):
         out = oa_discover.discover(None, 5, "/nonexistent/ow-workbench-profile")
         self.assertFalse(out["ok"])
         self.assertIn("工作台浏览器", out["note"])
+
+
+class CookieSourceScan(unittest.TestCase):
+    """多来源只计数扫描：不解密、不落值；Safari 解析；平台映射歧义；候选判活有预算。"""
+
+    def _db(self, d, rows):
+        fp = os.path.join(d, "Cookies")
+        con = sqlite3.connect(fp)
+        con.execute("CREATE TABLE cookies (host_key TEXT, name TEXT, encrypted_value BLOB)")
+        con.executemany("INSERT INTO cookies VALUES (?,?,?)", rows)
+        con.commit()
+        con.close()
+        return fp
+
+    def test_sqlite_counts_without_decrypt(self):
+        with tempfile.TemporaryDirectory() as d:
+            fp = self._db(d, [("crd.corp.example.com", "a", b"v10secret"),
+                              ("crd.corp.example.com", "b", b"v10secret"),
+                              ("other.example.com", "c", b"v10secret")])
+            with mock.patch.object(chrome_cookies, "_master_key", side_effect=AssertionError("不得派生密钥")), \
+                    mock.patch.object(chrome_cookies, "decrypt_value", side_effect=AssertionError("不得解密")):
+                counts = chrome_cookies._sqlite_host_counts(fp, ["corp.example.com"])
+            self.assertEqual(counts, {"crd.corp.example.com": 2})
+
+    def test_scan_sources_env_db_counts_only(self):
+        with tempfile.TemporaryDirectory() as d:
+            fp = self._db(d, [("crd.corp.example.com", "a", b"x"),
+                              ("devata.corp.example.com", "b", b"x")])
+            old = os.environ.get("OW_CHROME_COOKIE_DB")
+            os.environ["OW_CHROME_COOKIE_DB"] = fp
+            try:
+                with mock.patch.object(chrome_cookies, "safari_cookie_file", return_value=None):
+                    out = chrome_cookies.scan_cookie_sources(["corp.example.com"])
+            finally:
+                if old is None:
+                    os.environ.pop("OW_CHROME_COOKIE_DB", None)
+                else:
+                    os.environ["OW_CHROME_COOKIE_DB"] = old
+            self.assertEqual(len(out), 1)
+            s = out[0]
+            self.assertEqual((s["browser"], s["kind"], s["status"]), ("chrome", "chromium", "ok"))
+            self.assertEqual(s["cookieCount"], 2)
+            self.assertEqual(s["hostCounts"], {"crd.corp.example.com": 1, "devata.corp.example.com": 1})
+            self.assertNotIn("v10", json.dumps(out))
+
+    def test_safari_binarycookies_domain_counts(self):
+        def rec(domain):
+            dom = domain.encode() + b"\0"
+            return struct.pack("<IIIII", 20 + len(dom), 0, 0, 0, 20) + dom
+        r1, r2 = rec(".crd.corp.example.com"), rec(".other.example.com")
+        page = b"\0" * 4 + struct.pack("<I", 2) + struct.pack("<II", 16, 16 + len(r1)) + r1 + r2
+        data = b"cook" + struct.pack(">I", 1) + struct.pack(">I", len(page)) + page
+        with tempfile.TemporaryDirectory() as d:
+            fp = os.path.join(d, "Cookies.binarycookies")
+            with open(fp, "wb") as f:
+                f.write(data)
+            counts = chrome_cookies.safari_host_counts(fp, ["corp.example.com"])
+        self.assertEqual(counts, {"crd.corp.example.com": 1})
+
+    def test_safari_garbage_raises(self):
+        with tempfile.TemporaryDirectory() as d:
+            fp = os.path.join(d, "x.binarycookies")
+            with open(fp, "wb") as f:
+                f.write(b"nope")
+            with self.assertRaises(ValueError):
+                chrome_cookies.safari_host_counts(fp, [])
+
+    def test_match_platform_longest_first_and_ambiguous(self):
+        plats = [{"key": "parent", "domain": "corp.example.com"},
+                 {"key": "crd", "domain": "crd.corp.example.com"}]
+        hits = gen_sysstatus._match_platform("api.crd.corp.example.com", plats)
+        self.assertEqual([p["key"] for p in hits], ["crd", "parent"])
+        self.assertEqual([p["key"] for p in gen_sysstatus._match_platform("gone.example.com", plats)], [])
+
+    def test_scan_domains_ambiguity_and_truncation(self):
+        plats = [{"key": "parent", "domain": "corp.example.com", "usedBy": ["a"]},
+                 {"key": "crd", "domain": "crd.corp.example.com", "usedBy": ["b"]}]
+        hc = {"api.crd.corp.example.com": 5}
+        for i in range(60):
+            hc["h%02d.corp.example.com" % i] = 1
+        sources = [{"browser": "chrome", "profile": "Default", "kind": "chromium", "status": "ok",
+                    "cookieCount": sum(hc.values()), "hostCount": len(hc), "hostCounts": hc}]
+        with mock.patch.object(gen_sysstatus, "_http_get", return_value={"code": 302, "err": None}) as get:
+            out, total = gen_sysstatus._scan_domains(sources, {}, set(), set(), plats, cap=50)
+        self.assertEqual(len(out), 50)
+        self.assertEqual(total, 61)
+        self.assertLessEqual(get.call_count, gen_sysstatus.SCAN_LIVE_MAX)
+        top = out[0]
+        self.assertEqual(top["host"], "api.crd.corp.example.com")
+        self.assertTrue(top["ambiguous"])
+        self.assertEqual(top["hits"], ["crd", "parent"])
+        self.assertTrue(top["registered"])
+        self.assertEqual(top["source"], "chrome·Default")
+        # 已登记/歧义项不参与无凭据判活；其余只探预算内的域
+        self.assertNotIn("liveness", top)
+
+    def test_probe_candidates_bounded_and_credential_free(self):
+        items = [{"host": "h%d.example.com" % i, "registered": False, "enabled": False, "ambiguous": False}
+                 for i in range(20)]
+        calls = []
+
+        def fake_get(url, **kw):
+            calls.append((url, kw))
+            return {"code": 301, "err": None}
+        with mock.patch.object(gen_sysstatus, "_http_get", side_effect=fake_get):
+            gen_sysstatus._probe_candidates(items)
+        self.assertLessEqual(len(calls), gen_sysstatus.SCAN_LIVE_MAX)
+        for _url, kw in calls:
+            self.assertFalse(kw.get("cookie"), "候选判活不得携带 Cookie")
+        self.assertEqual(items[0]["liveness"], "candidate")
+        self.assertEqual(items[-1]["liveness"], "unchecked")
+
+    def test_check_cookie_platforms_wires_scan_sources(self):
+        """check_cookie_platforms 必须用带 hostCounts 的原始扫描结果生成清单（曾误传裁掉计数的快照版）。"""
+        snap = {"kunpeng": {"status": "ok", "cookieCount": 2, "domainCount": 1, "note": ""}}
+        scanned = [{"browser": "chrome", "profile": "Default", "kind": "chromium", "status": "ok",
+                    "cookieCount": 2, "hostCount": 1,
+                    "hostCounts": {"crd.corp.example.com": 2}, "note": ""}]
+        old = os.environ.get("OW_CONFIG_FILE")
+        with tempfile.TemporaryDirectory() as d:
+            fp = os.path.join(d, "config.json")
+            with open(fp, "w", encoding="utf-8") as f:
+                json.dump({"security": {"cookieDomains": ["corp.example.com"]}}, f)
+            os.environ["OW_CONFIG_FILE"] = fp
+            try:
+                with mock.patch.object(gen_sysstatus, "_cookie_scopes", return_value=({}, "chrome")), \
+                        mock.patch.object(gen_sysstatus, "scan_cookie_sources", return_value=scanned), \
+                        mock.patch.object(gen_sysstatus, "_http_get", return_value={"code": 302, "err": None}):
+                    out = gen_sysstatus.check_cookie_platforms(snap, "unknown", [])
+            finally:
+                if old is None:
+                    os.environ.pop("OW_CONFIG_FILE", None)
+                else:
+                    os.environ["OW_CONFIG_FILE"] = old
+        scan = out["scan"]
+        self.assertEqual([d["host"] for d in scan["domains"]], ["crd.corp.example.com"])
+        self.assertEqual(scan["domains"][0]["source"], "chrome·Default")
+        self.assertEqual(scan["totalHosts"], 1)
+        self.assertNotIn("hostCounts", scan["sources"][0], "快照来源不带逐 host 计数明细")
+        self.assertIn("hostCounts", scanned[0])
 
 
 if __name__ == "__main__":
