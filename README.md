@@ -2,7 +2,7 @@
 
 纯静态多页站：**零依赖、零构建**。左栏按核心产品域组织（驾驶舱 / 沟通协作 / 知识资产），域内页面以 Tab 切换。
 核心页手写 HTML 覆盖驾驶舱、待办、沟通协作（钉钉 / 微信）、知识资产、环境入口、系统健康等；专题页面由插件包扩展
-（仓库随附 `plugins/ipd`）。页面经 `<script src="data/*.js">` 读本地数据产物，file:// 双击即开，无查询无等待。
+（把包放进 `plugins/<id>/` 后经插件市场安装，仓库默认不随附）。页面经 `<script src="data/*.js">` 读本地数据产物，file:// 双击即开，无查询无等待。
 
 数据**由本地常驻服务自动维护**：`scripts/bridge.js` 以 launchd LaunchAgent 常驻，桥内过期监督器按各组 TTL 巡检，
 发现过期自动补刷（`scripts/lib/live/stale.js`），页面侧不再出现「快照 / 待刷新」这类词，也不需要人工干预；
@@ -52,7 +52,7 @@
   卸载移入回收目录；页面经桥以 `/<id>.html` 托管、包内资源走 `/plugin-asset/<id>/`（白名单 + 穿越护栏），
   静态数据经清单 `data[]` 声明后走 `/plugin-data/<id>/<name>`（未声明一律 404，单文件 ≤ 1MB）。
   系统设置 → 插件市场可安装 / 升级 / 启停 / 卸载（无界面时用 `npm run plugins -- list|install|disable|uninstall`），详见 [外置插件包](docs/plugins.md)。
-  顶栏右上角常驻「插件市场」按钮，任意页面一键直达市场。仓库随附 `plugins/ipd`（AI×IPD 认知库）。
+  顶栏右上角常驻「插件市场」按钮，任意页面一键直达市场；仓库默认不随附插件包，放入 `plugins/<id>/` 即出现在市场目录。
 - **Skill 分发**：`skill/` 可作为独立产物装进 Agent 技能目录，安装后记录版本与内容摘要，重复安装幂等、
   改过的文件默认拒绝覆盖（`--force` 放行）、卸载移入回收目录。`npm run skill:status|install|update|uninstall`，
   详见 [Skill 分发](docs/skill-distribution.md)。
@@ -86,7 +86,7 @@ Finder 双击 `pages/index.html`（或 pages/ 下任意页面）即可——不�
 名称替换后真名不在 DOM 里（原文只存内存、退出时还原），截图 / 录屏可安全外发；但**数值只是视觉模糊、真值仍在 DOM**，且跨域 iframe 与新开的外部页面盖不住，故演示时不要把屏幕控制权交出去。
 词典由 `npm run refresh` 在末尾生成到 `data/demo_alias.js`（全站统一，含真实客户名故不入库），缺失时退回按本页已加载快照现收。实现与已知边界见[架构文档](docs/architecture.md)。
 
-页面：`index.html`（驾驶舱 · 今日行动队列）· `todo.html`（待办清单：钉钉 @我 / 待回复 / 聊天任务 / 钉钉待办 / Devata 审批与任务汇成一条清单，含日历视图）· `dingtalk.html`（钉钉会话与聊天待办 · 关系全景星图子 Tab）· `wechat.html`（微信办公）· `ontology.html`（本体管理）· `env.html`（环境入口）等核心页；插件页随对应包分发、安装后并入左栏（当前仓库随附 `ipd.html`）。
+页面：`index.html`（驾驶舱 · 今日行动队列）· `todo.html`（待办清单：钉钉 @我 / 待回复 / 聊天任务 / 钉钉待办 / Devata 审批与任务汇成一条清单，含日历视图）· `dingtalk.html`（钉钉会话与聊天待办 · 关系全景星图子 Tab）· `wechat.html`（微信办公）· `ontology.html`（本体管理）· `env.html`（环境入口）等核心页；插件页随对应包分发、安装后并入左栏。
 `logs.html`（日志审计：本地桥日志异常聚合 / 趋势 / 自动原因归因，含日志流与日志源上下文，桥在线实时读取、离线读快照）·
 `cases.html`（案例库：三个案例库同页——topbar 下的库切换条（`.modtabs.sub`）直接切「案例库 / AI×工业软件 / 千问办公」，切库只改 hash（`#/cases` · `#/industry` · `#/qwc`）不重载，各库筛选态与页签原地保留，价值头与顶栏标题跟着换；能力关闭的库整块不出。① 解决方案案例库：Code 平台 Aone Pages + OSS 发布桶的 HTML-PPT / 方案页，按平台 / 类型 / 客户 / 可见范围筛选；案例卡照千问办公的字段版式直出——客户 / 类型 / 渠道丸、目录内页面清单与访问渠道链接都可点，不必先进详情抽屉，抽屉里是全量页面与按需预览；「视频案例」tab 挂载本地视频目录，经桥 Range 流式播放、OSS 同前缀出对外链接；`local.dirs` 把 `pages/` 下的本地产物（如架构图归档）直接挂成案例卡，链接相对 `pages/`、不产生对外分享链接；「构建历程」tab 为工作台自身的对外案例页——静态内容、不依赖案例快照，口径面向客户 / 高管：结论先行、阶段时间线、人与 AI 的协作节奏、架构一页图、四个取舍、可迁移经验与边界。② AI×工业软件（`#/industry`）：8 个方向的历史工作沉淀（Qoder 会话头尾片段自动发现，人工口径以 `tools/industry.json` 为准）、行业案例、沙龙现场视频（独立挂载、桥内 Range 播放，演示模式不外放）；每段工作的会话产物（md / html / pdf / 图片）在详情内直接预览——真身走桥 `/artifact/<token>`，HTML 进 CSP sandbox，Office 走下载，绝对路径只在本机 `data/artifacts.index.json`；演示模式隐藏产物。③ 千问办公（`#/qwc`）：官方案例弹药库 Excel 的两份表＋同层素材树的本地镜像——场景实践带提示词 / 还原产物 / 效果 GIF / 操作视频，最佳实践带 PPT / 案例卡 / 逐字稿，素材统一走桥 `/artifact/<token>`，同组多图可在弹层内前后翻看；Excel 之外的本地案例（企业案例合集 PDF、客户汇报 PPT、Demo 包）按 `tools/qwc-extras.json` 登记为「本机补充」条目并入同一个库，PDF 用 `#page` 定位到案例页，卡片带「本机补充」标记；演示模式不展示、不播放。②③ 未配置时给接入指引，插件关闭时整块隐藏。视图脚本在 `assets/components/industry-view.js` / `qwc-view.js`，由 `assets/pages/cases.js` 这个切换壳 init——一页只 boot 一次）· `ontology.html`（本体管理：个人本体工作台，钉钉 / 微信语义网的人物·群组·未消解实体治理，数据由 `scripts/lib/ontology` 物化到 `data/ontology.js`）· `wechat.html`（微信办公：微信侧办公数据视图）· `setup.html`（接入向导：首次配置分步引导）。
 `env.html`（环境入口）、`datasource.html`（数据源管理）、`health.html`（系统健康）、`logs.html`（日志审计）、`setup.html`（接入向导）、`profile.html`（个人中心 / 登录 / OA 会话凭据）与 `settings.html`（系统设置）为系统类页面，不进侧栏。头像菜单只留日常高频项：个人中心（含会话凭据失效红标）/ 环境入口 / 数据源 / 系统健康 / 系统设置；低频的日志审计、访问与设备与接入向导收进系统设置的「系统工具」页签（⌘K 也可达），接入向导在配置完成前额外出现在头像菜单；首启场景由接入向导横幅兜底。
@@ -239,7 +239,6 @@ npm run refresh                  # 再拉真实数据
 | `data/cust_files_status.js` | `__CUST_FILES_STATUS__` | 客户文件清单同步健康旁路；失败时沿用上次成功结果 |
 | `data/cases.js` + `cases.json` | `__CASES__` | 解决方案案例库：Code 平台（a1）+ OSS 发布的 HTML-PPT 元数据 + `local.dirs` 本机 HTML 挂载（链接相对 `pages/`，不对客），跨源合并、按源 last-good；`videos` 段为本机视频目录挂载（token 代替真实路径，播放走桥 /media/video） |
 | `data/casehub.js` + `casehub.json` | `__CASEHUB__` | 案例统一库（四库快照的归一化派生产物，`npm run casehub` 或任次 refresh 末步重建）：把 cases / qwc / case-index / industry 四份快照归一成统一条目（src / kind / publicity 统一口径 / 客户·主体 / 行业 / 形态分面 + `ref` 指回原快照），cases.html `#/hub` 统一视图消费；卡片与详情复用各库视图，条目不复制正文。含客户与案例信息，不入 git |
-| `data/ipd.js` + `ipd.json` | `__IPD__` | AI×IPD 认知库（人工策展 `tools/ipd.json` → `npm run ipd` 校验物化）：IPD 整体认知（脉络 / 全链路定位 / 六阶段与双评审 / 概念词典 / 实施案例 / 适用性）+ AI×IPD 切入地图 + 来源索引（ATA 内网 / 外部公开分级，演示模式隐藏内网行），由插件包 `plugins/ipd` 安装后的 ipd.html 消费。含内网索引地址，不入 git |
 | `data/maas_insights.js` | `__MAAS_INSIGHTS__` | MaaS 使用客户观测结论（外部产出，本站只消费）：按 severity 进驾驶舱行动队列；`status=unconfigured` 时整类隐藏 |
 | `data/crs_reports.js` | `__CRS_REPORTS__` | CRS MaaS 资源报备（百炼 SFM）报备单台账：客户 / 模型 / RPM·TPM 申请值 / 审批与交付状态 / 期望上量，口径＝本人 SA·BTE 跟进客户。原始单据只能由 Qoder 宿主调 `crs_demand_mcp` 产出（本机自持 token 恒 403），经 `--ingest` 裁剪写 inbox `tools/inbox/crs_reports.json` 后由 refresh 归一。报备写入另走「人工确认 → 本机队列 → Qoder 宿主执行」，本站只自动建草稿、不直连 CRS。inbox 缺失即整块隐藏 |
 | `data/datamate.js` | `__DATAMATE__` | DataMate 客户维度归因产出（外部产出，本站只消费）：客户 × 产品（Qoder / QoderCN / 千问办公）Agent 数量 + MaaS 收入归因，驾驶舱首屏消费；`status=unconfigured` 时整块隐藏 |
@@ -271,7 +270,7 @@ pages/                  20 个核心页面入口（双击 pages/index.html file:
   沟通协作       msgcenter 消息中心 / dingtalk 钉钉办公 / wechat 微信办公
   知识资产       ask 工作台问答 / kb 知识库 / ontology 本体管理 / cases 案例库（下设 industry AI×工业软件 / qwc 千问办公，二级 Tab）
 插件页（安装后由桥物化的注册表并入左栏；包未安装时页面 404、导航不出现）：
-  ipd  AI×IPD 认知库（plugins/ipd，挂入知识资产域）
+  仓库默认不随附；放入 plugins/<id>/ 后在插件市场安装，页面按清单 module 挂入对应产品域
 系统入口（不进侧栏，头像菜单 / ⌘K 可达）：env 环境入口 / datasource 数据源 / health 系统健康 / logs 日志审计
   四页归入隐藏的 system 域，域内以「系统」标签 Tab 切换；setup 接入向导 / profile 个人中心 / settings 系统设置
   仍为独立单页（一次性状态机与配置面板，不需要常驻工作台）
@@ -296,7 +295,7 @@ docs/architecture.md    架构与数据契约
 docs/branching.md       分支模型与命名规范（master / develop / release.x.y.z / 短命分支与合并方向）
 docs/ia-refactor.md     信息架构重构（历史设计稿）：7 产品域 / 系统 Tab 工作台 / 原子能力层（客户经营、复盘目标、数字员工页面已移除，数据侧能力保留）
 docs/plugins.md         外置插件包：清单契约 / 安装升级启停卸载 / 页面托管与护栏
-plugins/<id>/           外置插件包市场目录（plugin.json + pages/ + assets/），示例 plugins/ipd
+plugins/<id>/           外置插件包市场目录（plugin.json + pages/ + assets/）
 docs/archive/            一次性 spec 归档（历史方案快照，现状以 architecture.md 为准）
 ```
 

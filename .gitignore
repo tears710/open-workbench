@@ -44,7 +44,7 @@ logs/
 /pages/arch/sinotruk-sbom/
 # 本机 Agent 工作区产物（按工号/会话 UUID 落盘，含内部实测材料，不入仓库）
 /workspace/
-# archify 交付收据/浏览器检查 JSON（含本机绝对路径，不入库）；只保留页面引用的成品图 ipd.html
+# archify 交付收据/浏览器检查 JSON（含本机绝对路径，不入库）；只保留页面引用的成品图
 /assets/diagrams/*.json
 # data/ 白名单：快照与状态文件全部本机生成不入库（含 live-cache/ notifications/ dingtalk-events/
 # 等子目录与隐藏锁文件）；模板 *.example 强制入库。

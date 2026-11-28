@@ -49,7 +49,6 @@
     "lingyun:import": "node tools/fetch/lingyun_import.js",
     "lingyun:media": "node tools/fetch/lingyun_media.js",
     "casehub": "node tools/fetch/casehub_build.js",
-    "ipd": "node tools/fetch/ipd_build.js",
     "crs:ingest": "node tools/fetch/crs_report_fetch.js --ingest",
     "dingtalk:todo:process": "node tools/fetch/dingtalk_realtime_todo.js process",
     "dingtalk:todo:watch": "node tools/fetch/dingtalk_realtime_todo.js watch",

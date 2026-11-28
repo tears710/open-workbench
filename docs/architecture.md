@@ -39,7 +39,7 @@ pages/ 静态页（file:// 双击 pages/index.html 直开，零查询零等待�
 - `assets/pages/<page>.js`：各页纯函数渲染，无任何对 `/api` 或实时 polling 的依赖。
 - `assets/models/cases-model.js`：案例库 UMD 模型层（浏览器挂 `window.OW_CASES`，Node 侧 `tools/fetch/cases_fetch.js` 与测试共用）：类型推断、HTML 头部元数据提取、跨源合并键、`query/stats/byCustomer/shareUrl` 查询 API。
 - `assets/models/workflow-model.js` / `assets/models/datasource-model.js`：UMD 静态模型层（浏览器挂 `window.OW_WORKFLOW` / `window.OW_DATASOURCE`，Node 侧可 `require`，与工具脚本和测试共用一份）。前者是四阶段九环节方法模型与 `pplStageMap`；后者是数据源注册表（八类取数通道含 `mgmt` 管理要点 / 九刷新组 / 40 个源 / 环境入口目录 `envSections`——平台配置矩阵与环境入口分组合并、按内网 / 公网 / ECS / 本地 / 多账号五组重分），`datasource.html` 与 `env.html` 的全部内容都出自它。
-- 页面偏好沿用 localStorage（如 `sa.ipdTab`），页面级 Tab 深链沿用 `#<tab>` 约定。
+- 页面偏好沿用 localStorage（键名形如 `sa.<pageId>Tab`），页面级 Tab 深链沿用 `#<tab>` 约定。
   个人数据类 key 按用户隔离：`SA.userKey(base)` → `<base>:<工号>`（`sa.okrEdits:<工号>`、`sa.prefs:<工号>`），首次登录迁移旧全局值；界面偏好类保持全局。
 - 用户区（core.js 注入，HTML 无需改动）：`.topbar .meta` 末尾头像胶囊 `.ubtn` + 下拉菜单 `.umenu`（悬浮 120ms 开 / 移出 250ms 关、点击固定、Esc 关、方向键导航、ARIA menu）；
   头像三级降级 `avatar`（work.example.com/photo/<工号>.220x220.jpg）→ `avatarAlt`（CRD avatarUrl）→ 花名首字。

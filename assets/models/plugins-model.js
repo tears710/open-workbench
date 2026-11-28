@@ -28,7 +28,6 @@
     { id: 'industry', core: false, guide: null, d: '行业专题：历史工作沉淀、行业案例与沙龙现场视频' },
     { id: 'qwc', core: false, guide: null, d: '千问办公：官方案例弹药库（场景提示词 / 还原产物 / 客户级 PPT 与逐字稿）' },
     { id: 'intel', core: false, guide: null, d: '内部案例索引：跨来源案例的摘要、可引用事实与索引地址' },
-    { id: 'ipd', core: false, guide: null, d: 'AI×IPD 认知库：IPD 整体认知（脉络 / 六阶段 / 双评审 / 词典 / 案例）与 AI 切入地图，人工策展' },
     { id: 'env', core: false, guide: null, d: '环境入口目录（平台行 + 轻量入口一屏总控）' },
     { id: 'datasource', core: false, guide: null, d: '数据源注册表：通道 / 凭据 / 状态总览' },
     { id: 'arch', core: false, guide: null, d: '数据流架构：端侧 → 刷新组 → 取数通道 → 外部数据源，赛博朋克拓扑可逐层下钻' },
