@@ -74,6 +74,6 @@ test('治理清单已脱敏', () => {
   const doc = path.join(ROOT, 'docs', 'genericization-governance.md');
   assert.ok(fs.existsSync(doc), 'docs/genericization-governance.md 缺失');
   const text = fs.readFileSync(doc, 'utf8');
-  assert.ok(!text.includes('example.com'));
-  assert.ok(!text.includes('example.com'));
+  const orgRule = require(path.join(LINT, 'generic-terms.js')).RULES.find((r) => r.id === 'org-domain');
+  assert.equal(text.match(orgRule.re), null, `治理清单仍含组织域名：${text.match(orgRule.re)}`);
 });
