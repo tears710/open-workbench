@@ -20,6 +20,7 @@
 | `fix/<scope>-<desc>` | 普通缺陷修复 | `develop` | `develop` |
 | `hotfix/<version>-<desc>` | 已发布版本紧急修复 | `master` | `master`（打 patch tag）并回合并 `develop` |
 | `release/<x.y.z>` | 版本冻结与验收 | `develop` | `master`（打 tag）并回合并 `develop` |
+| `ow/<工单号>-<短描述>` | 数字小队工单分支（AutoWonder 派单，按工单性质等同于 `feature/` 或 `fix/`） | `develop` | `develop` |
 | `chore/` `docs/` `refactor/` `test/` `perf/` | 杂务、文档、重构、测试、性能 | `develop` | `develop` |
 
 `release/*` 上只收修复（`fix/` 与文档），功能开发一律进 `develop`，避免冻结范围漂移。
@@ -27,6 +28,7 @@
 ## 命名规则
 
 - 全小写 `kebab-case`，`/` 只用一级：`feature/deck-export`，不写 `feature/a/b`。
+- 数字小队（AutoWonder 开单）统一用 `ow/<工单号>-<短描述>`，以工单号为唯一线索；人工贡献用前缀式。
 - 描述 2–5 个英文词，动词或名词短语；不用中文、空格、下划线、大写字母。
 - 关联工单时末尾加 `-<编号>`：`feature/deck-export-142`。
 - 版本分支必须是合法 semver：`release/0.1.0`，预发布写 `release/0.2.0-beta.1`。
@@ -41,7 +43,8 @@
 feature/* ─┐
 fix/*      ├─→ develop ─→ release/x.y.z ─→ master ─→ tag vX.Y.Z
 chore/*    │                      └─────────┘（回合并 develop）
-docs/*   ──┘
+docs/*     │
+ow/*      ─┘（数字小队工单分支，同 feature/fix）
 hotfix/*  ─→ master（tag vX.Y.(Z+1)）─→ develop
 ```
 
