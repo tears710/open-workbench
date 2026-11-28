@@ -10,7 +10,7 @@
 | `master` | 发布主干，任何时刻都等于最近一次已发布版本 | `release/*`、`hotfix/*` | 合并后打 tag `v<version>` |
 | `develop` | 日常集成分支，功能默认合入目标 | `feature/*`、`fix/*`、`chore/*`、`docs/*`、`refactor/*`、`test/*`、`perf/*` | 版本冻结时切出 `release/x.y.z` |
 
-两条长期分支都不接受直推，只走 MR；`master` 上不打补丁，补丁走 `hotfix/*`。
+`master` 不接受直推，只走 MR，且不打补丁（补丁走 `hotfix/*`）。`develop` 由代码合并师（AW_OW_MERGE）直推并回读远端；其他角色与人工贡献不直推 `develop`，走 MR 或由合并师整合。
 
 ## 短命分支
 
@@ -45,14 +45,14 @@ docs/*   ──┘
 hotfix/*  ─→ master（tag vX.Y.(Z+1)）─→ develop
 ```
 
-- 功能合入 `develop` 用 squash，一个分支一条语义完整的提交。
+- 功能合入 `develop` 用 squash，一个分支一条语义完整的提交；数字小队由合并师直推 `develop`，冲突按目标分支语义自行解决并记录取舍。
 - `release/x.y.z` 验收通过后合入 `master`，tag 必须等于 `package.json.version`（`release.yml` 会校验）。
 - 回合并冲突以 `master` 侧为准，解决后重新跑 `npm test`。
 
 ## 分支保护（Codeup 侧建议）
 
 - `master`：禁止直推；只允许 `release/*`、`hotfix/*` 的 MR；CI 全绿；保护 `v*` tag 不让改删。
-- `develop`：禁止直推；走 MR；CI 全绿（单人维护阶段可自审）。
+- `develop`：不设分支保护（2026-11-28 决定）；由代码合并师（AW_OW_MERGE）处理冲突后直推并 `git ls-remote` 回读，清单式回评；人工改动走 MR 自审。
 - 合并后自动删除短命分支。
 
 ## CI 触发约定

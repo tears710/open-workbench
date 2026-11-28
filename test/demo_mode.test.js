@@ -24,14 +24,15 @@ function lsStub(initial) {
   };
 }
 function docStub() {
-  const calls = { add: [], toggle: [] };
+  const calls = { add: [], toggle: [], attr: [] };
   return {
     calls,
     documentElement: {
       classList: {
         add(c) { calls.add.push(c); },
         toggle(c, on) { calls.toggle.push([c, on]); }
-      }
+      },
+      setAttribute(k, v) { calls.attr.push([k, v]); }
     },
     getElementById() { return null; },
     querySelectorAll() { return []; }
@@ -267,9 +268,11 @@ test('开关行为：默认关；开后 localStorage 落 sa.demo=1 且 <html> �
   d.demoSet(true);
   assert.equal(ls.getItem('sa.demo'), '1');
   assert.deepEqual(doc.calls.toggle, [['demo', true]]);
+  assert.deepEqual(doc.calls.attr, [['data-theme', 'dark']], '无 theme-boot 时回退为 <html data-theme="dark">');
   d.demoSet(false);
   assert.equal(ls.getItem('sa.demo'), null);
   assert.deepEqual(doc.calls.toggle, [['demo', true], ['demo', false]]);
+  assert.deepEqual(doc.calls.attr, [['data-theme', 'dark'], ['data-theme', 'light']], '退出恢复浅色默认');
 });
 
 test('同步早启：localStorage 预置 sa.demo=1 时，模块求值期即给 <html> 加 demo 类（无闪帧）', () => {

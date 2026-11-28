@@ -1,0 +1,446 @@
+/* =====================================================================
+   Open Workbench · 深色主题（scope-guarded）
+   ---------------------------------------------------------------------
+   浅色是唯一默认主题；本文件是全站唯一的深色规则来源。
+   theme-boot.js 在 <head> 同步写入 <html data-theme="dark">，避免首屏闪烁。
+   每条选择器都以 html[data-theme="dark"] 为根：未命中该属性时整份文件不生效。
+   迁移自 app.css 末尾旧深色层与 5 个页面级补丁，只换材质不改信息结构。
+   ===================================================================== */
+
+/* =====================================================================
+   液态玻璃主题 · 深空极光（Liquid Glass · Deep Space Aurora）
+   ---------------------------------------------------------------------
+   只换材质与色彩，不改信息结构：令牌映射 → 极光底 → 玻璃外壳 → 玻璃面。
+   1) 底色：深空 #05070f，低透明度青 / 紫 / 暖橙 / 薄荷极光铺底；
+   2) 玻璃：半透明深色 + 顶部镜面高光 + 1px 亮边 + 大半径柔影；
+   3) 强调：品牌橙保留为主操作色，青色承担数据高亮，语义色统一提亮。
+   浅色页面的局部写死色（#fff / #fdecef / 深色文字）在本段末尾集中覆盖。
+   ===================================================================== */
+
+/* 1 · 令牌：浅色语义整体映射到深空玻璃 */
+html[data-theme="dark"]{
+  color-scheme:dark;
+  --ink:#eaf0ff; --ink-2:#c4d0e9; --ink-3:#9aaacb; --ink-4:#7d8eb6;
+  --line:rgba(150,175,230,.20); --line-2:rgba(150,175,230,.10);
+  --bg:#060a16; --panel:rgba(17,25,50,.52);
+  --brand:#ff8f4f; --brand-soft:rgba(255,143,79,.16); --brand-ink:#ffbe92;
+  --blue:#7fb2ff; --blue-soft:rgba(96,146,255,.16);
+  --green:#4fe3a6; --green-soft:rgba(79,227,166,.14);
+  --purple:#b6a0ff; --purple-soft:rgba(167,139,250,.17);
+  --amber:#ffc46b; --amber-soft:rgba(255,196,107,.14);
+  --shadow:0 32px 80px -36px rgba(0,0,0,.92),0 2px 10px rgba(0,0,0,.35);
+  --shadow-sm:0 14px 38px -24px rgba(0,0,0,.80);
+  --r:20px; --r-sm:12px;
+  --gl-top:14px;
+  --gl-bd:rgba(255,255,255,.14);
+  --gl-bd-2:rgba(255,255,255,.08);
+  --gl-sheen:linear-gradient(158deg,rgba(255,255,255,.10),rgba(255,255,255,.03) 34%,rgba(255,255,255,.008) 62%,rgba(255,255,255,.055));
+  --gl-tint:rgba(13,20,44,.56);
+  --gl-tint-2:rgba(10,16,36,.90);
+}
+
+/* 2 · 极光底：固定铺底，玻璃面板采样到不同区域的色相 */
+html[data-theme="dark"]{background:#04060d;scrollbar-color:rgba(150,175,230,.28) transparent}
+html[data-theme="dark"] body{
+  background-color:#05070f;
+  background-image:
+    radial-gradient(1200px 780px at 8% -10%,rgba(64,120,255,.30),transparent 62%),
+    radial-gradient(940px 660px at 96% 2%,rgba(255,138,72,.14),transparent 58%),
+    radial-gradient(820px 620px at 82% 96%,rgba(34,211,238,.16),transparent 62%),
+    radial-gradient(700px 560px at 18% 92%,rgba(139,92,246,.20),transparent 64%),
+    linear-gradient(180deg,#090f22 0%,#070b18 42%,#04060d 100%);
+  background-attachment:fixed;
+  color:var(--ink);
+}
+html[data-theme="dark"] body::before{content:"";position:fixed;inset:-10%;z-index:0;pointer-events:none;
+  background:
+    radial-gradient(32% 26% at 30% 24%,rgba(34,211,238,.16),transparent 70%),
+    radial-gradient(30% 24% at 72% 18%,rgba(255,138,72,.10),transparent 72%),
+    radial-gradient(34% 28% at 64% 78%,rgba(124,92,255,.18),transparent 72%),
+    radial-gradient(26% 22% at 12% 66%,rgba(30,160,255,.12),transparent 74%);
+  filter:blur(54px) saturate(125%);
+}
+html[data-theme="dark"] body::after{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.045;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.5'/%3E%3C/svg%3E");
+  background-size:180px 180px}
+html[data-theme="dark"] ::selection{background:rgba(255,143,79,.34);color:#fff}
+html[data-theme="dark"]::-webkit-scrollbar{width:10px;height:10px}
+html[data-theme="dark"]::-webkit-scrollbar-thumb{background:rgba(150,175,230,.28);border:3px solid transparent;border-radius:8px;background-clip:content-box}
+html[data-theme="dark"]::-webkit-scrollbar-track{background:transparent}
+html[data-theme="dark"] *::-webkit-scrollbar{width:10px;height:10px}
+html[data-theme="dark"] *::-webkit-scrollbar-thumb{background:rgba(150,175,230,.20);border:3px solid transparent;border-radius:8px;background-clip:content-box}
+html[data-theme="dark"] *::-webkit-scrollbar-track{background:transparent}
+
+/* 3 · 外壳：玻璃材质（布局由 glass.css 的图标轨/顶栏决定，这里只换材质） */
+html[data-theme="dark"] .main{min-height:calc(100dvh - var(--gl-top) * 2)}
+html[data-theme="dark"] .side{top:var(--gl-top);height:calc(100vh - var(--gl-top) * 2);border-radius:26px;
+  background:var(--gl-sheen),var(--gl-tint);
+  border:1px solid var(--gl-bd);
+  box-shadow:0 44px 100px -46px rgba(0,0,0,.95),inset 0 1px 0 rgba(255,255,255,.18),inset 0 0 0 1px rgba(255,255,255,.02);
+  backdrop-filter:blur(30px) saturate(160%);
+  -webkit-backdrop-filter:blur(30px) saturate(160%)}
+html[data-theme="dark"] .side::after{content:"";position:absolute;top:26px;bottom:26px;right:0;width:1px;pointer-events:none;
+  background:linear-gradient(180deg,transparent,rgba(255,255,255,.34),transparent);opacity:.5}
+html[data-theme="dark"] .topbar{top:var(--gl-top);margin:0 0 14px;padding:10px 18px;border-radius:20px;border:1px solid var(--gl-bd);
+  background:linear-gradient(180deg,rgba(255,255,255,.09),rgba(255,255,255,.025)),rgba(11,17,36,.62);
+  box-shadow:0 26px 64px -36px rgba(0,0,0,.95),inset 0 1px 0 rgba(255,255,255,.16);
+  backdrop-filter:blur(26px) saturate(160%);
+  -webkit-backdrop-filter:blur(26px) saturate(160%)}
+html[data-theme="dark"] .topbar::before{content:"";position:absolute;left:16px;right:16px;top:0;height:1px;pointer-events:none;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.45),transparent)}
+html[data-theme="dark"] .topbar h2{font-size:calc(var(--fs-title) + 1px);font-weight:800;letter-spacing:.01em;text-shadow:0 0 26px rgba(120,170,255,.18)}
+html[data-theme="dark"] .wrap{padding:2px 22px 64px}
+html[data-theme="dark"] [id]{scroll-margin-top:calc(var(--tb-h) + 42px)}
+html[data-theme="dark"] .pt-root>.ptabs{top:calc(var(--tb-h) + 26px);width:max-content;max-width:100%;padding:6px;border-radius:16px;gap:4px;
+  flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;
+  background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.02)),rgba(8,13,28,.74);
+  border:1px solid var(--gl-bd);
+  box-shadow:0 20px 48px -30px rgba(0,0,0,.92),inset 0 1px 0 rgba(255,255,255,.10);
+  backdrop-filter:blur(18px) saturate(150%);
+  -webkit-backdrop-filter:blur(18px) saturate(150%)}
+html[data-theme="dark"] .pt-root>.ptabs::-webkit-scrollbar{display:none}
+html[data-theme="dark"] .pt-root>.ptabs .tabbtn{background:transparent;border-color:transparent;box-shadow:none;color:var(--ink-3);
+  white-space:nowrap;flex:none}
+html[data-theme="dark"] .pt-root>.ptabs .tabbtn:hover{background:rgba(255,255,255,.06);color:var(--ink)}
+html[data-theme="dark"] .pt-root>.ptabs .tabbtn.active{background:linear-gradient(180deg,rgba(255,255,255,.17),rgba(255,255,255,.06));
+  border-color:var(--gl-bd);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.20)}
+html[data-theme="dark"] .pt-root>.ptabs .tipchip{background:transparent;border-color:transparent;box-shadow:none;white-space:nowrap;flex:none}
+html[data-theme="dark"] .pt-root>.ptabs .pt-sp{display:none}
+
+/* 域内 Tab 条：从整条浅色横带改为悬浮胶囊行，与页内分段控件同层 */
+html[data-theme="dark"] .modtabs{background:transparent;border-bottom:0;padding:8px 22px 0}
+html[data-theme="dark"] .modtabs-in{padding:0;gap:4px}
+html[data-theme="dark"] .modtabs-tag{background:rgba(255,255,255,.05);border-color:var(--line-2);color:var(--ink-3)}
+html[data-theme="dark"] .modtab{border-bottom:0;border-radius:999px;padding:6px 13px;color:var(--ink-3)}
+html[data-theme="dark"] .modtab:hover{background:rgba(255,255,255,.06);color:var(--ink)}
+html[data-theme="dark"] .modtab.active{color:var(--brand-ink);background:var(--brand-soft);border-bottom-color:transparent;
+  box-shadow:inset 0 0 0 1px rgba(255,143,79,.34)}
+html[data-theme="dark"] .modtabs.sub{background:transparent;border-bottom:0;padding:0 22px 6px}
+html[data-theme="dark"] .modtabs.sub .modtab{padding:5px 12px;border-radius:999px}
+html[data-theme="dark"] .modtabs.sub .modtab.active{background:var(--brand-soft);border-bottom-color:transparent}
+@media(max-width:900px){
+  html[data-theme="dark"] .modtabs{padding:10px 14px 0}
+  html[data-theme="dark"] .modtabs.sub{padding:0 14px 6px}
+}
+
+/* 品牌 · 导航（rail 尺寸由 glass.css 定义，这里只换色） */
+html[data-theme="dark"] .brand .logo{background:linear-gradient(145deg,#ffb27a,#ff7433 52%,#ff4d6d);border-radius:12px;color:#fff;
+  box-shadow:0 12px 30px -10px rgba(255,110,50,.75),inset 0 1px 0 rgba(255,255,255,.5),inset 0 -1px 0 rgba(0,0,0,.18)}
+html[data-theme="dark"] .brand h1{color:#f3f7ff}
+html[data-theme="dark"] .brand p{color:var(--ink-4)}
+html[data-theme="dark"] .nav a{color:var(--ink-3);border-radius:12px;position:relative}
+html[data-theme="dark"] .nav a .ico{opacity:.9}
+html[data-theme="dark"] .nav a:hover{background:rgba(255,255,255,.06);color:var(--ink)}
+html[data-theme="dark"] .nav a.active{background:linear-gradient(120deg,rgba(255,143,79,.22),rgba(255,143,79,.07) 55%,rgba(124,92,255,.10));color:#ffd8c0;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 12px 28px -18px rgba(255,120,50,.9)}
+html[data-theme="dark"] .nav a.active .ico{opacity:1;color:var(--brand-ink)}
+html[data-theme="dark"] .nav-grp{color:#7f90b8}
+html[data-theme="dark"] .nav-grp::after{background:linear-gradient(90deg,rgba(150,175,230,.20),transparent)}
+html[data-theme="dark"] .side-foot{border-top-color:var(--line);color:var(--ink-4)}
+html[data-theme="dark"] .side-toggle{color:var(--ink-3)}
+html[data-theme="dark"] .side-toggle:hover{background:rgba(255,255,255,.06);color:var(--ink)}
+
+/* 4 · 玻璃面：卡片与面板 */
+html[data-theme="dark"] .card{
+  background:
+    linear-gradient(150deg,rgba(255,255,255,.085),rgba(255,255,255,.028) 36%,rgba(255,255,255,.01) 66%,rgba(255,255,255,.05)),
+    radial-gradient(130% 100% at 0% 0%,rgba(96,146,255,.10),transparent 58%),
+    rgba(14,21,44,.55);
+  border:1px solid var(--gl-bd);
+  border-top-color:rgba(255,255,255,.20);
+  border-radius:var(--r);
+  box-shadow:0 34px 78px -42px rgba(0,0,0,.95),inset 0 1px 0 rgba(255,255,255,.16),inset 0 -1px 0 rgba(0,0,0,.28);
+  backdrop-filter:blur(14px) saturate(140%);
+  -webkit-backdrop-filter:blur(14px) saturate(140%);
+  transition:border-color .2s ease,box-shadow .2s ease,transform .2s ease}
+html[data-theme="dark"] .fc-card:hover{box-shadow:0 34px 78px -42px rgba(0,0,0,.95),0 0 0 1px var(--fc),0 22px 60px -34px var(--fc)}
+html[data-theme="dark"] .fc-card::before{height:2px;background:linear-gradient(90deg,transparent,var(--fc),transparent);box-shadow:0 0 18px var(--fc)}
+html[data-theme="dark"] .fc-main b,html[data-theme="dark"] .qw-v b,html[data-theme="dark"] .kpi .n,html[data-theme="dark"] .dt-k b,html[data-theme="dark"] .life-node strong,html[data-theme="dark"] .dd-big{color:#f5f9ff}
+html[data-theme="dark"] .fc-main i.up,html[data-theme="dark"] .sd-v i.up,html[data-theme="dark"] .qw-v i.up,html[data-theme="dark"] .ad-k i.up,html[data-theme="dark"] .ctbl td.up,html[data-theme="dark"] .dt-k b.ok,html[data-theme="dark"] .dd-sum i.up,html[data-theme="dark"] .dd-ev i.up,html[data-theme="dark"] .dd-tl i.up{color:var(--green)}
+html[data-theme="dark"] .fc-main i.down,html[data-theme="dark"] .sd-v i.down,html[data-theme="dark"] .qw-v i.down,html[data-theme="dark"] .ad-k i.down,html[data-theme="dark"] .ctbl td.down,html[data-theme="dark"] .dt-k b.hot,html[data-theme="dark"] .dt-k b.bad,html[data-theme="dark"] .dd-sum i.down,html[data-theme="dark"] .dd-ev i.down{color:#ff7f9f}
+html[data-theme="dark"] .fc-spark i{background:rgba(182,160,255,.22)}
+html[data-theme="dark"] .fc-spark i.on{background:var(--purple);box-shadow:0 0 12px rgba(182,160,255,.55)}
+html[data-theme="dark"] .fc-track,html[data-theme="dark"] .kpi .bar{background:rgba(255,255,255,.08)}
+html[data-theme="dark"] .dt-kstrip,html[data-theme="dark"] .pg-kstrip,html[data-theme="dark"] .live-bar,html[data-theme="dark"] .lane,html[data-theme="dark"] .life-actions,html[data-theme="dark"] .note,html[data-theme="dark"] .mc-stat,html[data-theme="dark"] .tipchip,html[data-theme="dark"] .la-morebtn,html[data-theme="dark"] .qw-note{
+  border-color:var(--line);box-shadow:var(--shadow-sm)}
+html[data-theme="dark"] .lane-f,html[data-theme="dark"] .qw-note,html[data-theme="dark"] details.fold,html[data-theme="dark"] .hint-a,html[data-theme="dark"] .tm-sum,html[data-theme="dark"] .tk-undo,html[data-theme="dark"] .taskitem,html[data-theme="dark"] .kw-note{background:rgba(255,255,255,.035)}
+html[data-theme="dark"] details.fold{border-color:var(--line)}
+html[data-theme="dark"] .taskitem{border-color:var(--line)}
+
+/* 5 · 按钮 / 胶囊 / 输入：统一玻璃件 */
+html[data-theme="dark"] .pill,html[data-theme="dark"] .chip,html[data-theme="dark"] .tabbtn,html[data-theme="dark"] .kbtn,html[data-theme="dark"] .rfr,html[data-theme="dark"] .rfbtn,html[data-theme="dark"] .qgo,html[data-theme="dark"] .taskchip,html[data-theme="dark"] .tipchip,html[data-theme="dark"] .fsbtn,html[data-theme="dark"] .envtab,html[data-theme="dark"] .la-morebtn,html[data-theme="dark"] .am-nav button,html[data-theme="dark"] .og-fsbtn,html[data-theme="dark"] .side-toggle,html[data-theme="dark"] .seg button.on,html[data-theme="dark"] .btn:not(.primary):not(.danger),html[data-theme="dark"] .dbtn{
+  border-color:var(--gl-bd);
+  background:linear-gradient(180deg,rgba(255,255,255,.075),rgba(255,255,255,.025)),rgba(16,24,48,.50);
+  color:var(--ink-2);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.10)}
+html[data-theme="dark"] .kbtn:hover,html[data-theme="dark"] .mbtn:hover,html[data-theme="dark"] .btn:not(.primary):not(.danger):hover,html[data-theme="dark"] .chip:hover,html[data-theme="dark"] .tabbtn:hover,html[data-theme="dark"] .dbtn:hover{border-color:rgba(255,255,255,.28);color:#fff}
+html[data-theme="dark"] .chip.active{background:linear-gradient(135deg,#ffa062,#ff6a2b);color:#2a1105;border-color:transparent;
+  box-shadow:0 12px 28px -12px rgba(255,120,50,.85),inset 0 1px 0 rgba(255,255,255,.35)}
+html[data-theme="dark"] .chip.active .c{opacity:.7}
+html[data-theme="dark"] .tabbtn.active,html[data-theme="dark"] .envtab.active{background:var(--brand-soft);color:var(--brand-ink);border-color:rgba(255,143,79,.42)}
+html[data-theme="dark"] .seg{background:rgba(255,255,255,.045)}
+html[data-theme="dark"] .seg button.on{background:rgba(255,255,255,.14);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.18)}
+html[data-theme="dark"] .btn.primary{background:linear-gradient(135deg,#ffa062,#ff6a2b);border-color:transparent;color:#2a1105;
+  box-shadow:0 14px 30px -14px rgba(255,110,50,.9),inset 0 1px 0 rgba(255,255,255,.35)}
+html[data-theme="dark"] .btn.primary:hover{filter:brightness(1.04);color:#2a1105}
+html[data-theme="dark"] .btn.danger{color:#ff9fb2;border-color:rgba(255,120,150,.35);background:rgba(255,90,120,.08)}
+html[data-theme="dark"] .btn.danger:hover{background:rgba(255,90,120,.16)}
+html[data-theme="dark"] .btn[disabled]{opacity:.45}
+html[data-theme="dark"] input[type=text],html[data-theme="dark"] input[type=search],html[data-theme="dark"] input[type=password],html[data-theme="dark"] input[type=number],html[data-theme="dark"] input[type=email],html[data-theme="dark"] input[type=url],html[data-theme="dark"] input[type=tel],html[data-theme="dark"] input[type=date],html[data-theme="dark"] input[type=datetime-local],html[data-theme="dark"] input[type=time],html[data-theme="dark"] input[type=month],html[data-theme="dark"] input:not([type]),html[data-theme="dark"] select,html[data-theme="dark"] textarea,html[data-theme="dark"] .ct-search,html[data-theme="dark"] .ct-sel{
+  background:rgba(5,9,22,.55);color:var(--ink);border:1px solid var(--gl-bd);border-radius:10px}
+html[data-theme="dark"] input::placeholder,html[data-theme="dark"] textarea::placeholder{color:#6d7ea6}
+html[data-theme="dark"] input:focus,html[data-theme="dark"] select:focus,html[data-theme="dark"] textarea:focus{outline:none;border-color:rgba(255,143,79,.55);box-shadow:0 0 0 3px rgba(255,143,79,.16)}
+html[data-theme="dark"] input[type=checkbox],html[data-theme="dark"] input[type=radio]{accent-color:var(--brand)}
+html[data-theme="dark"] input[type=range]{accent-color:var(--brand)}
+html[data-theme="dark"] select option{background:#0b1226;color:var(--ink)}
+html[data-theme="dark"] .kbtn kbd,html[data-theme="dark"] .kb{background:rgba(255,255,255,.07);border-color:var(--line);color:var(--ink-3)}
+
+/* 6 · 表格：半透明行 + 亮边表头 */
+html[data-theme="dark"] .ctbl-wrap{border-color:var(--line);border-radius:14px;background:rgba(255,255,255,.015)}
+html[data-theme="dark"] .ctbl{color:var(--ink-2)}
+html[data-theme="dark"] .ctbl th{background:rgba(8,13,30,.92);color:var(--ink-3);border-bottom-color:var(--line)}
+html[data-theme="dark"] .ctbl td{border-bottom-color:var(--line-2)}
+html[data-theme="dark"] .ctbl tbody tr:hover td{background:rgba(255,143,79,.08)}
+html[data-theme="dark"] .ctbl tbody tr.task-row td{background:rgba(255,255,255,.045)}
+html[data-theme="dark"] .ctbl tbody tr.task-row:hover td{background:rgba(255,255,255,.06)}
+html[data-theme="dark"] .ctbl tr.sub td:first-child{color:var(--ink-3)}
+html[data-theme="dark"] .ctbl td.up .drillnum{color:var(--green)}
+html[data-theme="dark"] .ctbl td.down .drillnum{color:#ff7f9f}
+
+/* 7 · 浮层：抽屉 / 命令面板 / 用户菜单 / 提示 */
+html[data-theme="dark"] #cmdk-mask,html[data-theme="dark"] .drawer-mask,html[data-theme="dark"] .am-mask{background:rgba(3,6,16,.62);backdrop-filter:blur(5px)}
+html[data-theme="dark"] #cust-mask,html[data-theme="dark"] #drill-mask{background:rgba(3,6,16,.55);backdrop-filter:blur(4px)}
+html[data-theme="dark"] #cmdk{border-color:var(--gl-bd);border-radius:18px;backdrop-filter:blur(30px) saturate(150%);
+  background:linear-gradient(160deg,rgba(255,255,255,.08),rgba(255,255,255,.02)),var(--gl-tint-2);
+  box-shadow:0 40px 110px -40px rgba(0,0,0,.95),inset 0 1px 0 rgba(255,255,255,.16)}
+html[data-theme="dark"] .ck-head,html[data-theme="dark"] .ck-foot{border-color:var(--line-2)}
+html[data-theme="dark"] .drawer{background:linear-gradient(165deg,rgba(255,255,255,.07),rgba(255,255,255,.02) 40%),var(--gl-tint-2);
+  border-left:1px solid var(--gl-bd);backdrop-filter:blur(34px) saturate(150%);
+  box-shadow:-30px 0 90px -40px rgba(0,0,0,.95)}
+html[data-theme="dark"] #cust-drawer,html[data-theme="dark"] #drill-drawer{background:linear-gradient(165deg,rgba(255,255,255,.06),rgba(255,255,255,.015) 40%),var(--gl-tint-2);
+  border-left:1px solid var(--gl-bd);backdrop-filter:blur(30px) saturate(150%);
+  box-shadow:-30px 0 90px -40px rgba(0,0,0,.95)}
+html[data-theme="dark"] .drawer footer,html[data-theme="dark"] .okr-edlg-f,html[data-theme="dark"] .fbk-f-foot{background:rgba(255,255,255,.03);border-top-color:var(--line-2)}
+html[data-theme="dark"] .am-box{border-color:var(--gl-bd);border-radius:16px;backdrop-filter:blur(30px) saturate(150%);
+  background:linear-gradient(160deg,rgba(255,255,255,.07),rgba(255,255,255,.02)),var(--gl-tint-2);
+  box-shadow:0 40px 110px -40px rgba(0,0,0,.95),inset 0 1px 0 rgba(255,255,255,.14)}
+html[data-theme="dark"] .umenu,html[data-theme="dark"] .ntf-panel{border-color:var(--gl-bd);backdrop-filter:blur(28px) saturate(150%);
+  background:linear-gradient(165deg,rgba(255,255,255,.08),rgba(255,255,255,.02)),var(--gl-tint-2);
+  box-shadow:0 30px 80px -30px rgba(0,0,0,.95),inset 0 1px 0 rgba(255,255,255,.14)}
+html[data-theme="dark"] #sa-tip{background:rgba(8,13,30,.94);border:1px solid var(--gl-bd);color:#dbe5fb;
+  box-shadow:0 26px 64px -28px rgba(0,0,0,.95);backdrop-filter:blur(20px)}
+html[data-theme="dark"] #sa-tip .frx .fr-h,html[data-theme="dark"] #sa-tip .frx .fr-a,html[data-theme="dark"] #sa-tip .frx .fr-f{color:var(--ink-3)}
+html[data-theme="dark"] #sa-tip .frx .fr-s{color:var(--ink-4)}
+html[data-theme="dark"] #sa-tip .frx a{color:var(--brand-ink)}
+
+/* 8 · 浅色写死值集中覆盖（含 JS 内联样式） */
+html[data-theme="dark"] .tbd{background:rgba(255,196,107,.12);border-color:rgba(255,196,107,.4);color:#ffd494}
+html[data-theme="dark"] .lvfab.bad,html[data-theme="dark"] .taskchip.hot,html[data-theme="dark"] .panel-h .off,html[data-theme="dark"] .tk-err,html[data-theme="dark"] .lp-chip.bad,html[data-theme="dark"] .la-tag.red,html[data-theme="dark"] .crsf-msg.err,html[data-theme="dark"] .login-err,html[data-theme="dark"] .tag.red,html[data-theme="dark"] .cs-pill.poc,html[data-theme="dark"] .rp-err,html[data-theme="dark"] .lg-sev.error,html[data-theme="dark"] .lg-lvl.error,html[data-theme="dark"] .ld-pri.p0,html[data-theme="dark"] .ld-kind.c,html[data-theme="dark"] .ld-sig.red,html[data-theme="dark"] .ld-days.red,html[data-theme="dark"] .tw-msg.err,html[data-theme="dark"] .tw-dry.err,html[data-theme="dark"] .dp-banner.bad{
+  background:rgba(255,90,120,.13);color:#ff9fb4;border-color:rgba(255,120,150,.30)}
+html[data-theme="dark"] .um-it.danger,html[data-theme="dark"] .um-it.danger .ico{color:#ff9fb4}
+html[data-theme="dark"] .um-it.danger:hover,html[data-theme="dark"] .btn.danger:hover{background:rgba(255,90,120,.16)}
+html[data-theme="dark"] .lp-chip.ok{color:var(--green)}
+html[data-theme="dark"] .mc-item.unread{background:rgba(255,143,79,.12);border-color:rgba(255,143,79,.28)}
+html[data-theme="dark"] .mc-item.unread:hover{background:rgba(255,143,79,.16)}
+html[data-theme="dark"] .ntf-item.unread{background:rgba(255,143,79,.12)}
+html[data-theme="dark"] .ntf-item.unread:hover{background:rgba(255,143,79,.16)}
+html[data-theme="dark"] .qw-gap{color:#ffd494;background:rgba(255,196,107,.12);border-color:rgba(255,196,107,.3)}
+html[data-theme="dark"] .wf-gap{background:rgba(255,255,255,.035);border-color:var(--line)}
+html[data-theme="dark"] .heat{background:rgba(255,255,255,.055);color:var(--ink-3)}
+html[data-theme="dark"] .heat.h1{background:rgba(255,143,79,.20);color:#ffd0ad}
+html[data-theme="dark"] .heat.h2{background:rgba(255,143,79,.36);color:#ffe6d4}
+html[data-theme="dark"] .heat.h3{background:rgba(255,143,79,.58);color:#2a1105}
+html[data-theme="dark"] .heat.h4{background:#ff8f4f;color:#2a1105}
+html[data-theme="dark"] .okr-etbtn,html[data-theme="dark"] .okr-etbtn.sug{background:rgba(255,255,255,.06);border-color:var(--gl-bd)}
+html[data-theme="dark"] .okr-pitem,html[data-theme="dark"] .okr-ptxt,html[data-theme="dark"] .okr-pauth.note{background:rgba(255,255,255,.04);border-color:var(--line)}
+html[data-theme="dark"] .cs-prev{background:#0b1222}
+html[data-theme="dark"] .sv-pts li{background:rgba(255,255,255,.05);border-color:var(--line-2)}
+html[data-theme="dark"] .sv-tg,html[data-theme="dark"] .og-fsbtn{background:rgba(16,24,48,.72);border-color:var(--gl-bd);color:var(--ink-3)}
+html[data-theme="dark"] .rn-lb{background:rgba(10,16,36,.88);color:var(--ink-2);border:1px solid var(--line-2);box-shadow:none}
+html[data-theme="dark"] .rn-dot{border-color:rgba(232,240,255,.55)}
+html[data-theme="dark"] .iframe-wrap iframe,html[data-theme="dark"] .am-body iframe{background:#0b1220}
+html[data-theme="dark"] .net-tg:hover,html[data-theme="dark"] .sv-tg:hover{background:rgba(255,255,255,.10)}
+html[data-theme="dark"] .dbtn.on{background:var(--amber-soft);border-color:rgba(255,196,107,.4);color:var(--amber)}
+html[data-theme="dark"] .demo-badge{border-color:rgba(255,196,107,.4);box-shadow:var(--shadow-sm)}
+html[data-theme="dark"] .qw-note,html[data-theme="dark"] .dp-banner{background:rgba(255,255,255,.035);border-color:var(--line)}
+html[data-theme="dark"] .sv-hero{background:linear-gradient(100deg,rgba(255,255,255,.07),rgba(255,255,255,.02) 55%,rgba(255,143,79,.10)),var(--gl-tint);
+  border-color:var(--gl-bd);box-shadow:var(--shadow-sm)}
+html[data-theme="dark"] .sv-hero::before{background:linear-gradient(180deg,var(--brand),#ff4d6d);box-shadow:0 0 18px rgba(255,120,60,.55)}
+html[data-theme="dark"] .sv-pts li{background:rgba(255,255,255,.05)}
+html[data-theme="dark"] .sv-tg{background:rgba(255,255,255,.07);border-color:var(--line-2)}
+html[data-theme="dark"] .sv-tg:hover{background:rgba(255,255,255,.12);border-color:rgba(255,143,79,.45)}
+html[data-theme="dark"] .cd-head,html[data-theme="dark"] .cd-foot{background:rgba(255,255,255,.02)}
+html[data-theme="dark"] .lvpop,html[data-theme="dark"] .og-detail{border-color:var(--line);box-shadow:0 22px 54px -22px rgba(0,0,0,.95)}
+html[data-theme="dark"] .lvfab{background:rgba(16,24,48,.7);border-color:var(--gl-bd);box-shadow:var(--shadow-sm)}
+
+/* 8b · 个人中心 / 表单 / 局部砖块：清掉仍为浅色的底与深色字 */
+html[data-theme="dark"] .pf-hero .pf-l{background:linear-gradient(120deg,rgba(255,143,79,.10),rgba(255,255,255,.025) 62%)}
+html[data-theme="dark"] .pf-hero .pf-r{border-left-color:var(--line-2)}
+html[data-theme="dark"] .pf-name b{color:#f5f9ff}
+html[data-theme="dark"] .fld input,html[data-theme="dark"] .fld select,html[data-theme="dark"] .fld textarea,html[data-theme="dark"] .okr-efld input,html[data-theme="dark"] .okr-efld textarea,html[data-theme="dark"] .okr-ptxt,html[data-theme="dark"] .dp-model-sel,html[data-theme="dark"] .dp-savebar input,html[data-theme="dark"] .tw-field input,html[data-theme="dark"] .tw-field select,html[data-theme="dark"] .tw-field textarea,html[data-theme="dark"] .tw-item select,html[data-theme="dark"] .tw-item input,html[data-theme="dark"] .wf-ledger-tools select{background:rgba(5,9,22,.55);color:var(--ink);border-color:var(--gl-bd)}
+html[data-theme="dark"] .own-bar{background:rgba(255,196,107,.10);border-color:rgba(255,196,107,.30);color:#ffd494}
+html[data-theme="dark"] .offline-note{background:rgba(255,196,107,.10);border-color:rgba(255,196,107,.30);color:#ffd494}
+html[data-theme="dark"] .offline-note code{background:rgba(255,255,255,.07);color:#ffe0b3}
+html[data-theme="dark"] .wf-stage:hover,html[data-theme="dark"] .wf-stage.active{background:rgba(255,255,255,.06);border-color:var(--line)}
+html[data-theme="dark"] a.prow:hover{background:rgba(255,143,79,.08)}
+html[data-theme="dark"] .lg-verdict.v-warn{background:linear-gradient(90deg,rgba(255,196,107,.10),rgba(255,255,255,.02) 46%)}
+html[data-theme="dark"] .lg-verdict.v-error{background:linear-gradient(90deg,rgba(255,90,120,.10),rgba(255,255,255,.02) 46%)}
+html[data-theme="dark"] .lg-empty.ok{border-color:rgba(79,227,166,.28);background:linear-gradient(180deg,rgba(79,227,166,.08),rgba(255,255,255,.02))}
+html[data-theme="dark"] .lchip.tbdlink{border-color:rgba(255,196,107,.38);background:rgba(255,196,107,.06)}
+html[data-theme="dark"] .lchip.tbdlink .ldesc{color:#ffd494}
+html[data-theme="dark"] .ld-mx i.l2{background:rgba(255,255,255,.16);color:var(--ink-2)}
+html[data-theme="dark"] .ld-mx i.l1{background:rgba(255,255,255,.10);color:var(--ink-3)}
+html[data-theme="dark"] .ld-mx i.l0{background:rgba(255,255,255,.055);color:var(--ink-4)}
+html[data-theme="dark"] .am-acts a:hover{color:#93b8ff}
+
+/* JS 内联写死的浅色语义：属性选择器只改颜色，不动布局 */
+html[data-theme="dark"] [style*="color:#e11d48"],html[data-theme="dark"] [style*="color:#be123c"]{color:#ff7f9f!important}
+html[data-theme="dark"] [style*="color:#b91c1c"]{color:#ff8f8f!important}
+html[data-theme="dark"] [style*="color:#b45309"],html[data-theme="dark"] [style*="color:#92400e"],html[data-theme="dark"] [style*="color:#a15c00"],html[data-theme="dark"] [style*="color:#c4470a"],html[data-theme="dark"] [style*="color:#a8620e"],html[data-theme="dark"] [style*="color:#c2410c"]{color:#ffc46b!important}
+html[data-theme="dark"] [style*="color:#0f172a"],html[data-theme="dark"] [style*="color:#111827"]{color:var(--ink)!important}
+html[data-theme="dark"] [style*="color:#334155"]{color:var(--ink-2)!important}
+html[data-theme="dark"] [style*="color:#64748b"],html[data-theme="dark"] [style*="color:#475569"]{color:var(--ink-3)!important}
+html[data-theme="dark"] [style*="color:#94a3b8"],html[data-theme="dark"] [style*="color:#7a8aa8"]{color:var(--ink-4)!important}
+html[data-theme="dark"] [style*="background:#fdecef"],html[data-theme="dark"] [style*="background:#fdf1f1"],html[data-theme="dark"] [style*="background:#fff7f9"],html[data-theme="dark"] [style*="background:#fff0f0"]{background:rgba(255,90,120,.13)!important}
+html[data-theme="dark"] [style*="background:#f3f4f6"]{background:rgba(255,255,255,.08)!important;color:var(--ink-3)!important}
+html[data-theme="dark"] [style*="background:#fff"][style*="color:#0f172a"]{background:rgba(255,255,255,.07)!important;color:var(--ink)!important}
+
+/* 9 · 既有深色页（架构图）与玻璃外壳对齐 */
+html[data-theme="dark"] body[data-page="arch"]{background-color:#05070f;
+  background-image:
+    radial-gradient(1100px 720px at 12% -8%,rgba(34,211,238,.18),transparent 62%),
+    radial-gradient(900px 600px at 92% 4%,rgba(255,45,149,.10),transparent 60%),
+    radial-gradient(760px 560px at 70% 96%,rgba(139,92,246,.16),transparent 64%),
+    linear-gradient(180deg,#071018 0%,#050a12 46%,#04060d 100%);
+  background-attachment:fixed}
+html[data-theme="dark"] body[data-page="arch"] .side{background:var(--gl-sheen),var(--gl-tint);border:1px solid var(--gl-bd);
+  backdrop-filter:blur(30px) saturate(160%)}
+html[data-theme="dark"] body[data-page="arch"] .topbar{background:linear-gradient(180deg,rgba(255,255,255,.08),rgba(255,255,255,.02)),rgba(11,17,36,.62);
+  border:1px solid var(--gl-bd);border-bottom-color:var(--gl-bd)}
+html[data-theme="dark"] body[data-page="arch"] .topbar .pill,html[data-theme="dark"] body[data-page="arch"] .kbtn{background:rgba(16,24,48,.55);border-color:var(--gl-bd);color:#d7ecff}
+
+/* =====================================================================
+   页面级深色补丁（原 ask/kb/pet/qwc/todo.css 末尾，统一加作用域后迁入）
+   ===================================================================== */
+
+/* ---- ask.css ---- */
+/* ========== 液态玻璃 · 深空极光补丁（与 app.css 主题同源） ========== */
+html[data-theme="dark"] .ask-shell[data-profile="pet"] .ask-head{background:linear-gradient(120deg,rgba(255,143,79,.12),rgba(255,255,255,.02) 60%),var(--panel)}
+html[data-theme="dark"] .ask-att.error,html[data-theme="dark"] .ask-mic.rec{border-color:rgba(255,120,150,.40);background:rgba(255,90,120,.12);color:#ffb3c2}
+html[data-theme="dark"] .ask-rec .ask-ib{color:#ffd7e0;border-color:rgba(255,120,150,.45)}
+html[data-theme="dark"] .ask-note{color:#9cc2ff}
+html[data-theme="dark"] .ask-note.warn{background:rgba(255,196,107,.10);color:#ffd494;border-color:rgba(255,196,107,.28)}
+html[data-theme="dark"] .ask-draft-err,html[data-theme="dark"] .ask-att em.bad,html[data-theme="dark"] .ask-att-x:hover,html[data-theme="dark"] .ask-rr.fail .rr-i::before,html[data-theme="dark"] .ask-rr.abort .rr-i::before{color:#ff9fb4}
+html[data-theme="dark"] .ask-send.stop{background:#e5484d;border-color:#e5484d}
+html[data-theme="dark"] .ask-offline{background:rgba(255,196,107,.10);border-color:rgba(255,196,107,.30);color:#ffd494}
+html[data-theme="dark"] .ask-offline code{background:rgba(255,255,255,.07);color:#ffe0b3}
+html[data-theme="dark"] .ask-vtog.on,html[data-theme="dark"] .ask-vcog.on{border-color:rgba(255,143,79,.42)}
+html[data-theme="dark"] .ask-av.pav{background:#1a2138}
+
+
+/* ---- kb.css ---- */
+/* ========== 液态玻璃 · 深空极光补丁（与 app.css 主题同源） ========== */
+html[data-theme="dark"] .kb-hit mark,html[data-theme="dark"] .kb-snip mark{background:rgba(255,196,107,.30);color:#ffe9c2}
+html[data-theme="dark"] .kb-sum{border-color:rgba(255,143,79,.32);background:linear-gradient(180deg,rgba(255,143,79,.08),rgba(255,255,255,.02))}
+html[data-theme="dark"] .kbs-pick input:not([type="checkbox"]),html[data-theme="dark"] .kbs-grid input,html[data-theme="dark"] .kbs-grid select{background:rgba(5,9,22,.55);color:var(--ink);border-color:var(--gl-bd)}
+html[data-theme="dark"] .kb-err{color:#ff9fb4}
+
+
+/* ---- pet.css ---- */
+/* ========== 液态玻璃 · 深空极光补丁（与 app.css 主题同源） ========== */
+html[data-theme="dark"] .pet-hero{background:linear-gradient(120deg,rgba(255,143,79,.12),rgba(255,255,255,.02) 58%),var(--panel)}
+html[data-theme="dark"] .pet-msg{color:#a9f0cd;border-color:rgba(79,227,166,.28)}
+html[data-theme="dark"] .pet-msg.bad{background:rgba(255,90,120,.13);color:#ff9fb4;border-color:rgba(255,120,150,.30)}
+html[data-theme="dark"] .pet-msg.info{color:#9cc2ff;border-color:rgba(96,146,255,.32)}
+html[data-theme="dark"] .pet-note.warn{color:#ffd494;border-color:rgba(255,196,107,.30)}
+html[data-theme="dark"] .pet-search input{background:rgba(5,9,22,.55);border-color:var(--gl-bd);color:var(--ink)}
+html[data-theme="dark"] .pet-mem{background:rgba(255,255,255,.04)}
+html[data-theme="dark"] .pet-mem.pinned{background:rgba(255,143,79,.08);border-color:rgba(255,143,79,.32)}
+html[data-theme="dark"] .pet-memform{background:rgba(255,255,255,.03)}
+html[data-theme="dark"] .pet-prop{background:rgba(255,143,79,.08);border-color:rgba(255,143,79,.32)}
+html[data-theme="dark"] .pet-prop .pv{background:rgba(5,9,22,.55);border-color:var(--line-2)}
+
+
+/* ---- qwc.css ---- */
+/* ========== 液态玻璃 · 深空极光补丁（与 app.css 主题同源） ========== */
+html[data-theme="dark"] .qwc-fs-media iframe{background:#0b1220}
+html[data-theme="dark"] .qdc-plink{color:#93b8ff}
+
+
+/* ---- todo.css ---- */
+/* ========== 液态玻璃 · 深空极光补丁（与 app.css 主题同源） ========== */
+html[data-theme="dark"] .todo-check,html[data-theme="dark"] .cal-day-item .cal-done{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.24)}
+html[data-theme="dark"] .cal-cell:hover{background:rgba(255,255,255,.06)}
+html[data-theme="dark"] .todo-pri,html[data-theme="dark"] .todo-meta .due.od{color:#ff9fb4}
+html[data-theme="dark"] .cal-day-ev .t{color:var(--blue,#7fb2ff)}
+
+
+/* =====================================================================
+   窄屏表格深色单元格（原 app.css @media(max-width:900px) 内的主题色）
+   结构规则（.app/.side/.topbar/.wrap 尺寸）仍留在 app.css。
+   ===================================================================== */
+@media(max-width:900px){
+  html[data-theme="dark"] .ctbl th:first-child,html[data-theme="dark"] .ctbl td:first-child{background:rgba(9,14,32,.95)}
+  html[data-theme="dark"] .ctbl th{background:rgba(9,14,32,.95)}
+}
+
+/* =====================================================================
+   glass.css 独有组件深色补齐（对话框 / toast / 命令面板 / 菜单 / 卡片）
+   取值复用深色 token（--gl-tint / --gl-bd / --ink*），不新造色板。
+   ===================================================================== */
+html[data-theme="dark"] #side-mask{background:rgba(3,6,16,.55)}
+html[data-theme="dark"] .fbk-mask,html[data-theme="dark"] .im-mask,html[data-theme="dark"] .vm-mask,html[data-theme="dark"] .tw-modal,html[data-theme="dark"] .okr-emask,html[data-theme="dark"] .qdc-modal{background:rgba(3,6,16,.62)}
+html[data-theme="dark"] .glass-dlg-mask{background:rgba(3,6,16,.62);backdrop-filter:blur(20px) saturate(150%)}
+html[data-theme="dark"] .glass-dlg{
+  background:linear-gradient(160deg,rgba(255,255,255,.08),rgba(255,255,255,.02)),var(--gl-tint-2);
+  border-color:var(--gl-bd);
+  box-shadow:0 48px 110px -36px rgba(0,0,0,.95),inset 0 1px 0 rgba(255,255,255,.16);
+}
+html[data-theme="dark"] .glass-dlg h3{color:var(--ink)}
+html[data-theme="dark"] .glass-dlg .gd-msg{color:var(--ink-3)}
+html[data-theme="dark"] .glass-dlg .gd-field>span{color:var(--ink-3)}
+html[data-theme="dark"] .glass-dlg .gd-input{
+  background:rgba(5,9,22,.55);color:var(--ink);border-color:var(--gl-bd);
+  box-shadow:inset 0 1px 2px rgba(0,0,0,.35);
+}
+html[data-theme="dark"] .glass-dlg .gd-input:focus{background:rgba(5,9,22,.72);border-color:rgba(255,143,79,.55);box-shadow:0 0 0 4px rgba(255,143,79,.16)}
+html[data-theme="dark"] .glass-dlg .gd-btn{
+  background:linear-gradient(180deg,rgba(255,255,255,.075),rgba(255,255,255,.025)),rgba(16,24,48,.50);
+  border-color:var(--gl-bd);color:var(--ink-2);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.10);
+}
+html[data-theme="dark"] .glass-dlg .gd-btn:hover{border-color:rgba(255,255,255,.28);color:#fff}
+html[data-theme="dark"] .glass-dlg .gd-shortcut{color:var(--ink-4)}
+html[data-theme="dark"] .glass-toast{
+  background:linear-gradient(160deg,rgba(255,255,255,.08),rgba(255,255,255,.02)),var(--gl-tint-2);
+  border-color:var(--gl-bd);color:var(--ink-2);
+  box-shadow:0 26px 60px -26px rgba(0,0,0,.95),inset 0 1px 0 rgba(255,255,255,.14);
+}
+html[data-theme="dark"] .glass-toast .gt-ico{color:var(--blue)}
+html[data-theme="dark"] .glass-toast.success .gt-ico{color:var(--green)}
+html[data-theme="dark"] .glass-toast.danger .gt-ico{color:#ff7f9f}
+html[data-theme="dark"] .lg-toast{background:rgba(8,13,30,.94);border-color:var(--gl-bd);color:var(--ink-2)}
+html[data-theme="dark"] .kb-search{background:rgba(5,9,22,.55);border-color:var(--gl-bd);box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+html[data-theme="dark"] .kb-search input{color:var(--ink)}
+html[data-theme="dark"] .ct-search,html[data-theme="dark"] .ld-search{background:rgba(5,9,22,.55);border-color:var(--gl-bd);box-shadow:none;color:var(--ink)}
+html[data-theme="dark"] .ct-search:focus,html[data-theme="dark"] .ld-search:focus{background:rgba(5,9,22,.72)}
+html[data-theme="dark"] .qdc-dialog{border-color:var(--gl-bd);background:linear-gradient(160deg,rgba(255,255,255,.07),rgba(255,255,255,.02)),var(--gl-tint-2);box-shadow:0 40px 90px -34px rgba(0,0,0,.95)}
+html[data-theme="dark"] .qdc-dhead{background:rgba(8,13,30,.9);border-bottom-color:var(--line-2)}
+html[data-theme="dark"] .qdc-pitem{background:rgba(255,255,255,.04);border-color:var(--gl-bd)}
+html[data-theme="dark"] .qdc-close{background:rgba(255,255,255,.07);border-color:var(--gl-bd);color:var(--ink-2)}
+html[data-theme="dark"] .am-body,html[data-theme="dark"] .im-body{background:rgba(255,255,255,.03);border-color:var(--line-2)}
+html[data-theme="dark"] .am-box,html[data-theme="dark"] .vm-box,html[data-theme="dark"] .im-box,html[data-theme="dark"] .tw-modal-in,html[data-theme="dark"] .fbk{
+  background:linear-gradient(160deg,rgba(255,255,255,.07),rgba(255,255,255,.02)),var(--gl-tint-2);border-color:var(--gl-bd);
+}
+html[data-theme="dark"] .fbk-f-foot{background:rgba(255,255,255,.03);border-top-color:var(--line-2)}
+html[data-theme="dark"] .um-it:hover{background:rgba(255,143,79,.12)}
+html[data-theme="dark"] .ntf-item:hover{background:rgba(255,255,255,.06)}
+
+/* 双浮层导航：rail / 二级面板的深色玻璃（布局在 glass.css） */
+html[data-theme="dark"] .nav-panel{
+  background:linear-gradient(165deg,rgba(255,255,255,.08),rgba(255,255,255,.02)),var(--gl-tint-2);
+  border-color:var(--gl-bd);
+  box-shadow:0 30px 80px -30px rgba(0,0,0,.95),inset 0 1px 0 rgba(255,255,255,.14);
+}
+html[data-theme="dark"] .nav-panel a:hover,html[data-theme="dark"] .nav-panel a:focus-visible{background:rgba(255,143,79,.14);color:var(--ink)}
+html[data-theme="dark"] .nav-panel a.active{background:linear-gradient(120deg,rgba(255,143,79,.22),rgba(255,143,79,.07));color:#ffd8c0}

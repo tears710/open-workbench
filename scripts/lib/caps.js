@@ -326,7 +326,7 @@ function atomsVisible(results, cfg) {
     const deps = a.deps || [];
     const depsOk = deps.every(cid => results[cid] && results[cid].state === 'ok');
     const want = modes[a.id];
-    const mode = want === 'on' || want === 'off' ? want : 'auto';
+    const mode = want === 'on' || want === 'off' ? want : (a.defaultMode === 'off' ? 'off' : 'auto');
     out[a.id] = { id: a.id, mode, deps, depsOk, enabled: mode === 'off' ? false : mode === 'on' ? true : depsOk };
   }
   return out;
