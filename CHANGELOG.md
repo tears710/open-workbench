@@ -26,7 +26,7 @@
 - 左侧导航调整：「本体管理」「案例库」提为一级入口（案例库单页域，进入后由库切换器在统一库 /
   行业专题 / 产品案例 / 案例索引之间切换）；「知识资产」保留工作台问答与知识库。
 - 移除数字员工、汇报复盘、目标战略、客户经营四个专题域及其插件包（`agentops` / `sales` / `growth`）：
-  核心左栏只保留驾驶舱 / 沟通协作 / 知识资产与系统入口，仓库随附插件仅保留 `plugins/ipd`；
+  核心左栏只保留驾驶舱 / 沟通协作 / 知识资产与系统入口，组织方法论插件不随默认仓库分发；
   后端数据能力（OKR 同步 / 资源报备 / 日报 / 台账 / 团队周报等）与 MCP 工具面保留，对应页面与导航入口删除。
 - `npm run demo`（或 `open-workbench demo`）：内置合成数据的只读演示，不写 `data/`、不连本地桥、不读取 `~/.open-workbench/`；
   5 分钟走完驾驶舱 / 待办 / 案例库 / 钉钉 / 系统健康，页面标注「演示数据」。
@@ -119,6 +119,9 @@
   `~/.open-workbench/waker.db`（0600）只存会话 ID、Waker、游标与问答复元数据（消息哈希，不存正文），
   草稿正文只驻桥进程内存；`reply/suggest` 对绑定会话改走 Waker 且不要求 QoderCLI，
   `waker_error` 不回退本机模型。测试 `test/waker_{store,client,service,reply}.test.js`。
+- 死代码清理：删除无消费方的 PDF 文本抽取链（`assets/components/pdf-text.js`、`assets/models/pdf-text-model.js`
+  及其测试）与随仓库冻结的 `assets/vendor/pdfjs/`（约 1.45MB）；同步移除 `THIRD_PARTY.md` / `README.md`
+  中的 PDF.js 条目，桌面 payload 与核心包随之缩小，`file://` 与全站功能不受影响。
 
 ## [2.0.0] - 2026-11-25
 

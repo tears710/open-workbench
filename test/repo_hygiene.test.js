@@ -46,3 +46,16 @@ test('package.json bin 指向的文件必须可执行', { skip }, () => {
     assert.ok(mode & 0o111, name + ' 缺少执行位（git archive 产物会保留 644）：' + rel);
   }
 });
+
+test('assets/vendor 与 THIRD_PARTY.md 一一对应', () => {
+  const vendor = path.join(ROOT, 'assets/vendor');
+  if (!fs.existsSync(vendor)) return;
+  const actual = fs.readdirSync(vendor);
+  const doc = fs.readFileSync(path.join(ROOT, 'THIRD_PARTY.md'), 'utf8');
+  const declared = new Set();
+  for (const m of doc.matchAll(/`assets\/vendor\/([^`]+?)`/g)) declared.add(m[1].replace(/\/$/, '').split('/')[0]);
+  const undeclared = actual.filter(x => !declared.has(x));
+  const missing = [...declared].filter(x => !fs.existsSync(path.join(vendor, x)));
+  assert.deepEqual(undeclared, [], '以下 vendor 文件/目录未在 THIRD_PARTY.md 登记：' + undeclared.join(', '));
+  assert.deepEqual(missing, [], 'THIRD_PARTY.md 登记但仓库中不存在的 vendor 路径：' + missing.join(', '));
+});
