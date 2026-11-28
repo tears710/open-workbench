@@ -25,6 +25,23 @@
         "platforms": { "type": "array", "items": { "type": "object" } }
       }
     },
+    "skills": {
+      "type": "object",
+      "properties": {
+        "sources": { "type": "array", "items": { "type": "object" } },
+        "skills": { "type": "array", "items": { "type": "object" } },
+        "summary": { "type": "object" },
+        "checkedAt": { "type": "string" }
+      }
+    },
+    "scan": {
+      "type": "object",
+      "properties": {
+        "checkedAt": { "type": "string" },
+        "cli": { "type": "array", "items": { "type": "object" } },
+        "agents": { "type": "array", "items": { "type": "object" } }
+      }
+    },
     "counts": { "type": "object" }
   }
 }

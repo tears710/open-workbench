@@ -180,7 +180,12 @@ health.html 的唯一数据源，也是全站顶栏健康徽标的主源。三�
              servers:[{name,transport,command?,args?,url?,env?,disabled,effective,sources,valid,
                        status,note,toolCount?,tools?,ms?,checkedAt}], live, liveMs?, skipped?, results },
   cookie:  { status, source, platforms:[…], note, generatedAt },
-  counts:  { cli,cliOk,cliBad, mcp,mcpOk,mcpBad,mcpNotLoaded, cookie,cookieOk,cookieBad } }
+  skills:  { checkedAt, sources:[{role,label,shown,effective,exists,count,error}],
+             skills:[{name,status,effective,sources,path,reusable,reusability,description?,
+                      bytes?,version?,dirName?,variants?,conflict?,conflictReason?}], summary:{…} },
+  scan:    { checkedAt, cli:[…], agents:[…] },
+  counts:  { cli,cliOk,cliBad, mcp,mcpOk,mcpBad,mcpNotLoaded, cookie,cookieOk,cookieBad,
+             agents,agentsOn, skills,skillsOk,skillsEffective,skillsNotLoaded,skillsReusable,skillsBroken } }
 ```
 
 - **CLI**：规格登记在 `datasource-model.js` 的 `CLI_CHECKS`（`kind: exec|http`），跑各 CLI 自己的登录态子命令
@@ -192,6 +197,10 @@ health.html 的唯一数据源，也是全站顶栏健康徽标的主源。三�
   默认批次＝生效项 ＋ 本地已装 stdio 项（`npx`/`uvx` 需联网拉包，不自动握），并发与总预算见 `config.json mcp.*`。
   状态：`ok / unauthorized`（宿主 OAuth，命令行拿不到）`/ down / error / disabled / unknown / unconfigured`。
 - **Cookie**：直接读 `data/sysstatus.json` 的 `cookie` 分组；旧格式快照（只有扁平键）自动退化为按 `config/platforms.json` 拼行。
+- **本地技能**：`scripts/lib/skills.js` 只读扫描 `~/.qoder/skills`、插件缓存、QoderWork、被停用目录与本仓 `skill/`，
+  只读目录与 frontmatter、不握手不执行。同名多来源合并为一条；跨 role 同时生效 / 版本或大小不一致时带
+  `variants`（每 role 一条、≤6）与 `conflictReason`（`multi-effective｜version-diff｜size-diff`），
+  同 role 的多历史版本（插件缓存）不判冲突。快照只含元数据，不含 SKILL.md 正文；引入选择写 `config.json` 的 `skills.import`。
 - **红线**：凭据值永不入快照——CLI 只落状态与非敏感身份字段，MCP 的 url 路径令牌 / query 值 / env 值一律掩码
   （`maskUrl` / `secretNames`），Cookie 层只有条数与域名。`test/health.test.js` 对整份快照做 AK / 长 token 断言。
 

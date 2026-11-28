@@ -36,6 +36,8 @@ const ENV_MAP = {
   'login.avatarTemplate': 'OW_AVATAR_TEMPLATE',
   'magpie.gateway': 'OW_MAGPIE_GATEWAY'
 };
+/* MCP 服务 scope 全集（scripts/lib/mcpserver/keys.js 同口径）；默认只读五项，task 需显式勾选 */
+const MCP_SCOPES = ['live', 'snapshot', 'kb', 'report', 'meta', 'task'];
 
 function home() { return process.env.OW_HOME || path.join(os.homedir(), '.open-workbench'); }
 function paths() {
@@ -80,9 +82,12 @@ function defaults() {
     security: { cookieDomains: ['example.com', 'example.com'] },
     /* MCP 连接器（scripts/lib/mcp.js）：live = none|effective|all（refresh 时握手范围）；
      * hostWrite 为 false 时拒写 Qoder 宿主配置，只允许写工作台自有登记 */
-    mcp: { live: 'effective', hostWrite: false, concurrency: 4, timeoutMs: 25000, liveBudgetMs: 90000, sources: [], service: { enabled: 'auto' } },
+    mcp: { live: 'effective', hostWrite: false, concurrency: 4, timeoutMs: 25000, liveBudgetMs: 90000, sources: [], import: { scopes: ['live', 'snapshot', 'kb', 'report', 'meta'], target: 'snippet' }, service: { enabled: 'auto' } },
     /* 工作台自有 MCP 登记（mcp.js 的 role=workbench 来源）：与宿主配置并列被发现，不自动生效 */
     mcpServers: {},
+    /* 技能来源与引入范围（scripts/lib/skills.js / skillpack）：sources 扩展扫描来源；
+     * import 持久化设置页的选择语义（roles 为空 = 全部可选来源，reusability 过滤可复用性） */
+    skills: { sources: [], import: { roles: [], reusability: 'any' } },
     /* 接入开关（health 页三类扫描）：kind → { 键: 布尔 }。cli/agent 键＝注册表 k，
      * cookie 键＝域 host。缺省走注册表默认：当前已接入开、扫描发现的新项关。 */
     integrations: { cli: {}, agent: {}, cookie: {} },
@@ -439,6 +444,7 @@ function resolved() {
     refresh: eff.refresh,
     security: eff.security,
     mcp: eff.mcp,
+    skills: eff.skills || {},
     features: eff.features || {},
     plugins: eff.plugins || {},
     atoms: eff.atoms || {},
@@ -671,6 +677,16 @@ function sanitize(patch) {
         && str(s.file, 300) && (/^~\//.test(s.file) || /^config:[\w.]{1,60}$/.test(s.file)))
         .map(s => ({ role: s.role, label: str(s.label, 40) ? s.label.trim() : s.role, file: s.file.trim(), effective: s.effective === true }));
     }
+    /* MCP 引入范围：scopes 只收已知枚举；target=snippet 表示只生成片段、不直接写宿主 */
+    if (m.import && typeof m.import === 'object' && !Array.isArray(m.import)) {
+      const im = m.import, io = {};
+      if (Array.isArray(im.scopes)) {
+        const list = Array.from(new Set(im.scopes.map(String))).filter(s => MCP_SCOPES.indexOf(s) >= 0);
+        if (list.length) io.scopes = list;
+      }
+      if (im.target === 'snippet' || im.target === 'workbench') io.target = im.target;
+      if (Object.keys(io).length) o.import = io;
+    }
     /* MCP 服务（scripts/lib/mcpserver/）：enabled auto=有未吊销 key 才开；bind/port 为 P2 部署预留 */
     if (m.service && typeof m.service === 'object') {
       const s = m.service, sv = {};
@@ -724,6 +740,31 @@ function sanitize(patch) {
     if (a.model === '') o.model = '';
     else if (str(a.model, 160) && /^[\w][\w./:@+~-]*$/.test(a.model.trim())) o.model = a.model.trim();
     if (Object.keys(o).length) out.ai = o;
+  }
+  /* 技能来源与引入范围：sources 整段替换，只收 role/label/dir/kind/effective；
+   * dir 限 ~/ 或 @repo/ 前缀（不接受任意绝对路径），≤10 条；import 记录页面选择 */
+  if (patch && patch.skills && typeof patch.skills === 'object' && !Array.isArray(patch.skills)) {
+    const s = patch.skills, o = {};
+    if (Array.isArray(s.sources)) {
+      o.sources = s.sources.slice(0, 10).filter(x => x && typeof x === 'object'
+        && str(x.role, 20) && /^[a-z][\w-]{0,19}$/.test(x.role)
+        && str(x.dir, 300) && (/^~\//.test(x.dir) || /^@repo\//.test(x.dir)))
+        .map(x => ({
+          role: x.role, label: str(x.label, 40) ? x.label.trim() : x.role, dir: x.dir.trim(),
+          kind: ['flat', 'walk', 'single'].indexOf(x.kind) >= 0 ? x.kind : 'flat',
+          effective: x.effective === true
+        }));
+    }
+    if (s.import && typeof s.import === 'object' && !Array.isArray(s.import)) {
+      const im = s.import, io = {};
+      if (Array.isArray(im.roles)) {
+        io.roles = Array.from(new Set(im.roles.map(r => String(r == null ? '' : r).trim())
+          .filter(r => /^[a-z][\w-]{0,19}$/.test(r)))).slice(0, 10);
+      }
+      if (['any', 'prompt-only', 'tool-using'].indexOf(im.reusability) >= 0) io.reusability = im.reusability;
+      if (Object.keys(io).length) o.import = io;
+    }
+    if (Object.keys(o).length) out.skills = o;
   }
   /* magpie：网关只接受本机回环（本地网关不对外），dispatch 只收数值上限与命令模板白名单 */
   if (patch && patch.magpie && typeof patch.magpie === 'object' && !Array.isArray(patch.magpie)) {
