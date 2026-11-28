@@ -19,8 +19,10 @@
     const htag = h
       ? '<span class="stat" data-tip="' + esc((h.at || '') + (h.detail ? '\n' + h.detail : '')) + '">' + stTag(h.status) + '</span>'
       : '<span class="tag blue">直达入口</span>';
-    const note = h && h.detail ? h.detail : '探活：' + c.how;
-    const noteTip = (h && h.detail ? h.detail + '\n' : '') + '探活：' + c.how;
+    /* 配置平台可不填 how / hkey：探活说明缺省回退占位，避免直接渲染 undefined */
+    const how = c.how || '未登记探活方式';
+    const note = h && h.detail ? h.detail : '探活：' + how;
+    const noteTip = (h && h.detail ? h.detail + '\n' : '') + '探活：' + how;
     const bad = !!(h && BAD_ST[h.status]);
     const line2 = bad
       ? '<span class="pdesc">' + esc(c.d) + '</span>'
@@ -79,7 +81,7 @@
     const list = document.getElementById('envList');
     const html = siteSecs.concat(M.envSections || [], siteEnts).map(sectionHtml).join('');
     /* 首启空态：核心不再内置任何入口/平台，未配置本机入口时给引导而非白屏 */
-    list.innerHTML = html || '<div class="ck-empty">未配置环境入口<br/>把 config/env.example.json（平台矩阵）与 config/entries.example.json（入口分组）的数组内容并入 ~/.open-workbench/config.json 的 envSections / entries 字段后，入口会出现在这里</div>';
+    list.innerHTML = html || '<div class="ck-empty" style="column-span:all">未配置环境入口<br/>把 config/env.example.json（平台矩阵）与 config/entries.example.json（入口分组）的数组内容并入 ~/.open-workbench/config.json 的 envSections / entries 字段后，入口会出现在这里</div>';
     /* 头部计数以实际渲染结果为准（含 hkVisible 过滤后的行数） */
     const cnt = document.getElementById('envCount');
     if (cnt) cnt.textContent = list.querySelectorAll('.egroup').length + ' 组 · '
