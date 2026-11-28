@@ -64,6 +64,16 @@
 - **运维接口**：`GET /health` 探活；`GET /metrics` 给聚合计数（uptime / busy / 数据补刷 / 任务队列），
   需 `X-Open-Workbench: 1`，不含路径与凭据。
 
+## 装完先自检
+
+装完（或接手 clone 并 `npm run init` 之后），在仓库根目录依次跑这三行确认可用：
+
+```bash
+npm run doctor -- --json                       # 能力体检；退出码 0 = 至少一项能力就绪
+node bin/open-workbench.js bridge              # 起本地桥，默认 http://127.0.0.1:8765（端口占用自动顺延）
+curl -s http://127.0.0.1:8765/health           # 探活；应返回 "service":"open-workbench-bridge"
+```
+
 ## 三条主路径
 
 ### 1. 双击打开（日常使用）
