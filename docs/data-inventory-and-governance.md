@@ -43,7 +43,7 @@ Aone/OSS/本机        scripts/bridge.js         data/*.json (原始)       /mcp
 | 刷新组 | **24** | `data/cust/custusage/custfiles/leads/ainews/relations/ppl/okr/presales/ops/dingtalk/todo/wechat/worklog/cases/industry/qwc/campaign/aitable/crs/team/ledger/ontology` |
 | 数据源条目 | **56** | 注册在 `datasource-model.js` 的 `sources` |
 | 快照文件 | **43 个 `.js` + 44 个 `.json`** | 含 `.example` 模板与 `.state.json` 状态文件 |
-| 采集通道 | **8** | `cookie`(9) / `aitable`(8) / `dws`(9) / `local`(18) / `cli`(4) / `probe`(8) / `llm`(2) / `static`(4)，另有 5 条混合通道 |
+| 采集通道 | **8** | `cookie`(9) / `aitable`(8) / `dws`(9) / `local`(18) / `cli`(4) / `probe`(8) / `llm`(2) / `static`(4)；合计 62 条通道归属，5 个源跨多通道 |
 | 能力开关 | **30** | `caps` 列表，未配置即隐藏 |
 | AI 表格契约 | 8 组 schema + 4 张业务表 | `scripts/lib/aitable_schemas.js`、`tools/aitable_business_schema.json` |
 
