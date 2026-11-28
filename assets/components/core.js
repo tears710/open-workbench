@@ -11,6 +11,8 @@
  * ============================================================ */
 (function () {
   'use strict';
+  /* 无 JS 降级开关：页面 <head> 已先行标记；此处兜底，避免漏标页面套用静态清单布局 */
+  try { document.documentElement.classList.add('ow-js'); } catch (e) { /* 非 DOM 环境忽略 */ }
 
   /* ---------------- 基础工具 ---------------- */
   function esc(s) {
@@ -390,32 +392,172 @@
     setTimeout(scanScrollRegions, 600);
     setTimeout(scanScrollRegions, 1800);
   }
-  function renderNav() {
-    const nav = document.getElementById('nav');
-    if (!nav) return;
+  /* ---------------- 双浮层导航（rail + 悬浮面板） ----------------
+   * rail 只放域图标；点击 / 悬浮 / 键盘展开右侧面板，面板列域内可见页面。
+   * 时序与账号菜单一致：悬浮 120ms 开 / 250ms 关；点击钉住，Esc 或外点关闭。
+   * 面板挂在 body：.side 的 backdrop-filter 会成为 fixed 子元素的包含块。 */
+  const NAVP = { open: '', pinned: false, tOpen: null, tClose: null, groups: {}, cur: '', rail: null, panel: null };
+
+  function navGroups() {
     const cur = document.body.dataset.page || 'index';
-    let html = '<div class="nav-grp">' + tr('ui', 'workGroups', '工作域') + '</div>';
+    const out = [];
     MODULES.forEach(function (m) {
       if (m.hidden) return;
       const items = modulePages(m);
       if (!items.length) return;
-      /* 域入口指向域内第一个可见 Tab；单页域直接就是该页 */
-      const land = moduleTabs(m)[0] || items[0];
-      const active = items.some(function (p) { return p.id === cur; });
-      html += '<a href="' + land.file + '" title="' + esc(m.d) + '"'
-        + (active ? ' class="active" aria-current="page"' : '') + '>'
-        + '<span class="ico">' + m.ico + '</span><span class="nv-t">' + m.t + '</span></a>';
+      out.push({
+        id: m.id, t: m.t, ico: m.ico, d: m.d,
+        items: items,
+        land: moduleTabs(m)[0] || items[0],
+        active: items.some(function (p) { return p.id === cur; })
+      });
     });
     /* 新页面忘配域时兜底收录在末尾，避免静默从菜单消失 */
     const orphan = PAGES.filter(function (p) {
       return p.tab !== false && pageVisible(p.id) && !moduleOf(p.id);
     });
-    if (orphan.length) {
-      html += '<div class="nav-grp">' + tr('ui', 'ungrouped', '未归类') + '</div>' + orphan.map(function (p) {
-        return '<a href="' + p.file + '" title="' + esc(p.t) + '"' + (p.id === cur ? ' class="active"' : '') + '><span class="ico">' + p.ico + '</span><span class="nv-t">' + p.t + '</span></a>';
-      }).join('');
+    if (orphan.length) out.push({
+      id: '__orphan', t: tr('ui', 'ungrouped', '未归类'), ico: '•', d: tr('ui', 'ungrouped', '未归类'),
+      items: orphan, land: orphan[0],
+      active: orphan.some(function (p) { return p.id === cur; })
+    });
+    return out;
+  }
+  function navPanelEl() {
+    if (NAVP.panel) return NAVP.panel;
+    let p = document.getElementById('nav-panel');
+    if (!p) {
+      p = document.createElement('div');
+      p.id = 'nav-panel';
+      p.className = 'nav-panel';
+      p.setAttribute('role', 'menu');
+      p.setAttribute('aria-label', tr('ui', 'workGroups', '工作域'));
+      p.setAttribute('aria-hidden', 'true');
+      document.body.appendChild(p);
     }
-    nav.innerHTML = html;
+    NAVP.panel = p;
+    return p;
+  }
+  function navPanelHtml(g) {
+    return '<div class="np-h"><b>' + esc(g.t) + '</b><span>' + esc(g.d) + '</span></div>'
+      + g.items.map(function (p) {
+        const on = p.id === NAVP.cur;
+        return '<a role="menuitem"' + (on ? ' class="active"' : '') + ' href="' + esc(safeUrl(p.file)) + '" tabindex="-1"'
+          + (on ? ' aria-current="page"' : '') + '>'
+          + '<span class="ico" aria-hidden="true">' + p.ico + '</span><span>' + esc(p.t) + '</span></a>';
+      }).join('');
+  }
+  function navOpen(id, pin, focusFirst) {
+    const g = NAVP.groups[id];
+    if (!g) return;
+    clearTimeout(NAVP.tOpen); clearTimeout(NAVP.tClose);
+    if (pin) NAVP.pinned = true;
+    const panel = navPanelEl();
+    panel.innerHTML = navPanelHtml(g);
+    NAVP.open = id;
+    panel.classList.add('on');
+    panel.setAttribute('aria-hidden', 'false');
+    Array.prototype.forEach.call(NAVP.rail.querySelectorAll('[data-nav]'), function (a) {
+      a.setAttribute('aria-expanded', a.dataset.nav === id ? 'true' : 'false');
+    });
+    if (focusFirst) { const f = panel.querySelector('[role="menuitem"]'); if (f) f.focus(); }
+    const act = panel.querySelector('[aria-current="page"]');
+    if (act && act.scrollIntoView) { try { act.scrollIntoView({ block: 'nearest' }); } catch (e) { /* 老浏览器忽略 */ } }
+  }
+  function navClose(refocus) {
+    clearTimeout(NAVP.tOpen); clearTimeout(NAVP.tClose);
+    if (!NAVP.open) return;
+    const id = NAVP.open;
+    NAVP.open = ''; NAVP.pinned = false;
+    if (NAVP.panel) { NAVP.panel.classList.remove('on'); NAVP.panel.setAttribute('aria-hidden', 'true'); }
+    if (NAVP.rail) Array.prototype.forEach.call(NAVP.rail.querySelectorAll('[data-nav]'), function (a) { a.setAttribute('aria-expanded', 'false'); });
+    if (refocus && NAVP.rail) { const a = NAVP.rail.querySelector('[data-nav="' + id + '"]'); if (a) a.focus(); }
+  }
+  function navScheduleClose() {
+    if (NAVP.open && !NAVP.pinned && !NAVP.tClose) NAVP.tClose = setTimeout(function () { navClose(false); }, 250);
+  }
+  function initNavRail() {
+    const nav = document.getElementById('nav');
+    if (!nav) return;
+    const panel = navPanelEl();
+    if (NAVP.rail === nav) return;
+    NAVP.rail = nav;
+    nav.addEventListener('pointerover', function (e) {
+      if (e.pointerType === 'touch') return;
+      const a = e.target.closest('[data-nav]');
+      if (!a) return;
+      clearTimeout(NAVP.tClose); clearTimeout(NAVP.tOpen);
+      const id = a.dataset.nav;
+      if (NAVP.open === id) return;
+      /* 已展开时换域原地替换内容；未展开才等 120ms，避免扫过整条 rail 时闪面板 */
+      if (NAVP.open) { navOpen(id, false); return; }
+      NAVP.tOpen = setTimeout(function () { navOpen(id, false); }, 120);
+    });
+    nav.addEventListener('pointerleave', function (e) {
+      if (e.pointerType === 'touch') return;
+      clearTimeout(NAVP.tOpen);
+      navScheduleClose();
+    });
+    panel.addEventListener('pointerenter', function () { clearTimeout(NAVP.tClose); clearTimeout(NAVP.tOpen); });
+    panel.addEventListener('pointerleave', navScheduleClose);
+    nav.addEventListener('click', function (e) {
+      const a = e.target.closest('[data-nav]');
+      if (!a) return;
+      /* 窄屏抽屉的域项保持跳转落地页 */
+      if (window.matchMedia('(max-width:900px)').matches) return;
+      e.preventDefault();
+      const id = a.dataset.nav;
+      if (NAVP.open === id && NAVP.pinned) navClose(false);
+      else navOpen(id, true);
+    });
+    nav.addEventListener('keydown', function (e) {
+      const its = Array.prototype.slice.call(nav.querySelectorAll('[data-nav]'));
+      if (!its.length) return;
+      const i = its.indexOf(document.activeElement);
+      if (e.key === 'ArrowDown') { e.preventDefault(); (its[(i + 1) % its.length] || its[0]).focus(); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); (its[(i - 1 + its.length) % its.length] || its[0]).focus(); }
+      else if (e.key === 'Home') { e.preventDefault(); its[0].focus(); }
+      else if (e.key === 'End') { e.preventDefault(); its[its.length - 1].focus(); }
+      else if ((e.key === 'Enter' || e.key === ' ') && i >= 0) { e.preventDefault(); navOpen(its[i].dataset.nav, true, true); }
+    });
+    panel.addEventListener('keydown', function (e) {
+      const its = Array.prototype.slice.call(panel.querySelectorAll('[role="menuitem"]'));
+      if (!its.length) return;
+      const i = its.indexOf(document.activeElement);
+      if (e.key === 'ArrowDown') { e.preventDefault(); (its[(i + 1) % its.length] || its[0]).focus(); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); (its[(i - 1 + its.length) % its.length] || its[0]).focus(); }
+      else if (e.key === 'Home') { e.preventDefault(); its[0].focus(); }
+      else if (e.key === 'End') { e.preventDefault(); its[its.length - 1].focus(); }
+      else if (e.key === 'Tab') navClose(false);
+      else if ((e.key === 'Enter' || e.key === ' ') && i >= 0) { e.preventDefault(); its[i].click(); }
+    });
+    document.addEventListener('click', function (e) {
+      if (!NAVP.open) return;
+      if (nav.contains(e.target) || panel.contains(e.target)) return;
+      navClose(false);
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && NAVP.open) { e.stopPropagation(); navClose(true); }
+    }, true);
+    window.addEventListener('resize', function () {
+      if (window.matchMedia('(max-width:900px)').matches && NAVP.open) navClose(false);
+    });
+  }
+  function renderNav() {
+    const nav = document.getElementById('nav');
+    if (!nav) return;
+    NAVP.cur = document.body.dataset.page || 'index';
+    NAVP.groups = {};
+    const groups = navGroups();
+    nav.innerHTML = groups.length ? groups.map(function (g) {
+      NAVP.groups[g.id] = g;
+      return '<a class="rail-item' + (g.active ? ' active' : '') + '" href="' + esc(safeUrl(g.land.file)) + '"'
+        + ' data-nav="' + esc(g.id) + '" title="' + esc(g.t + ' · ' + g.d) + '" aria-label="' + esc(g.t) + '"'
+        + ' aria-haspopup="menu" aria-expanded="false" aria-controls="nav-panel"'
+        + (g.active ? ' aria-current="page"' : '') + '>'
+        + '<span class="ico" aria-hidden="true">' + g.ico + '</span><span class="nv-t">' + esc(g.t) + '</span></a>';
+    }).join('') : '<div class="nav-grp">' + tr('ui', 'workGroups', '工作域') + '</div>';
+    initNavRail();
   }
   /* 域内 Tab 条：进入域内任一页面时，在 topbar 下横向列出同域页面。
    * 单页域 / 配置页（tab:false）不渲染；system 域虽不进侧栏，但其运维四页（环境入口 / 数据源 /
@@ -491,12 +633,11 @@
     const b = document.getElementById('mbtn'); if (b) b.setAttribute('aria-expanded', open ? 'true' : 'false');
   }
 
-  /* ---------------- 侧栏收缩（桌面抽屉简化，全站生效） ----------------
-   * body.smin → 侧栏收成 64px 图标条（grid 列宽 + 文字淡出动画）；
-   * 状态记忆 localStorage('sa.sideMin')；<900px 移动端抽屉不适用（CSS 隐藏按钮并复原）。 */
+  /* ---------------- 导航轨隐藏（桌面，全站生效） ----------------
+   * body.smin → 整条 rail 隐藏，正文回到左边界；状态记忆 localStorage('sa.sideMin')。
+   * 恢复入口：⌘\、⌘K 命令面板；<900px 抽屉不适用（CSS 复原）。 */
   const SIDE_MIN_KEY = 'sa.sideMin';
   let sideApply = null;
-  /* 切换收缩态（侧栏按钮 / 收缩态点 logo / ⌘\ / ⌘K 命令共用）；移动端抽屉宽度下不生效 */
   function toggleSideMin(force) {
     if (!sideApply || window.matchMedia('(max-width:900px)').matches) return;
     const min = typeof force === 'boolean' ? force : !document.body.classList.contains('smin');
@@ -513,14 +654,26 @@
     side.appendChild(tg); /* 位于 side-foot 之后，贴底 */
     function apply(min) {
       document.body.classList.toggle('smin', min);
-      tg.setAttribute('aria-label', min ? '展开侧栏' : '收起侧栏');
-      tg.title = min ? '展开侧栏' : '收起侧栏';
+      if (min && typeof navClose === 'function') navClose(false);
+      tg.setAttribute('aria-label', min ? '显示导航栏' : '隐藏导航栏');
+      tg.title = min ? '显示导航栏（⌘\\）' : '隐藏导航栏（⌘\\）';
     }
     sideApply = apply;
     tg.onclick = function () { toggleSideMin(); };
-    /* 收缩态第二入口：点品牌 logo 展开 */
+    /* 品牌 logo 回驾驶舱（可点击、可键盘激活） */
     const logo = side.querySelector('.brand .logo');
-    if (logo) logo.addEventListener('click', function () { if (document.body.classList.contains('smin')) toggleSideMin(false); });
+    if (logo) {
+      logo.setAttribute('role', 'link');
+      logo.setAttribute('tabindex', '0');
+      logo.setAttribute('aria-label', '返回驾驶舱');
+      const goHome = function () {
+        if ((document.body.dataset.page || 'index') !== 'index') location.href = 'index.html';
+      };
+      logo.addEventListener('click', goHome);
+      logo.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); goHome(); }
+      });
+    }
     document.addEventListener('keydown', function (e) {
       if ((e.metaKey || e.ctrlKey) && e.key === '\\') { e.preventDefault(); toggleSideMin(); }
     });
@@ -2004,7 +2157,7 @@
     const items = [];
     const vico = { index: 'home', todo: 'list-checks', workflow: 'git-branch', strategy: 'compass', lifecycle: 'shuffle', presales: 'edit', leads: 'radar', okr: 'target', dingtalk: 'message', report: 'trend', msgcenter: 'mail', agents: 'bot', agentloop: 'satellite', dispatch: 'shuffle', kb: 'book', ask: 'message', pet: 'bot', cases: 'file', env: 'globe', datasource: 'database', health: 'shield', logs: 'trend', profile: 'id', settings: 'wrench', setup: 'compass', access: 'shield', 'reply-workflow': 'message' };
     PAGES.forEach(function (p) { if (!pageVisible(p.id)) return; items.push({ g: MODULE_T[p.grp] || '页面', ico: vico[p.id] || 'arrow-right', t: p.t, d: p.id === 'pet' ? '人设 · 技能 · 记忆 · 进化（也可右键桌宠）' : (p.plugin ? '插件『' + p.plugin + '』· 打开页面' : '打开页面'), run: function () { location.href = safeUrl(p.file); } }); });
-    items.push({ g: '操作', ico: 'command', t: document.body.classList.contains('smin') ? '展开侧栏' : '收起侧栏', d: '⌘\\ 收起 / 展开侧栏', run: function () { toggleSideMin(); } });
+    items.push({ g: '操作', ico: 'command', t: document.body.classList.contains('smin') ? '显示导航栏' : '隐藏导航栏', d: '⌘\\ 隐藏 / 显示左侧导航栏', run: function () { toggleSideMin(); } });
     items.push({ g: '操作', ico: 'message', t: '问工作台', d: '检索本体 / 知识库 / 关系 / 客户 / 目标 / 案例并生成带引用回答', run: function () { loadAsk().then(function (a) { if (a) a.open(); }); } });
     items.push({ g: '操作', ico: 'bot', t: '问小橙', d: '小橙个人助手 · 人设 / 记忆 / 已启用技能 · 仅本机生成', run: function () { loadAsk().then(function (a) { if (a) a.open({ profile: 'pet' }); }); } });
     items.push({ g: '操作', ico: 'message', t: '问题反馈', d: '提交问题或建议，写入仓库 issue（GitHub / 云效工作项）', run: openFeedback });
