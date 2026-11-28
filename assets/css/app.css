@@ -3153,6 +3153,27 @@ button.dd-c:hover{color:var(--brand-ink)}
   .op-hero-h>b{font-size:var(--fs-sub)}
 }
 
+/* 驾驶舱 · 注意力（SMART 五要素卡） */
+.attn-list{display:grid;gap:10px}
+.attn-card{display:flex;flex-direction:column;gap:8px;padding:12px 13px;cursor:pointer}
+.attn-card:hover{border-color:#ffc399}
+.attn-card:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+.attn-h{display:flex;align-items:flex-start;gap:7px}
+.attn-h b{flex:1 1 auto;min-width:0;font-size:var(--fs-sub);line-height:1.55;overflow-wrap:anywhere}
+.attn-sc{flex:none;font-variant-numeric:tabular-nums;font-weight:800;font-size:var(--fs-sub);color:var(--brand-ink);background:var(--brand-soft);padding:1px 7px;border-radius:999px}
+.attn-smart{display:grid;gap:4px}
+.attn-k{display:grid;grid-template-columns:18px minmax(0,1fr);gap:6px;font-size:var(--fs-meta);line-height:1.6;color:var(--ink-2)}
+.attn-k span{min-width:0;overflow-wrap:anywhere}
+.attn-k i{font-style:normal;font-weight:800;color:var(--ink-4);text-align:center}
+.attn-k .tag{vertical-align:1px}
+.attn-why{margin-top:2px;font-size:10px;color:var(--ink-4);line-height:1.5}
+.attn-act{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:auto;padding-top:7px;border-top:1px solid var(--line-2)}
+.attn-go{margin-right:auto;padding:0;border:0;background:none;font:inherit;color:var(--brand-ink);font-size:var(--fs-meta);font-weight:700;cursor:pointer}
+.attn-go:focus-visible{outline:2px solid var(--brand);outline-offset:2px;border-radius:3px}
+.attn-more{margin-top:10px}
+.attn-foot{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px;font-size:var(--fs-meta);color:var(--ink-4)}
+.colside .attn-card{padding:11px 12px;gap:7px}
+
 /* ---------- 数字员工 · 分身管理 / 群管理（assets/pages/twin.js） ---------- */
 /* 页面级 Tab：默认态由 #agRoot 接力满高；运行台面板保持内部滚动，分身/群面板走 .ppanel.active 滚动 */
 body[data-page="agents"] #agRoot{display:flex;flex-direction:column;flex:1;min-height:0}

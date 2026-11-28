@@ -142,12 +142,17 @@
         <aside class="colside">
           <div class="pt-root" id="ixSide">
             <div class="ptabs">
+              <button type="button" class="tabbtn pt-tab" data-tab="attn" hidden>注意力</button>
               <button type="button" class="tabbtn pt-tab" data-tab="opp" hidden>机会</button>
               <button type="button" class="tabbtn pt-tab" data-tab="tasks" hidden>今日任务</button>
               <button type="button" class="tabbtn pt-tab" data-tab="week" hidden>本周安排</button>
               <button type="button" class="tabbtn pt-tab" data-tab="todo" hidden>群聊 @我</button>
               <button type="button" class="tabbtn pt-tab" data-tab="team" hidden>团队动态</button>
             </div>
+            <section class="ppanel" data-panel="attn" id="blkAttn" hidden>
+              <div class="sec-h"><h3>注意力 <span class="qcnt" id="atCount"></span></h3><span class="hint" id="atMeta"></span></div>
+              <div id="attnFeed"></div>
+            </section>
             <section class="ppanel" data-panel="opp" id="blkOpp" hidden>
               <div class="card pad op-hero" id="opHead"></div>
               <div id="opSec" hidden>
@@ -192,6 +197,7 @@
 <script src="../assets/models/atoms-model.js"></script>
 <script src="../assets/components/atoms.js"></script>
 <script src="../assets/models/cockpit-model.js"></script>
+<script src="../assets/models/attention-model.js"></script>
 <script src="../assets/models/opportunity-model.js"></script>
 <script src="../assets/pages/home.js"></script>
 </body>
