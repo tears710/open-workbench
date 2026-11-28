@@ -11,6 +11,7 @@
     "docs/data-inventory-and-governance.md",
     "docs/genericization-governance.md",
     "scripts/lint/generic-terms.js",
-    "scripts/lint/generic-terms.allow.json"
+    "scripts/lint/generic-terms.allow.json",
+    "test/doc_governance.test.js"
   ]
 }
