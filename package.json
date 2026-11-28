@@ -23,6 +23,8 @@
     "share": "node scripts/share.js",
     "plugins": "node scripts/plugins.js",
     "a11y:runtime": "node scripts/a11y.js",
+    "e2e": "node scripts/e2e.js",
+    "e2e:all": "node scripts/e2e.js --all",
     "start": "node scripts/bridge.js --open",
     "serve": "node scripts/serve.js",
     "serve:init": "node scripts/serve.js --init",
