@@ -5,7 +5,7 @@
  *       用户空间 / 安全 / 公众号与品牌 / 系统工具 / 问题反馈 / 版本与升级 / 关于
  * 数据：本地桥 GET|PUT /config · GET|POST /plugins* · GET /users · DELETE /users/:empId · GET /health · GET|PUT /wechat-qr
  *      问题反馈通道状态读 GET /feedback（不含 token），页面提交走顶栏反馈弹窗。
- *      品牌 Logo 图片经 POST /brand/logo 上传到 OSS 复用桶（默认 example-owner），返回 URL 回填 brand.logo 后显式保存
+ *      品牌 Logo 图片经 POST /brand/logo 上传到用户配置的 OSS 桶（未配置时禁用并提示），返回 URL 回填 brand.logo 后显式保存
  * AI 提示词分区改的是 config.json 的 prompts 段（scripts/lib/prompts.js 覆盖层），提交带 baseHash，
  * 与其他 tab 同时编辑时后到者得 409 并可一键载入对方的改动，不会静默互相覆盖。
  * 配置写 ~/.open-workbench/config.json（env > config.json > 默认值）；env 覆盖项只读提示。
@@ -472,10 +472,10 @@
       + '</div>';
   }
   /* 品牌自定义（名称 / 副标题 / Logo）与公众号二维码同 Tab：品牌是站点门面配置，与公众号入口同属「对外形象」。
-   * Logo 支持上传：图片原始字节经桥 POST /brand/logo 传到 OSS 复用桶（tools/cases.json oss 段，默认 example-owner），
-   * 返回 URL 回填输入框；不上传也可继续手填图片地址或 ≤8 字符文本 / emoji。 */
+   * Logo 支持上传：图片原始字节经桥 POST /brand/logo 传到用户配置的 OSS 桶（env OW_LOGO_BUCKET 或 tools/cases.json oss 段），
+   * 返回 URL 回填输入框；未配置桶时按钮禁用并提示配置；不上传也可继续手填图片地址或 ≤8 字符文本 / emoji。 */
   const LOGO_MAX = 2 * 1024 * 1024;
-  /* 预览与侧栏同策略：OSS 桶 example-owner 有 Referer 白名单，图片必须 no-referrer 取，CSS background 会被 403+ORB 拦掉 */
+  /* 外部图片统一 no-referrer 取，避免依赖方 Referer 策略导致 403 */
   function logoBoxHtml(logo, boxId) {
     const isImg = logo && /^(https?:\/\/|\/|data:image\/)/.test(logo);
     const attr = boxId ? ' data-brand-preview="' + esc(boxId) + '"' : '';
@@ -486,6 +486,8 @@
   }
   function brandSec() {
     const b = (ST.cfg && ST.cfg.brand) || {};
+    const bl = (ST.cfg && ST.cfg.brandLogo) || {};
+    const uploadOk = !!bl.configured;
     return '<h3 style="margin-top:2px;font-size:var(--fs-body)">品牌自定义</h3>'
       + '<div class="sub">全站侧栏品牌与页面标题后缀的运行时来源；留空回退默认（个人本体工作台 / Personal Ontology Workbench / Logo「本」）。保存后重写站点清单，<b>刷新任意页面生效</b>。</div>'
       + '<div class="st-row"><div><b>项目名称</b><div class="rs">侧栏主标题；页面 <span class="mono">&lt;title&gt;</span> 后缀同源</div></div>'
@@ -495,8 +497,10 @@
       + '<div class="st-row"><div><b>Logo</b><div class="rs">图片地址（http/https、站内相对路径）、≤8 字符文本 / emoji，或直接上传图片；留空 = 默认</div></div>'
       + '<div><input data-brand="logo" value="' + esc(b.logo || '') + '" placeholder="留空 = 默认" maxlength="300" spellcheck="false"/>'
       + '<div class="pf-row" style="margin-top:8px;gap:8px;flex-wrap:wrap">'
-      + '<button class="btn sm" type="button" data-brand-upload' + (ST.busy ? ' disabled' : '') + '>上传图片…</button>'
-      + '<span class="hint">PNG / JPEG / WEBP / GIF，≤2MB；传到 OSS 复用桶 example-owner（open-workbench/brand/），上传后点下方「保存」生效</span>'
+      + '<button class="btn sm" type="button" data-brand-upload' + (ST.busy || !uploadOk ? ' disabled' : '') + '>上传图片…</button>'
+      + '<span class="hint">' + (uploadOk
+        ? 'PNG / JPEG / WEBP / GIF，≤2MB；传到已配置的 OSS 桶（open-workbench/brand/），上传后点下方「保存」生效'
+        : '未配置上传桶：设置环境变量 <span class="mono">OW_LOGO_BUCKET</span>（或在 <span class="mono">tools/cases.json</span> 的 oss.bucket 指定）后启用上传；也可直接手填图片地址或 ≤8 字符文本 / emoji') + '</span>'
       + '<span data-brandlogo-msg>' + msgHtml('brandlogo') + '</span>'
       + '</div><input type="file" data-brand-file accept="image/png,image/jpeg,image/webp,image/gif" style="display:none"/></div>'
       + '<div>' + logoBoxHtml(b.logo, 'logo') + '</div></div>'
