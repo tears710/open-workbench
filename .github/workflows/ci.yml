@@ -60,6 +60,22 @@ jobs:
       - name: Run tests with coverage gate
         run: npm run test:coverage
 
+  docs-governance:
+    name: docs governance (links · counts · terms)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.x'
+      - name: Doc links (blocking)
+        run: npm run lint:docs
+      - name: Count drift (blocking)
+        run: npm run lint:counts
+      - name: Non-generic terms (warning only)
+        continue-on-error: true
+        run: npm run lint:terms
+
   sbom:
     name: sbom (zero runtime deps)
     runs-on: ubuntu-latest
