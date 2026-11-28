@@ -1802,21 +1802,26 @@ test('config：replyAi.context 默认关、sanitize 白名单（源 id 形态从
   assert.strictEqual(config.sanitize({ replyAi: { context: 'x' } }).replyAi, undefined, '乱来的 patch 整段丢弃不炸');
 });
 
-/* ================= 装配：桥路由 + 设置页 + 消息中心历史页签 ================= */
-test('装配：/custorg 三路由、组织模板入库、context 配置贯通 suggest、设置页分区接线', function () {
+/* ================= 装配：桥路由 + 回复工作流页上下文配置 + 消息中心历史页签 ================= */
+test('装配：/custorg 三路由、组织模板入库、context 配置贯通 suggest、回复工作流页接线', function () {
   const src = fs.readFileSync(path.join(__dirname, '..', 'scripts', 'bridge.js'), 'utf8');
   for (const r of ["case 'GET /custorg'", "case 'POST /custorg/import'", "case 'POST /custorg/clear'"]) {
     assert.ok(src.indexOf(r) >= 0, '缺路由 ' + r);
   }
   assert.ok(fs.existsSync(path.join(__dirname, '..', 'data', 'cust_org.json.example')), '入库模板应在');
   assert.match(src, /ctxCfg: ra\.context/, '建议生成要把 replyAi.context 配置传进 suggest');
+  /* 上下文与判定配置已从系统设置迁到回复工作流页 */
+  const rw = fs.readFileSync(path.join(__dirname, '..', 'assets', 'pages', 'reply-workflow.js'), 'utf8');
+  assert.ok(rw.indexOf('AI 上下文与判定') >= 0, '页内应有上下文与判定分区');
+  assert.ok(rw.indexOf("'/custorg/import'") >= 0 && rw.indexOf("'/custorg/clear'") >= 0, '导入/清除要接线');
+  assert.ok(rw.indexOf('[data-rkbs]') >= 0, 'KB 源勾选要在');
+  assert.ok(rw.indexOf("S.bridge.get('/kb/config')") >= 0, 'KB 源清单来自知识库配置');
+  assert.ok(rw.indexOf("S.bridge.get('/custorg')") >= 0, '组织台账要在加载时拉取');
+  assert.ok(rw.indexOf('data-rkd="workspaceId"') >= 0, '业务空间 ID 输入在');
+  const rwh = fs.readFileSync(path.join(__dirname, '..', 'pages', 'reply-workflow.html'), 'utf8');
+  assert.ok(rwh.indexOf('id="rwCtxBody"') >= 0, '页面应有上下文容器');
   const settings = fs.readFileSync(path.join(__dirname, '..', 'assets', 'pages', 'settings.js'), 'utf8');
-  assert.ok(settings.indexOf("{ id: 'reply', t: '待回复与上下文' }") >= 0, '设置页应有待回复分区');
-  assert.ok(settings.indexOf('reply: replySec()') >= 0, '分区要挂进渲染表');
-  assert.ok(settings.indexOf("'/custorg/import'") >= 0 && settings.indexOf("'/custorg/clear'") >= 0, '导入/清除要接线');
-  assert.ok(settings.indexOf('[data-rkbs]') >= 0, 'KB 源勾选要在');
-  assert.ok(settings.indexOf("S.bridge.get('/kb/config')") >= 0, 'KB 源清单来自知识库配置');
-  assert.ok(settings.indexOf("S.bridge.get('/custorg')") >= 0, '组织台账要在加载时拉取');
+  assert.ok(settings.indexOf("{ id: 'reply', t: '待回复与上下文' }") < 0, '设置页不再有待回复分区');
   const msgHtml_ = fs.readFileSync(path.join(__dirname, '..', 'pages', 'msgcenter.html'), 'utf8');
   assert.ok(msgHtml_.indexOf('data-tab="history"') >= 0 && msgHtml_.indexOf('data-panel="history"') >= 0, '应有草稿历史页签');
   for (const id of ['hsList', 'hsStats', 'hsRefresh']) assert.ok(msgHtml_.indexOf('id="' + id + '"') >= 0, '缺容器 #' + id);

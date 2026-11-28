@@ -31,7 +31,7 @@ test('en-US 覆盖全部产品域与页面，且无过期 key', () => {
   const modules = idsOf('MODULES');
   const pages = idsOf('PAGES');
   assert.ok(modules.length >= 4, '域数量异常：' + modules.length);
-  assert.ok(pages.length >= 20, '页面数量异常：' + pages.length);
+  assert.ok(pages.length >= 19, '页面数量异常：' + pages.length);
   for (const id of modules) assert.ok(DICT['en-US'].modules[id], '缺域翻译：' + id);
   for (const id of pages) assert.ok(DICT['en-US'].pages[id], '缺页面翻译：' + id);
   for (const id of Object.keys(DICT['en-US'].modules)) assert.ok(modules.includes(id), '多余域翻译：' + id);
@@ -47,7 +47,7 @@ test('所有静态壳在 core.js 前加载 i18n', () => {
     if (!fs.existsSync(dir)) continue;
     for (const f of fs.readdirSync(dir)) if (f.endsWith('.html')) files.push('plugins/' + d + '/pages/' + f);
   }
-  assert.ok(files.length >= 20, '页面数量异常：' + files.length);
+  assert.ok(files.length >= 19, '页面数量异常：' + files.length);
   for (const rel of files) {
     const s = fs.readFileSync(path.join(root, rel), 'utf8');
     const i18n = s.indexOf('<script src="../assets/i18n.js"></script>');

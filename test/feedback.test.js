@@ -213,3 +213,57 @@ test('submit: 15s 冷却与重置', async () => {
   const third = await fb.submit({ cfg: localCfg(), input: { title: '第三次', desc: '冷却重置后可以提交' } });
   assert.strictEqual(third.code, 200);
 });
+
+/* ---------------- 截图 / 反馈 ID / 日志追溯 ---------------- */
+
+const readSrc = rel => fs.readFileSync(path.join(__dirname, '..', rel), 'utf8');
+
+test('弹窗入场：布局居中的 .fbk 不套 glass-pop，改用只位移的 panel-pop', () => {
+  const glass = readSrc('assets/css/glass.css');
+  assert.match(glass, /\.fbk-mask\.on \.fbk,\.tw-modal \.tw-modal-in\{animation:panel-pop/, 'feedback 用 panel-pop 入场');
+  assert.ok(!/\.fbk-mask\.on \.fbk[^{]*\{animation:glass-pop/.test(glass), '不能再套 translate(-50%,-50%) 的 glass-pop');
+  assert.match(glass, /@keyframes panel-pop\{[^}]*\}[\s\S]*?to\{opacity:1;transform:none;/, 'panel-pop 终态不位移');
+  const app = readSrc('assets/css/app.css');
+  assert.match(app, /\.fbk-mask\{position:fixed;inset:0;z-index:240/, '遮罩层级保持');
+});
+
+test('反馈 ID：FB-YYYYMMDD-XXXX，写进 issue 正文与本机日志', () => {
+  const ref = fb.makeRef();
+  assert.match(ref, /^FB-\d{8}-[0-9A-F]{4}$/);
+  const v = fb.normalize({ title: '打不开', desc: '点到导出没反应' }).value;
+  v.ref = ref;
+  v.shotFiles = [{ display: '~/.open-workbench/feedback/' + ref + '-1.jpg' }];
+  const body = fb.issueBody(v);
+  assert.ok(body.includes(ref), 'issue 正文带反馈 ID');
+  assert.ok(body.includes('-1.jpg'), 'issue 正文列出截图落盘位置');
+});
+
+test('normalize: 截图只收 jpeg/png data URL，最多 3 张', () => {
+  const png = 'data:image/png;base64,' + 'A'.repeat(64);
+  const jpg = 'data:image/jpeg;base64,' + 'B'.repeat(64);
+  const bad = 'data:text/html;base64,AAAA';
+  const n = fb.normalize({ title: '标题', desc: '描述足够长', shots: [png, bad, jpg, png, jpg] });
+  assert.strictEqual(n.value.shots.length, 3);
+  assert.ok(n.value.shots.every(s => /^data:image\/(png|jpeg);base64,/.test(s)));
+  assert.strictEqual(fb.normalize({ title: '标题', desc: '描述足够长', shots: 'nope' }).value.shots.length, 0);
+});
+
+test('submit: 截图落盘 0600、回传 ref/shots，并写 logs/feedback.jsonl 供追溯', async () => {
+  const png = 'data:image/png;base64,' + Buffer.from('fake-png-bytes').toString('base64');
+  const r = await fb.submit({ cfg: localCfg(), input: { title: '带截图', desc: '反馈附带一张截图', shots: [png] } });
+  assert.strictEqual(r.code, 200);
+  assert.match(r.obj.ref, /^FB-\d{8}-[0-9A-F]{4}$/);
+  assert.strictEqual(r.obj.shots.length, 1);
+  assert.match(r.obj.shots[0], /^~\/\.open-workbench\/feedback\//);
+
+  const fp = path.join(process.env.OW_HOME, 'feedback', path.basename(r.obj.shots[0]));
+  assert.ok(fs.existsSync(fp), '截图已落盘');
+  assert.strictEqual(fs.statSync(fp).mode & 0o777, 0o600);
+
+  const logFp = path.join(process.env.OW_HOME, 'logs', 'feedback.jsonl');
+  const rec = JSON.parse(fs.readFileSync(logFp, 'utf8').trim().split('\n').pop());
+  assert.strictEqual(rec.tag, 'feedback');
+  assert.strictEqual(rec.ref, r.obj.ref);
+  assert.strictEqual(rec.ok, true);
+  assert.strictEqual(rec.shots, 1);
+});

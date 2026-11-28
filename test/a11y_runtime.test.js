@@ -42,7 +42,7 @@ test('参数解析：url / all / json / timeout 与非法输入', () => {
 
 test('页面清单包含静态壳与插件页，且都是 file URL', () => {
   const pages = cli.allPages();
-  assert.ok(pages.length >= 20, '页面数量异常：' + pages.length);
+  assert.ok(pages.length >= 19, '页面数量异常：' + pages.length);
   assert.ok(pages.includes('file://' + path.join(root, 'pages', 'index.html')));
   for (const p of pages) assert.match(p, /^file:\/\/.*\.html$/);
 });

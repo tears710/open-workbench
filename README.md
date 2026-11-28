@@ -2,7 +2,7 @@
 
 零运行时依赖、免构建的静态多页工作台：左栏按产品域组织（驾驶舱 / 沟通协作 / 知识资产），域内页面以 Tab 切换。
 核心页手写 HTML 覆盖驾驶舱、待办、沟通协作（钉钉 / 微信）、知识资产、环境入口、系统健康等；专题页面由插件包扩展
-（把包放进 `plugins/<id>/` 后经插件市场安装，仓库默认不随附）。页面经 `<script src="data/*.js">` 读本地数据产物，`file://` 双击即开，无查询无等待。
+（把包放进 `plugins/<id>/` 后经插件中心安装，仓库默认不随附）。页面经 `<script src="data/*.js">` 读本地数据产物，`file://` 双击即开，无查询无等待。
 
 数据**由本地常驻服务自动维护**：`scripts/bridge.js` 以 launchd LaunchAgent 常驻，桥内过期监督器按各组 TTL 巡检，
 发现过期自动补刷（`scripts/lib/live/stale.js`），页面侧无需人工干预；`npm run refresh` 保留为手动补刷的高级动作。单源失败独立降级，页面永远可用。
@@ -49,12 +49,12 @@ npm test              # 全量单元测试（跨平台 node --test test/）
   四端产物与 `checksums.txt`，清单支持 `artifacts` / `platforms`（os-arch 覆盖）；tag 触发「构建 → 草稿复核 → 正式发布」三道门禁。
   版本递增用 `npm run release:prepare -- <patch|minor|major|x.y.z>`，变更记录见 [CHANGELOG.md](CHANGELOG.md)。
 - **团队空间（只读）**：`share --users` 在快照上加账号登录与按文件 ACL；详见 [只读分享](docs/share.md#团队空间-v1只读)。
-- **插件市场（外置页面包）**：核心只保留壳 / 桥 / 导航 / 能力判定，专题页面以 `plugins/<id>/plugin.json`
+- **插件中心（外置页面包）**：核心只保留壳 / 桥 / 导航 / 能力判定，专题页面以 `plugins/<id>/plugin.json`
   声明并入导航与产品域；安装到 `~/.open-workbench/plugins`，重复安装幂等、本地改动默认拒绝覆盖、
   卸载移入回收目录；页面经桥以 `/<id>.html` 托管、包内资源走 `/plugin-asset/<id>/`（白名单 + 穿越护栏），
   静态数据经清单 `data[]` 声明后走 `/plugin-data/<id>/<name>`（未声明一律 404，单文件 ≤ 1MB）。
-  系统设置 → 插件市场可安装 / 升级 / 启停 / 卸载（无界面时用 `npm run plugins -- list|install|disable|uninstall`），详见 [外置插件包](docs/plugins.md)。
-顶栏右上角常驻「插件市场」按钮，任意页面一键直达市场；仓库默认不随附插件包，放入 `plugins/<id>/` 即出现在市场目录。
+插件中心（头像菜单 / ⌘K 可达）可安装 / 升级 / 启停 / 卸载，并管理产品域与页面开关（无界面时用 `npm run plugins -- list|install|disable|uninstall`），详见 [外置插件包](docs/plugins.md)。
+  仓库默认不随附插件包，放入 `plugins/<id>/` 即出现在插件中心的外置包目录。
 - **Skill 分发**：仓库随附两套可安装技能——核心技能 `skill/`（部署 / 升级 / 诊断 / 通用能力）与业务包 `skill-packs/business/`
   （业务能力 + 岗位依赖编排）。`npm run skill:install|update` **默认只装核心**；业务包用 `skill:install:business|update:business` 显式安装。
   安装后记录版本与内容摘要，重复安装幂等、改过的文件默认拒绝覆盖（`--force` 放行）、卸载移入回收目录。详见 [Skill 分发](docs/skill-distribution.md)。
@@ -88,10 +88,10 @@ Finder 双击 `pages/index.html`（或 pages/ 下任意页面）即可——不�
 名称替换后真名不在 DOM 里（原文只存内存、退出时还原），截图 / 录屏可安全外发；但**数值只是视觉模糊、真值仍在 DOM**，且跨域 iframe 与新开的外部页面盖不住，故演示时不要把屏幕控制权交出去。
 词典由 `npm run refresh` 在末尾生成到 `data/demo_alias.js`（全站统一，含真实客户名故不入库），缺失时退回按本页已加载快照现收。实现与已知边界见[架构文档](docs/architecture.md)。
 
-页面：`index.html`（驾驶舱 · 今日行动队列）· `todo.html`（待办清单：钉钉 @我 / 待回复 / 聊天任务 / 钉钉待办 / Devata 审批与任务汇成一条清单，含日历视图）· `dingtalk.html`（钉钉会话与聊天待办 · 关系全景星图子 Tab）· `wechat.html`（微信办公）· `ontology.html`（本体管理）· `env.html`（环境入口）等核心页；插件页随对应包分发、安装后并入左栏。
+页面：`index.html`（驾驶舱 · 今日行动队列）· `todo.html`（待办清单：钉钉 @我 / 待回复 / 聊天任务 / 钉钉待办 / Devata 审批与任务汇成一条清单，含日历视图）· `dingtalk.html`（钉钉会话与聊天待办 · 关系全景星图子 Tab）· `wechat.html`（微信办公）· `ontology.html`（本体管理）等核心页；产品域均由插件包声明（默认安装，插件中心可关闭 / 卸载 / 重装），插件页随对应包分发、安装后并入左栏。
 `logs.html`（日志审计：本地桥日志异常聚合 / 趋势 / 自动原因归因，含日志流与日志源上下文，桥在线实时读取、离线读快照）·
 `cases.html`（案例库：三个案例库同页——topbar 下的库切换条（`.modtabs.sub`）直接切「案例库 / AI×工业软件 / 千问办公」，切库只改 hash（`#/cases` · `#/industry` · `#/qwc`）不重载，各库筛选态与页签原地保留，价值头与顶栏标题跟着换；能力关闭的库整块不出。① 解决方案案例库：Code 平台 Aone Pages + OSS 发布桶的 HTML-PPT / 方案页，按平台 / 类型 / 客户 / 可见范围筛选；案例卡照千问办公的字段版式直出——客户 / 类型 / 渠道丸、目录内页面清单与访问渠道链接都可点，不必先进详情抽屉，抽屉里是全量页面与按需预览；「视频案例」tab 挂载本地视频目录，经桥 Range 流式播放、OSS 同前缀出对外链接；`local.dirs` 把 `pages/` 下的本地产物（如架构图归档）直接挂成案例卡，链接相对 `pages/`、不产生对外分享链接；「构建历程」tab 为工作台自身的对外案例页——静态内容、不依赖案例快照，口径面向客户 / 高管：结论先行、阶段时间线、人与 AI 的协作节奏、架构一页图、四个取舍、可迁移经验与边界。② AI×工业软件（`#/industry`）：8 个方向的历史工作沉淀（Qoder 会话头尾片段自动发现，人工口径以 `tools/industry.json` 为准）、行业案例、沙龙现场视频（独立挂载、桥内 Range 播放，演示模式不外放）；每段工作的会话产物（md / html / pdf / 图片）在详情内直接预览——真身走桥 `/artifact/<token>`，HTML 进 CSP sandbox，Office 走下载，绝对路径只在本机 `data/artifacts.index.json`；演示模式隐藏产物。③ 千问办公（`#/qwc`）：官方案例弹药库 Excel 的两份表＋同层素材树的本地镜像——场景实践带提示词 / 还原产物 / 效果 GIF / 操作视频，最佳实践带 PPT / 案例卡 / 逐字稿，素材统一走桥 `/artifact/<token>`，同组多图可在弹层内前后翻看；Excel 之外的本地案例（企业案例合集 PDF、客户汇报 PPT、Demo 包）按 `tools/qwc-extras.json` 登记为「本机补充」条目并入同一个库，PDF 用 `#page` 定位到案例页，卡片带「本机补充」标记；演示模式不展示、不播放。②③ 未配置时给接入指引，插件关闭时整块隐藏。视图脚本在 `assets/components/industry-view.js` / `qwc-view.js`，由 `assets/pages/cases.js` 这个切换壳 init——一页只 boot 一次）· `ontology.html`（本体管理：个人本体工作台，钉钉 / 微信语义网的人物·群组·未消解实体治理，数据由 `scripts/lib/ontology` 物化到 `data/ontology.js`）· `wechat.html`（微信办公：微信侧办公数据视图）· `setup.html`（接入向导：首次配置分步引导）。
-`env.html`（环境入口）、`datasource.html`（数据源管理）、`health.html`（系统健康）、`logs.html`（日志审计）、`setup.html`（接入向导）、`profile.html`（个人中心 / 登录 / OA 会话凭据）与 `settings.html`（系统设置）为系统类页面，不进侧栏。头像菜单只留日常高频项：个人中心（含会话凭据失效红标）/ 环境入口 / 数据源 / 系统健康 / 系统设置；低频的日志审计、访问与设备与接入向导收进系统设置的「系统工具」页签（⌘K 也可达），接入向导在配置完成前额外出现在头像菜单；首启场景由接入向导横幅兜底。
+`plugins.html`（插件中心）、`health.html`（系统健康）、`logs.html`（日志审计）、`setup.html`（接入向导）、`profile.html`（个人中心 / 登录）、`access.html`（访问与设备）与 `settings.html`（系统设置）为系统类页面，不进侧栏。头像菜单只留日常高频项：个人中心（含会话凭据失效红标）/ 消息中心 / 小橙 / 问题反馈 / 插件中心 / 系统健康，接入向导在配置完成前额外出现；系统设置与关于收在左下角图标轨，日志审计与访问与设备经 ⌘K 可达；首启场景由接入向导横幅兜底。
 消息中心铃铛（右上角「消息」，桥在线时出现）面板脚行「明细管理 →」进 `msgcenter.html`：收件箱全量明细（不设条数上限），按类型 / 已读状态 / 时间范围 / 关键词筛选过滤，
 支持单条标已读 / 还原未读 / 全部已读；读写只经本地桥的 `data/notifications/inbox.json`（个人数据只落本机、不入 git）。
 没有 OA 登录数据时（本地缓存身份与桥侧 active 都为空）**不阻塞浏览**：功能页按快照只读，右下角提示登录，
@@ -145,7 +145,7 @@ npm run refresh -- --only <组>  # 单组补刷（组清单见 assets/models/dat
 - **个人中心「OA 会话凭据」**：本地平台共用一份 OA 登录态 Cookie，只粘贴一次（`Cookie:` 请求头 / `a=b; c=d` / DevTools JSON 数组），
   生效域名由你填写的 OA 系统链接自动推导（可在个人中心手工增删后缀；核心默认不内置任何组织域）；只写不回显（页面只见前 4 位掩码与条数），
   保存后校验一次 OA 身份，失效状态同步到头像菜单。未登录或无 profile 时脚本回落到所选浏览器 Default（兼容旧行为）。
-- **系统设置**：可执行文件路径、Chrome CDP / 默认 profile / 默认浏览器、刷新组开关与超时、用户空间、Cookie 域白名单与权限自检，
+- **系统设置**（左下角图标轨进入；左栏分区 + 右侧内容）：外观、技能与 MCP、本地桥、可执行文件路径、浏览器、公众号与品牌、问题反馈、版本与升级、关于；插件与页面开关在插件中心，知识库接入在知识库页，回复上下文与判定在回复工作流页，
   写 `~/.open-workbench/config.json`（优先级 env（`OW_OA_URL` / `OW_BROWSER` 等）> config.json > 默认值，未知键原样保留）。
 
 业务刷新组与逐条补齐命令见 [业务能力包 · 业务刷新组](docs/business-packs/README.md#业务刷新组与补齐命令)。
@@ -191,10 +191,10 @@ pages/                  核心页面入口（双击 pages/index.html file:// 直
   沟通协作       msgcenter 消息中心 / dingtalk 钉钉办公 / wechat 微信办公
   知识资产       ask 工作台问答 / kb 知识库 / ontology 本体管理 / cases 案例库（下设 industry AI×工业软件 / qwc 千问办公，二级 Tab）
 插件页（安装后由桥物化的注册表并入左栏；包未安装时页面 404、导航不出现）：
-  仓库默认不随附；放入 plugins/<id>/ 后在插件市场安装，页面按清单 module 挂入对应产品域
-系统入口（不进侧栏，头像菜单 / ⌘K 可达）：env 环境入口 / datasource 数据源 / health 系统健康 / logs 日志审计
-  四页归入隐藏的 system 域，域内以「系统」标签 Tab 切换；setup 接入向导 / profile 个人中心 / settings 系统设置
-  仍为独立单页（一次性状态机与配置面板，不需要常驻工作台）
+  仓库默认不随附；放入 plugins/<id>/ 后在插件中心安装，页面按清单 module 挂入对应产品域
+系统入口（不进侧栏，头像菜单 / ⌘K / 左下角图标轨可达）：plugins 插件中心 / health 系统健康 / logs 日志审计
+  health 与 logs 归入隐藏的 system 域，域内以「系统」标签 Tab 切换；setup 接入向导 / profile 个人中心 /
+  access 访问与设备 / settings 系统设置仍为独立单页（一次性状态机与配置面板，不需要常驻工作台）
 msgcenter.html          消息中心：沟通协作域首 Tab，也可从铃铛脚行「明细管理」进；桥内 inbox 全量筛选/标已读
 assets/css/app.css          品牌 token + 公共组件样式
 assets/components/core.js          数据加载降级 / 新鲜度徽章 / 导航（域 + 系统 Tab）/ cmdk 面板 / 用户区 / 能力开关（SA.atomEnabled）/ 工具函数
@@ -230,8 +230,7 @@ docs/archive/            一次性 spec 归档（历史方案快照，现状以 
 3. **能力登记**：新增数据源双登记（`assets/models/datasource-model.js` 源表 + `scripts/lib/caps.js` 能力判定），
    页面受控可见性随之生效；浏览器与 Node 共用的纯函数放 `assets/models/`。新增**原子能力**则在
    `assets/models/atoms-model.js` 登记 id / 依赖 / 消费页，在 `assets/components/atoms.js` 提供渲染，
-   开关走 `config.atoms` → `caps.atomsVisible()` → `data/_caps.js.atoms` → `SA.atomEnabled()`，
-   系统设置「能力与页面」会按域自动列出，无需再改 UI。
+   开关走 `config.atoms` → `caps.atomsVisible()` → `data/_caps.js.atoms` → `SA.atomEnabled()`，无需再改 UI。
 4. **工作区干净**：`git status` 归零；漏入库文件会被 `npm run doctor` 的「未跟踪文件体检」点名。
 
 ## 安全模型
@@ -247,9 +246,9 @@ docs/archive/            一次性 spec 归档（历史方案快照，现状以 
 
 ## AI 能力（通用部分）
 
-- **内置提示词管理**（`settings.html` →「AI 提示词」）：内置提示词（OKR 教练 / 群运营概要 / 知识库问答 /
-  PPL 核对 / 工作分类 / 钉钉任务标题 / 建议回复 / 任务识别）集中在 `scripts/lib/prompts.js`，页面可改可恢复默认；
-  覆盖层存 `~/.open-workbench/config.json` 的 `prompts` 段，写回带 baseHash 冲突检查 + 备份 + 回读校验。
+- **内置提示词**：内置提示词（OKR 教练 / 群运营概要 / 知识库问答 /
+  PPL 核对 / 工作分类 / 钉钉任务标题 / 建议回复 / 任务识别）集中在 `scripts/lib/prompts.js`；覆盖层存
+  `~/.open-workbench/config.json` 的 `prompts` 段，写回带 baseHash 冲突检查 + 备份 + 回读校验（页面编辑入口随 IA 重构收起，旧 `settings.html#prompts` 重定向到「外观」）。
 - **本地技能扫描**（`health.html` →「本地技能」Tab）：按 MCP 同款四维分类呈现本机技能（来源 / 生效性 / 状态 /
   可复用性），含断链检测；只读扫描，绝不调用 enable/disable。
 - **技能复用通道**（默认关）：`config.ai.skillReuse=true` + 白名单后才把 QoderCLI 的 `--tools ''` 放宽为

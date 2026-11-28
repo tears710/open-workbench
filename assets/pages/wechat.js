@@ -2036,7 +2036,7 @@
 
   /* ---------------- 关系图谱（本体生效图单源 · 统一引擎 radial 布局） ----------------
    * 节点身份一律本体（群/客户/人），data/wechat.js 仅作分钟级活统计覆盖（权重/热态）。
-   * 本体生效图未构建时空态降级，指引到数据源页。 */
+   * 本体生效图未构建时空态降级，指引到本体管理页。 */
   function renderGraph() {
     const el = document.getElementById('wxGraph');
     if (!el) return;
@@ -2087,7 +2087,7 @@
     }
     if (!v.ok) {
       el.innerHTML = '<div class="card pad wx-empty"><h3>本体生效图未就绪，图谱暂不可用</h3>'
-        + '<p class="dim">关系图谱已并入个人本体（单源）：到<a href="datasource.html">数据源页</a>更新「个人本体」，'
+        + '<p class="dim">关系图谱已并入个人本体（单源）：在本页点「刷新」更新「个人本体」，'
         + '或在<b>本体管理 → 关系图谱</b>查看含钉钉侧的全量关系。</p></div>';
       return;
     }

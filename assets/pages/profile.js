@@ -1,8 +1,8 @@
 /* ============================================================
  * 个人中心 profile.html
- * 分区：登录（#login，未登录占满页面）/ 个人信息头图卡 / Cookie 来源 / OA 会话凭据（#cookies）/ 偏好
- *       逐组刷新动作收敛在数据源页「刷新组」；本机 CLI 登录态收敛在系统健康页。
- * 数据：本地桥 /auth/* /profile* /refresh；离线时只读展示缓存身份与快照。
+ * 分区：登录（#login，未登录占满页面）/ 账号（身份头图卡 + Cookie 来源）
+ *       人设上下文、OA 会话凭据明细与偏好已默认移除，需要时由插件中心安装对应扩展。
+ * 数据：本地桥 /auth/* /profile*；离线时只读展示缓存身份与快照。
  * 红线：页面只拿掩码视图；粘贴的 Cookie 只在提交时经 bridge 落盘，提交后立即清空输入框。
  * ============================================================ */
 (function () {
@@ -20,7 +20,7 @@
       + sections.map(function (s, i) { return '<div class="ppanel' + (i === 0 ? ' active' : '') + '" data-panel="' + s.id + '">' + s.html + '</div>'; }).join('')
       + '</div>';
   }
-  const HASH_TAB = { info: 'account', source: 'account', cookies: 'cookies', persona: 'persona', prefs: 'prefs' };
+  const HASH_TAB = { info: 'account', source: 'account' };
 
   /* 刷新组 ↔ 快照全局 / 时间戳（与 scripts/refresh.js 组名一致；表由 core.js 单点维护） */
   const GROUPS = S.FRESH_GROUPS;
@@ -370,7 +370,7 @@
     const owner = (o && o._owner) || (G.glob === '__CUST_OWNER__' ? window.__CUST_OWNER__ : null);
     return { at: at, ms: ms, owner: owner, has: !!(at || ms) };
   }
-  /* 「我的数据」「本机授权」两个 tab 已收敛：逐组刷新动作在数据源页「刷新组」，本机 CLI 登录态明细在系统健康页；
+  /* 「我的数据」「本机授权」两个 tab 已收敛：逐组刷新动作在各业务页，本机 CLI 登录态明细在系统健康页；
    * groupInfo 仅供顶栏新鲜度徽标（setFresh）取各快照时间与归属 */
   function prefsHtml() {
     const pf = ST.prof.prefs || {};
@@ -536,17 +536,14 @@
         + '<button class="btn sm" type="button" data-refresh=""' + (rfrOn ? '' : ' disabled title="刷新组动作能力已关闭（系统设置 · 能力与页面）"') + '>用我的身份全部更新</button></div>';
     }
     h += tabbedHtml([
-      { id: 'account', t: '账号', html: heroHtml(u, true) + sourceHtml() },
-      { id: 'persona', t: '人设与上下文', html: personaHtml() },
-      { id: 'cookies', t: 'OA 会话凭据', html: sessionHtml() },
-      { id: 'prefs', t: '偏好', html: prefsHtml() }
+      { id: 'account', t: '账号', html: heroHtml(u, true) + sourceHtml() }
     ]);
-    /* 归属不符一键全部刷新后的执行输出（动作本体收敛在数据源页，此处仅保留结果回显） */
+    /* 归属不符一键全部刷新后的执行输出（动作本体收敛在各业务页，此处仅保留结果回显） */
     if (ST.out) h += '<div style="margin-top:12px"><div class="pf-note">' + esc(ST.outTag) + '</div><pre class="pf-out">' + esc(ST.out) + '</pre></div>';
     root.innerHTML = h; afterRender();
   }
   function afterRender() {
-    /* 顶栏新鲜度徽标：按刷新组给出各快照时间（触发动作在数据源页「刷新组」） */
+    /* 顶栏新鲜度徽标：按刷新组给出各快照时间（触发动作在各业务页） */
     S.setFresh(GROUPS.map(function (G) {
       const inf = groupInfo(G);
       return { group: G.g, label: G.t, fetchedMs: inf.ms, fetchedAt: inf.at, hint: G.d + ' · ' + S.fresh.note(G.g) };
@@ -599,11 +596,10 @@
     return S.bridge.ping(true).then(function (on) {
       ST.on = on;
       if (!on) { render(); return; }
-      return Promise.all([S.bridge.get('/auth/status', 5000), S.bridge.get('/persona', 8000), S.bridge.get('/browser/status', 4000)]).then(function (rs) {
+      return Promise.all([S.bridge.get('/auth/status', 5000), S.bridge.get('/browser/status', 4000)]).then(function (rs) {
         const st = rs[0];
         ST.status = st && st.ok ? st : null;
-        ST.ps = rs[1] && rs[1].ok ? rs[1] : null;
-        ST.cdp = rs[2] && rs[2].ok ? rs[2] : null;
+        ST.cdp = rs[1] && rs[1].ok ? rs[1] : null;
         ST.owner = st && st.owner || null;
         if (ST.status && ST.status.login && !ST.lg.oaUrl) {
           ST.lg.oaUrl = ST.status.login.oaUrl || '';

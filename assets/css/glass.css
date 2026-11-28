@@ -348,11 +348,18 @@ html body ::placeholder{color:var(--ink-4);opacity:.85}
   animation:glass-pop .34s var(--spring) both;
 }
 #cmdk.on{animation:glass-pop .34s var(--spring) both}
-.fbk-mask.on .fbk,.tw-modal .tw-modal-in{animation:glass-pop .34s var(--spring) both}
+/* 布局居中的弹层（flex / grid 居中，不是 left:50%/top:50% 绝对定位）不能套 glass-pop：
+ * 它的终点 translate(-50%,-50%) 会把这个盒子再左移/上移半个身位——反馈弹窗因此被推出视口。
+ * 单独一套只做位移与缩放的入场动画。 */
+.fbk-mask.on .fbk,.tw-modal .tw-modal-in{animation:panel-pop .34s var(--spring) both}
 .qdc-modal:not([hidden]) .qdc-dialog{animation:glass-pop .34s var(--spring) both}
 @keyframes glass-pop{
   from{opacity:0;transform:translate(-50%,-50%) scale(.965);filter:blur(6px)}
   to{opacity:1;transform:translate(-50%,-50%) scale(1);filter:blur(0)}
+}
+@keyframes panel-pop{
+  from{opacity:0;transform:translateY(14px) scale(.975);filter:blur(6px)}
+  to{opacity:1;transform:none;filter:blur(0)}
 }
 /* #cmdk 自己带 translateX，单独一套 */
 #cmdk.on{animation:glass-pop-cmdk .34s var(--spring) both}
@@ -550,6 +557,22 @@ body.smin .side{transform:translateX(calc(-100% - var(--gl-top) - 8px));opacity:
 .side .side-toggle{width:44px;height:32px;margin-top:auto;align-self:center;flex:none}
 .side .side-toggle svg{transform:none}
 
+/* 恢复把手：rail 隐藏（body.smin）后贴在左边缘，落在 .wrap/.topbar 的 30px 左内边距里，
+ * 不压正文内容；hover 向右展开一点作为可点提示。窄屏导航走抽屉，把手不参与。 */
+.side-restore{position:fixed;left:0;top:calc(var(--tb-h) + 84px);z-index:26;
+  display:flex;align-items:center;justify-content:center;width:22px;height:44px;padding:0;
+  border:1px solid var(--glass-stroke);border-left:0;border-radius:0 12px 12px 0;
+  background:linear-gradient(90deg,rgba(255,255,255,.94),rgba(255,255,255,.78));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 12px 28px -14px rgba(15,23,42,.4);
+  -webkit-backdrop-filter:var(--blur-ctl);backdrop-filter:var(--blur-ctl);
+  color:var(--ink-3);cursor:pointer;
+  transition:width .18s ease,color .15s,background .15s}
+.side-restore:hover,.side-restore:focus-visible{width:28px;color:var(--brand-ink);background:rgba(255,255,255,.96)}
+.side-restore svg{flex:none;transition:transform .18s ease}
+.side-restore:hover svg{transform:translateX(1px)}
+body.smin .side-restore{display:flex}
+body:not(.smin) .side-restore{display:none}
+
 /* 二级面板：body 级 fixed，避开 .side 的 backdrop-filter 包含块；
  * 层级低于吸顶顶栏（30）与页内 Tab（14），不遮挡它们。 */
 .nav-panel{position:fixed;left:calc(var(--gl-top) + var(--rail-w) + 8px);
@@ -604,6 +627,7 @@ html:not(.ow-js) .nav-panel{display:none}
   .side .nav a{width:auto;height:auto;padding:10px 12px;gap:11px;justify-content:flex-start}
   .side .nav a .nv-t{display:inline}
   .nav-panel{display:none!important}
+  .side-restore{display:none!important}
   html:not(.ow-js) .app{display:block;padding:0}
   html:not(.ow-js) .side{position:static;width:auto;height:auto;max-height:none;margin:12px;border-radius:24px}
   html:not(.ow-js) .side .nav{display:none}

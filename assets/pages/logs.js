@@ -76,9 +76,9 @@
     model: { href: 'health.html', t: '去系统健康' }, fetch: { href: 'health.html', t: '去系统健康' },
     network: { href: 'health.html', t: '去系统健康' }, port: { href: 'health.html', t: '去系统健康' },
     crash: { href: 'health.html', t: '去系统健康' }, permission: { href: 'health.html', t: '去系统健康' },
-    parse: { href: 'datasource.html', t: '去数据源' }, refresh: { href: 'datasource.html', t: '去数据源' },
-    circuit: { href: 'datasource.html', t: '去数据源' }, stale: { href: 'datasource.html', t: '去数据源' },
-    action: { href: 'datasource.html', t: '去数据源' }
+    parse: { href: 'health.html', t: '去系统健康' }, refresh: { href: 'health.html', t: '去系统健康' },
+    circuit: { href: 'health.html', t: '去系统健康' }, stale: { href: 'health.html', t: '去系统健康' },
+    action: { href: 'health.html', t: '去系统健康' }
   };
 
   function toast(msg, bad) {
@@ -205,7 +205,7 @@
       + '<div class="lg-anom-f">'
       + (link ? '<a href="' + link.href + '">' + esc(link.t) + ' →</a>' : '')
       + '<button type="button" class="btn xs" data-copy-anom="' + esc(a.id) + '">复制诊断</button>'
-      + (!link && a.kind === 'log' ? '<a href="datasource.html">去数据源 →</a>' : '')
+      + (!link && a.kind === 'log' ? '<a href="health.html">去系统健康 →</a>' : '')
       + '</div>'
       + '</article>';
   }

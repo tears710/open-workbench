@@ -193,25 +193,23 @@ test('组件层：能力关闭时降级为只读 / 空串，不抛错；开启�
   assert.equal(refreshed, 'cust', '关闭后不得再触达桥');
 });
 
-test('设置页：能力与页面是「域 → 能力」两级，保存一次提交三层开关', () => {
-  const st = read('assets/pages/settings.js');
-  assert.match(st, /data-plgall/, '域级批量开关');
-  assert.match(st, /data-atomf/, '原子能力开关');
-  assert.match(st, /data-capsf/, '数据能力开关');
-  assert.match(st, /data-pluginf/, '页面开关');
-  assert.match(st, /S\.MODULES/, '按产品域分组');
-  assert.match(st, /pl-row-main/, '能力行复用同一渲染结构');
-  assert.match(st, /q\('\[data-atomf\]'\)[\s\S]{0,200}atoms\[/, 'collect 要收原子开关');
-  assert.match(st, /return \{ features: features, plugins: plugins, atoms: atoms \}/);
+test('插件中心：产品域 → 页面插件 → 外置包三层开关，保存写 config.plugins', () => {
+  const pk = read('assets/pages/plugins.js');
+  assert.match(pk, /data-mod=/, '产品域开关（关闭 / 卸载 / 重装）');
+  assert.match(pk, /data-page-plug=/, '页面插件开关');
+  assert.match(pk, /data-pack=/, '外置插件包动作');
+  assert.match(pk, /window\.OW_PLUGINS\.modules/, '产品域清单来自插件注册表');
+  assert.match(pk, /put\('\/config', \{ plugins: next \}/, '开关统一写回 config.plugins');
+  assert.match(pk, /data-pk="savePages"/, '页面开关批量保存');
   const css = read('assets/css/app.css');
-  assert.match(css, /\.pl-grp-ctl\{/);
-  assert.match(css, /\.pl-row\{/);
+  assert.match(css, /\.pk-grid\{/);
+  assert.match(css, /\.pk-card\{/);
 });
 
 test('页面接线：使用原子的页面先加载模型与组件，再加载页面脚本', () => {
   const pages = [['index', 'home'], ['msgcenter', 'msgcenter'], ['profile', 'profile'],
     ['cases', 'cases'], ['dingtalk', 'dingtalk'],
-    ['datasource', 'datasource'], ['settings', 'settings']];
+    ['plugins', 'plugins'], ['settings', 'settings']];
   for (const [id, script] of pages) {
     const html = P.readPage(id);
     const a = html.indexOf('../assets/models/atoms-model.js');

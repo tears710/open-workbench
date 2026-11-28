@@ -52,14 +52,21 @@ test('页面骨架接线：每个页面至少一个脚本走 S.boot（含插件�
   assert.deepEqual(missing, [], '以下页面未接 S.boot，跳转后无侧栏/顶栏：' + missing.join(' | '));
 });
 
-test('顶栏常驻插件市场入口：核心注入、右上角、深链到设置页市场', () => {
+test('顶栏与左下角入口：主题 / 语言 / 小橙在右上角，设置与关于在左下角图标轨', () => {
   const core = fs.readFileSync(path.join(root, 'assets/components/core.js'), 'utf8');
-  assert.match(core, /function injectMarketBtn\(\)/, 'core.js 应有常驻入口注入');
-  assert.match(core, /a\.href = 'settings\.html#market'/, '入口指向设置页市场 Tab');
+  assert.match(core, /function injectTopActions\(\)/, 'core.js 应注入顶栏常驻动作');
+  for (const id of ['themeBtn', 'langBtn', 'petBtn']) {
+    assert.ok(core.includes("'" + id + "'"), '顶栏应有 ' + id);
+  }
   const boot = core.slice(core.indexOf('function boot('));
-  assert.ok(boot.includes('injectMarketBtn();'), 'boot 时注入，所有页面零 HTML 改动');
+  assert.ok(boot.includes('injectTopActions();'), 'boot 时注入，所有页面零 HTML 改动');
+  assert.ok(boot.includes('initSideLinks();'), 'boot 时注入左下角源码入口');
+  assert.ok(core.includes("'href=\"plugins.html\"'"), '插件中心从头像菜单直达');
+  for (const href of ['settings.html', 'settings.html#about']) {
+    assert.ok(core.includes('href="' + href + '"'), '左下角图标轨应包含：' + href);
+  }
   const st = fs.readFileSync(path.join(root, 'assets/pages/settings.js'), 'utf8');
-  assert.match(st, /\{ id: 'market', t: '插件市场' \}/, '设置页有插件市场分栏，hash 可直达');
+  assert.ok(!st.includes("id: 'market'"), '插件市场已迁出设置页（插件中心）');
 });
 
 test('页面脚本不得自起 DOMContentLoaded 而绕开 S.boot', () => {

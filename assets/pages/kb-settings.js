@@ -1,5 +1,5 @@
 /* ============================================================
- * 系统设置 · 知识库接入（settings.html#kb，由 settings.js 挂载）
+ * 知识库 · 接入配置面板（kb.html 内就地展开，由 kb.js 挂载；见 window.OW_KB_SETTINGS）
  * 数据：本地桥 GET|PUT /kb/config · GET /kb/discover · POST /kb/test · GET /kb/models
  * 配置写 ~/.open-workbench/config.json 的 kb 段（全局共用）；百炼复用 aliyun CLI profile，不存 AK。
  * ============================================================ */
@@ -153,7 +153,7 @@
   function render() {
     const el = K.el;
     if (!el) return;
-    let h = '<h3>知识库接入</h3><div class="sub">开启的来源出现在左侧「知识库」页并参与统一检索；配置写 <span class="mono">~/.open-workbench/config.json</span> 的 kb 段（全局共用）。只读接入，不写回任何知识库。</div>';
+    let h = '<div class="sub">开启的来源出现在左侧「来源」树并参与统一检索；配置写 <span class="mono">~/.open-workbench/config.json</span> 的 kb 段（全局共用）。只读接入，不写回任何知识库。</div>';
     if (!K.kb) { el.innerHTML = h + '<div class="pf-note">' + (K.err ? esc(K.err) : '读取中…') + '</div>'; return; }
     h += '<h4 class="kbs-h">' + S.svgIcon('book') + '本地 Obsidian</h4>' + obsRows()
       + '<h4 class="kbs-h">' + S.svgIcon('file') + '本地文件夹</h4>' + foBlock()
@@ -163,7 +163,7 @@
       + '<h4 class="kbs-h">' + S.svgIcon('zap') + 'AI 总结</h4>' + sumBlock()
       + '<div class="pf-row" style="margin-top:14px;display:flex;gap:10px;align-items:center"><button class="btn primary sm" type="button" data-a="save"' + (K.busy === 'save' ? ' disabled' : '') + '>' + (K.busy === 'save' ? '保存中…' : '保存知识库配置') + '</button>'
       + (K.msg ? '<span class="pf-note" style="color:' + (K.msg.ok ? 'var(--green)' : '#e11d48') + '">' + esc(K.msg.t) + '</span>' : '')
-      + '<a href="kb.html" class="pf-note" style="margin-left:auto">打开知识库页 →</a></div>';
+      + '<button class="btn sm" type="button" data-kbsetup-close style="margin-left:auto">收起配置</button></div>';
     el.innerHTML = h;
   }
 
@@ -204,7 +204,7 @@
     K.busy = 'save'; K.msg = null; render();
     S.bridge.put('/kb/config', { kb: K.kb }).then(function (j) {
       K.busy = '';
-      if (j && j.ok) { K.kb = j.kb; K.msg = { ok: true, t: '已保存 · 开启 ' + j.kb.sources.filter(function (s) { return s.enabled; }).length + ' 个来源' }; }
+      if (j && j.ok) { K.kb = j.kb; K.msg = { ok: true, t: '已保存 · 开启 ' + j.kb.sources.filter(function (s) { return s.enabled; }).length + ' 个来源' }; window.dispatchEvent(new CustomEvent('ow:kb-config')); }
       else K.msg = { ok: false, t: j && j.offline ? '本地桥离线' : '保存失败：' + ((j && j.note) || '未知错误') };
       render();
     });

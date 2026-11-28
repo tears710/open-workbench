@@ -31,7 +31,7 @@ const FILES = pageFiles();
 function read(rel) { return fs.readFileSync(path.join(root, rel), 'utf8'); }
 
 test('骨架基线：doctype / lang / charset / viewport', () => {
-  assert.ok(FILES.length >= 20, '页面数量异常：' + FILES.length);
+  assert.ok(FILES.length >= 19, '页面数量异常：' + FILES.length);
   for (const rel of FILES) {
     const s = read(rel);
     assert.match(s, /^<!DOCTYPE html>/i, rel + ' 缺 doctype');

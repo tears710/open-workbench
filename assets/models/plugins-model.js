@@ -13,13 +13,23 @@
 })(typeof window !== 'undefined' ? window : globalThis, function () {
   'use strict';
 
+  /* 产品域插件：默认安装并呈现，可在插件中心关闭或卸载（config.plugins['mod-<id>']）。
+   * 域内页面仍由 core.js PAGES 单点登记；这里只登记域的身份与说明。 */
+  const modules = [
+    { id: 'cockpit', t: '驾驶舱', d: '今天先看什么：待办清单、指标快照、今日行动与团队动态' },
+    { id: 'comm', t: '沟通协作', d: '谁在等我：待回复、钉钉与微信三渠道' },
+    { id: 'knowledge', t: '知识资产', d: '找答案：工作台问答、多源知识库检索与个人助手' },
+    { id: 'cases', t: '案例库', d: '多源案例与素材汇总：统一库、行业专题、产品案例与索引' },
+    { id: 'ontology', t: '本体管理', d: '把人、客户、项目、群组与关系边沉淀成可查询的个人本体' }
+  ];
+
   const plugins = [
     { id: 'index', core: true, guide: null, d: '首页：客户盘面 / 待办 / 业务指标总览' },
     { id: 'dingtalk', core: false, guide: 'dws', d: '钉钉会话 / 日历 / 日志 / 待办（DWS CLI）＋ 关系全景星图' },
     { id: 'todo', core: false, guide: null, d: '待办清单：@我 / 待回复 / 聊天任务 / 审批 / 任务 汇总，含日历视图' },
     { id: 'wechat', core: false, guide: null, d: '微信群聊 / @我待办 / 与我有关（本机微信库解密，全程本地）' },
     { id: 'msgcenter', core: false, guide: null, d: '站内通知聚合（仅 ⌘K / 账号菜单可达）' },
-    { id: 'reply-workflow', core: false, guide: null, d: '回复工作流：按分类配专属要求/语气/上下文与引擎（消息中心与设置页可达）' },
+    { id: 'reply-workflow', core: false, guide: null, d: '回复工作流：按分类配专属要求/语气/上下文与引擎（消息中心可达）' },
     { id: 'kb', core: false, guide: null, d: '知识库检索（联邦源 + AI 总结）' },
     { id: 'ask', core: false, guide: null, d: '工作台范围问答：本体 / 知识库 / 关系 / 客户与项目 / 目标 / 案例 / 工作记录，回答带引用' },
     { id: 'pet', core: false, guide: null, d: '个人助手小橙：人设三文件 / 内置技能 / 分层记忆 / 每日回顾（全本机，不进域内 Tab，从桌宠 / ⌘K 进入）' },
@@ -28,8 +38,6 @@
     { id: 'industry', core: false, guide: null, d: '行业专题：历史工作沉淀、行业案例与沙龙现场视频' },
     { id: 'qwc', core: false, guide: null, d: '千问办公：官方案例弹药库（场景提示词 / 还原产物 / 客户级 PPT 与逐字稿）' },
     { id: 'intel', core: false, guide: null, d: '内部案例索引：跨来源案例的摘要、可引用事实与索引地址' },
-    { id: 'env', core: false, guide: null, d: '环境入口目录（平台行 + 轻量入口一屏总控）' },
-    { id: 'datasource', core: false, guide: null, d: '数据源注册表：通道 / 凭据 / 状态总览' },
     { id: 'arch', core: false, guide: null, d: '数据流架构：端侧 → 刷新组 → 取数通道 → 外部数据源，赛博朋克拓扑可逐层下钻' },
     { id: 'health', core: false, guide: null, d: '系统健康：CLI / MCP / Cookie / Agent 检测' },
     { id: 'logs', core: false, guide: null, d: '日志审计：本地桥日志异常聚合、趋势与原因归因' },
@@ -41,5 +49,5 @@
 
   function pluginOf(id) { return plugins.filter(function (p) { return p.id === id; })[0] || null; }
 
-  return { version: '2026-10-17', plugins: plugins, pluginOf: pluginOf };
+  return { version: '2026-11-28', plugins: plugins, modules: modules, pluginOf: pluginOf };
 });

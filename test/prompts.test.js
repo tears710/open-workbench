@@ -278,92 +278,10 @@ test('manifest：带 defaultText 与 textMax，供设置页本地恢复默认', 
   }
 });
 
-/* ---------------- 设置页渲染 ---------------- */
-function mkEl(id) {
-  const el = {
-    id: id || '', children: [], parentNode: null, style: {}, dataset: {}, hidden: false, disabled: false,
-    value: '', textContent: '', _html: '',
-    classList: { _s: new Set(), add(c) { this._s.add(c); }, remove(c) { this._s.delete(c); }, toggle() { }, contains(c) { return this._s.has(c); } },
-    setAttribute() { }, getAttribute() { return null; }, removeAttribute() { },
-    appendChild(c) { this.children.push(c); if (c) c.parentNode = this; return c; },
-    insertBefore(c) { this.children.unshift(c); return c; }, removeChild(c) { this.children = this.children.filter(x => x !== c); return c; },
-    remove() { }, addEventListener() { }, removeEventListener() { }, dispatchEvent() { return true; },
-    querySelector() { return null; }, querySelectorAll() { return []; }, closest() { return null; },
-    focus() { }, blur() { }, click() { },
-    get innerHTML() { return this._html; }, set innerHTML(v) { this._html = String(v); }
-  };
-  Object.defineProperty(el, 'className', { get() { return [...this.classList._s].join(' '); }, set(v) { this.classList._s = new Set(String(v || '').split(/\s+/).filter(Boolean)); }, configurable: true });
-  return el;
-}
-
-test('设置页提示词区块：渲染清单 / 徽章 / 占位符说明 / 保存按钮', () => {
-  const root = mkEl('root');
-  const REG = new Map([['stRoot', root]]);   /* settings.js 的容器 id */
-  const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  /* 直接用真实的 config.resolved() 形状，别手写假配置——settings.js 的各分区会摸到
-   * bins/browser/refresh/mcp/brand 等具体字段，手写一份迟早与实现漂移 */
-  const prevHome = process.env.OW_HOME;
-  const tmpHome = fs.mkdtempSync(path.join(os.tmpdir(), 'sa-prompts-page-'));
-  process.env.OW_HOME = tmpHome;
-  const config = require('../scripts/lib/config');
-  const cfg = Object.assign({ ok: true }, config.resolved(), {
-    promptsHash: 'abc123', prompts: prompts.manifest(),
-    home: tmpHome, perms: [], root: process.cwd(), groups: config.GROUPS
-  });
-  global.window = global;
-  /* window === global：settings.js 会往 window 上挂全局事件与 matchMedia */
-  global.addEventListener = () => { }; global.removeEventListener = () => { }; global.dispatchEvent = () => true;
-  global.matchMedia = () => ({ matches: false, addEventListener() { }, removeEventListener() { }, addListener() { }, removeListener() { } });
-  global.requestAnimationFrame = cb => setTimeout(() => cb(Date.now()), 0);
-  global.getComputedStyle = () => ({ getPropertyValue: () => '' });
-  global.innerWidth = 1440; global.innerHeight = 900; global.devicePixelRatio = 1;
-  global.document = {
-    readyState: 'complete', body: Object.assign(mkelBody(), {}), documentElement: mkEl(''), head: mkEl(''),
-    getElementById: id => { if (!REG.has(id)) REG.set(id, mkEl(id)); return REG.get(id); },
-    querySelector: () => mkEl(''), querySelectorAll: () => [],
-    createElement: () => mkEl(''), createTextNode: t => ({ textContent: String(t) }),
-    addEventListener() { }, removeEventListener() { }, dispatchEvent() { return true; }
-  };
-  function mkelBody() { const b = mkEl(''); b.dataset.page = 'settings'; return b; }
-  Object.defineProperty(global, 'navigator', { value: { clipboard: null }, configurable: true, writable: true });
-  global.location = { href: 'x', pathname: '/pages/settings.html', hash: '#prompts', search: '', reload() { }, replace() { } };
-  const store = () => { const m = new Map(); return { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k), clear: () => m.clear() }; };
-  global.sessionStorage = store(); global.localStorage = store();
-  global.performance = { now: () => Date.now(), timeOrigin: Date.now() };
-  global.fetch = () => Promise.reject(new Error('offline'));
-  global.confirm = () => true; global.alert = () => { };
-  global.SA = {
-    esc, safeUrl: u => String(u || ''), svgIcon: () => '', icoHtml: () => '',
-    boot: cb => cb(), panelTabs: () => ({ set() { } }), onUser: () => { }, renderTop: () => { },
-    gotoLogin: () => { }, user: () => null, relAge: () => ({ text: '—' }),
-    fresh: { note: () => '', label: g => String(g), offlineBar: () => { } },
-    bridge: {
-      ping: () => Promise.resolve(true), state: () => ({ base: '', on: true, health: null }),
-      get: p => Promise.resolve(p === '/config' ? cfg : { ok: true, users: [], caps: {}, url: '', cfg: {}, watcher: {} }),
-      put: () => Promise.resolve({ ok: true }), post: () => Promise.resolve({ ok: true })
-    }
-  };
-  delete require.cache[require.resolve('../assets/pages/settings.js')];
-  require('../assets/pages/settings.js');
-
-  return new Promise(r => setTimeout(r, 30)).then(() => {
-    if (prevHome === undefined) delete process.env.OW_HOME; else process.env.OW_HOME = prevHome;
-    fs.rmSync(tmpHome, { recursive: true, force: true });
-    const html = root.innerHTML;
-    assert.ok(html.length > 2000, 'settings 应渲染出内容，实得 ' + html.length);
-    assert.match(html, /data-tab="prompts"/, '应有「AI 提示词」Tab');
-    assert.match(html, />AI 提示词</, 'Tab 标题');
-    assert.match(html, /id="prompts"/, '应有提示词分区');
-    for (const id of prompts.ids()) assert.match(html, new RegExp('data-prompt="' + id.replace('.', '\\.') + '"'), '缺 ' + id + ' 的编辑框');
-    assert.equal((html.match(/data-prompt="/g) || []).length, prompts.ids().length, '每条提示词一个 textarea');
-    assert.match(html, /data-save="prompts"/, '应有保存按钮');
-    assert.match(html, /保存全部提示词/, '保存按钮文案');
-    assert.match(html, /data-prompts-resetall/, '应有「全部恢复默认」');
-    assert.match(html, /data-prompt-reset="okr\.coach"/, '每条应有「恢复默认」');
-    assert.match(html, /\{\{data\}\}/, '应说明素材注入位');
-    assert.match(html, /仅本机/, 'reply.suggest 应标出「仅本机」');
-    assert.match(html, /scripts\/okr_ai\.js/, '应标出提示词出处');
-    assert.match(html, /内置/, '未改过的条目应标「内置」');
-    assert.ok(!/快照已更新|npm run refresh/.test(html), '设置页不应出现快照口径或终端刷新指引');
-  });
+test('提示词编辑已移出系统设置：设置页不再渲染提示词分区', () => {
+  /* 系统设置只保留通用能力；提示词属于页面能力，编辑入口随页面配置走。
+   * manifest 仍带 defaultText，页面本地「恢复默认」不依赖设置页。 */
+  const settings = fs.readFileSync(path.join(__dirname, '..', 'assets/pages/settings.js'), 'utf8');
+  assert.ok(!/data-prompt=|data-prompts-resetall|保存全部提示词|promptsSec/.test(settings), '设置页不应再有提示词区块');
+  for (const it of prompts.manifest()) assert.equal(typeof it.defaultText, 'string');
 });
