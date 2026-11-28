@@ -23,12 +23,32 @@ function tmpHome(t) {
   return dir;
 }
 
-test('resolve：默认沿用阿里 OA 预设', () => {
+test('resolve：默认 generic，无内置登录入口与头像', () => {
   const r = identity.resolve({});
   assert.equal(r.configured, 'auto');
+  assert.equal(r.provider, 'generic');
+  assert.equal(r.loginUrl, '');
+  assert.equal(r.avatarTemplate, '');
+  assert.equal(r.identityUrl, '');
+});
+
+test('resolve：auto + 已配置会话域命中 → oa，仍用用户填写的入口', () => {
+  const r = identity.resolve({ oaUrl: 'https://crd.corp.example.com', domains: ['corp.example.com'] });
   assert.equal(r.provider, 'oa');
-  assert.equal(r.loginUrl, identity.DEFAULT_LOGIN);
-  assert.equal(r.avatarTemplate, identity.ALI_PHOTO);
+  assert.equal(r.loginUrl, 'https://crd.corp.example.com');
+  assert.equal(r.avatarTemplate, '');
+});
+
+test('config 读时迁移：显式 oaUrl 原值保留并推导会话域', (t) => {
+  const home = tmpHome(t);
+  fs.mkdirSync(home, { recursive: true });
+  fs.writeFileSync(path.join(home, 'config.json'), JSON.stringify({ login: { oaUrl: 'https://crd.corp.example.com/okr' } }));
+  const c = config.load();
+  assert.equal(c.login.oaUrl, 'https://crd.corp.example.com/okr');
+  assert.deepEqual(c.login.domains, ['example.com']);
+  /* 迁移不写回：文件仍只有用户原始 oaUrl 字段 */
+  const raw = JSON.parse(fs.readFileSync(path.join(home, 'config.json'), 'utf8'));
+  assert.deepEqual(raw, { login: { oaUrl: 'https://crd.corp.example.com/okr' } });
 });
 
 test('resolve：通用 SSO 不再回落阿里地址与头像', () => {

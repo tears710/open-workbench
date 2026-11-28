@@ -60,6 +60,15 @@ function run(repoScript, args) {
 
 after(() => { fs.rmSync(tmpBase, { recursive: true, force: true }); });
 
+test('core model defaults carry no internal entries, platforms, or business health keys', () => {
+  assert.deepEqual(MODEL.entries([]), []);
+  assert.deepEqual(MODEL.envSections, []);
+  const keys = MODEL.healthKeys().map(h => h.k);
+  for (const k of ['kunpeng', 'devata', 'crd', 'codict', 'fbi', 'opportunity']) {
+    assert.equal(keys.includes(k), false, k + ' 不应出现在核心健康键默认值里');
+  }
+});
+
 test('init lays snapshot placeholders, materializes site+caps, and never spreads tools templates', () => {
   const r = run('init.js');
   assert.equal(r.code, 0, r.out.slice(0, 400));
@@ -74,6 +83,10 @@ test('init lays snapshot placeholders, materializes site+caps, and never spreads
 
   const site = fs.readFileSync(path.join(repoDir, 'data', '_site.js'), 'utf8');
   assert.match(site, /window\.__SA_SITE__/);
+  /* 空配置首启：核心不给任何内置入口，也不出现内网域 */
+  const siteDoc = JSON.parse(site.match(/window\.__SA_SITE__\s*=\s*([\s\S]+);\s*$/)[1]);
+  assert.deepEqual(siteDoc.entries || [], []);
+  assert.equal(/aliyun-inc\.com|alibaba-inc\.com/.test(site), false);
   const capsDoc = capsdoc.readJs(path.join(repoDir, 'data', '_caps.js'));
   assert.ok(capsDoc);
   assert.deepEqual(capsDoc.caps, {});

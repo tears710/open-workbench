@@ -73,13 +73,13 @@ function defaults() {
       cdp: 'http://127.0.0.1:9222/json/list', chromeProfile: 'Default', browser: 'chrome',
       debugPort: 9333, profileDir: '', chromePath: ''
     },
-    /* 身份 / 登录默认值（每用户可在个人中心覆盖）：oaUrl 留空时沿用阿里 CRD；
-     * domains 为会话 Cookie 的生效后缀（留空按 oaUrl 自动推导）。
-     * provider/identityUrl/avatarTemplate 见 scripts/lib/identity.js：
-     * 通用客户把 provider 设为 generic 并填自己的 SSO 入口即可，不再依赖阿里预设。 */
-    login: { oaUrl: '', oaName: '', domains: [], checkUrl: '', provider: 'auto', identityUrl: '', avatarTemplate: '' },
+    /* 身份 / 登录默认值（每用户可在个人中心覆盖）：默认 generic——无 OA 入口、无头像模板、无组织域。
+     * 需要组织 OA 流程时把 provider 设为 oa 并填 oaUrl；domains 为会话 Cookie 的生效后缀（留空按 oaUrl 推导）。
+     * provider/identityUrl/avatarTemplate 见 scripts/lib/identity.js。 */
+    login: { oaUrl: '', oaName: '', domains: [], checkUrl: '', provider: 'generic', identityUrl: '', avatarTemplate: '' },
     refresh: { groups, timeoutSec: {} },
-    security: { cookieDomains: ['example.com', 'example.com'] },
+    /* 共享会话 Cookie 生效后缀：默认空，由用户在系统设置中显式登记 */
+    security: { cookieDomains: [] },
     /* MCP 连接器（scripts/lib/mcp.js）：live = none|effective|all（refresh 时握手范围）；
      * hostWrite 为 false 时拒写 Qoder 宿主配置，只允许写工作台自有登记 */
     mcp: { live: 'effective', hostWrite: false, concurrency: 4, timeoutMs: 25000, liveBudgetMs: 90000, sources: [], import: { scopes: ['live', 'snapshot', 'kb', 'report', 'meta'], target: 'snippet' }, service: { enabled: 'auto' } },
@@ -312,8 +312,20 @@ function merge(base, over) {
   return out;
 }
 
+/* 旧配置迁移（读时进行，不写回文件）：仅保留用户显式填写的 login.oaUrl，
+ * 并据此补齐 domains（旧隐式内网默认已移除，不做反向填充）。 */
+function migrateLegacy(c) {
+  const l = c.login;
+  if (l && typeof l.oaUrl === 'string' && l.oaUrl.trim() && (!Array.isArray(l.domains) || !l.domains.length)) {
+    try {
+      const host = new URL(l.oaUrl).hostname.toLowerCase();
+      if (host) l.domains = host.split('.').length >= 3 ? [host.split('.').slice(-2).join('.')] : [host];
+    } catch (e) { /* 非法 URL：保持空 */ }
+  }
+  return c;
+}
 /* 文件层（不含 env）：默认值 ← config.json */
-function loadFile() { return merge(defaults(), readJson(paths().config) || {}); }
+function loadFile() { return migrateLegacy(merge(defaults(), readJson(paths().config) || {})); }
 /* 生效配置：再叠加 env */
 function load() {
   const c = loadFile();
