@@ -692,7 +692,7 @@
 
     const keys = ST.mkeys;
     const kNew = ST.mcpNew;
-    const keyHtml = keys
+    const keyHtml = keys && Array.isArray(keys.keys)
       ? (keys.keys.length
         ? '<div style="margin-top:8px">' + keys.keys.map(function (k) {
           return '<div class="pf-row" style="justify-content:space-between;gap:8px;flex-wrap:wrap"><span>'
