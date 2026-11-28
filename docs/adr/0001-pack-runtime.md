@@ -53,9 +53,24 @@
 | 个人数据不入库 | 通过 | 无数据文件改动；测试夹具用临时目录 |
 | 可回滚 | 通过 | 纯增量校验与只读输出，revert 即回到 v1 行为 |
 
+## PR-1 宿主运行时语义（`scripts/lib/packs/host.js`）
+
+- **加载对象**：仅 `schema: 2`、`kind: 'pack'`、带 `backend.entry` 且在本机 `state.json` 中启用的包；
+  schema 1 页面包与停用包只进 `skipped`，不执行后端代码。
+- **信任门槛**：`trust.json` 要求签名时，未签名/验签失败的包记 `error` 且不激活；本 PR 未新增签名交互。
+- **核心版本**：`backend.engines.core` 不满足当前核心版本时拒绝激活，错误文案以「需升级核心」开头。
+- **失败隔离**：单包 require/activate 抛错只记该包 `state: 'error'`，其余包照常激活，桥启动不受影响。
+- **幂等**：`activateAll()` 对已激活包返回 `skipped`，不重复执行 `activate`；`disposeAll()` 逆序注销，重复调用返回空。
+- **注销**：`dispose()` 同步调用包的 `dispose`，耗时超过 5s 只记日志告警（`DISPOSE_TIMEOUT_MS`），不强制中断。
+- **数据面**：`host.data.atomicWrite(name, content)` 写入 `OW_HOME/pack-data/<id>/`，临时文件 + `rename`，文件 `0600`；
+  文件名白名单 `[a-z0-9][a-z0-9_.-]{0,63}`。
+- **file:// 与权限边界**：`file://` 打开不经桥，不加载任何包后端；包后端与宿主同进程同权限、无沙箱，
+  仅签名/受信包可激活是唯一边界（已写入「五条硬约束」）。
+- **本 PR 不做**：不注册路由/能力/刷新组/定时任务/MCP 工具，也不删除任何核心业务能力（消费面在 PR-2）。
+
 ## 未在本 ADR 覆盖（后续 PR）
 
-- 生命周期（声明先行、启用后 `activate(host)`、统一 `dispose`）：PR-1。
+- 生命周期消费面（把已激活包接入路由、caps、刷新、MCP、desktop 白名单）：PR-2。
 - caps `extraCaps`、config `pack.` 组、刷新动态组、MCP scope 拆分、live 空默认、router 注册、desktop 白名单：PR-2。
 - ledger 试点（先加包后删核心，解耦 `presales/classify.js`）：独立分支 `ow/60667-ledger-pilot`。
 

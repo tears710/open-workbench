@@ -166,6 +166,7 @@ const cockpit = require('../assets/models/cockpit-model');
 const caps = require('./lib/caps');
 const capsdoc = require('./lib/capsdoc');
 const pluginLib = require('./lib/plugins');
+const packHost = require('./lib/packs/host');
 const collectionsLib = require('./lib/collections');
 const site = require('./lib/site');
 const brandlogo = require('./lib/brandlogo');
@@ -178,6 +179,12 @@ let portIdx = 0;
 let opsRoutes = null;
 const ROOT = path.join(__dirname, '..');
 const ROOT_DIR = process.env.OW_ROOT || ROOT;
+/* pack 宿主：桥 listen 后加载「已安装且启用」的 schema 2 包后端；单包失败隔离，不影响桥启动。
+ * 只做加载/注销，不注册路由、能力、刷新组与定时任务（消费面后续阶段）。 */
+const packsHost = packHost.create({
+  root: ROOT_DIR,
+  log: m => console.log('  [' + stamp() + '] ' + m)
+});
 const petSvc = require('./lib/pet').create({
   root: ROOT_DIR,
   cfg: () => config.load(),
@@ -3292,8 +3299,15 @@ function cleanupPid() {
   if (WAKE_PROXIES) { try { WAKE_PROXIES.close(); } catch (e) { /* 已闭 */ } }
 }
 /* SIGTERM 是 launchd 停桥走的路径，必须与 SIGINT 同样停全所有常驻 worker（含微信同步与过期监督器） */
-const stopAll = () => { evhost.stop(); consumer.stop(); twinFeed.stop(); todayScan.stop(); taskAi.stop(); dttask.stop(); wlive.stop(); wxSync.stop(); staleSup.stop(); replyW.stop(); triageW.stop(); crsW.stop(); jobsW.stop(); watchdogW.stop(); petSvc.stop(); wakerAutoSvc.stop(); wechatSvc.close(); wakerSvc.close(); if (LOGAUDIT) LOGAUDIT.stop(); };
+const stopAll = () => { evhost.stop(); consumer.stop(); twinFeed.stop(); todayScan.stop(); taskAi.stop(); dttask.stop(); wlive.stop(); wxSync.stop(); staleSup.stop(); replyW.stop(); triageW.stop(); crsW.stop(); jobsW.stop(); watchdogW.stop(); petSvc.stop(); wakerAutoSvc.stop(); wechatSvc.close(); wakerSvc.close(); if (LOGAUDIT) LOGAUDIT.stop(); try { packsHost.disposeAll(); } catch (e) { /* 包已摘表 */ } };
 process.on('SIGINT', () => { stopAll(); cleanupPid(); process.exit(0); });
 process.on('SIGTERM', () => { stopAll(); cleanupPid(); process.exit(0); });
 process.on('exit', () => { stopAll(); cleanupPid(); });
+/* 包后端激活放在 listen 之后：加载失败只记日志并隔离该包，不阻断桥与其他包 */
+server.on('listening', () => {
+  try {
+    const r = packsHost.activateAll();
+    if (r.activated.length) console.log('  pack 后端：' + r.activated.join('、') + ' 已激活');
+  } catch (e) { console.log('  △ pack 宿主启动异常（不影响桥）：' + redact(String((e && e.message) || e)).slice(0, 120)); }
+});
 server.listen(PORTS[0], '127.0.0.1');
