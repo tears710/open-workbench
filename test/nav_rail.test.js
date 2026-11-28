@@ -88,6 +88,10 @@ test('无 JS：核心页与插件页带 ow-js 标记，核心页静态清单覆�
     return rel;
   });
   assert.equal(linked.length, pages.length);
-  const ipd = read('plugins/ipd/pages/ipd.html');
-  assert.ok(ipd.includes("document.documentElement.className += ' ow-js'"), '插件页也要有 ow-js 标记');
+  const pluginRoot = path.join(root, 'plugins');
+  const pluginPages = fs.existsSync(pluginRoot) ? fs.readdirSync(pluginRoot, { recursive: true }) : [];
+  for (const rel of pluginPages) {
+    if (!rel.endsWith('.html')) continue;
+    assert.ok(read('plugins/' + rel).includes("document.documentElement.className += ' ow-js'"), '插件页也要有 ow-js 标记：' + rel);
+  }
 });
