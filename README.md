@@ -67,6 +67,30 @@ npm test              # 全量单元测试（跨平台 node --test test/）
 - **运维接口**：`GET /health` 探活；`GET /metrics` 给聚合计数（uptime / busy / 数据补刷 / 任务队列），
   需 `X-Open-Workbench: 1`，不含路径与凭据。
 
+## 发布与桌面构建
+
+改版本 → 本地构建 → 产物复核 → 生成发布说明（`<x.y.z>` 换成目标版本）：
+
+```bash
+npm run release:prepare -- patch        # 只递增版本并写 CHANGELOG，不提交、不打 tag
+npm run release:build -- --version <x.y.z> --base-url <https://发布目录>
+npm run release:verify -- --dir dist --version <x.y.z>
+npm run release:notes -- --version <x.y.z> --format markdown
+```
+
+`release:prepare` 只更新 `package.json`（及 `desktop/package.json`）版本并插入 CHANGELOG 条目，**不提交、不打 tag**；
+提交与 `v<version>` tag 仍需人工完成。
+
+桌面安装包构建同样三步，开发态可加 `npm run desktop:start`：
+
+```bash
+npm run desktop:prepare   # 生成 .desktop-payload（安装包内置的代码模板）
+npm run desktop:build     # 调 electron-builder 产出当前平台安装包
+npm run desktop:verify    # 复核产物 sha256 清单
+```
+
+构建参数、签名 / 公证与两层升级见 [桌面安装包](docs/desktop.md)。
+
 ## 装完先自检
 
 装完（或接手 clone 并 `npm run init` 之后），在仓库根目录依次跑这三行确认可用：
