@@ -195,6 +195,13 @@ function reusabilityOf(dir) {
 }
 function sizeOf(fp) { try { return fs.statSync(fp).size; } catch (e) { return 0; } }
 function mtimeOf(fp) { try { return fs.statSync(fp).mtimeMs; } catch (e) { return 0; } }
+function statusOf(e) {
+  return e.broken ? 'broken-link'
+    : e.noSkillMd ? 'error'
+      : e.suppressed ? 'disabled'
+        : !e.fmOk ? 'degraded'
+          : 'ok';
+}
 
 /* ---------------- 出站视图 ----------------
  * data/health.js 被 22 个页面引入，169 个技能逐项铺开体积很可观：
@@ -208,11 +215,7 @@ function viewOf(name, entries, opts) {
   const best = sorted[0];
   const fm = best.fm || {};
   const effective = sorted.some(function (e) { return e.effective; });
-  const status = best.broken ? 'broken-link'
-    : best.noSkillMd ? 'error'
-      : best.suppressed ? 'disabled'
-        : !best.fmOk ? 'degraded'
-          : 'ok';
+  const status = statusOf(best);
   const v = {
     name: name,
     status: status,
@@ -238,6 +241,29 @@ function viewOf(name, entries, opts) {
   if (best.symlink) v.symlink = true;
   if (best.linkTarget && best.broken) v.linkTarget = best.linkTarget;
   if (best.pluginKey) v.pluginKey = best.pluginKey;
+  /* 同名多来源：每个 role 保留一条明细，供页面展开与人工裁决；同 role 的多历史版本
+   * （插件缓存）仍按生效优先、mtime 最新合并，不算冲突 */
+  const perRole = [], seenRole = new Set();
+  for (const e of sorted) if (!seenRole.has(e.role)) { seenRole.add(e.role); perRole.push(e); }
+  if (perRole.length > 1) {
+    v.variants = perRole.slice(0, 6).map(function (e) {
+      const x = {
+        role: e.role, path: tilde(e.dir), effective: !!e.effective, status: statusOf(e),
+        bytes: e.bytes || 0, reusable: !!(e.effective && !e.broken && !e.noSkillMd && e.reusable === 'prompt-only')
+      };
+      if (e.fm && e.fm.version) x.version = String(e.fm.version);
+      return x;
+    });
+    const reasons = [];
+    if (perRole.filter(function (e) { return e.effective && !e.broken && !e.noSkillMd; }).length >= 2) reasons.push('multi-effective');
+    const versions = perRole.map(function (e) { return e.fm && e.fm.version; }).filter(Boolean);
+    if (versions.length >= 2 && new Set(versions).size > 1) reasons.push('version-diff');
+    if (reasons.indexOf('version-diff') < 0) {
+      const sizes = perRole.map(function (e) { return e.bytes || 0; }).filter(function (n) { return n > 0; });
+      if (sizes.length >= 2 && new Set(sizes).size > 1) reasons.push('size-diff');
+    }
+    if (reasons.length) { v.conflict = true; v.conflictReason = reasons; }
+  }
   const u = opts.usage && opts.usage[name];
   if (u && typeof u === 'object') v.usage = { usageCount: Number(u.usageCount) || 0, lastUsedAt: Number(u.lastUsedAt) || null };
   const note = best.note || (status === 'broken-link' ? '软链目标已失效：' + (best.linkTarget || '?')
@@ -250,10 +276,10 @@ function viewOf(name, entries, opts) {
 }
 
 /* ---------------- 发现 ---------------- */
-function discover(cfg) {
+/* 扫描内部结果：来源摘要 ＋ 按名分组的条目（条目含内部 dir，只供桥做路径校验，不出快照） */
+function collect(cfg) {
   const srcs = sources(cfg);
   const enabled = enabledPlugins();
-  const usage = usageMap();
   const byName = new Map();
   const outSources = [];
 
@@ -307,7 +333,12 @@ function discover(cfg) {
     }
   }
 
-  const skills = Array.from(byName.entries())
+  return { sources: outSources, byName: byName };
+}
+function discover(cfg) {
+  const usage = usageMap();
+  const c = collect(cfg);
+  const skills = Array.from(c.byName.entries())
     .map(function (kv) { return viewOf(kv[0], kv[1], { usage: usage }); })
     .sort(function (a, b) {
       /* 生效且可复用的排前面，其余按名字——健康页默认只出 status==='ok'，排序要稳定 */
@@ -317,7 +348,7 @@ function discover(cfg) {
     });
 
   return {
-    sources: outSources,
+    sources: c.sources,
     skills: skills,
     summary: {
       total: skills.length,
@@ -338,4 +369,17 @@ function discover(cfg) {
   };
 }
 
-module.exports = { sources, readSource, discover, viewOf, parseFrontmatter, reusabilityOf, pluginKeyOf, enabledPlugins, usageMap, NAME_RE };
+/* 定位某个技能在各来源的实际目录：桥做引入路径白名单校验用（不出快照、不含正文） */
+function locate(cfg, name) {
+  const key = String(name == null ? '' : name).trim();
+  if (!key) return [];
+  const c = collect(cfg);
+  return (c.byName.get(key) || []).map(function (e) {
+    return {
+      role: e.role, dir: e.dir, effective: !!e.effective, suppressed: !!e.suppressed,
+      status: statusOf(e), version: e.fm && e.fm.version ? String(e.fm.version) : ''
+    };
+  });
+}
+
+module.exports = { sources, readSource, discover, viewOf, locate, parseFrontmatter, reusabilityOf, pluginKeyOf, enabledPlugins, usageMap, NAME_RE };

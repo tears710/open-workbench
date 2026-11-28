@@ -99,7 +99,39 @@ function transportOf(def) {
   return t || 'unknown';
 }
 /* 出站视图：只含可展示字段，凭据已掩码 */
-function viewOf(name, def, srcs) {
+function maskedDef(def) {
+  const d = def && typeof def === 'object' ? def : {};
+  const x = { transport: transportOf(d), disabled: d.disabled === true, valid: !!(d.command || d.url) };
+  if (d.command) {
+    x.command = tilde(d.command);
+    x.args = (Array.isArray(d.args) ? d.args : []).slice(0, 20).map(maskArg);
+  }
+  if (d.url) x.url = maskUrl(d.url);
+  if (d.env && typeof d.env === 'object') x.env = secretNames(d.env);
+  if (d.headers && typeof d.headers === 'object') x.headers = secretNames(d.headers).map(h => h.name);
+  return x;
+}
+/* 冲突只比结构不比凭据值：env/header 按键名排序，url 已掩码；两个 key 不同 token 不算配置冲突 */
+function conflictReasons(defs) {
+  const rows = defs.map(function (d) {
+    const x = maskedDef(d);
+    return {
+      transport: x.transport,
+      command: x.command || '',
+      args: JSON.stringify(x.args || []),
+      url: x.url || '',
+      env: JSON.stringify((x.env || []).map(e => e.name).sort()),
+      headers: JSON.stringify(x.headers || []),
+      disabled: !!x.disabled
+    };
+  });
+  const out = [];
+  ['transport', 'command', 'args', 'url', 'env', 'headers', 'disabled'].forEach(function (k) {
+    if (new Set(rows.map(r => r[k])).size > 1) out.push(k);
+  });
+  return out;
+}
+function viewOf(name, def, srcs, defs) {
   const d = def && typeof def === 'object' ? def : {};
   const transport = transportOf(d);
   const v = {
@@ -117,6 +149,18 @@ function viewOf(name, def, srcs) {
   if (d.url) v.url = maskUrl(d.url);
   if (d.env && typeof d.env === 'object') v.env = secretNames(d.env);
   if (d.headers && typeof d.headers === 'object') v.headers = secretNames(d.headers).map(h => h.name);
+  /* 同名多来源：每个 role 一条掩码后明细；同 role 重复定义仍取生效来源那份 */
+  if (Array.isArray(defs) && defs.length > 1) {
+    const perRole = [], seen = new Set();
+    for (const x of defs) if (!seen.has(x.src.role)) { seen.add(x.src.role); perRole.push(x); }
+    if (perRole.length > 1) {
+      v.variants = perRole.slice(0, 6).map(function (x) {
+        return Object.assign({ role: x.src.role, effective: !!x.src.effective }, maskedDef(x.def));
+      });
+      const reasons = conflictReasons(perRole.map(x => x.def));
+      if (reasons.length) { v.conflict = true; v.conflictReason = reasons; }
+    }
+  }
   return v;
 }
 
@@ -140,14 +184,15 @@ function discover(cfg) {
       if (!NAME_RE.test(name)) continue;
       const def = r.servers[name];
       const hit = byName.get(name);
-      if (!hit) { byName.set(name, { def, srcs: [s], effective: s.effective }); continue; }
+      if (!hit) { byName.set(name, { def, srcs: [s], effective: s.effective, defs: [{ src: s, def }] }); continue; }
       hit.srcs.push(s);
+      hit.defs.push({ src: s, def });
       /* 生效来源的定义才是宿主实际加载的那份，覆盖先前从非生效来源取到的定义 */
       if (s.effective && !hit.effective) { hit.def = def; hit.effective = true; }
     }
   }
   const servers = Array.from(byName.entries())
-    .map(([name, e]) => viewOf(name, e.def, e.srcs))
+    .map(([name, e]) => viewOf(name, e.def, e.srcs, e.defs))
     .sort((a, b) => (a.effective === b.effective ? a.name.localeCompare(b.name) : a.effective ? -1 : 1));
   return {
     sources: outSources,

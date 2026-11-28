@@ -228,6 +228,7 @@
     disabled: ['tbd', '已停用'], 'broken-link': ['red', '软链断裂'], unknown: ['tbd', '未知']
   };
   const SK_REUSE = { 'prompt-only': ['green', '可复用'], 'tool-using': ['tbd', '需工具'], 'unknown': ['tbd', '未知'] };
+  const SK_CONFLICT = { 'multi-effective': '多个来源同时生效', 'version-diff': '同名技能版本不一致', 'size-diff': '同名技能内容大小不一致' };
   function skTag(st) {
     const t = SK_TAG[st] || ['tbd', st || '未知'];
     return '<span class="tag ' + t[0] + '">' + esc(t[1]) + '</span>';
@@ -272,6 +273,7 @@
     };
     const acts = ['<button type="button" class="btn xs" data-sk="copy" data-name="' + esc(s.name) + '">复制技能名</button>'];
     if (s.reusable) acts.push('<a class="btn xs primary" href="settings.html#prompts?skill=' + encodeURIComponent(s.name) + '">用于提示词…</a>');
+    acts.push('<a class="btn xs" href="settings.html#skillmcp">引入 / 管理…</a>');
     const fm = [];
     if (s.version) fm.push('<code>version ' + esc(s.version) + '</code>');
     if (s.author) fm.push('<code>' + esc(String(s.author).slice(0, 60)) + '</code>');
@@ -281,20 +283,28 @@
       + (s.bytes ? (s.bytes / 1024).toFixed(1) + ' KB' : '—')
       + (s.usage ? ' · 用过 ' + s.usage.usageCount + ' 次' : ' · 未用过')
       + (fm.length ? ' · ' + fm.length + ' 项元数据' : '')
+      + ((s.variants || []).length > 1 ? ' · 同名 ' + s.variants.length + ' 处' : '')
       + '</summary><div>'
       + (fm.length ? fm.join('') : '<span class="dim">无额外 frontmatter</span>')
       + (s.usage && s.usage.lastUsedAt ? '<code>最近 ' + esc(ago(new Date(s.usage.lastUsedAt).toISOString())) + '</code>' : '')
       + (s.argumentHint ? '<div class="tsub">调用提示：' + esc(String(s.argumentHint).slice(0, 120)) + '</div>' : '')
       + (s.symlink ? '<div class="tsub">软链 → <code>' + esc(s.linkTarget || '?') + '</code></div>' : '')
+      + ((s.variants || []).length > 1 ? '<div class="tsub">' + s.variants.map(function (v) {
+        return '<div>' + esc(labelOf(v.role)) + (v.version ? ' v' + esc(v.version) : '')
+          + (v.effective ? ' · <b>生效</b>' : '') + (v.status && v.status !== 'ok' ? ' · ' + esc(v.status) : '')
+          + ' <code>' + esc(v.path) + '</code></div>';
+      }).join('') + '</div>' : '')
       + '<div class="tsub">' + esc(s.path) + '</div>'
       + '</div></details>';
     const chips = (s.sources || []).map(function (r) { return '<span class="chip">' + esc(labelOf(r)) + '</span>'; }).join('');
     const desc = s.description || s.descriptionZh || '';
+    const conflictWhy = (s.conflictReason || []).map(function (r) { return SK_CONFLICT[r] || r; }).join('、');
     return '<div class="mcp-c' + (s.effective ? '' : ' nl') + (s.status === 'disabled' ? ' off' : '') + '">'
       + '<div class="mcp-h">' + dot(s.status === 'ok' ? 'ok' : s.status === 'degraded' || s.status === 'disabled' ? 'unknown' : 'error')
       + '<b title="' + esc(s.name) + '">' + esc(s.name) + '</b>'
       + skReuseTag(s)
       + skTag(s.status)
+      + (s.conflict ? '<span class="tag red" title="' + esc(conflictWhy) + '">多源冲突</span>' : '')
       + (s.effective ? '' : '<span class="tag amber">未加载</span>')
       + '</div>'
       + (desc ? '<div class="mcp-m">' + esc(String(desc).slice(0, 220)) + (String(desc).length > 220 ? '…' : '') + '</div>' : '')
@@ -315,6 +325,7 @@
   function skHay(s) {
     return [s.name, s.dirName, s.description, s.descriptionZh, s.note, s.path, s.pluginKey,
       (SK_TAG[s.status] || [])[1] || s.status, (SK_REUSE[s.reusability] || [])[1] || '',
+      (s.conflictReason || []).map(function (r) { return SK_CONFLICT[r] || r; }).join(' '),
       (s.sources || []).join(' ')].join(' ').toLowerCase();
   }
   function skFiltered(list) {

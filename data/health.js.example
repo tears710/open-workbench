@@ -1,2 +1,2 @@
 // Open Workbench · 三类健康快照（模板；真实文件由 scripts/lib/health.js 生成，无凭据值）
-window.__SA_HEALTH__ = { "generatedAt": "", "groups": [], "cli": [], "mcp": { "sources": [], "servers": [], "summary": {} }, "cookie": { "status": "unknown", "platforms": [] }, "counts": {} };
+window.__SA_HEALTH__ = { "generatedAt": "", "groups": [], "cli": [], "mcp": { "sources": [], "servers": [], "summary": {} }, "cookie": { "status": "unknown", "platforms": [] }, "skills": { "checkedAt": "", "sources": [], "skills": [], "summary": {} }, "scan": { "checkedAt": "", "cli": [], "agents": [] }, "counts": {} };
