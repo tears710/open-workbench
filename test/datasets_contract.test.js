@@ -17,7 +17,7 @@ test('数据集清单：10 个高频集，id / 文件 / schema 唯一且齐备',
   for (const d of D.DATASETS) {
     assert.match(d.id, /^[a-z][a-z0-9_]*$/);
     assert.ok(d.title && d.description, d.id + ' 缺 title/description');
-    assert.ok(fs.existsSync(path.join(ROOT, d.file)), d.id + ' 缺快照文件 ' + d.file);
+    /* data/* 只入库模板：真实快照由本机 refresh 生成，干净检出不存在属正常（见下方「存在才校验」用例） */
     assert.ok(fs.existsSync(path.join(ROOT, d.example)), d.id + ' 缺模板 ' + d.example);
     assert.ok(fs.existsSync(path.join(ROOT, d.schema)), d.id + ' 缺 schema ' + d.schema);
     assert.ok(groups.has(d.group), d.id + ' 的刷新组不存在：' + d.group);
