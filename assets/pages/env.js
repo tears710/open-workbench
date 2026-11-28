@@ -74,7 +74,9 @@
       return { g: g.g, env: '个人', d: 'config.entries', links: g.links || [] };
     });
     const list = document.getElementById('envList');
-    list.innerHTML = (M.envSections || []).concat(siteEnts).map(sectionHtml).join('');
+    const html = (M.envSections || []).concat(siteEnts).map(sectionHtml).join('');
+    /* 首启空态：核心不再内置任何入口/平台，未配置本机入口时给引导而非白屏 */
+    list.innerHTML = html || '<div class="ck-empty">未配置环境入口<br/>参考 config/env.example.json 与 config/entries.example.json 添加本机配置后，入口会出现在这里</div>';
     /* 头部计数以实际渲染结果为准（含 hkVisible 过滤后的行数） */
     const cnt = document.getElementById('envCount');
     if (cnt) cnt.textContent = list.querySelectorAll('.egroup').length + ' 组 · '

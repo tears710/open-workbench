@@ -162,21 +162,20 @@ node tools/sync/aitable_business_sync.js --collect-ppl --confirm  # 本地只采
 npm run bridge     # 启动本地桥后打开 profile.html#login（右上角「登录」）
 ```
 
-- **登录**：先在个人中心填写本公司的 **OA 系统链接**（默认阿里 `https://login.example.com`，可改；点「从浏览器识别」会按本机历史与
+- **登录**：先在个人中心填写本公司的 **OA 系统链接**（默认留空＝通用模式，不内置任何组织入口；点「从浏览器识别」会按本机历史与
   Cookie 域名自动填入候选，不用手抄），再选 Cookie 来源
   （**工作台浏览器＝一键拉起独立 Chrome，在里面登录一次 OA 即可**（免系统权限、不动日常配置；新版 Chrome 锁数据目录时首选）/
   浏览器登录态（Chrome / Chromium / Edge / Brave / Vivaldi 可切换）/ 手工粘贴 OA 会话 Cookie / 自动＝手工优先、缺失回落浏览器）
   → bridge 调 `tools/fetch/whoami.py` 请求 OA 身份接口：能解析 `USER_INFO` 或 JSON（`user/data/result` 包裹）就自动取工号与花名，
-  解析不了则用手填的工号/显示名兜底。头像按 `login.avatarTemplate` 拼接（默认阿里域回落
-  `https://work.example.com/photo/<工号>.220x220.jpg`，由你浏览器的内网会话加载；通用客户可改成自己的头像服务）。
-  页面 localStorage `sa.user` 只存身份，不含凭据。
+  解析不了则用手填的工号/显示名兜底。头像按 `login.avatarTemplate` 拼接（默认不配置即不显示；需要时填自己的头像服务模板，
+  含 `{id}` 占位即可）。页面 localStorage `sa.user` 只存身份，不含凭据。
 - **未配置 OA 不阻塞**：未登录时功能页仍按本地快照只读展示（右下角提示登录），只有刷新 / 保存 / 切换归属等写操作需要登录。
 - **按用户取数**：bridge 触发的 refresh 给子进程注入 `OW_PROFILE_FILE / OW_USER_ID / CHROME_PROFILE / OW_BROWSER`，各 Python 脚本经
   `tools/fetch/sa_cookies.py` 统一取 Cookie；数据产物写 `_owner:{empId,nick,at}`，与当前用户不一致时右上角 / 系统健康给出琥珀色提示。
 - **切换账号**：先退出再用另一浏览器 profile / Cookie 登录；首次登录认领当前数据，换人时当前数据归档到
   `~/.open-workbench/users/<旧工号>/snapshots/`，再恢复目标用户归档（无归档铺 `.example` 占位）。
-- **个人中心「OA 会话凭据」**：内网平台共用一份 OA 登录态 Cookie，只粘贴一次（`Cookie:` 请求头 / `a=b; c=d` / DevTools JSON 数组），
-  生效域名由 OA 系统链接自动推导（如 `example.com` / `example.com`，可手工增删后缀）；只写不回显（页面只见前 4 位掩码与条数），
+- **个人中心「OA 会话凭据」**：本地平台共用一份 OA 登录态 Cookie，只粘贴一次（`Cookie:` 请求头 / `a=b; c=d` / DevTools JSON 数组），
+  生效域名由你填写的 OA 系统链接自动推导（可在个人中心手工增删后缀；核心默认不内置任何组织域）；只写不回显（页面只见前 4 位掩码与条数），
   保存后校验一次 OA 身份，失效状态同步到头像菜单。未登录或无 profile 时脚本回落到所选浏览器 Default（兼容旧行为）。
 - **系统设置**：可执行文件路径、Chrome CDP / 默认 profile / 默认浏览器、刷新组开关与超时、用户空间、Cookie 域白名单与权限自检，
   写 `~/.open-workbench/config.json`（优先级 env（`OW_OA_URL` / `OW_BROWSER` 等）> config.json > 默认值，未知键原样保留）。
@@ -276,7 +275,7 @@ assets/pages/*.js       各页渲染逻辑（纯函数，无 API 依赖）
 assets/components/qr-tree.js       微信公众号二维码树组件（右下角微信图标、悬停展开取景窗，core.js 全站统一注入、页面零 script 行；嵌入 ICQR Magic Tree 服务 tree.icqr.com，点击树就地摊平；读 data/wechat_qr.js，未配置则不渲染；链接经系统设置页或桥 /wechat-qr 维护）
 data/                   数据产物（gitignore；*.example 模板入库）
 tools/                  数据面：fetch/（Python 抓取器 + sa_cookies.py 统一取 Cookie（多浏览器）+ whoami.py OA 身份）· sync/（AI 表格同步器）· prompts/（AI 提示词素材）· credctl.js（加密凭据库）· wxkey/（微信密钥提取）；中间产物统一落 inbox/（gitignore），本地配置 *.json 不入库、*.example 模板与 schema 入库
-config/platforms.json   共享会话覆盖的平台清单（域 / 用途 / 续期链接）
+config/platforms.example.json  可选：共享会话覆盖的平台清单模板（域 / 用途 / 续期链接；复制为 platforms.json 后才生效，核心默认不登记任何平台）
 scripts/refresh.js      刷新编排（替代旧常驻自愈：一次性执行，独立降级）
 scripts/bridge.js       本地桥（127.0.0.1）：命令白名单 + 账号 / 个人中心 / 系统设置 / AgentLoop 路由
 scripts/mcpkeys.js      MCP 服务 key 管理（add / list / revoke / audit / snippet）

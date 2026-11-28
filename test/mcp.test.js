@@ -430,13 +430,16 @@ test('模型层：五类分组与 CLI 检测规格自洽，旧检测键全部退
       assert.ok(c.cred, c.k + ' http 检测必须挂凭据门');
     }
   }
-  /* 三类之外的旧键（Chrome CDP / daemon / 案例库 / 鲲鹏 cookie 扁平键）必须 hidden，
-   * 否则会重新计入顶栏徽标与 health 页明细 */
-  const legacy = ['kunpeng', 'devata', 'chrome', 'crd', 'qoderwake', 'opportunity', 'cases'];
+  /* 三类之外的旧键只保留通用本地项（Chrome CDP / daemon / 案例库等），必须 hidden，
+   * 否则会重新计入顶栏徽标与 health 页明细；组织业务平台键默认不登记 */
+  const legacy = ['chrome', 'qoderwake', 'cases'];
   for (const k of legacy) {
     const h = MODEL.healthKeys().filter(x => x.k === k)[0];
     assert.ok(h, '旧键 ' + k + ' 仍需保留供 env / datasource 解析名称');
     assert.equal(h.hidden, true, '旧键 ' + k + ' 必须 hidden');
+  }
+  for (const k of ['kunpeng', 'devata', 'crd', 'opportunity']) {
+    assert.equal(MODEL.healthKeys().some(x => x.k === k), false, '组织业务键 ' + k + ' 不应默认登记');
   }
   for (const c of cli) {
     const h = MODEL.healthKeys().filter(x => x.k === c.k)[0];

@@ -728,7 +728,7 @@
     el.innerHTML =
       '<b>四类口径</b>：<b>CLI 登录态</b>由 <code>scripts/lib/health.js</code> 跑各 CLI 自己的登录态子命令（<code>a1 auth whoami</code> / <code>aliyun sts GetCallerIdentity</code> / <code>ossutil ls</code> / <code>dws auth status</code>），工作台不读也不存任何令牌；未装或未配置凭据的项整项隐藏。'
       + '<b>MCP 连接器</b>由 <code>scripts/lib/mcp.js</code> 读四处配置发现，握手走 <code>initialize</code> → <code>tools/list</code>；只有 <code>~/.qoder/settings.json</code> 对当前 Qoder 桌面宿主生效，只注册在别处的标「未加载」。HTTP 型连接器需宿主 OAuth，命令行握手 401 属预期，标「需宿主授权」不计异常。'
-      + '<b>本地 Cookie</b>由 <code>tools/fetch/gen_sysstatus.py</code> 按 <code>config/platforms.json</code> 逐平台判活，Cookie 只在 Python 侧内存拼请求头，cookie 库里的内网域自动扫描发现（只记条数）。'
+      + '<b>本地 Cookie</b>由 <code>tools/fetch/gen_sysstatus.py</code> 对已登记平台逐平台判活（平台清单为可选登记，示例见 <code>config/platforms.example.json</code>，未登记则不探测），Cookie 只在 Python 侧内存拼请求头，cookie 库里的域名自动扫描发现（只记条数）。'
       + '<b>Agent 应用</b>由 <code>scripts/lib/scan.js</code> 扫描注册表（<code>AGENT_APPS</code>）：bin ＋ 配置目录特征，只探存在与版本号。'
       + '四类在每轮数据更新（data 组）时一次探测并落 <code>data/health.js</code>，页面打开零请求；本地服务在线时可逐类现场重检。'
       + '<b>接入开关</b>统一持久化在 <code>~/.open-workbench/config.json</code> 的 <code>integrations</code> 段：已接入默认开、扫描发现默认关、未接入默认隐藏。'

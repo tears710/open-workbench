@@ -29,6 +29,11 @@
 - 演示模式与只读演示叠加时不再探测 8765–8769 或阻塞登录校验，首屏直接渲染。
 - 身份 Provider：个人中心新增「身份类型（自动 / OA / 通用 SSO）」、身份接口与头像模板；通用客户不再依赖
   阿里 OA 地址与头像服务，`generic` 模式直接请求自有 SSO 或身份 JSON 接口。
+- 首启去组织化：核心默认零内网域、零组织平台、零组织身份——入口与环境矩阵默认空（模板见
+  `config/entries.example.json` / `config/env.example.json`），身份默认 `generic`（无 OA 地址、无头像模板、无 Cookie 域）；
+  `config/platforms.json` 改为可选登记（模板 `config/platforms.example.json`，未登记不判活）。
+  旧配置里显式填写的 OA 链接原值保留，读时按其推导会话域，不把内网默认写回文件；
+  需要组织平台时复制示例文件自行维护即可。
 - 接入向导新增「数据接入」步骤：先盘点 `data/` 下待办 / IM / 连接器 / 钉钉快照是否就位，给出
   `npm run demo`、`refresh --only todo`、`connect` 与飞书导入的一行命令；Cookie 与 CLI 步骤标注为可选，
   通用客户不再需要内网平台也能先看到数据。
