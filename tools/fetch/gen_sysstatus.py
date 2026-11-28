@@ -3,17 +3,17 @@
 """Open Workbench · 系统健康快照生成器 → ../data/sysstatus.js ＋ ../data/sysstatus.json
 
 检测项（均只读，不落盘任何凭据值，只记状态/计数/时间戳）：
-  - kunpeng : 本机 cookie 库中 OA 域 cookie 可用性（条数/域名数；域来自个人中心
-              profile.login.domains，未配置时回退 example.com）。内置解密（chrome_cookies），
+  - kunpeng : 本机 cookie 库中会话域 cookie 可用性（条数/域名数；域来自个人中心
+              profile.login.domains，未配置则跳过统计标 unconfigured）。内置解密（chrome_cookies），
               不依赖 kunpeng_ecid 工具包。
   - devata  : 我的客户 records API 带 cookie 探活（JSON=有效，登录挑战页=会话失效；
               groupId/poolId/viewId 未配置时标 unconfigured，跳过探活）
   - probes  : config.json 的探针数组（OW_CONFIG_FILE 可覆盖路径），k/name/fix 随快照携带
-  - crd     : crd.example.com（目标管理 / OKR）网关探活 ＋ 带 cookie 验证登录态
-              （当前 OA 非阿里域时跳过，crd 键标 unconfigured，避免误报）
+  - crd     : 仅当 platforms 登记了 crd 平台且当前 OA 域与之匹配时探活（目标管理 / OKR）；
+              否则 crd 键标 unconfigured，避免对未登记平台误报
   - cookie  : health.html 四类健康（CLI / MCP / Cookie / Agent）的 Cookie 类输入 ——
-              source（cookie 库来源与整体计数）＋ platforms（config/platforms.json 逐平台判活；
-              非阿里 OA 只保留落在当前 OA 域内的平台）：
+              source（cookie 库来源与整体计数）＋ platforms（config/platforms.json 登记的
+              可选平台清单逐平台判活，缺省为空不探测；非内部 OA 只保留落在当前 OA 域内的平台）：
               kind=api 按 body 判 NOT_LOGIN / JSON，kind=redirect 带 cookie jar 跟随同域跳转（≤4 跳）后看是否跳 SSO，
               kind=devata-records 复用上面的 devata 结果；crd 亦复用上面的 crd 结果，
               同一平台不打两次请求）。没有 check 的平台只报该域 cookie 条数，status 恒 unknown。
@@ -25,8 +25,8 @@
 用法：python3 tools/fetch/gen_sysstatus.py
 输出：data/sysstatus.js（window.__SYS_STATUS__，页面直接 <script src> 消费，扁平键保持不变）
       data/sysstatus.json（同一份 doc 的纯 JSON，Node 侧 scripts/lib/health.js 汇总用）
-说明：devata / crd 会话失效时用 user-browser-use 访问一次对应页面即续期，再重跑本脚本。
-      crd 续期页面：https://crd.example.com/okr/my/owner
+说明：会话失效时用 user-browser-use 访问一次对应平台页面即续期，再重跑本脚本；
+      crd 续期页面取 platforms.json 登记项的 renew。
       本脚本只依赖标准库与核心 cookie 层（chrome_cookies）；kunpeng_ecid 工具包缺失时
       客户经营类取数（画像 / PPL）不可用，但本快照的 Cookie / 登录态检测照常产出。
       红线：Cookie 值只在内存里拼请求头，任何 cookie / token / 密码都不打印、不落盘。
@@ -94,16 +94,17 @@ def _oa_domains():
 
 
 def _is_aliyun_oa():
-    """当前 OA 是否阿里域（无 OA 配置按默认阿里行为，保持旧快照口径）。"""
+    """当前 OA 是否落在已登记平台的父域内（无 OA 配置或未登记平台时恒 False）。
+    不再内置任何组织域：是否探测内部平台完全由个人中心域 + platforms.json 登记决定。"""
     hosts = set(_oa_domains())
     url = str(_active_login().get("oaUrl") or os.environ.get("OW_OA_URL") or "").strip()
     host = urllib.parse.urlparse(url).hostname
     if host:
         hosts.add(host.lower())
     if not hosts:
-        return True
-    return any(h == d or h.endswith("." + d)
-               for h in hosts for d in ("example.com", "example.com"))
+        return False
+    reg = {_parent_domain(p["domain"]) for p in load_platforms()}
+    return any(h == d or h.endswith("." + d) for h in hosts for d in reg)
 
 
 def devata_params():
@@ -381,18 +382,23 @@ def check_kunpeng_devata():
            "devata": {"status": "unknown", "note": "", "checkedAt": now}}
     try:
         cc = cookie_store()
-        # 按个人中心的 OA 域过滤（profile.login.domains 已进 store host_filters）；
-        # 未配置 OA 域时保持旧行为（example.com）。
-        cookies = cc.load() if getattr(cc, "host_filters", None) else cc.load(host_filter="example.com")
+        # 会话域来自个人中心的 OA 域（profile.login.domains → store host_filters）；
+        # 未配置时跳过统计（不内置任何组织域，也不去扫整库）
+        oa = _oa_domains()
+        if not (getattr(cc, "host_filters", None) or oa):
+            out["kunpeng"].update(status="unconfigured",
+                                  note="未配置 OA 域：Cookie 统计跳过（个人中心填写 OA 链接或会话域名后启用）")
+            cookies = []
+        else:
+            cookies = cc.load()
         hosts = {h for h, _, _ in cookies}
         if cookies:
             out["kunpeng"].update(status="ok", cookieCount=len(cookies),
                                   domainCount=len(hosts), note=_src_note(cc) + " cookie 读取正常")
-        else:
-            oa = _oa_domains()
+        elif not out["kunpeng"]["note"]:
             out["kunpeng"].update(status="degraded", cookieCount=0, domainCount=0,
                                   note="cookie 库中无 %s 域 cookie，先登录 OA / 目标平台"
-                                       % (" / ".join(oa) if oa else "example.com"))
+                                       % (" / ".join(oa) if oa else "目标平台"))
     except PermissionError:
         out["kunpeng"].update(status="down", note="需授予终端「完全磁盘访问权限」后重跑，或改用手工会话")
     except CookieError as e:
@@ -647,13 +653,13 @@ def _load_cfg():
 
 
 def _security_domains(cfg):
-    """cookie 扫描父域：个人中心 OA 域（login.domains）优先，回退 config.json
-    security.cookieDomains，最后旧默认两域。"""
+    """cookie 扫描父域：个人中心 OA 域（login.domains）优先，其次 config.json
+    security.cookieDomains；均未配置时为空（不内置任何组织域）。"""
     doms = _oa_domains()
     if not doms:
         doms = [str(d).strip().lower() for d in (cfg.get("security") or {}).get("cookieDomains") or []]
         doms = [d for d in doms if "." in d and _PLAT_DOMAIN_RE.match(d)]
-    return doms or ["example.com", "example.com"]
+    return doms
 
 
 def load_extra_cookie_plats(reg_plats):
@@ -778,6 +784,8 @@ def check_cookie_platforms(snap, crd_sem, plats, reg_hosts=None):
 
 
 def main():
+    plats_all = load_platforms()
+    crd_registered = any(p["key"] == "crd" for p in plats_all)
     aliyun = _is_aliyun_oa()
     print("[1/4] kunpeng cookie + devata API ...")
     snap = check_kunpeng_devata()
@@ -791,20 +799,20 @@ def main():
                         "fix": p["fix"], "checkedAt": stamp()}
         print(f"      {p['k']:12s} {st:9s} {note}")
 
-    if aliyun:
-        print("[3/4] crd.example.com ...")
+    if crd_registered and aliyun:
+        print("[3/4] crd（已登记平台）...")
         snap["crd"], crd_sem = check_crd(snap["kunpeng"]["status"] == "ok")
     else:
-        print("[3/4] crd.example.com（当前 OA 非阿里域，跳过）...")
+        why = "未在 platforms 登记 crd 平台" if not crd_registered else "当前 OA 域与登记平台不匹配"
+        print(f"[3/4] crd（{why}，跳过）...")
         snap["crd"] = {"status": "unconfigured", "checkedAt": stamp(),
-                       "note": "当前 OA 非阿里域，CRD 判活不适用；登录态请以个人中心校验为准"}
+                       "note": why + "，CRD 判活不适用；登录态请以个人中心校验为准"}
         crd_sem = None
 
     # Cookie 接入开关：integrations.cookie 显式布尔优先（已登记平台可关，扫描发现的新域可开）
     ints = (_load_cfg().get("integrations") or {}).get("cookie") or {}
-    plats_all = load_platforms()
     if not aliyun:
-        # 非阿里 OA：只判活落在当前 OA 域内的平台，避免阿里专属平台行误报红色
+        # 非内部 OA：只判活落在当前 OA 域内的平台，避免登记了但无关的平台行误报红色
         scan_parents = set(_security_domains(_load_cfg()))
         plats_all = [p for p in plats_all if _parent_domain(p["domain"]) in scan_parents]
     plats = [p for p in plats_all

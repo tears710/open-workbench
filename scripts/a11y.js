@@ -34,7 +34,9 @@ function allPages() {
   const out = fs.readdirSync(path.join(ROOT, 'pages')).filter(f => f.endsWith('.html'))
     .map(f => 'file://' + path.join(ROOT, 'pages', f));
   const pdir = path.join(ROOT, 'plugins');
-  for (const d of fs.readdirSync(pdir)) {
+  let packs = [];
+  try { packs = fs.readdirSync(pdir); } catch (e) { /* 仓库可无插件包目录 */ }
+  for (const d of packs) {
     const dir = path.join(pdir, d, 'pages');
     if (!fs.existsSync(dir)) continue;
     for (const f of fs.readdirSync(dir)) if (f.endsWith('.html')) out.push('file://' + path.join(dir, f));

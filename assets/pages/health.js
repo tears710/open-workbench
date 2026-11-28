@@ -228,6 +228,7 @@
     disabled: ['tbd', '已停用'], 'broken-link': ['red', '软链断裂'], unknown: ['tbd', '未知']
   };
   const SK_REUSE = { 'prompt-only': ['green', '可复用'], 'tool-using': ['tbd', '需工具'], 'unknown': ['tbd', '未知'] };
+  const SK_CONFLICT = { 'multi-effective': '多个来源同时生效', 'version-diff': '同名技能版本不一致', 'size-diff': '同名技能内容大小不一致' };
   function skTag(st) {
     const t = SK_TAG[st] || ['tbd', st || '未知'];
     return '<span class="tag ' + t[0] + '">' + esc(t[1]) + '</span>';
@@ -272,6 +273,7 @@
     };
     const acts = ['<button type="button" class="btn xs" data-sk="copy" data-name="' + esc(s.name) + '">复制技能名</button>'];
     if (s.reusable) acts.push('<a class="btn xs primary" href="settings.html#prompts?skill=' + encodeURIComponent(s.name) + '">用于提示词…</a>');
+    acts.push('<a class="btn xs" href="settings.html#skillmcp">引入 / 管理…</a>');
     const fm = [];
     if (s.version) fm.push('<code>version ' + esc(s.version) + '</code>');
     if (s.author) fm.push('<code>' + esc(String(s.author).slice(0, 60)) + '</code>');
@@ -281,20 +283,28 @@
       + (s.bytes ? (s.bytes / 1024).toFixed(1) + ' KB' : '—')
       + (s.usage ? ' · 用过 ' + s.usage.usageCount + ' 次' : ' · 未用过')
       + (fm.length ? ' · ' + fm.length + ' 项元数据' : '')
+      + ((s.variants || []).length > 1 ? ' · 同名 ' + s.variants.length + ' 处' : '')
       + '</summary><div>'
       + (fm.length ? fm.join('') : '<span class="dim">无额外 frontmatter</span>')
       + (s.usage && s.usage.lastUsedAt ? '<code>最近 ' + esc(ago(new Date(s.usage.lastUsedAt).toISOString())) + '</code>' : '')
       + (s.argumentHint ? '<div class="tsub">调用提示：' + esc(String(s.argumentHint).slice(0, 120)) + '</div>' : '')
       + (s.symlink ? '<div class="tsub">软链 → <code>' + esc(s.linkTarget || '?') + '</code></div>' : '')
+      + ((s.variants || []).length > 1 ? '<div class="tsub">' + s.variants.map(function (v) {
+        return '<div>' + esc(labelOf(v.role)) + (v.version ? ' v' + esc(v.version) : '')
+          + (v.effective ? ' · <b>生效</b>' : '') + (v.status && v.status !== 'ok' ? ' · ' + esc(v.status) : '')
+          + ' <code>' + esc(v.path) + '</code></div>';
+      }).join('') + '</div>' : '')
       + '<div class="tsub">' + esc(s.path) + '</div>'
       + '</div></details>';
     const chips = (s.sources || []).map(function (r) { return '<span class="chip">' + esc(labelOf(r)) + '</span>'; }).join('');
     const desc = s.description || s.descriptionZh || '';
+    const conflictWhy = (s.conflictReason || []).map(function (r) { return SK_CONFLICT[r] || r; }).join('、');
     return '<div class="mcp-c' + (s.effective ? '' : ' nl') + (s.status === 'disabled' ? ' off' : '') + '">'
       + '<div class="mcp-h">' + dot(s.status === 'ok' ? 'ok' : s.status === 'degraded' || s.status === 'disabled' ? 'unknown' : 'error')
       + '<b title="' + esc(s.name) + '">' + esc(s.name) + '</b>'
       + skReuseTag(s)
       + skTag(s.status)
+      + (s.conflict ? '<span class="tag red" title="' + esc(conflictWhy) + '">多源冲突</span>' : '')
       + (s.effective ? '' : '<span class="tag amber">未加载</span>')
       + '</div>'
       + (desc ? '<div class="mcp-m">' + esc(String(desc).slice(0, 220)) + (String(desc).length > 220 ? '…' : '') + '</div>' : '')
@@ -315,6 +325,7 @@
   function skHay(s) {
     return [s.name, s.dirName, s.description, s.descriptionZh, s.note, s.path, s.pluginKey,
       (SK_TAG[s.status] || [])[1] || s.status, (SK_REUSE[s.reusability] || [])[1] || '',
+      (s.conflictReason || []).map(function (r) { return SK_CONFLICT[r] || r; }).join(' '),
       (s.sources || []).join(' ')].join(' ').toLowerCase();
   }
   function skFiltered(list) {
@@ -728,7 +739,7 @@
     el.innerHTML =
       '<b>四类口径</b>：<b>CLI 登录态</b>由 <code>scripts/lib/health.js</code> 跑各 CLI 自己的登录态子命令（<code>a1 auth whoami</code> / <code>aliyun sts GetCallerIdentity</code> / <code>ossutil ls</code> / <code>dws auth status</code>），工作台不读也不存任何令牌；未装或未配置凭据的项整项隐藏。'
       + '<b>MCP 连接器</b>由 <code>scripts/lib/mcp.js</code> 读四处配置发现，握手走 <code>initialize</code> → <code>tools/list</code>；只有 <code>~/.qoder/settings.json</code> 对当前 Qoder 桌面宿主生效，只注册在别处的标「未加载」。HTTP 型连接器需宿主 OAuth，命令行握手 401 属预期，标「需宿主授权」不计异常。'
-      + '<b>本地 Cookie</b>由 <code>tools/fetch/gen_sysstatus.py</code> 按 <code>config/platforms.json</code> 逐平台判活，Cookie 只在 Python 侧内存拼请求头，cookie 库里的内网域自动扫描发现（只记条数）。'
+      + '<b>本地 Cookie</b>由 <code>tools/fetch/gen_sysstatus.py</code> 对已登记平台逐平台判活（平台清单为可选登记，示例见 <code>config/platforms.example.json</code>，未登记则不探测），Cookie 只在 Python 侧内存拼请求头，cookie 库里的域名自动扫描发现（只记条数）。'
       + '<b>Agent 应用</b>由 <code>scripts/lib/scan.js</code> 扫描注册表（<code>AGENT_APPS</code>）：bin ＋ 配置目录特征，只探存在与版本号。'
       + '四类在每轮数据更新（data 组）时一次探测并落 <code>data/health.js</code>，页面打开零请求；本地服务在线时可逐类现场重检。'
       + '<b>接入开关</b>统一持久化在 <code>~/.open-workbench/config.json</code> 的 <code>integrations</code> 段：已接入默认开、扫描发现默认关、未接入默认隐藏。'

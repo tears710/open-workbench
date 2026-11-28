@@ -228,7 +228,7 @@ test('collectCookie：读 sysstatus.json 的 cookie 分组；缺失与旧格式�
   assert.equal(c.generatedAt, '2026-10-11 09:00:00');
   assert.equal(JSON.stringify(c).includes('cookie='), false);
 
-  /* 旧快照（只有扁平键）：按 platforms.json 拼行，状态取扁平键 */
+  /* 旧快照（只有扁平键）：平台清单为可选登记，未登记时不补任何组织平台行 */
   fs.writeFileSync(path.join(dataDir, 'sysstatus.json'), JSON.stringify({
     generatedAt: '2026-10-11 08:00:00',
     kunpeng: { status: 'ok', cookieCount: 58, domainCount: 13, note: 'Chrome cookie 读取正常' },
@@ -238,23 +238,16 @@ test('collectCookie：读 sysstatus.json 的 cookie 分组；缺失与旧格式�
   const legacy = health.collectCookie(dataDir);
   assert.equal(legacy.status, 'ok');
   assert.equal(legacy.source.cookieCount, 58);
-  assert.equal(legacy.platforms.length, 5, 'platforms.json 登记的 5 个平台都该出行');
-  const crd = legacy.platforms.filter(p => p.key === 'crd')[0];
-  assert.equal(crd.status, 'degraded');
-  assert.equal(crd.domain, 'crd.example.com');
-  const codict = legacy.platforms.filter(p => p.key === 'codict')[0];
-  assert.equal(codict.status, 'unknown');
-  assert.match(codict.note, /旧快照未逐平台判活/);
+  assert.equal(legacy.platforms.length, 0, '未登记平台时不生成任何平台行');
+  assert.equal(/aliyun-inc\.com|alibaba-inc\.com/.test(JSON.stringify(legacy)), false);
 });
 
-test('Cookie 平台清单与健康键、判活规格三方对齐', () => {
-  const doc = JSON.parse(fs.readFileSync(path.join(root, 'config', 'platforms.json'), 'utf8'));
+test('可选平台示例（platforms.example.json）结构与判活规格自洽', () => {
+  const doc = JSON.parse(fs.readFileSync(path.join(root, 'config', 'platforms.example.json'), 'utf8'));
   const plats = doc.platforms;
   assert.ok(plats.length >= 5);
-  const keys = MODEL.healthKeys().map(h => h.k);
   for (const p of plats) {
-    /* env.html 平台卡按 hkey 解析名称，platforms.json 的每个 key 都必须能解析到 */
-    assert.ok(keys.includes(p.key), 'platforms.json 的 ' + p.key + ' 未登记进 healthKeys()');
+    /* 示例只作复制模板：每项必须有名称 / 域名 / https 续期与合法判活规格 */
     assert.ok(p.name && p.domain && p.renew, p.key + ' 缺 name/domain/renew');
     assert.match(p.renew, /^https:\/\//, p.key + ' 续期入口必须是绝对 https 地址');
     /* 判活规格：三种 kind 各自的必填字段 */
@@ -268,7 +261,7 @@ test('Cookie 平台清单与健康键、判活规格三方对齐', () => {
     /* 平台域名不得写死个人参数；凭据一律不进这份可入库文件 */
     assert.equal(/LTAI[0-9A-Za-z]{12,}/.test(JSON.stringify(p)), false);
   }
-  /* crd 是身份校验源：内网平台共用一份 BUC 会话，只此一处解析身份 */
+  /* crd 是身份校验源：共享会话只此一处解析身份 */
   assert.equal(plats.filter(p => p.identity).length, 1);
   assert.equal(plats.filter(p => p.identity)[0].key, 'crd');
 });

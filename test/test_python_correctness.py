@@ -235,7 +235,7 @@ class CoreWithoutKunpeng(unittest.TestCase):
 
 class OaDomainAwareHealth(unittest.TestCase):
     """系统健康的 OA 域自适应：个人中心自定义 OA 链接 / 域名后，cookie 扫描与判活
-    跟随该域，不再写死阿里域；未配置 OA 时保持阿里旧口径。"""
+    跟随该域；核心默认不内置任何组织域，未配置即空。"""
 
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -263,18 +263,22 @@ class OaDomainAwareHealth(unittest.TestCase):
         self.assertFalse(gen_sysstatus._is_aliyun_oa())
         self.assertEqual(gen_sysstatus._security_domains({}), ["corp.example.com"])
 
-    def test_aliyun_oa_keeps_default_behavior(self):
+    def test_registered_platform_matches_configured_oa(self):
         self._write({"oaUrl": "https://login.example.com",
                      "domains": ["example.com", "example.com"]})
-        self.assertTrue(gen_sysstatus._is_aliyun_oa())
         self.assertEqual(gen_sysstatus._security_domains({}),
                          ["example.com", "example.com"])
+        orig = gen_sysstatus.load_platforms
+        gen_sysstatus.load_platforms = lambda fp=None: [{"key": "crd", "domain": "crd.example.com"}]
+        try:
+            self.assertTrue(gen_sysstatus._is_aliyun_oa())
+        finally:
+            gen_sysstatus.load_platforms = orig
 
-    def test_no_profile_falls_back_to_aliyun(self):
+    def test_no_profile_has_no_default_domains(self):
         self.assertFalse(os.path.exists(self.prof))
-        self.assertTrue(gen_sysstatus._is_aliyun_oa())
-        self.assertEqual(gen_sysstatus._security_domains({}),
-                         ["example.com", "example.com"])
+        self.assertFalse(gen_sysstatus._is_aliyun_oa())
+        self.assertEqual(gen_sysstatus._security_domains({}), [])
 
 
 class PplLoginChallengeHeal(unittest.TestCase):

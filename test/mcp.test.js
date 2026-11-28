@@ -91,6 +91,9 @@ test('mcp 发现：同名合并、生效来源的定义优先、未加载与禁�
   assert.deepEqual(both.sources, ['host', 'ide']);
   assert.equal(both.effective, true);
   assert.deepEqual(both.args, ['-y', 'from-host'], '生效宿主的定义应覆盖非生效来源');
+  assert.equal(both.variants.length, 2, '多来源应展开掩码后 variants');
+  assert.equal(both.conflict, true);
+  assert.deepEqual(both.conflictReason, ['args'], '只差 args 时应只报 args');
   const ide = byName('only-ide');
   assert.equal(ide.effective, false);
   assert.deepEqual(ide.sources, ['ide']);
@@ -112,6 +115,17 @@ test('mcp 掩码红线：url 路径令牌与 query 值、env 值一律不出站'
   const ide = d.servers.filter(s => s.name === 'only-ide')[0];
   assert.deepEqual(ide.env, [{ name: 'TOKEN', secret: true }, { name: 'PLAIN', secret: false }]);
   assert.equal(ide.command.includes('/Users/'), false, '命令路径应缩写为 ~');
+});
+
+test('mcp 冲突只比结构：同名同结构不同凭据不报冲突', t => {
+  tmpHome(t, {
+    '.qoder/settings.json': { mcpServers: { same: { url: 'https://gw.example/s?key=' + QS_SECRET } } },
+    '.qoder/mcp.json': { mcpServers: { same: { url: 'https://gw.example/s?key=' + TOKEN_SEG } } }
+  });
+  const s = mcp.discover(config.load()).servers.filter(x => x.name === 'same')[0];
+  assert.equal(s.variants.length, 2);
+  assert.equal(s.conflict, undefined, '结构相同仅凭据值不同，不算配置冲突');
+  assert.equal(JSON.stringify(s).includes(TOKEN_SEG), false, 'variants 同样必须掩码');
 });
 
 test('mcp 传输方式推断：command→stdio，url→http，type:sse→sse', () => {
@@ -430,13 +444,16 @@ test('模型层：五类分组与 CLI 检测规格自洽，旧检测键全部退
       assert.ok(c.cred, c.k + ' http 检测必须挂凭据门');
     }
   }
-  /* 三类之外的旧键（Chrome CDP / daemon / 案例库 / 鲲鹏 cookie 扁平键）必须 hidden，
-   * 否则会重新计入顶栏徽标与 health 页明细 */
-  const legacy = ['kunpeng', 'devata', 'chrome', 'crd', 'qoderwake', 'opportunity', 'cases'];
+  /* 三类之外的旧键只保留通用本地项（Chrome CDP / daemon / 案例库等），必须 hidden，
+   * 否则会重新计入顶栏徽标与 health 页明细；组织业务平台键默认不登记 */
+  const legacy = ['chrome', 'qoderwake', 'cases'];
   for (const k of legacy) {
     const h = MODEL.healthKeys().filter(x => x.k === k)[0];
     assert.ok(h, '旧键 ' + k + ' 仍需保留供 env / datasource 解析名称');
     assert.equal(h.hidden, true, '旧键 ' + k + ' 必须 hidden');
+  }
+  for (const k of ['kunpeng', 'devata', 'crd', 'opportunity']) {
+    assert.equal(MODEL.healthKeys().some(x => x.k === k), false, '组织业务键 ' + k + ' 不应默认登记');
   }
   for (const c of cli) {
     const h = MODEL.healthKeys().filter(x => x.k === c.k)[0];
@@ -470,7 +487,7 @@ test('模型层：MCP 来源可被 config 覆盖，非法项被丢掉', () => {
 
 test('config：mcp 段白名单清洗与默认值', () => {
   const d = config.defaults().mcp;
-  assert.deepEqual(d, { live: 'effective', hostWrite: false, concurrency: 4, timeoutMs: 25000, liveBudgetMs: 90000, sources: [], service: { enabled: 'auto' } });
+  assert.deepEqual(d, { live: 'effective', hostWrite: false, concurrency: 4, timeoutMs: 25000, liveBudgetMs: 90000, sources: [], import: { scopes: ['live', 'snapshot', 'kb', 'report', 'meta'], target: 'snippet' }, service: { enabled: 'auto' } });
   assert.deepEqual(config.defaults().mcpServers, {});
   const c = config.sanitize({
     mcp: {
@@ -488,6 +505,10 @@ test('config：mcp 段白名单清洗与默认值', () => {
   assert.equal(c.mcp.junk, undefined);
   assert.deepEqual(c.mcp.sources.map(s => s.role), ['host', 'x'], '只收 ~ 或 config: 前缀的来源');
   assert.equal(config.sanitize({ mcp: { live: 'bogus' } }).mcp, undefined);
+  /* import 段：scopes 只收已知枚举（默认不含 task），target 二选一 */
+  const ci = config.sanitize({ mcp: { import: { scopes: ['meta', 'task', 'bogus'], target: 'workbench' } } });
+  assert.deepEqual(ci.mcp.import, { scopes: ['meta', 'task'], target: 'workbench' });
+  assert.equal(config.sanitize({ mcp: { import: { scopes: [] } } }).mcp, undefined, '空 scopes 不落盘');
   /* MCP 服务段：enabled 三态白名单；bind 形状校验；port 夹到 1024-65535 */
   const cs = config.sanitize({ mcp: { service: { enabled: 'auto', bind: '0.0.0.0; rm', port: 80, junk: 1 } } });
   assert.deepEqual(cs.mcp.service, { enabled: 'auto', port: 1024 }, 'bind 非法值丢弃；port 夹到下限');

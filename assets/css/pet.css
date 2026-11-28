@@ -131,3 +131,16 @@
 .pet-face.pet-3d{width:96px;height:96px;border-radius:26px}
 .pet-face.pet-3d>svg{display:none}
 .pet-face.pet-3d .pet-avstage{display:block}
+
+/* ========== 液态玻璃 · 深空极光补丁（与 app.css 主题同源） ========== */
+.pet-hero{background:linear-gradient(120deg,rgba(255,143,79,.12),rgba(255,255,255,.02) 58%),var(--panel)}
+.pet-msg{color:#a9f0cd;border-color:rgba(79,227,166,.28)}
+.pet-msg.bad{background:rgba(255,90,120,.13);color:#ff9fb4;border-color:rgba(255,120,150,.30)}
+.pet-msg.info{color:#9cc2ff;border-color:rgba(96,146,255,.32)}
+.pet-note.warn{color:#ffd494;border-color:rgba(255,196,107,.30)}
+.pet-search input{background:rgba(5,9,22,.55);border-color:var(--gl-bd);color:var(--ink)}
+.pet-mem{background:rgba(255,255,255,.04)}
+.pet-mem.pinned{background:rgba(255,143,79,.08);border-color:rgba(255,143,79,.32)}
+.pet-memform{background:rgba(255,255,255,.03)}
+.pet-prop{background:rgba(255,143,79,.08);border-color:rgba(255,143,79,.32)}
+.pet-prop .pv{background:rgba(5,9,22,.55);border-color:var(--line-2)}

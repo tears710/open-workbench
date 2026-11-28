@@ -36,10 +36,10 @@ const HELP = [
   '',
   '全局：--home <dir> 覆盖 OW_HOME；--root <dir> 覆盖市场目录',
   '',
-  '示例：npm run plugins -- keygen --key-id ipd',
-  '      npm run plugins -- sign ipd --key ~/.open-workbench/plugins/keys/ipd.private.pem',
-  '      npm run plugins -- trust add --key ~/.open-workbench/plugins/keys/ipd.public.pem --key-id ipd',
-  '      npm run plugins -- install ipd --require-signature'
+  '示例：npm run plugins -- keygen --key-id demo',
+  '      npm run plugins -- sign demo --key ~/.open-workbench/plugins/keys/demo.private.pem',
+  '      npm run plugins -- trust add --key ~/.open-workbench/plugins/keys/demo.public.pem --key-id demo',
+  '      npm run plugins -- install demo --require-signature'
 ].join('\n');
 
 const CMDS = new Set(['list', 'validate', 'install', 'enable', 'disable', 'uninstall', 'keygen', 'sign', 'verify', 'trust']);

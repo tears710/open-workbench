@@ -145,7 +145,7 @@ function domainMatches(cookieDomain, host) {
   const h = String(host || '').toLowerCase();
   return !!d && !!h && (h === d || h.endsWith('.' + d));
 }
-/* 会话域名后缀（如 example.com）与 cookie 域是否同族 */
+/* 会话域名后缀与 cookie 域是否同族（后缀来自用户配置，不内置组织域） */
 function domainRelated(cookieDomain, suffix) {
   const d = String(cookieDomain || '').replace(/^\./, '').toLowerCase();
   const s = String(suffix || '').replace(/^\./, '').toLowerCase();

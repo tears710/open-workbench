@@ -31,6 +31,19 @@ npm run skill:uninstall -- [--name open-workbench] [--dest <目录>] [--yes] [--
 | POST | `/skill/install` | `{confirm?}`；覆盖被改过/非本工具管理的技能需 `confirm:"overwrite"`；成功 200（`action=created/updated/unchanged`），被保护拒绝 409 |
 | POST | `/skill/uninstall` | `{name?}`；移入回收目录，非本工具管理 409 |
 
+### 扫描 → 去重 → 按勾选引入
+
+设置页「技能与 MCP」（`settings.html#skillmcp`）不让人手输路径：桥先只读扫描已登记的技能目录，同名技能合并成一行并标出冲突，再由用户勾选要复制到 `~/.qoder/skills` 的项。
+
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| GET | `/skills` | 只读扫描：来源 `sources`、去重后的 `skills`（含 `variants` / `conflict` / `conflictReason`）、`summary` 与已装元数据 `installed` |
+| POST | `/skill/import` | `{items:[{name, role?, from?}], dryRun?, confirm?}`；最多 40 项。`from` 必须 realpath 命中扫描器现场产出的目录，停用目录一律拒绝；`dryRun` 只回动作不落盘，覆盖被改过的技能需 `confirm:"overwrite"` |
+
+- 去重口径：同一技能名跨来源时，`multi-effective`（多个宿主同时生效）/ `version-diff` / `size-diff` 才会标 `conflict`，同一来源多版本不算；每个来源保留一条 `variant`（不展开全文件树）。
+- 扫描目录登记在 `config.skills.sources`（`dir` 需以 `~/` 或 `@repo/` 开头，`role` 为小写标识）；设置页的「扫描范围」写 `config.skills.import.roles` / `reusability`，用于筛选候选，实际引入仍以勾选为准。
+- 引入复用 `skillpack.install`：暂存目录 + rename、重复执行 `unchanged`、被改动默认拒绝、卸载进回收目录；引入成功后桥只重扫技能段并并回健康快照（`POST /health/check {group:"skills",quick:true}`），不跑 CLI / MCP 握手。
+
 ## 版本与改动跟踪
 
 每个安装目录写一份 `.open-workbench.json`：

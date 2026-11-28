@@ -10,7 +10,6 @@ const fs = require('fs');
 const path = require('path');
 const config = require('./config');
 
-const FBI_URL = 'https://data.example.com/portal/report.htm?id=1065614&fbiId=1842553';
 const FBI_TIMEOUT = 9000;
 
 function localPath() { return path.join(config.ROOT, 'tools', 'campaign.json'); }
@@ -29,7 +28,8 @@ function loadLocal() {
     base: (raw.base && typeof raw.base === 'object') ? raw.base : {},
     labels: (raw.labels && typeof raw.labels === 'object') ? raw.labels : {},
     segDefs: Array.isArray(raw.segDefs) ? raw.segDefs.slice(0, 12) : [],
-    focus: Array.isArray(raw.focus) ? raw.focus.slice(0, 30) : []
+    focus: Array.isArray(raw.focus) ? raw.focus.slice(0, 30) : [],
+    fbiUrl: (typeof raw.fbiUrl === 'string' && /^https:\/\/[^\s"'<>]{4,500}$/.test(raw.fbiUrl.trim())) ? raw.fbiUrl.trim() : ''
   };
 }
 
@@ -43,8 +43,10 @@ function parseCards(text) {
   return { gaap: grab('日GAAP'), vol: grab('调用量') };
 }
 
-/* CDP 开 FBI 直链 tab → 轮询 body.innerText → 取完关 tab。任何失败返回 null（不抛错、不打日志噪音） */
-function fetchFbiLive(cdpList) {
+/* CDP 开 FBI 直链 tab → 轮询 body.innerText → 取完关 tab。未配置看板地址直接 null；
+ * 任何失败返回 null（不抛错、不打日志噪音） */
+function fetchFbiLive(cdpList, fbiUrl) {
+  if (!fbiUrl) return Promise.resolve(null);
   const ctrl = new AbortController();
   const timer = setTimeout(function () { ctrl.abort(); }, 3000);
   let tab = null, ws = null, poll = null, done = false;
@@ -67,7 +69,7 @@ function fetchFbiLive(cdpList) {
     .then(function (r) { return r.json(); })
     .then(function (tabs) {
       const base = cdpList.replace(/\/json\/.*$/, '');
-      return fetch(base + '/json/new?' + encodeURIComponent(FBI_URL), { method: 'PUT', signal: ctrl.signal })
+      return fetch(base + '/json/new?' + encodeURIComponent(fbiUrl), { method: 'PUT', signal: ctrl.signal })
         .then(function (r) { return r.json(); });
     })
     .then(function (t) {
@@ -90,7 +92,7 @@ function fetchFbiLive(cdpList) {
         if (msg.id !== 1 || !msg.result) return;
         const text = (msg.result.result && msg.result.result.value) || '';
         const cards = parseCards(String(text));
-        if (cards.gaap || cards.vol) finish({ url: FBI_URL, gaap: cards.gaap, vol: cards.vol, at: new Date().toISOString() });
+        if (cards.gaap || cards.vol) finish({ url: fbiUrl, gaap: cards.gaap, vol: cards.vol, at: new Date().toISOString() });
         /* 登录墙 / 未渲染完 → 继续轮询直到超时 */
       };
     })
@@ -105,7 +107,7 @@ function run() {
   const local = loadLocal();
   if (!local) return Promise.resolve({ status: 'unconfigured', note: '未配置 tools/campaign.json（复制 .example 填写后出现战役区块）', out: null });
   const cdp = config.load().browser.cdp;
-  return fetchFbiLive(cdp).then(function (live) {
+  return fetchFbiLive(cdp, local.fbiUrl).then(function (live) {
     const out = Object.assign({
       _fetchedAt: new Date().toISOString(),
       status: 'ok',
@@ -119,4 +121,4 @@ function run() {
   });
 }
 
-module.exports = { loadLocal, parseCards, fetchFbiLive, run, FBI_URL };
+module.exports = { loadLocal, parseCards, fetchFbiLive, run };

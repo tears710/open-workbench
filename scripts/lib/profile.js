@@ -5,7 +5,7 @@
  * ~/.open-workbench/active.json                 当前登录用户 {empId, at}
  * ~/.open-workbench/users/<empId>/profile.json  {version,user,source,session,prefs}（0600，目录 0700）
  *
- * 内网平台共用一份 OA 登录态 Cookie：只存一份 session {value, domains, updatedAt, lastCheck}，
+ * 各平台共用一份登录态 Cookie：只存一份 session {value, domains, updatedAt, lastCheck}，
  * domains 为白名单后缀（个人中心按 OA 系统链接推导或手工填写），取数时对其下所有平台生效；只校验一次（OA 身份）。
  * 红线：publicView() 是唯一出站视图——cookie 值只给掩码（前 4 位…共 N 字符），绝不回显明文。
  */
@@ -20,7 +20,6 @@ const MAX_COOKIE = 16 * 1024;
 /* cdp = 工作台专用浏览器（scripts/lib/cdp.js）：经调试端口取会话，免系统权限 */
 const MODES = ['chrome', 'manual', 'auto', 'cdp'];
 const BROWSERS = ['chrome', 'chromium', 'edge', 'brave', 'vivaldi'];
-const OA_DEFAULT = identity.DEFAULT_LOGIN;
 const USER_KEYS = ['empId', 'nick', 'realName', 'avatar', 'avatarAlt', 'dept', 'deptShort', 'deptNo', 'bu', 'email', 'job',
   'isManager', 'crdUserId', 'loginAt', 'verifiedAt'];
 
@@ -53,12 +52,12 @@ function blank(empId) {
     session: null, prefs: {}
   };
 }
-/* 旧版按域存的 cookies：内网 Cookie 共享，取 CRD 那份（缺失取任一份）并入 session，旧键丢弃 */
+/* 旧版按域存的 cookies：同一会话可能落在多个域，取任一份并入 session（不内置任何组织域），旧键丢弃 */
 function migrate(p) {
   if (p.cookies && typeof p.cookies === 'object') {
     if (!p.session) {
       const doms = Object.keys(p.cookies).filter(d => p.cookies[d] && p.cookies[d].value);
-      const d = doms.includes('crd.example.com') ? 'crd.example.com' : doms[0];
+      const d = doms[0];
       if (d) p.session = { value: p.cookies[d].value, domains: cookieDomains(), updatedAt: p.cookies[d].updatedAt || null, lastCheck: p.cookies[d].lastCheck || null };
     }
     delete p.cookies;
@@ -91,9 +90,9 @@ function activeProfile() {
 }
 
 /* ---------- 输入校验与解析 ---------- */
-/* 共享会话的生效范围：白名单后缀（系统设置 · 安全），只收 [a-z0-9.-] */
+/* 共享会话的生效范围：白名单后缀（系统设置 · 安全），只收 [a-z0-9.-]；默认空，全部由用户配置 */
 function cookieDomains() {
-  const list = (config.load().security || {}).cookieDomains || ['example.com', 'example.com'];
+  const list = (config.load().security || {}).cookieDomains || [];
   return cleanDomains(list);
 }
 function cleanDomains(list) {
@@ -116,7 +115,7 @@ function domainsForUrl(url) {
   }
   return Array.from(new Set(out));
 }
-function isAliyunHost(url) { return identity.isAliyunHost(url); }
+function isAliyunHost(url) { return identity.isAliyunHost(url, cookieDomains()); }
 function loginView(prof) {
   const cfg = config.load();
   const l = prof.login || {};
@@ -176,7 +175,7 @@ function platforms() {
   const j = config.readJson(path.join(config.ROOT, 'config', 'platforms.json'));
   return (j && Array.isArray(j.platforms)) ? j.platforms : [];
 }
-/* 当前用户 OA 的会话覆盖平台：阿里系沿用 platforms.json，其它公司只展示自填 OA */
+/* 当前用户 OA 的会话覆盖平台：已配置平台清单落在 config/platforms.json，其它公司只展示自填 OA */
 function platformsFor(prof) {
   const l = loginView(prof || {});
   if (isAliyunHost(l.oaUrl) || !l.oaUrl) return platforms();
@@ -247,7 +246,7 @@ function userEnv() {
 }
 
 module.exports = {
-  EMP_RE, MAX_COOKIE, MODES, BROWSERS, OA_DEFAULT, USER_KEYS, validEmp, userDir, profileFile,
+  EMP_RE, MAX_COOKIE, MODES, BROWSERS, USER_KEYS, validEmp, userDir, profileFile,
   activeGet, activeSet, activeClear, blank, load, loadOrBlank, save, activeProfile,
   cookieDomains, cleanDomains, domainsForUrl, isAliyunHost, loginView, parseCookieInput, mask, cookieNames,
   platforms, platformsFor, sessionState, sessionBad, pickUser, publicView, userEnv
