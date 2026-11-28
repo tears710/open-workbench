@@ -94,3 +94,6 @@ __pycache__/
 
 # ImageGen 生成原图暂存（成品裁切在 assets/pet-avatar/，原图不入库）
 vibe_images/
+
+# AutoWonder 数字小队技能正文暂存（上架后以平台为单源，不入库）
+.autowonder/
