@@ -472,48 +472,145 @@
    * 三处共用：CLI（市场候选）/ Cookie（扫描发现的域）/ Agent 应用。快照 scan 段只含已装项；
    * 未接入默认关闭、默认隐藏，展开后可开可关；开关经桥写 config.integrations 并回传新快照。 */
   const SCAN_UI = { cli: false, cookie: false, agents: false };
+  /* CLI 接入范围草稿：k → 勾选态，只收与快照 enabled 不同的项；应用后清空。
+   * 勾选＝接入（跑登录态检测 + 进检测表 + 计入数据能力），不勾则不检测不展示。 */
+  let CLI_DRAFT = {};
   function scanOf() { return (H0() || {}).scan || null; }
+  function cliItems() { return (scanOf() || {}).cli || []; }
+  function cliPicked(i) { return Object.prototype.hasOwnProperty.call(CLI_DRAFT, i.k) ? !!CLI_DRAFT[i.k] : !!i.enabled; }
+  function cliChanged(items) {
+    return items.filter(function (i) {
+      return Object.prototype.hasOwnProperty.call(CLI_DRAFT, i.k) && CLI_DRAFT[i.k] !== !!i.enabled;
+    });
+  }
   function intBtn(kind, k, on) {
     return '<button type="button" class="btn xs' + (on ? '' : ' primary') + '" data-int="'
       + esc(kind) + '" data-k="' + esc(k) + '" data-on="' + (on ? '0' : '1') + '">'
       + (on ? '关闭接入' : '开启接入') + '</button>';
   }
   function intRow(cells) { return '<tr>' + cells.join('') + '</tr>'; }
+  function cliScopeMsg(text, bad) {
+    const el = document.getElementById('cliScopeMsg');
+    if (!el) return;
+    el.hidden = !text;
+    el.className = 'mcp-msg' + (bad ? ' bad' : '');
+    el.textContent = text || '';
+  }
 
+  /* 登录态列：与检测表按 k 对齐；未接入不检测，市场候选无登录态检测规格即标明，不跑无意义探测 */
+  function cliLoginCell(i) {
+    if (!cliPicked(i)) return '<span class="dim">未检测（未接入）</span>';
+    if (!i.adapter) return '<span class="dim">—</span><div class="tsub dim">无登录态检测</div>';
+    const rows = (H0() || {}).cli || [];
+    const st = rows.filter(function (r) { return r.k === i.k; })[0];
+    if (!st) return '<span class="dim">待检测</span>';
+    let out = stTag(st.status) + (st.note ? '<div class="tsub dim">' + esc(st.note) + '</div>' : '');
+    /* 缺口提示：登录态失败给可复制的修复命令 + 目标页链接 */
+    if (st.status !== 'ok' && i.fixCmd) {
+      out += '<div class="tsub"><code>' + esc(i.fixCmd) + '</code>'
+        + '<button type="button" class="btn xs" data-cli-copy="' + esc(i.fixCmd) + '">复制</button>'
+        + (i.fixHref ? ' <a href="' + esc(S.safeUrl(i.fixHref)) + '" style="color:var(--blue);font-weight:650">去修复 →</a>' : '')
+        + '</div>';
+    }
+    return out;
+  }
+  function cliBinCell(i) {
+    /* 同名多安装（如 dws 的 ~/.qoder/bin 与 ~/.qoderwork/bin）：来源目录出下拉，切换写 config.bins[k] */
+    const cands = i.candidates || [];
+    if (cands.length <= 1) return esc(i.bin || '') + (i.pinned ? '<div class="tsub">手动指定</div>' : '');
+    return '<select class="ct-sel" data-cli-bin="' + esc(i.k) + '" data-prev="' + esc(i.bin || '') + '" aria-label="切换同名 CLI 的安装路径">'
+      + (i.pinned ? '<option value="">自动（PATH 首选' + (i.autoBin ? '：' + esc(i.autoBin) : '') + '）</option>' : '')
+      + cands.map(function (c) {
+        return '<option value="' + esc(c.bin) + '" title="' + esc(c.bin + (c.version ? ' · ' + c.version : '')) + '"' + (c.current ? ' selected' : '') + '>'
+          + esc(c.label + (c.ver || c.version ? ' · ' + (c.ver || c.version) : '')) + '</option>';
+      }).join('')
+      + '</select><div class="tsub mono">' + esc(i.bin || '') + (i.pinned ? ' · 手动指定' : ' · PATH 首选') + '</div>';
+  }
   function renderCliScan() {
     const bar = document.getElementById('cliScanBar'), list = document.getElementById('cliScanList');
     if (!bar || !list) return;
-    const items = (scanOf() || {}).cli || [];
+    const items = cliItems();
     if (!items.length) { bar.hidden = true; list.hidden = true; list.innerHTML = ''; return; }
-    const off = items.filter(function (i) { return !i.enabled; }).length;
+    const on = items.filter(function (i) { return i.enabled; }).length;
+    const pending = cliChanged(items).length;
+    const market = items.filter(function (i) { return !i.integrated; });
     bar.hidden = false;
-    bar.innerHTML = '<span class="hint">本机扫描：' + items.length + ' 项已装 · ' + (items.length - off) + ' 项已接入</span>'
-      + '<button type="button" class="btn sm" id="cliScanExp">' + (SCAN_UI.cli ? '收起' : '展开未接入') + '（' + off + '）</button>';
-    list.hidden = !SCAN_UI.cli;
-    if (!SCAN_UI.cli) { list.innerHTML = ''; return; }
-    list.innerHTML = '<table class="ctbl"><thead><tr><th scope="col">CLI</th><th scope="col">发现于</th><th scope="col">版本</th><th scope="col">接入</th></tr></thead><tbody>'
-      + items.map(function (i) {
-        /* 同名多安装（如 dws 的 ~/.qoder/bin 与 ~/.qoderwork/bin）：发现于列出下拉，切换写 config.bins[k] */
-        const cands = i.candidates || [];
-        const multi = cands.length > 1;
-        const binCell = multi
-          ? '<select class="ct-sel" data-cli-bin="' + esc(i.k) + '" data-prev="' + esc(i.bin || '') + '" aria-label="切换同名 CLI 的安装路径">'
-            + (i.pinned ? '<option value="">自动（PATH 首选' + (i.autoBin ? '：' + esc(i.autoBin) : '') + '）</option>' : '')
-            + cands.map(function (c) {
-              return '<option value="' + esc(c.bin) + '" title="' + esc(c.bin + (c.version ? ' · ' + c.version : '')) + '"' + (c.current ? ' selected' : '') + '>'
-                + esc(c.label + (c.ver || c.version ? ' · ' + (c.ver || c.version) : '')) + '</option>';
-            }).join('')
-            + '</select><div class="tsub mono">' + esc(i.bin || '') + (i.pinned ? ' · 手动指定' : ' · PATH 首选') + '</div>'
-          : esc(i.bin || '') + (i.pinned ? '<div class="tsub">手动指定</div>' : '');
-        return intRow([
+    bar.innerHTML = '<span class="hint">本机扫描 ' + items.length + ' 项 · 已接入 ' + on + ' 项'
+      + (pending ? ' · <b style="color:var(--blue)">待应用 ' + pending + ' 项</b>' : '') + '</span>'
+      + '<button type="button" class="btn xs" id="cliAllOn">全选</button>'
+      + '<button type="button" class="btn xs" id="cliAllOff">全清</button>'
+      + '<button type="button" class="btn sm primary" id="cliApply"' + (pending ? '' : ' disabled') + '>'
+      + '应用范围' + (pending ? '（' + pending + '）' : '') + '</button>'
+      + (market.length ? '<button type="button" class="btn sm" id="cliScanExp">'
+        + (SCAN_UI.cli ? '收起' : '展开') + '其他已装 CLI（' + market.length + '）</button>' : '');
+    /* 已登记项常显；市场候选默认隐藏，展开后才参与勾选 */
+    const vis = items.filter(function (i) { return i.integrated || SCAN_UI.cli; });
+    list.hidden = !vis.length;
+    if (!vis.length) { list.innerHTML = ''; return; }
+    const cats = (MODEL && MODEL.cliCats ? MODEL.cliCats() : [{ id: 'other', t: '其他' }]);
+    const rows = [];
+    cats.forEach(function (cat) {
+      const gs = vis.filter(function (i) { return (i.cat || 'other') === cat.id; });
+      if (!gs.length) return;
+      rows.push('<tr><td colspan="6" style="background:var(--bg-2)">'
+        + '<label style="display:flex;align-items:center;gap:8px;font-weight:650">'
+        + '<input type="checkbox" data-cli-grp="' + esc(cat.id) + '" aria-label="整组接入：' + esc(cat.t) + '">'
+        + esc(cat.t) + '<span class="dim" style="font-weight:400">' + gs.length + ' 项</span></label></td></tr>');
+      gs.forEach(function (i) {
+        const caps = (i.caps || []).map(function (c) { return '<span class="tag blue">' + esc(c) + '</span>'; }).join(' ')
+          || '<span class="dim">—</span>';
+        rows.push(intRow([
+          '<td><input type="checkbox" data-cli-pick="' + esc(i.k) + '"' + (cliPicked(i) ? ' checked' : '')
+            + ' aria-label="接入 ' + esc(i.name) + '"></td>',
           '<td style="font-weight:650">' + esc((i.ico || '⌨️') + ' ' + i.name)
             + (i.integrated ? ' <span class="tag blue">已登记检测</span>' : '')
-            + (multi ? ' <span class="tag amber">' + cands.length + ' 个安装</span>' : '') + '</td>',
-          '<td class="dim mono" style="font-size:var(--fs-meta);max-width:340px">' + binCell + '</td>',
+            + (!i.adapter ? ' <span class="tag tbd">暂不支持接入</span>' : '')
+            + ((i.candidates || []).length > 1 ? ' <span class="tag amber">' + i.candidates.length + ' 个安装</span>' : '') + '</td>',
+          '<td class="dim mono" style="font-size:var(--fs-meta);max-width:340px">' + cliBinCell(i) + '</td>',
           '<td class="dim">' + esc(i.version || '—') + '</td>',
-          '<td>' + intBtn('cli', i.k, i.enabled) + '</td>'
-        ]);
-      }).join('') + '</tbody></table>';
+          '<td style="max-width:320px">' + cliLoginCell(i) + '</td>',
+          '<td>' + caps + '</td>'
+        ]));
+      });
+    });
+    list.innerHTML = '<table class="ctbl"><thead><tr><th scope="col">接入</th><th scope="col">CLI</th>'
+      + '<th scope="col">来源目录</th><th scope="col">版本</th><th scope="col">登录态</th><th scope="col">数据能力</th></tr></thead>'
+      + '<tbody>' + rows.join('') + '</tbody></table>';
+    /* 组头三态：全勾 / 全不勾 / 部分勾（indeterminate） */
+    Array.prototype.forEach.call(list.querySelectorAll('input[data-cli-grp]'), function (el) {
+      const id = el.getAttribute('data-cli-grp');
+      const gs = vis.filter(function (i) { return (i.cat || 'other') === id; });
+      const picked = gs.filter(cliPicked).length;
+      el.checked = picked === gs.length;
+      el.indeterminate = picked > 0 && picked < gs.length;
+    });
+  }
+  /* 草稿批量提交：按目标态分 1-2 次 PUT（每种一次写盘重检），成功后清草稿重渲染 */
+  function applyCliScope(btn) {
+    const changed = cliChanged(cliItems());
+    if (!changed.length) return;
+    const on = [], off = [];
+    changed.forEach(function (i) { (CLI_DRAFT[i.k] ? on : off).push(i.k); });
+    const jobs = [];
+    if (on.length) jobs.push({ ks: on, enabled: true });
+    if (off.length) jobs.push({ ks: off, enabled: false });
+    const old = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = '应用中…';
+    (async function () {
+      for (const j of jobs) {
+        const r = await S.bridge.put('/integrations/toggle', { kind: 'cli', ks: j.ks, enabled: j.enabled }, 600000);
+        if (!r || !r.ok) {
+          btn.disabled = false; btn.textContent = old;
+          cliScopeMsg('应用失败：' + ((r && r.note) || '未知错误'), true);
+          return;
+        }
+        if (r.snapshot) { H = r.snapshot; window.__SA_HEALTH__ = H; }
+      }
+      CLI_DRAFT = {};
+      renderAll();
+      cliScopeMsg('已应用接入范围：' + changed.length + ' 项');
+    })();
   }
 
   function renderCookieScan() {
@@ -877,13 +974,39 @@
   }
   function wire() {
     document.addEventListener('change', function (e) {
-      const sel = e.target && e.target.closest ? e.target.closest('select[data-cli-bin]') : null;
-      if (sel) switchCliBin(sel);
+      const t = e.target;
+      if (!t || !t.closest) return;
+      const sel = t.closest('select[data-cli-bin]');
+      if (sel) { switchCliBin(sel); return; }
+      /* 接入范围勾选只改本地草稿；组头全选/全不选作用于该组当前可见项 */
+      const pick = t.closest('input[data-cli-pick]');
+      if (pick) { CLI_DRAFT[pick.getAttribute('data-cli-pick')] = pick.checked; renderCliScan(); return; }
+      const grp = t.closest('input[data-cli-grp]');
+      if (grp) {
+        const id = grp.getAttribute('data-cli-grp');
+        cliItems().filter(function (i) { return (i.cat || 'other') === id && (i.integrated || SCAN_UI.cli); })
+          .forEach(function (i) { CLI_DRAFT[i.k] = grp.checked; });
+        renderCliScan();
+      }
     });
     document.addEventListener('click', function (e) {
       const b = e.target.closest('button');
       if (!b) return;
       if (b.id === 'cliScanExp') { SCAN_UI.cli = !SCAN_UI.cli; renderCliScan(); return; }
+      if (b.id === 'cliAllOn' || b.id === 'cliAllOff') {
+        const on = b.id === 'cliAllOn';
+        cliItems().filter(function (i) { return i.integrated || SCAN_UI.cli; })
+          .forEach(function (i) { CLI_DRAFT[i.k] = on; });
+        renderCliScan();
+        return;
+      }
+      if (b.id === 'cliApply') {
+        S.bridge.ping().then(function (on) {
+          if (!on) { S.fresh.offlineBar(true); return; }
+          applyCliScope(b);
+        });
+        return;
+      }
       if (b.id === 'cookieScanExp') { SCAN_UI.cookie = !SCAN_UI.cookie; renderCookieScan(); return; }
       if (b.id === 'agScanExp') { SCAN_UI.agents = !SCAN_UI.agents; renderAgents(); renderAgentsBar(); return; }
       if (b.hasAttribute('data-int')) {
@@ -927,12 +1050,22 @@
         });
       });
     });
-    /* CLI 修复命令复制（行内按钮，事件委托到 tbody） */
+    /* CLI 修复命令复制（行内按钮，事件委托到 tbody）；接入管理的缺口提示同样可复制 */
     const cliTb = document.getElementById('cliBody');
     if (cliTb) cliTb.addEventListener('click', function (e) {
       const b = e.target.closest('[data-copy]');
       if (!b) return;
       copyText(b.getAttribute('data-copy'), function () {
+        const old = b.textContent;
+        b.textContent = '已复制';
+        setTimeout(function () { b.textContent = old; }, 1200);
+      });
+    });
+    const cliScanList = document.getElementById('cliScanList');
+    if (cliScanList) cliScanList.addEventListener('click', function (e) {
+      const b = e.target.closest('[data-cli-copy]');
+      if (!b) return;
+      copyText(b.getAttribute('data-cli-copy'), function () {
         const old = b.textContent;
         b.textContent = '已复制';
         setTimeout(function () { b.textContent = old; }, 1200);
