@@ -9,11 +9,11 @@
 ## 0. 结论先行
 
 1. **现状是「快照导向」，不是「数仓导向」。** 工作台的主链路是：外部源 → 采集脚本/常驻桥 → `data/*.js|json` 物化快照 → 页面直接读全局变量。它解决的是「页面打开就有数据」，不是「跨期可分析」。
-2. **不要把所有数据表化。** 55 个数据源里，真正值得进结构化表的只有 **客户/商机/群/待办/工作记录/OKR/案例** 这几类有稳定业务键、需要跨期比较、且有多个消费方的数据；AI 输出、运行状态、凭据、消息正文都不该进表。
+2. **不要把所有数据表化。** 56 个数据源里，真正值得进结构化表的只有 **客户/商机/群/待办/工作记录/OKR/案例** 这几类有稳定业务键、需要跨期比较、且有多个消费方的数据；AI 输出、运行状态、凭据、消息正文都不该进表。
 3. **表化的正确姿势是「旁路派生」，不是「替换快照」。** 快照继续作为应用层物化视图；新增一层本地结构化库（SQLite/DuckDB），由快照派生。这样页面、MCP、分身三条消费链都不用改。
 4. **治理的最小闭环是六件事**：唯一注册表（目录）、数据契约（schema + 语义 + 分级 + SLA）、质量规则（七类校验）、血缘（source → 表 → 消费方）、权限分级（L1/L2/L3）、变更与事故流程。缺任何一件，表化只会把混乱从 JSON 搬到 SQL。
 5. **现有 AI 表格影子层不是主库。** `Open Workbench 数据` base 的定位是「协作视图 / 对外可见缓冲」，主库应留在本地；否则等于把客户主数据和经营指标托管到一个没有事务、没有版本、没有回滚的表格里。
-6. **本仓已存在目录漂移**：README 与 `datasource-model.js` 注释写「九刷新组 / 十二组」，实际 `groups` 是 **23 组**；注释写「40+ 源」，实际 `sources` 是 **55 条**。治理第一步不是建表，是让目录说真话。
+6. **本仓已存在目录漂移**：README 与 `datasource-model.js` 注释写「九刷新组 / 十二组」，实际 `groups` 是 **24 组**；注释写「40+ 源」，实际 `sources` 是 **56 条**。治理第一步不是建表，是让目录说真话。
 
 ---
 
@@ -40,11 +40,11 @@ Aone/OSS/本机        scripts/bridge.js         data/*.json (原始)       /mcp
 
 | 维度 | 实测值 | 说明 |
 |---|---|---|
-| 刷新组 | **23** | `data/cust/custfiles/leads/ainews/relations/ppl/okr/presales/ops/dingtalk/todo/wechat/worklog/cases/industry/qwc/campaign/aitable/crs/team/ledger/ontology` |
-| 数据源条目 | **55** | 注册在 `datasource-model.js` 的 `sources` |
+| 刷新组 | **24** | `data/cust/custusage/custfiles/leads/ainews/relations/ppl/okr/presales/ops/dingtalk/todo/wechat/worklog/cases/industry/qwc/campaign/aitable/crs/team/ledger/ontology` |
+| 数据源条目 | **56** | 注册在 `datasource-model.js` 的 `sources` |
 | 快照文件 | **43 个 `.js` + 44 个 `.json`** | 含 `.example` 模板与 `.state.json` 状态文件 |
 | 采集通道 | **8** | `cookie`(6) / `aitable`(8) / `dws`(7) / `local`(17) / `cli`(2) / `probe`(5) / `llm`(1) / `static`(4)，另有 3 条混合通道 |
-| 能力开关 | **29** | `caps` 列表，未配置即隐藏 |
+| 能力开关 | **33** | `caps` 列表；非 core 页无控制能力时默认隐藏（显式登记才可见） |
 | AI 表格契约 | 8 组 schema + 4 张业务表 | `scripts/lib/aitable_schemas.js`、`tools/aitable_business_schema.json` |
 
 ### 1.3 文件命名约定（现有事实，建议固化）
@@ -63,9 +63,9 @@ Aone/OSS/本机        scripts/bridge.js         data/*.json (原始)       /mcp
 
 | 位置 | 声明 | 实际 | 处置 |
 |---|---|---|---|
-| README 快照章节 | 「九刷新组」 | 23 组 | 改为由注册表生成，不手写 |
-| `datasource-model.js` 注释 | 「九刷新组」「十二组」 | 23 组 | 同上 |
-| README 数据源说明 | 「40+ 源」 | 55 条 | 改为数量运行时统计 |
+| README 快照章节 | 「九刷新组」 | 24 组 | 改为由注册表生成，不手写 |
+| `datasource-model.js` 注释 | 「九刷新组」「十二组」 | 24 组 | 同上 |
+| README 数据源说明 | 「40+ 源」 | 56 条 | 改为数量运行时统计 |
 | 快照表 | 未收录 `campaign`、`ontology`、`ledger`、`worklog-live` 等 | 已产出 | 补全或改为生成 |
 
 > 治理含义：**任何手写的清单都会过期**。目录必须从代码注册表生成，文档只做解读。
@@ -521,7 +521,7 @@ lineage{upstream[], downstream[]}
 
 | 阶段 | 周期 | 交付 | 验收 |
 |---|---|---|---|
-| P0 目录与契约 | 1 周 | 由注册表生成 `data-catalog.md`；修正 23 组/55 源口径；补 `ops_schema_drift`；6 份核心契约 | 目录与实际一致；漂移检查能报出人为改字段 |
+| P0 目录与契约 | 1 周 | 由注册表生成 `data-catalog.md`；修正 24 组/56 源口径；补 `ops_schema_drift`；6 份核心契约 | 目录与实际一致；漂移检查能报出人为改字段 |
 | P1 核心六表 | 2–3 周 | 本地 SQLite/DuckDB；`dim_customer`、`dim_customer_alias`、`fact_customer_metric_daily`、`fact_opportunity_snapshot`、`dim_group`、`fact_worklog` | 与快照逐条对账一致；页面无改动 |
 | P2 协作与目标域 | 2–3 周 | 待办、日历、会话日汇总、OKR、案例、拓新；质量看板 | 质量规则命中可解释；超时降级生效 |
 | P3 服务与分身 | 2 周 | `table` scope、MCP 新工具、分身上下文按切片挂载 | 客户群只出 L1/L2；引用可追溯 |
@@ -534,7 +534,7 @@ lineage{upstream[], downstream[]}
 ## 10. 验收清单
 
 - [ ] 目录由注册表生成，不再手写组数/源数。
-- [ ] 55 个源全部有 owner、敏感级、保留期、SLA。
+- [ ] 56 个源全部有 owner、敏感级、保留期、SLA。
 - [ ] 14 类必表数据集全部有契约与业务键。
 - [ ] 七类质量规则至少各有一条可执行校验。
 - [ ] 每个事实行可回溯到 `source_id + sync_run_id + fetched_at + snapshot_hash`。

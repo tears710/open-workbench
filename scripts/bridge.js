@@ -3137,6 +3137,12 @@ let NOTIFIER = null;
 /* 日志审计监控（listening 时创建，每 60s 物化 data/logaudit.js） */
 let LOGAUDIT = null;
 server.on('listening', () => {
+  /* 首启未跑 doctor / refresh 时 data/_caps.js 可能缺失：file:// 下前端把缺失当「全可见」，
+   * 能力门会被绕过。这里补一份空门快照（原子写），后续 doctor / refresh 会按真实判定重写。 */
+  try {
+    const fp = path.join(ROOT_DIR, 'data', '_caps.js');
+    if (!fs.existsSync(fp)) capsdoc.materialize({}, caps.pagesVisible({}));
+  } catch (e) { /* 物化失败不阻塞启动，doctor / refresh 会再写 */ }
   wakeproxy.create({ root: ROOT_DIR, rootHash: site.rootHash(ROOT_DIR) }).then(p => {
     WAKE_PROXIES = p;
     if (p.list.length) console.log('  ECS 反代：' + p.list.map(x => x.id + ' → http://127.0.0.1:' + x.port + '（Basic Auth 桥侧注入）').join(' · '));

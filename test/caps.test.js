@@ -313,6 +313,21 @@ test('pagesVisible: only ok-gated pages visible, disabled does not count, all-un
   assert.equal(pagesOff.kb, true);
 });
 
+test('pluginsVisible D1: 无控制能力的非核心页 auto 默认隐藏，on 强制显示，core 恒可见', () => {
+  const vis = Object.fromEntries(caps.pluginsVisible({}, {}).map(p => [p.id, p]));
+  for (const id of ['msgcenter', 'reply-workflow', 'ask', 'pet', 'ontology', 'intel']) {
+    assert.equal(vis[id].visible, false, id + ' 空配置下应默认隐藏');
+  }
+  for (const id of ['index', 'env', 'datasource', 'arch', 'health', 'logs', 'setup', 'profile', 'settings', 'access']) {
+    assert.equal(vis[id].visible, true, id + ' 应为核心页常显');
+  }
+  assert.equal(vis.pet.depsOk, false, '无控制能力不应报依赖就绪');
+  const on = Object.fromEntries(caps.pluginsVisible({}, { plugins: { pet: 'on' } }).map(p => [p.id, p]));
+  assert.equal(on.pet.visible, true, 'on 应强制显示');
+  const off = Object.fromEntries(caps.pluginsVisible({}, { plugins: { env: 'off' } }).map(p => [p.id, p]));
+  assert.equal(off.env.visible, true, 'core 页不可关闭');
+});
+
 test('frontend caps contract is present (core gate + datasource refresh home + settings two-level switches)', () => {
   const core = fs.readFileSync(path.join(root, 'assets', 'components', 'core.js'), 'utf8');
   assert.match(core, /__SA_CAPS__/);

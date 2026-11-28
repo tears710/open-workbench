@@ -118,11 +118,11 @@
     function cardOf(pl) {
       const pg = pt[pl.id] || { t: pl.id, ico: '⬡', file: pl.id + '.html' };
       const capsList = capReg.filter(function (c) { return (c.pages || []).indexOf(pl.id) >= 0; });
-      const depsOk = !capsList.length || capsList.some(function (c) { return capsState[c.id] && capsState[c.id].state === 'ok'; });
+      const depsOk = capsList.length > 0 && capsList.some(function (c) { return capsState[c.id] && capsState[c.id].state === 'ok'; });
       const chips = capsList.length ? capsList.map(function (c) {
         const ok = capsState[c.id] && capsState[c.id].state === 'ok';
         return '<span class="tag ' + (ok ? 'green' : 'amber') + '" title="能力 ' + esc(c.id) + '">' + esc(c.t) + (ok ? '' : ' · 未配置') + '</span>';
-      }).join(' ') : '<span class="tag b">无外部依赖</span>';
+      }).join(' ') : (pl.core ? '<span class="tag b">无外部依赖</span>' : '<span class="tag b">默认关闭 · 可设置开启</span>');
       const cur = plModes[pl.id] || 'auto';
       const ctrl = pl.core ? '<span class="tag blue">内置 · 常显</span>' : sel('data-pluginf', pl.id, cur);
       const guideBtn = (!pl.core && pl.guide && !depsOk)

@@ -299,15 +299,16 @@ function pagesVisible(results) {
 }
 
 /* 插件可见性（产品层开关，叠在能力层之上）：
- *   off → 隐藏；on → 强制可见（depsOk 另列，供 UI 提示）；auto/缺省 → 有控制能力时跟随判定，无则常显。
- * core 插件恒可见。控制能力与 depsOk 由 caps[].pages 反推，不重复登记。 */
+ *   off → 隐藏；on → 强制可见（depsOk 另列，供 UI 提示）；auto/缺省 → 必须有控制能力且判定为 ok 才可见。
+ *   无控制能力的非 core 页在 auto 下默认隐藏（显式登记才可见）；core 插件恒可见。
+ *   控制能力与 depsOk 由 caps[].pages 反推，不重复登记。 */
 function pluginsVisible(results, cfg) {
   const modes = (cfg && cfg.plugins) || {};
   const ctl = {};
   for (const c of MODEL.caps) for (const p of c.pages || []) (ctl[p] = ctl[p] || []).push(c.id);
   return PLUGINS.map(pl => {
     const capsList = ctl[pl.id] || [];
-    const depsOk = !capsList.length || capsList.some(cid => results[cid] && results[cid].state === 'ok');
+    const depsOk = capsList.length > 0 && capsList.some(cid => results[cid] && results[cid].state === 'ok');
     const want = modes[pl.id];
     const mode = pl.core ? 'core' : (want === 'on' || want === 'off' ? want : 'auto');
     const visible = pl.core === true ? true : mode === 'off' ? false : mode === 'on' ? true : depsOk;

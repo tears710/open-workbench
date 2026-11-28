@@ -12,6 +12,29 @@ function snap(global, value) {
   return 'window.' + global + ' = ' + JSON.stringify(value).replace(/</g, '\\u003c') + ';\n';
 }
 
+const OW_DATASOURCE = require('../../assets/models/datasource-model');
+const OW_PLUGINS = require('../../assets/models/plugins-model');
+
+/* 演示只展示有合成数据的业务页（驾驶舱 / 待办 / 钉钉 / 案例）；其余页面显式置不可见。
+ * pages/plugins 留空会被前端当成「旧快照」全开放，等于绕过页面门禁；core 页恒可见。 */
+const DEMO_PAGES = ['index', 'todo', 'dingtalk', 'cases'];
+
+function capsSnapshot(at) {
+  const ctl = {};
+  for (const c of OW_DATASOURCE.caps) for (const p of c.pages || []) (ctl[p] = ctl[p] || []).push(c.id);
+  const plugins = {};
+  for (const pl of OW_PLUGINS.plugins) {
+    const core = pl.core === true;
+    plugins[pl.id] = {
+      id: pl.id, mode: core ? 'core' : 'auto', caps: ctl[pl.id] || [], depsOk: true,
+      visible: core || DEMO_PAGES.indexOf(pl.id) >= 0, guide: pl.guide || null
+    };
+  }
+  const pages = {};
+  for (const id of Object.keys(ctl)) pages[id] = DEMO_PAGES.indexOf(id) >= 0;
+  return { generatedAt: at, caps: {}, pages, plugins, atoms: {}, registry: {} };
+}
+
 function usageRows() {
   const names = ['客户 A', '客户 B', '客户 C', '客户 D', '客户 E', '客户 F'];
   const gcs = ['GC5', 'GC6', 'GC1', 'GC3', 'GC0', 'GC7'];
@@ -73,7 +96,7 @@ function build() {
     brand: { title: 'Open Workbench · 演示', subtitle: 'Personal Ontology Workbench', logo: '' },
     entries: [], syshost: []
   }));
-  out.set('_caps.js', snap('__SA_CAPS__', { generatedAt: at, caps: {}, pages: {}, plugins: {}, atoms: {}, registry: {} }));
+  out.set('_caps.js', snap('__SA_CAPS__', capsSnapshot(at)));
   out.set('demo_alias.js', snap('__DEMO_ALIAS__', {}));
   out.set('campaign.js', snap('__CAMPAIGN__', {
     _fetchedAt: at, status: 'ok',

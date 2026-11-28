@@ -151,6 +151,12 @@ test('接线：导航合并插件注册表、设置页有插件市场、空市�
   } finally {
     fs.rmSync(home, { recursive: true, force: true });
   }
+  /* IPD 迁包：内置注册表不再登记 ipd，页面/资源改由 plugins/ipd 包提供 */
+  const pm = require('../assets/models/plugins-model');
+  assert.equal(pm.pluginOf('ipd'), null, '内置插件表不应再有 ipd');
+  for (const id of ['env', 'datasource', 'arch', 'health', 'logs']) {
+    assert.equal(pm.pluginOf(id).core, true, id + ' 应为 core 页');
+  }
 });
 
 /* ---------------- 临时夹具包 ---------------- */
