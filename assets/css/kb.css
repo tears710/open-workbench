@@ -100,3 +100,9 @@
 .kbs-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .kbs-grid label{display:flex;flex-direction:column;gap:3px;font-size:var(--fs-meta);color:var(--ink-4)}
 .kbs-bl{border:1px solid var(--line-2);border-radius:10px;padding:2px 12px;margin-bottom:10px}
+
+/* ========== 液态玻璃 · 深空极光补丁（与 app.css 主题同源） ========== */
+.kb-hit mark,.kb-snip mark{background:rgba(255,196,107,.30);color:#ffe9c2}
+.kb-sum{border-color:rgba(255,143,79,.32);background:linear-gradient(180deg,rgba(255,143,79,.08),rgba(255,255,255,.02))}
+.kbs-pick input:not([type="checkbox"]),.kbs-grid input,.kbs-grid select{background:rgba(5,9,22,.55);color:var(--ink);border-color:var(--gl-bd)}
+.kb-err{color:#ff9fb4}

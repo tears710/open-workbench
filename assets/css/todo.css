@@ -120,3 +120,9 @@
   .cal-it:nth-of-type(n+3),.cal-ev:nth-of-type(n+3){display:none}
   .todo-cal-legend{display:none}
 }
+
+/* ========== 液态玻璃 · 深空极光补丁（与 app.css 主题同源） ========== */
+.todo-check,.cal-day-item .cal-done{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.24)}
+.cal-cell:hover{background:rgba(255,255,255,.06)}
+.todo-pri,.todo-meta .due.od{color:#ff9fb4}
+.cal-day-ev .t{color:var(--blue,#7fb2ff)}
