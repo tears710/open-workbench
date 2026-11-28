@@ -32,8 +32,8 @@ pages/ 静态页（file:// 双击 pages/index.html 直开，零查询零等待�
 
 公共层：
 
-- `assets/css/app.css`：暗色主题 token（CSS 变量）+ 导航/chip/card/pill/cmdk 组件样式。
-- `assets/components/core.js`：快照引用契约（页面 `<head>` 里 `<script src="data/*.js">` 静态引入，加载失败置错误标记走降级）、右上角统一数据新鲜度（`#topFresh` 徽标 + `SA.setFresh(items)` 页面口径 / `FRESH_GROUPS` 自动收录，悬浮经 `#sa-tip` 展开逐源明细）、导航与 cmdk、客户画像抽屉，以及共享 `SA.wakeFrames()` iframe Tab 管理。导航分两层：左栏渲染 `MODULES`（7 个产品域，`system` 域 hidden），域内页面由 `initModuleTabs()` 在 topbar 下注入 `.modtabs` 横向 Tab 条；hidden 域的 Tab 条带「系统」标签（环境入口 / 数据源 / 系统健康 / 日志审计四页合并为系统工作台）；`PAGES[].tab:false` 的配置/助手/系统页不进 Tab 条，仅头像菜单与 ⌘K 可达。可见性由插件层 `pageVisible()` 单点判定，域内页面全隐藏时域入口一并隐藏；原子能力由 `atomState()` / `atomEnabled(id)` 读 `__SA_CAPS__.atoms`，旧快照缺 `atoms` 段时一律视为开启（与接入前行为一致）。
+- `assets/css/app.css`：结构与导航/chip/card/pill/cmdk 组件样式；`assets/css/glass.css`（最后加载）：浅色 + 深空极光深色两套 token 与玻璃材质，深色块排在浅色之后，同级层叠里深色胜出。
+- `assets/components/core.js`：快照引用契约（页面 `<head>` 里 `<script src="data/*.js">` 静态引入，加载失败置错误标记走降级）、右上角统一数据新鲜度（`#topFresh` 徽标 + `SA.setFresh(items)` 页面口径 / `FRESH_GROUPS` 自动收录，悬浮经 `#sa-tip` 展开逐源明细）、导航与 cmdk、客户画像抽屉，以及共享 `SA.wakeFrames()` iframe Tab 管理。导航分三层：左侧常驻 56px 图标轨渲染 `MODULES`（5 个可见产品域，另有 hidden 的 `system` 域），悬浮或点按域图标弹出 220px 二级面板（域内页面清单，交互复用 `.umenu`：悬浮 120ms 开 / 移出 250ms 关、点击固定、Esc 关闭、方向键导航、当前页高亮并 `scrollIntoView`），域内页面再由 `initModuleTabs()` 在 topbar 下注入 `.modtabs` 横向 Tab 条；`system` 域的 Tab 条带「系统」标签（环境入口 / 数据源 / 系统健康 / 日志审计四页合并为系统工作台）；`PAGES[].tab:false` 的配置/助手/系统页不进 Tab 条，仅头像菜单 / 二级面板与 ⌘K 可达。可见性由插件层 `pageVisible()` 单点判定，域内页面全隐藏时域入口一并隐藏；原子能力由 `atomState()` / `atomEnabled(id)` 读 `__SA_CAPS__.atoms`，旧快照缺 `atoms` 段时一律视为开启（与接入前行为一致）。
 - `assets/models/atoms-model.js` / `assets/components/atoms.js`：**原子能力层**。模型层（UMD，浏览器挂 `window.OW_ATOMS_MODEL`，Node 可 `require`）登记 `cust-profile` / `case-card` / `msg-item` / `refresh-group` 四个能力的 id、依赖、消费页与数据契约（客户 chip 归一化、案例卡、消息条目与 `dingtalk://` 深链白名单、刷新结果归一）；组件层导出 `SA.atom.*`，先查 `SA.atomEnabled(id)`，关闭时降级为纯文本 / 空态 / 禁用按钮，页面不再各自拼装这些块。
 - `SA.wakeFrames(container, {base,tabs,key})`：iframe 首次切换时懒加载，切换后以 `display:none` 保活；端点不可嵌入时降级为“新窗口打开”。供插件页内嵌外部控制台时复用。
 - `assets/pages/<page>.js`：各页纯函数渲染，无任何对 `/api` 或实时 polling 的依赖。
@@ -53,7 +53,7 @@ pages/ 静态页（file:// 双击 pages/index.html 直开，零查询零等待�
   - 属性口径：`title / aria-label / placeholder / alt / data-tip` 一趟做完——名称换别名、数值按位打点（`260.47 万元` → `•••.•• 万元`）。抽屉 hash 写别名、路由反解；`data-cust` 等功能属性保持真值。星图标签会被 CSS 截断且随力学模拟重挂，故 `rel-graph.js` / `wechat.js` 用 `SA.demoText()` 在拼串前替换（星图取 `fullName` 而非截断显示名）。
   - 已知盖不住：跨域 iframe（`.cs-prev` 已隐藏）、新开外部页面、表单 value、不可见功能属性、不在任何数据源里的企业名；同事真名 / 花名保持可读（脱敏范围只到客户与项目）。`.lv-dock` / `.qrdock` 隐藏（含内部 URL）。
 - `SA.bridge.ping/get/post/put/del`：统一探测 8765–8769、写请求自动带 `X-Open-Workbench: 1`、ping 结果 sessionStorage 缓存 30 秒（离线结论只缓存 3 秒，冷却后自动重探，桥恢复后无需刷新页面）；okr.js 共用。
-- 侧栏：左栏只列 7 个产品域；收起态 `.side-foot` 不占位、`.side-toggle` 贴底；收起态点 logo 或 `⌘/Ctrl + \` 展开，⌘K 有「收起/展开侧栏」命令；900px 以下为抽屉。域内页面在 topbar 下以 `.modtabs` 横向切换，窄屏可横向滚动。
+- 侧栏：双浮层——常驻 56px 图标轨 + 按需悬浮的 220px 二级面板（`#nav-panel` 挂在 `body` 下，避开壳层 `backdrop-filter` 的固定定位包含块）；主内容区通栏、左侧按 `--rail-w` 让位。`body.smin` 的语义是整条图标轨隐藏（正文同步归零 padding），可用 `⌘/Ctrl + \`、⌘K「显示导航栏」或收起后点 logo 的等价入口恢复；logo 可点击/回车回驾驶舱。900px 以下仍为抽屉（`#mbtn` + `body.sideopen` + `#side-mask`），二级面板停用。无 JS 时由 `<head>` 内联脚本先落 `html.ow-js`，未落标记则走 `html:not(.ow-js)` 静态布局 + 每页 `<noscript>` 全站链接清单（`PAGES` 23 条，含案例库库 hash），保证所有入口仍可达。域内页面在 topbar 下以 `.modtabs` 横向切换，窄屏可横向滚动。
 
 ### 能力 / 插件 / 原子能力三层开关
 

@@ -35,7 +35,7 @@ function mkEl(tag) {
   };
 }
 
-function loadSettings() {
+function loadSettings(overrides) {
   const REG = new Map();
   const getEl = function (id) { if (!REG.has(id)) REG.set(id, mkEl()); return REG.get(id); };
   const root = getEl('stRoot');
@@ -71,7 +71,7 @@ function loadSettings() {
     boot: cb => cb(), panelTabs: () => ({ set() { } }), gotoLogin: () => { },
     bridge: {
       ping: () => Promise.resolve(true), state: () => ({ base: 'http://127.0.0.1:1', on: true, health: null }),
-      get: p => Promise.resolve(GET[p] || { ok: false }), put: () => Promise.resolve({ ok: true }), post: () => Promise.resolve({ ok: true }), del: () => Promise.resolve({ ok: true })
+      get: p => Promise.resolve(overrides && p in overrides ? overrides[p] : (GET[p] || { ok: false })), put: () => Promise.resolve({ ok: true }), post: () => Promise.resolve({ ok: true }), del: () => Promise.resolve({ ok: true })
     }
   };
   global.window.SA = global.SA;
@@ -101,4 +101,14 @@ test('设置页「技能与 MCP」：渲染范围 / 冲突 / 勾选 / key 列表
   assert.equal(html.indexOf('<img onerror="x">'), -1, '不得把未转义的外部文本拼进 DOM');
   assert.ok(html.indexOf('owk_12345678') >= 0, '列表应显示 hint 前缀');
   assert.equal(/owk_[0-9a-f]{32}/.test(html), false, '任何完整 key 明文都不得出现在页面');
+});
+
+test('设置页「技能与 MCP」：/mcp/keys 响应缺 keys 字段时不崩溃，回退读取失败提示', async () => {
+  const root = loadSettings({ '/mcp/keys': { ok: true } });
+  await new Promise(r => setTimeout(r, 0));
+  await new Promise(r => setTimeout(r, 0));
+  const html = root.innerHTML;
+  assert.ok(html.indexOf('id="skillmcp"') >= 0, '缺字段时分区仍应渲染');
+  assert.ok(html.indexOf('读取 key 列表失败') >= 0, '缺 keys 字段应回退为读取失败提示');
+  assert.equal(html.indexOf('data-mkrev='), -1, '缺字段时不得渲染吊销按钮');
 });
