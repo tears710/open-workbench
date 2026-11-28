@@ -59,7 +59,8 @@
 - **个人数据**：`data/` 只入库 `*.example`；`tools/*.json`、`~/.open-workbench/`、日志与截图均不入库。
   安全模型与漏洞上报见 [SECURITY.md](SECURITY.md)，贡献约束见 [CONTRIBUTING.md](CONTRIBUTING.md)。
 - **协作与治理**：方向见 [路线图](docs/roadmap.md)，决策方式见 [GOVERNANCE.md](GOVERNANCE.md)，
-  行为准则见 [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)；OpenSSF Scorecard 工作流与 `npm run sbom`
+  分支模型与命名规范见 [docs/branching.md](docs/branching.md)，行为准则见 [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)；
+  OpenSSF Scorecard 工作流与 `npm run sbom`
   （CycloneDX，零运行时依赖时组件为空）随仓库提供。
 - **运维接口**：`GET /health` 探活；`GET /metrics` 给聚合计数（uptime / busy / 数据补刷 / 任务队列），
   需 `X-Open-Workbench: 1`，不含路径与凭据。
@@ -283,6 +284,7 @@ scripts/mcpkeys.js      MCP 服务 key 管理（add / list / revoke / audit / sn
 scripts/lib/            config.js（配置解析）· profile.js（用户 profile）· userspace.js（数据归属与切换）· caps.js（能力发现）· logaudit.js（日志审计与异常归因）· live/（桥内实时通道）· kb / notify / report / lifecycle / ontology / ontology-mcp/（功能模块）· ledger.js（统一 Trigger 账本）· admit.js（公共准入闸）· observe.js（observe 干跑模式）· jobs.js + live/jobs.js（长任务队列与资源租约调度）· watchdog.js（进度看门狗）· demo_alias.js（演示模式全站脱敏词典生成）· sls.js / agentloop.js（SLS 签名 / CreateTicket 免登）· wakeproxy.js（ECS 网关反代：Basic Auth 桥侧注入 + WS 透传）· mcpserver/（MCP 服务端：协议 / 工具目录 / key / 审计）
 scripts/init.js         example 铺设 + 凭据库初始化
 docs/architecture.md    架构与数据契约
+docs/branching.md       分支模型与命名规范（master / develop / release.x.y.z / 短命分支与合并方向）
 docs/ia-refactor.md     信息架构重构（历史设计稿）：7 产品域 / 系统 Tab 工作台 / 原子能力层（客户经营、复盘目标、数字员工页面已移除，数据侧能力保留）
 docs/plugins.md         外置插件包：清单契约 / 安装升级启停卸载 / 页面托管与护栏
 plugins/<id>/           外置插件包市场目录（plugin.json + pages/ + assets/），示例 plugins/ipd

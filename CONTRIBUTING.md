@@ -29,6 +29,12 @@ npm run doctor           # 环境体检
 4. **安全默认值**：监听默认回环；外部输入按边界校验；渲染到页面的一律转义；升级/删除等高风险动作要可回滚或显式确认。
 5. **隐私文案与口径**：涉及隐私、数据来源、统计口径的文案改动需在 PR 中说明原因。
 
+## 分支
+
+日常开发从 `develop` 切短命分支（`feature/` `fix/` `chore/` `docs/`），MR 合回 `develop`；版本冻结在
+`release/x.y.z`，只收修复；发布时把 `release/*` 或 `hotfix/*` 合入 `master` 并打 `v<version>` tag。
+完整模型、命名规则与分支保护建议见 [分支模型与命名规范](docs/branching.md)。
+
 ## 提 PR
 
 - 一个 PR 做一件事，附动机与影响面；行为变化请同步文档（`README.md` / `docs/`）。
@@ -38,6 +44,7 @@ npm run doctor           # 环境体检
 
 ## 发布
 
-维护者流程见 [docs/upgrade.md](docs/upgrade.md)：`npm run release:prepare -- <patch|minor|major|x.y.z>` 递增版本并在
+发布走 `release/x.y.z` → `master` 的分支流（见 [docs/branching.md](docs/branching.md)），维护者流程见
+[docs/upgrade.md](docs/upgrade.md)：`npm run release:prepare -- <patch|minor|major|x.y.z>` 递增版本并在
 [CHANGELOG.md](CHANGELOG.md) 插入结构化条目；打 `v<version>` tag 会触发「构建多端产物 → 草稿复核 → 正式发布」三道门禁。
 四端命令统一走 `bin/open-workbench.js`；技能分发（`npm run skill:install` 等）见 [docs/skill-distribution.md](docs/skill-distribution.md)。

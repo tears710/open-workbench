@@ -134,7 +134,8 @@ npm run release:notes -- --version 2.1.0      # 从 CHANGELOG 抽取发布正文
    npm run release:prepare -- minor        # 或 patch / major / 2.1.0
    ```
 
-   修改 `CHANGELOG.md` 三段内容（发布概览 / 用户可见更新 / 开发者与治理更新）后提交，打 tag `v<version>`（tag 必须等于 `package.json.version`）。
+   这一步在 `release/x.y.z` 分支上做（版本冻结后不再合功能，见 [分支模型](branching.md)）；
+   修改 `CHANGELOG.md` 三段内容（发布概览 / 用户可见更新 / 开发者与治理更新）后提交，合入 `master` 并打 tag `v<version>`（tag 必须等于 `package.json.version`）。
 2. 签名密钥只生成一次（私钥离线保管、绝不入库）：
 
    ```bash
