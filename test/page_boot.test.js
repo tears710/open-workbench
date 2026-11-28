@@ -29,7 +29,9 @@ function pageScripts(html) {
 function allPages() {
   const out = fs.readdirSync(pagesDir).filter(x => x.endsWith('.html')).map(f => ({ rel: 'pages/' + f, abs: path.join(pagesDir, f) }));
   const pdir = path.join(root, 'plugins');
-  for (const d of fs.readdirSync(pdir)) {
+  let packs = [];
+  try { packs = fs.readdirSync(pdir); } catch (e) { /* 仓库可无插件包目录 */ }
+  for (const d of packs) {
     const dir = path.join(pdir, d, 'pages');
     if (!fs.existsSync(dir)) continue;
     for (const f of fs.readdirSync(dir)) if (f.endsWith('.html')) out.push({ rel: 'plugins/' + d + '/pages/' + f, abs: path.join(dir, f) });

@@ -177,6 +177,34 @@ test('扫描器：四维分类逐项判定', () => {
   } finally { fs.rmSync(t.root, { recursive: true, force: true }); }
 });
 
+test('扫描器：同名跨来源冲突与 variants，同 role 多版本不判冲突', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sa-skills-conflict-'));
+  const home = path.join(root, 'home');
+  mkSkill(path.join(home, '.qoder', 'skills', 'dup'), { name: 'dup', version: '1.0.0' });
+  mkSkill(path.join(home, '.qoderwork', 'plugins-custom', 'p', 'skills', 'dup'), { name: 'dup', version: '2.0.0' });
+  const cache = path.join(home, '.qoder', 'plugins', 'cache');
+  mkSkill(path.join(cache, 'b', 'pl', '1.0.0', 'skills', 'same'), { name: 'same', version: '1.0.0' });
+  mkSkill(path.join(cache, 'b', 'pl', '1.1.0', 'skills', 'same'), { name: 'same', version: '1.1.0' });
+  try {
+    if (os.homedir() !== home && withHome(home, () => os.homedir()) !== home) {
+      return console.log('  ⚠ os.homedir() 未跟随 HOME，跳过');
+    }
+    const r = withHome(home, () => skills.discover());
+    const by = {};
+    r.skills.forEach(s => { by[s.name] = s; });
+    assert.equal(by.dup.variants.length, 2);
+    assert.deepEqual(by.dup.variants.map(v => v.role).sort(), ['qoderwork', 'user']);
+    assert.equal(by.dup.conflict, true);
+    assert.ok(by.dup.conflictReason.indexOf('version-diff') >= 0, '两个来源版本不同应标 version-diff');
+    assert.equal(by.same.conflict, undefined, '同 role 多历史版本不判冲突');
+    assert.equal(by.same.variants, undefined, '单一 role 不展开 variants');
+    /* locate 返回内部目录，供桥做引入路径白名单校验 */
+    const loc = withHome(home, () => skills.locate(undefined, 'dup'));
+    assert.equal(loc.length, 2);
+    assert.ok(loc.every(x => x.dir.indexOf(home) === 0), 'locate 应返回来源内真实目录');
+  } finally { fs.rmSync(root, { recursive: true, force: true }); }
+});
+
 test('扫描器红线：只读，不写不改技能目录', () => {
   const t = mkTree();
   try {

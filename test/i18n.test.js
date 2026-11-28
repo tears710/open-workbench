@@ -40,7 +40,9 @@ test('en-US 覆盖全部产品域与页面，且无过期 key', () => {
 
 test('所有静态壳在 core.js 前加载 i18n', () => {
   const files = fs.readdirSync(path.join(root, 'pages')).filter(f => f.endsWith('.html')).map(f => 'pages/' + f);
-  for (const d of fs.readdirSync(path.join(root, 'plugins'))) {
+  let packs = [];
+  try { packs = fs.readdirSync(path.join(root, 'plugins')); } catch (e) { /* 仓库可无插件包目录 */ }
+  for (const d of packs) {
     const dir = path.join(root, 'plugins', d, 'pages');
     if (!fs.existsSync(dir)) continue;
     for (const f of fs.readdirSync(dir)) if (f.endsWith('.html')) files.push('plugins/' + d + '/pages/' + f);

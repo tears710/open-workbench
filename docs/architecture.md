@@ -39,7 +39,7 @@ pages/ 静态页（file:// 双击 pages/index.html 直开，零查询零等待�
 - `assets/pages/<page>.js`：各页纯函数渲染，无任何对 `/api` 或实时 polling 的依赖。
 - `assets/models/cases-model.js`：案例库 UMD 模型层（浏览器挂 `window.OW_CASES`，Node 侧 `tools/fetch/cases_fetch.js` 与测试共用）：类型推断、HTML 头部元数据提取、跨源合并键、`query/stats/byCustomer/shareUrl` 查询 API。
 - `assets/models/workflow-model.js` / `assets/models/datasource-model.js`：UMD 静态模型层（浏览器挂 `window.OW_WORKFLOW` / `window.OW_DATASOURCE`，Node 侧可 `require`，与工具脚本和测试共用一份）。前者是四阶段九环节方法模型与 `pplStageMap`；后者是数据源注册表（八类取数通道含 `mgmt` 管理要点 / 九刷新组 / 40 个源 / 环境入口目录 `envSections`——平台配置矩阵与环境入口分组合并、按内网 / 公网 / ECS / 本地 / 多账号五组重分），`datasource.html` 与 `env.html` 的全部内容都出自它。
-- 页面偏好沿用 localStorage（如 `sa.ipdTab`），页面级 Tab 深链沿用 `#<tab>` 约定。
+- 页面偏好沿用 localStorage（键名形如 `sa.<pageId>Tab`），页面级 Tab 深链沿用 `#<tab>` 约定。
   个人数据类 key 按用户隔离：`SA.userKey(base)` → `<base>:<工号>`（`sa.okrEdits:<工号>`、`sa.prefs:<工号>`），首次登录迁移旧全局值；界面偏好类保持全局。
 - 用户区（core.js 注入，HTML 无需改动）：`.topbar .meta` 末尾头像胶囊 `.ubtn` + 下拉菜单 `.umenu`（悬浮 120ms 开 / 移出 250ms 关、点击固定、Esc 关、方向键导航、ARIA menu）；
   头像三级降级 `avatar`（work.example.com/photo/<工号>.220x220.jpg）→ `avatarAlt`（CRD avatarUrl）→ 花名首字。
@@ -103,14 +103,16 @@ refresh.js / tools/*.py ── tools/fetch/sa_cookies.py.cookie_store() 统一�
   （`~/.open-workbench/chrome-profile`，调试端口 `browser.debugPort` 默认 9333）的 Chrome，用户在其中登录一次 OA。
   桥经 DevTools `Storage.getCookies` 取会话（只在内存拼 Cookie 头，不落盘、不回页面），`/auth/detect` 在常规浏览器
   读不到时回落扫该 profile 的 Cookie 域名 / 历史（`oa_discover.py --profile-dir`，同样只读 host / 计数）。
+  核心身份默认 `generic`：未配置 OA 链接时没有内置登录入口、头像模板与 Cookie 域，全部由个人中心或配置提供。
   `profile.source.mode=cdp` 登录后把会话快照存入 `profile.session`，`sa_cookies.cookie_store()` 按 `manual` 同口径供
   全部取数脚本使用；`POST /profile/test` 会先从窗口同步一次再校验。日常 Chrome 配置与系统权限都不受影响。
   核心层 `tools/fetch/chrome_cookies.py` 只用标准库（AES 内置实现），不依赖 `kunpeng_ecid`；
   客户经营脚本需要「浏览器库失败 → 自有浏览器 CDP 续期」时才经 `tools/fetch/kunpeng_adapter.py` 加载可选集成。
-- **共享会话**：同一 OA 域下平台共用一份会话 Cookie（阿里场景 `*.example.com` / `*.example.com`），凭据只存一份、
+- **共享会话**：同一 OA 域下平台共用一份会话 Cookie（域名由个人中心配置，核心默认不内置任何组织域），凭据只存一份、
   只校验一次——OA 身份接口通过即视为全部平台有效，不逐平台存储 / 探测；生效域名由 OA 链接按 eTLD+1 推导（含 `com.cn` 等
-  多级公共后缀），可在个人中心手工增删。`config/platforms.json` 只用于展示覆盖平台与续期入口。
-  旧版按域存储的 `cookies` 在 `profile.load()` 时迁移为 `session`（优先取 crd 那份），下次保存即删除旧键。
+  多级公共后缀），可在个人中心手工增删。`config/platforms.json` 为可选登记（模板见 `config/platforms.example.json`），
+  只用于展示覆盖平台与续期入口，缺失即不登记任何平台。
+  旧版按域存储的 `cookies` 在 `profile.load()` 时迁移为 `session`（取首个有效域），下次保存即删除旧键。
 - **可选集成（kunpeng_ecid）**：客户池 / 画像 / PPL / 资源预测依赖外部 `kunpeng_ecid` 工具包，唯一接入点是
   `tools/fetch/kunpeng_adapter.py`（`load_kunpeng` / `fallback_store` / `client` / `check`）。核心登录、Cookie 读取、
   系统健康、OKR 等不导入该模块；缺失时 caps 只把 `cust` 及依赖它的能力标为未配置（`missing[].fix` 给安装指引），
@@ -163,8 +165,8 @@ core.js 顶部读入：`ENTRIES = PUBLIC_ENTRIES.concat(SITE.entries)`（⌘K �
 各 `{status, note, checkedAt, cookieCount?, domainCount?, name?, fix?}`。status 含 `ok / expired / degraded / down / unconfigured`
 （devata 的 groupId/poolId/viewId 未配置时标 unconfigured 并跳过探活，参数读 OW_DEVATA_* env 或 config.json devata）。
 另有 `cookie` 分组＝三类健康检测的 Cookie 层：`{source:{mode,status,cookieCount,domainCount,note}, platforms:[…]}`，
-platforms 按 `config/platforms.json` 逐平台判活（`check.kind`：`api` 按 body 判 NOT_LOGIN / JSON、`redirect` 不跟随重定向看是否跳 SSO、
-`devata-records` 走 records API）。crd / devata 复用扁平键的同一次请求，不重复打。
+platforms 按可选的 `config/platforms.json` 登记逐平台判活（模板见 `config/platforms.example.json`，未登记则不探测；
+`check.kind`：`api` 按 body 判 NOT_LOGIN / JSON、`redirect` 不跟随重定向看是否跳 SSO、`devata-records` 走 records API）。crd / devata 复用扁平键的同一次请求，不重复打。
 扁平键口径保持不变（`crd` 会话失效写 `degraded` 而非 `expired`），env / datasource / home 页仍按扁平键消费。
 
 ### data/health.js → `window.__SA_HEALTH__`
@@ -180,7 +182,12 @@ health.html 的唯一数据源，也是全站顶栏健康徽标的主源。三�
              servers:[{name,transport,command?,args?,url?,env?,disabled,effective,sources,valid,
                        status,note,toolCount?,tools?,ms?,checkedAt}], live, liveMs?, skipped?, results },
   cookie:  { status, source, platforms:[…], note, generatedAt },
-  counts:  { cli,cliOk,cliBad, mcp,mcpOk,mcpBad,mcpNotLoaded, cookie,cookieOk,cookieBad } }
+  skills:  { checkedAt, sources:[{role,label,shown,effective,exists,count,error}],
+             skills:[{name,status,effective,sources,path,reusable,reusability,description?,
+                      bytes?,version?,dirName?,variants?,conflict?,conflictReason?}], summary:{…} },
+  scan:    { checkedAt, cli:[…], agents:[…] },
+  counts:  { cli,cliOk,cliBad, mcp,mcpOk,mcpBad,mcpNotLoaded, cookie,cookieOk,cookieBad,
+             agents,agentsOn, skills,skillsOk,skillsEffective,skillsNotLoaded,skillsReusable,skillsBroken } }
 ```
 
 - **CLI**：规格登记在 `datasource-model.js` 的 `CLI_CHECKS`（`kind: exec|http`），跑各 CLI 自己的登录态子命令
@@ -191,7 +198,11 @@ health.html 的唯一数据源，也是全站顶栏健康徽标的主源。三�
   握手走 `initialize` → `notifications/initialized` → `tools/list`（stdio 起子进程，HTTP 兼容 SSE 响应与 `Mcp-Session-Id`）。
   默认批次＝生效项 ＋ 本地已装 stdio 项（`npx`/`uvx` 需联网拉包，不自动握），并发与总预算见 `config.json mcp.*`。
   状态：`ok / unauthorized`（宿主 OAuth，命令行拿不到）`/ down / error / disabled / unknown / unconfigured`。
-- **Cookie**：直接读 `data/sysstatus.json` 的 `cookie` 分组；旧格式快照（只有扁平键）自动退化为按 `config/platforms.json` 拼行。
+- **Cookie**：直接读 `data/sysstatus.json` 的 `cookie` 分组；旧格式快照（只有扁平键）自动退化为按可选的 `config/platforms.json` 登记拼行，未登记即 0 行。
+- **本地技能**：`scripts/lib/skills.js` 只读扫描 `~/.qoder/skills`、插件缓存、QoderWork、被停用目录与本仓 `skill/`，
+  只读目录与 frontmatter、不握手不执行。同名多来源合并为一条；跨 role 同时生效 / 版本或大小不一致时带
+  `variants`（每 role 一条、≤6）与 `conflictReason`（`multi-effective｜version-diff｜size-diff`），
+  同 role 的多历史版本（插件缓存）不判冲突。快照只含元数据，不含 SKILL.md 正文；引入选择写 `config.json` 的 `skills.import`。
 - **红线**：凭据值永不入快照——CLI 只落状态与非敏感身份字段，MCP 的 url 路径令牌 / query 值 / env 值一律掩码
   （`maskUrl` / `secretNames`），Cookie 层只有条数与域名。`test/health.test.js` 对整份快照做 AK / 长 token 断言。
 
@@ -416,7 +427,7 @@ npm run refresh -- --only ppl  # 可选组名见 scripts/lib/config.js GROUPS：
 - **ops 组**：DWS 群消息仅驻留内存，模型输出校验后写 `data/ops.js`；单群失败不影响其他群。
 - **worklog 组**：优先从钉钉 AI 表格完整分页读取，以本地 hash 做增量转换并输出可筛选台账、阶段统计、重复模式与客户覆盖；失败保留旧快照。未配置 AI 表格时回退 Markdown 分类。
 - **cases 组**：`cases_fetch.js` 并行取 Code 平台与 OSS → 分组 / 标题缓存 / 跨源合并 / 客户归属 → `data/cases.js` + `cases.json`；本机 `local.dirs`（通常 `pages/arch`）同步扫一遍本地产物，链接相对 `pages/`、不对客；单源失败沿用该源 last-good。
-- **新增数据源必须单登记**：在 `assets/models/datasource-model.js` 的 `sources` 里补一行（通道 / 脚本 / 接口 / 快照产物 / 消费页面 / 刷新组 / `cap` 能力归属）。健康检测项按三类分登记，同文件：CLI 补 `CLI_CHECKS`（检测命令 / 判活字段 / 修复指引）、MCP 补 `MCP_SOURCES`（配置文件来源与生效位）、Cookie 补 `config/platforms.json`（平台与 `check` 判活规格）；`HEALTH_KEYS` 由 `CLI_CHECKS` ＋ `LEGACY_HEALTH_KEYS` 派生（`healthKeys()`，core.js / env.html / datasource.html 引用），三类之外的旧键恒 `hidden`。漏补任一处，`datasource.html` 的通道总表或 `health.html` 的检测明细就看不到它。
+- **新增数据源必须单登记**：在 `assets/models/datasource-model.js` 的 `sources` 里补一行（通道 / 脚本 / 接口 / 快照产物 / 消费页面 / 刷新组 / `cap` 能力归属）。健康检测项按三类分登记，同文件：CLI 补 `CLI_CHECKS`（检测命令 / 判活字段 / 修复指引）、MCP 补 `MCP_SOURCES`（配置文件来源与生效位）、Cookie 在可选的 `config/platforms.json` 登记（模板 `config/platforms.example.json`，平台与 `check` 判活规格；未登记不探测）；`HEALTH_KEYS` 由 `CLI_CHECKS` ＋ `LEGACY_HEALTH_KEYS` 派生（`healthKeys()`，core.js / env.html / datasource.html 引用），三类之外的旧键恒 `hidden`。漏补任一处，`datasource.html` 的通道总表或 `health.html` 的检测明细就看不到它。
 - **新增原子能力必须三处登记**：`assets/models/atoms-model.js` 的 `atoms` 补 `{id, t, d, pages, deps}`（数据契约纯函数同文件导出）、`assets/components/atoms.js` 提供渲染并在关闭时降级、消费页改调 `SA.atom.*` 而不是自行拼装。开关链路 `config.atoms` → `caps.atomsVisible()` → `data/_caps.js.atoms` → `SA.atomEnabled()` 会自动接通，系统设置按域列出，无需改设置页；`test/atoms.test.js` 校验注册表 pages / deps 合法、页面加载顺序与开关链。
 - Cookie 只在 Python 子进程内使用；AI 调用优先 QoderCLI（复用本机登录态，剥 `QODER_*` 环境变量防 sdk_invalid_args），无则退 `OW_LLM_API_KEY`／`credctl.js`，Key 不回显、不落盘。
 - 所有页面快照通过 `atomicWrite` 落盘，运行结束输出各源 status / 耗时 / 快照新鲜度。

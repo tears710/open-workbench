@@ -29,6 +29,31 @@ test('defaults 包含能力扩展段且 GROUPS 含 campaign', () => {
   assert.equal(d.bins.qodercli, 'qodercli');
 });
 
+test('sanitize skills：来源白名单、@repo/~ 前缀与 import 范围', () => {
+  assert.deepEqual(config.defaults().skills, { sources: [], import: { roles: [], reusability: 'any' } });
+  const out = config.sanitize({
+    skills: {
+      sources: [
+        { role: 'team', label: '团队', dir: '~/team/skills', kind: 'flat', effective: true },
+        { role: 'repo', dir: '@repo/skill', kind: 'single' },
+        { role: 'bad', dir: '/etc/skills' },
+        { role: 'BAD ROLE', dir: '~/x' },
+        'junk'
+      ],
+      import: { roles: ['user', 'plugin', 'user', 'BAD'], reusability: 'prompt-only' }
+    }
+  });
+  assert.deepEqual(out.skills.sources.map(s => s.role), ['team', 'repo'], '只收 ~/ 或 @repo/ 前缀与合法 role');
+  assert.deepEqual(out.skills.sources[1], { role: 'repo', label: 'repo', dir: '@repo/skill', kind: 'single', effective: false });
+  assert.deepEqual(out.skills.import, { roles: ['user', 'plugin'], reusability: 'prompt-only' });
+  assert.equal(config.sanitize({ skills: { import: { reusability: 'whatever' } } }).skills, undefined);
+  /* resolved 回传 skills，否则页面保存后读不回来 */
+  withHome(() => {
+    config.save({ skills: { import: { roles: ['user'], reusability: 'any' } } });
+    assert.deepEqual(config.resolved().skills.import.roles, ['user']);
+  });
+});
+
 test('sanitize features 只收合法键与 auto/on/off', () => {
   const out = config.sanitize({
     features: { okr: 'on', cust: 'off', bad: 'yes', 'X': 'on', ok2: 'auto' }

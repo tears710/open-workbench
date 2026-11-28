@@ -278,6 +278,16 @@ function collectSkills(ctx) {
   const disc = skills.discover(ctx.cfg);
   return { sources: disc.sources, skills: disc.skills, summary: disc.summary, checkedAt: nowStamp() };
 }
+/* 引入成功后只重扫技能并并回上一份快照：不跑 CLI/MCP/scan，失败不阻塞引入结果 */
+function refreshSkills(prev) {
+  const snap = Object.assign({}, prev || {});
+  snap.skills = collectSkills({ cfg: config.load() });
+  if (!Array.isArray(snap.groups)) {
+    snap.groups = MODEL.healthGroups().map(g => ({ id: g.id, t: g.t, ico: g.ico, d: g.d, runner: g.runner, registry: g.registry }));
+  }
+  if (!snap.generatedAt) snap.generatedAt = nowStamp();
+  return recount(snap);
+}
 async function collect(opts) {
   const o = opts || {};
   const cfg = o.cfg || config.load();
@@ -345,6 +355,6 @@ function write(snap, dataDir) {
 }
 
 module.exports = {
-  collect, write, recount, collectCli, collectCookie, collectMcp, mergeMcp, checkCli,
+  collect, write, recount, collectCli, collectCookie, collectMcp, refreshSkills, mergeMcp, checkCli,
   llmKey, credNames, lastJson, redact, parseExpiry, nowStamp, DATA, ROOT
 };

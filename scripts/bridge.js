@@ -140,6 +140,7 @@ const persona = require('./lib/persona');
 const agentloop = require('./lib/agentloop');
 const health = require('./lib/health');
 const scan = require('./lib/scan');
+const skills = require('./lib/skills');
 const prompts = require('./lib/prompts');
 const mcp = require('./lib/mcp');
 const statics = require('./lib/statics');
@@ -2034,12 +2035,117 @@ async function actReplyWorkflowTest(body) {
 function writeHealth(snap) {
   const o = localOwnerStamp();
   if (o) snap._owner = o;
-  health.write(snap);
+  /* 与 prevHealth 同口径：快照写 OW_ROOT/data（测试与自定义根目录不得污染仓库 data/） */
+  health.write(snap, path.join(ROOT_DIR, 'data'));
   return snap;
 }
 function prevHealth() { return config.readJson(path.join(ROOT_DIR, 'data', 'health.json')); }
+
+/* ---------------- 技能 / MCP 引入（设置页「技能与 MCP」） ---------------- */
+/* 只读扫描 + 已装元数据；不握手、不执行技能脚本。优先只读优先的 scope 预设 */
+const READ_SCOPES = ['live', 'snapshot', 'kb', 'report', 'meta'];
+function skillsView() {
+  const d = skills.discover(config.load());
+  const pkg = require('./lib/update').readPackage(ROOT_DIR) || {};
+  const st = require('./lib/skillpack').status({ version: pkg.version || '' });
+  return {
+    ok: true, sources: d.sources, skills: d.skills, summary: d.summary,
+    installed: st.installed, installedSummary: st.summary, dest: st.dest
+  };
+}
+/* 按勾选引入多个技能：复用 skillpack 的幂等/改动保护/回收站语义。
+ * from 只接受扫描器现场产出的目录（realpath 比对），目标目录固定，不接受客户端 dest。 */
+function actSkillImport(body) {
+  const cfg = config.load();
+  const items = body && Array.isArray(body.items) ? body.items.slice(0, 40) : [];
+  if (!items.length) return { code: 400, obj: { ok: false, note: '没有勾选任何技能' } };
+  const dryRun = body.dryRun === true;
+  const force = body.confirm === 'overwrite';
+  const sp = require('./lib/skillpack');
+  const dest = sp.defaultDest();
+  const results = [];
+  let okAll = true;
+  for (const raw of items) {
+    const name = String((raw && raw.name) || '').trim();
+    const row = { name: name, action: 'skipped', reason: '' };
+    if (!name) { row.reason = '缺少技能名'; okAll = false; results.push(row); continue; }
+    const entries = skills.locate(cfg, name);
+    if (!entries.length) { row.reason = '当前扫描结果中找不到该技能'; okAll = false; results.push(row); continue; }
+    const wantRole = String((raw && raw.role) || '').trim();
+    const entry = wantRole ? entries.filter(e => e.role === wantRole)[0] : entries[0];
+    if (!entry) { row.reason = '指定来源不存在：' + wantRole; okAll = false; results.push(row); continue; }
+    if (entry.suppressed) { row.reason = '该技能位于停用目录，拒绝引入'; okAll = false; results.push(row); continue; }
+    if (raw && raw.from) {
+      let want = '', real = '';
+      try { want = fs.realpathSync(config.expand(String(raw.from))); } catch (e) { want = ''; }
+      try { real = fs.realpathSync(entry.dir); } catch (e) { real = ''; }
+      if (!want || !real || want !== real) { row.reason = '来源路径与扫描结果不符，已拒绝'; okAll = false; results.push(row); continue; }
+    }
+    const version = /^\d+\.\d+\.\d+$/.test(entry.version || '') ? entry.version : '0.0.0';
+    try {
+      const r = sp.install({ source: entry.dir, dest: dest, version: version, force: force, dryRun: dryRun });
+      row.action = r.action;
+      if (r.target) row.target = r.target;
+      row.reason = r.reason;
+      if (!r.ok) okAll = false;
+    } catch (e) {
+      row.action = 'blocked';
+      row.reason = String((e && e.message) || e).slice(0, 200);
+      okAll = false;
+    }
+    results.push(row);
+  }
+  /* 引入成功即重扫技能并入快照；失败不阻塞引入结果（已成功的项不回滚） */
+  let refresh = 'skipped';
+  if (!dryRun) {
+    try { writeHealth(health.refreshSkills(prevHealth())); refresh = 'ok'; }
+    catch (e) { refresh = 'failed'; }
+  }
+  return { code: 200, obj: { ok: okAll, dryRun: dryRun, results: results, refresh: refresh } };
+}
+function mcpSnippetText(rawKey, port) {
+  const base = 'http://127.0.0.1:' + (port || PORTS[0]);
+  return JSON.stringify({
+    mcpServers: {
+      'open-workbench': {
+        type: 'http',
+        url: base.replace(/\/$/, '') + '/mcp/service',
+        headers: { Authorization: 'Bearer ' + (rawKey || '<YOUR_API_KEY>') }
+      }
+    }
+  }, null, 2);
+}
+/* 页面内签发 key：默认只读五项；task 会放宽到任务面，必须显式 taskAck 二次确认；明文只回一次 */
+function actMcpKey(body, port) {
+  const keys = require('./lib/mcpserver/keys');
+  const name = String((body && body.name) || '').trim();
+  if (!name) return { code: 400, obj: { ok: false, note: '缺少 key 名称（便于审计追溯）' } };
+  const raw = body && Array.isArray(body.scopes) ? body.scopes.map(String) : READ_SCOPES.slice();
+  const scopes = raw.filter(s => keys.SCOPES.indexOf(s) >= 0);
+  if (!scopes.length) return { code: 400, obj: { ok: false, note: '至少选择一个 scope' } };
+  if (scopes.indexOf('task') >= 0 && body.taskAck !== true) {
+    return { code: 400, obj: { ok: false, note: 'task scope 会放宽到任务面，需显式二次确认后才可签发' } };
+  }
+  const r = keys.add(name, { scopes: scopes, note: body.note });
+  return { code: 200, obj: { ok: true, key: r.key, record: r.record, snippet: mcpSnippetText(r.key, port) } };
+}
+function mcpKeysView() {
+  const keys = require('./lib/mcpserver/keys');
+  return { ok: true, keys: keys.list(), state: keys.state(), scopes: keys.SCOPES, readScopes: READ_SCOPES };
+}
+function actMcpKeyRevoke(body) {
+  const keys = require('./lib/mcpserver/keys');
+  const rec = keys.revoke(body && (body.id != null ? body.id : body.key));
+  return rec ? { code: 200, obj: { ok: true, revoked: rec } }
+    : { code: 404, obj: { ok: false, note: '未找到可吊销的 key' } };
+}
 /* 只重检部分组时，其余组沿用上一轮结果（尤其 MCP 握手结果，别因为点了「重检 CLI」就全变未知） */
 async function actHealthCheck(body) {
+  /* quick + skills：只重扫技能并并回上一份快照，不跑 CLI/MCP/scan（引入成功后的轻量刷新） */
+  if (body && body.quick === true && body.group === 'skills') {
+    const snap = writeHealth(health.refreshSkills(prevHealth()));
+    return { code: 200, obj: { ok: true, checked: ['skills'], quick: true, snapshot: snap } };
+  }
   const want = HEALTH_GROUPS.indexOf(body.group) >= 0 ? [body.group] : HEALTH_GROUPS.slice();
   const cfg = config.load();
   const capResults = capsView().caps;
@@ -2862,6 +2968,9 @@ async function handle(req, res) {
       });
     }
 
+    /* 技能与 MCP 引入（设置页）：GET /skills 只读扫描，不握手不执行；import 复用 skillpack 幂等语义 */
+    case 'GET /skills': return sendJson(req, res, 200, skillsView());
+    case 'POST /skill/import': return locked(req, res, 'skill-import', () => actSkillImport(body));
     /* Skill 分发（仅回环桥）：与 CLI scripts/skill.js 同一实现；目标默认 ~/.qoder/skills（OW_SKILL_DEST 可覆盖） */
     case 'GET /skill/status': {
       const sp = require('./lib/skillpack');
@@ -2935,6 +3044,10 @@ async function handle(req, res) {
         want ? { snippet: mcp.snippet(String(want).slice(0, 80), cfg) } : {}));
     }
     case 'POST /mcp/check': return locked(req, res, 'mcp-check', () => actMcpCheck(body));
+    /* 工作台 MCP 服务 key：页面内签发（默认只读五项）/ 列表（无明文）/ 吊销 */
+    case 'POST /mcp/key': return locked(req, res, 'mcp-key', () => actMcpKey(body, req.socket.localPort));
+    case 'GET /mcp/keys': return sendJson(req, res, 200, mcpKeysView());
+    case 'DELETE /mcp/key': return locked(req, res, 'mcp-key-revoke', () => actMcpKeyRevoke(body));
     case 'PUT /mcp/server': return locked(req, res, 'mcp-write', async () => actMcpWrite(body, ['disable', 'enable'].indexOf(body.op) >= 0 ? body.op : 'set'));
     case 'DELETE /mcp/server': return locked(req, res, 'mcp-remove', async () => actMcpWrite(body, 'remove'));
     case 'PUT /config': {

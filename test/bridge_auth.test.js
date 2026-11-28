@@ -118,7 +118,7 @@ test('/profile returns one masked shared session (legacy cookies migrated)', asy
   assert.ok(!('cookies' in j));
   assert.ok(j.session && j.session.set);
   assert.ok(!('value' in j.session));
-  assert.deepEqual(j.session.domains, ['example.com', 'example.com']);
+  assert.deepEqual(j.session.domains, []);
   assert.equal(j.session.state, 'set');
   assert.equal(j.sessionBad, false);
 });
@@ -203,7 +203,7 @@ test('/chrome/profiles lists selectable browsers and accepts a browser switch', 
   assert.equal(ok.status, 200);
   const v = JSON.parse(ok.text);
   assert.equal(v.source.browser, 'brave');
-  assert.ok(v.login && v.login.oaUrl);
+  assert.ok(v.login && v.login.oaUrl === '');
   assert.equal(JSON.parse(fs.readFileSync(path.join(home, 'users', EMP, 'profile.json'), 'utf8')).source.browser, 'brave');
 });
 

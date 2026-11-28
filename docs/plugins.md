@@ -18,11 +18,7 @@ v1 明确不做：插件执行任意 Node 代码、注册桥路由、访问凭�
 
 ## 1.1 随仓库分发的包
 
-| id | 名称 | 说明 |
-|---|---|---|
-| `ipd` | AI×IPD 认知库 | 专题认知页；内容源仍由核心 `npm run ipd` 生成 |
-
-新包放进 `plugins/<id>/` 即出现在市场目录；`npm run plugins -- validate <id>` 校验清单与文件，
+仓库当前不随附插件包。新包放进 `plugins/<id>/` 即出现在市场目录；`npm run plugins -- validate <id>` 校验清单与文件，
 `install <id>` 安装到 `~/.open-workbench/plugins` 并即时并入导航（页面可见性由清单 `requires` + 页级开关 `off` 共同决定）。
 
 ## 2. 目录约定
@@ -47,22 +43,22 @@ v1 明确不做：插件执行任意 Node 代码、注册桥路由、访问凭�
 ```json
 {
   "schema": 1,
-  "id": "ipd",
-  "name": "AI×IPD 认知库",
+  "id": "demo",
+  "name": "示例包",
   "version": "1.0.0",
-  "minCore": "2.0.0",
+  "minCore": "0.1.0",
   "description": "一句话说明（≤240 字）",
   "publisher": "open-workbench",
-  "tags": ["知识", "IPD"],
+  "tags": ["示例"],
   "modules": [
     { "id": "sales-ops", "t": "销售运营", "ico": "◈", "d": "新域说明" }
   ],
   "pages": [
     {
-      "id": "ipd",
-      "file": "ipd.html",
-      "entry": "pages/ipd.html",
-      "t": "AI×IPD 认知库",
+      "id": "demo",
+      "file": "demo.html",
+      "entry": "pages/demo.html",
+      "t": "示例页",
       "ico": "⏳",
       "module": "knowledge",
       "requires": ["kb"],
@@ -183,8 +179,8 @@ npm run plugins -- trust require on|off
 4. 在系统设置 → 插件市场安装（或 `npm run plugins -- install <id>`）；刷新任意页面查看导航与页面。
 5. 包变更后重新安装即升级；本地改动默认被保护。
 
-示例：`plugins/ipd/`（AI×IPD 认知库）。其内容源 `tools/ipd.json` 仍由核心 `npm run ipd`
-物化到 `data/ipd.js`（含内网索引，按用户本机生成、不入库），包只分发页面与样式。
+示例：`test/plugins.test.js` 在临时 `OW_ROOT` 下生成夹具包 `ow-demo`（清单 + 页面 + 样式 + `data[]`），
+覆盖市场目录、安装 / 幂等 / 改动保护 / 启停 / 卸载与页面、资源、数据面托管。
 
 ## 8. 测试
 
@@ -192,5 +188,4 @@ npm run plugins -- trust require on|off
 - `test/plugins_sign.test.js`：签名块校验、keygen/sign/verify、未信任拒绝、篡改后摘要不符阻断、`require` 策略、
   显式公钥验签、CLI 签名到安装的闭环。
 - `test/plugins_cli.test.js`：CLI 参数、清单校验、临时 OW_HOME 下的安装 / 启停 / 卸载闭环。
-- `test/ipd_page.test.js`：示例包骨架与核心解耦断言。
 - 失败样例参考 `validate()` 的错误文案；新增字段需同步清单契约与测试。

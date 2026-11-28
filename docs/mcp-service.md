@@ -191,6 +191,16 @@ node scripts/mcpkeys.js audit --key 2 --limit 50  # 按 keyId 过滤追溯
 node scripts/mcpkeys.js snippet --key owk_…       # 再出一次接入片段（不发明文者出占位）
 ```
 
+设置页「技能与 MCP」也走同一套 key 库（仅回环桥 + `X-Open-Workbench: 1`）：
+
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| GET | `/mcp/keys` | 列出 key（只含 hint 与元数据，**内存与应答都不回显明文**）、`state` 与 scope 枚举 |
+| POST | `/mcp/key` | `{name, scopes?, taskAck?}`；缺省只读五项 `live/snapshot/kb/report/meta`；带 `task` 必须 `taskAck:true`；响应一次性返回 `key` 与可粘贴的 `snippet` |
+| DELETE | `/mcp/key` | `{id}` 或 `{key}`；吊销后下一请求即拒绝，无法恢复 |
+
+页面只在签发后的内存里展示一次明文，刷新即消失；不写 `config`、不进健康快照、不落日志。
+
 ## 安全设计
 
 - **X-Open-Workbench 豁免的边界**：`/mcp/service` 在桥的 `allowedReq`（Host / Origin 回环检查）之后、

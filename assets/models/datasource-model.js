@@ -139,31 +139,10 @@
     { id: 'ontology', t: '个人本体（钉钉+微信）', grp: 'ontology', requires: ['cap:dingtalk|config:ontology.wechatDir'], pages: [] }
   ];
 
-  /* 公共平台入口（阿里员工通用，无个人 org / IP / 私有服务）；个人入口走 config.entries 随 _site.js 注入。
-   * 自 core.js 迁入：entries(siteEntries) 为唯一取用口（⌘K 入口 / env 页 / 侧栏）。 */
-  const PUBLIC_ENTRIES = [
-    { g: '代码 · 研发', links: [
-      { t: '云效 DevOps', d: '流水线 / 项目 / 制品', ico: '🚀', url: 'https://devops.aliyun.com' },
-      { t: 'Aone', d: '研发协同平台', ico: '🅰', url: 'https://aone.example.com', tbd: true },
-      { t: 'GitHub', d: '外部开源仓库', ico: '🐙', url: 'https://github.com' }
-    ]},
-    { g: '云控制台 · 多账号', links: [
-      { t: '阿里云控制台', d: '总控制台首页', ico: '☁️', url: 'https://home.console.aliyun.com' },
-      { t: '全息平台', d: '内部阿里云账号 POC 登录', ico: '🪪', url: 'https://quanxi-account.example.com/#/MyAccountManage?status=true' },
-      { t: '百炼控制台', d: '模型 / credits / 限流', ico: '📊', url: 'https://bailian.console.aliyun.com' },
-      { t: 'PAI 控制台', d: 'GPU / 训练 / 部署', ico: '🧮', url: 'https://pai.console.aliyun.com' },
-      { t: 'RAM 访问控制', d: '多账号切换 / 角色', ico: '🔑', url: 'https://ram.console.aliyun.com' }
-    ]},
-    { g: '数据 · 客户情报', links: [
-      { t: '鲲鹏 CRM', d: '客户 / 机会点 / 消费', ico: '🧭', url: 'https://devata.example.com/' },
-      { t: 'DataMate', d: '客户运营数据底座', ico: '◱', url: 'https://datamate.example.com/chat.htm' },
-      { t: '企典 co-dict', d: '工商 / 股权穿透', ico: '🏛️', url: 'https://co-dict.example.com/' }
-    ]},
-    { g: '协同 · 交付 · 知识', links: [
-      { t: '钉钉文档 / KAP', d: '客户账户计划', ico: '💬', url: 'https://alidocs.dingtalk.com' },
-      { t: 'QMind 知识库', d: '多源 Notebook', ico: '📚', url: '#', tbd: true }
-    ]}
-  ];
+  /* 公共平台入口：核心默认零入口、零内网域。入口目录由用户配置（config.entries）或可选业务包提供，
+   * 示例见 config/entries.example.json；entries(siteEntries) 仍是唯一取用口（⌘K 入口 / env 页 / 侧栏），
+   * 未配置即不渲染。 */
+  const PUBLIC_ENTRIES = [];
 
   /* ================= 健康检测：CLI / MCP / 本地 Cookie 三类 =================
    * health.html「登录态与连接器」的唯一口径。检测由后端执行（scripts/lib/health.js · scripts/lib/mcp.js ·
@@ -249,12 +228,12 @@
     { role: 'workbench', label: '个人本体工作台登记', file: 'config:mcpServers', effective: false }
   ];
 
-  /* Cookie 直连：平台清单与判活规格在 config/platforms.json（可入仓库，无凭据），
+  /* Cookie 直连：平台清单与判活规格在可选登记 config/platforms.json（模板 platforms.example.json，可入仓库，无凭据），
    * 由 tools/fetch/gen_sysstatus.py 执行——Cookie 只在 Python 侧内存拼请求头，Node 与页面都不碰。 */
   const COOKIE_GROUP = {
     id: 'cookie', t: '本地 Cookie 直连', ico: '🔑',
     d: '一份共享 OA 登录态覆盖同一 OA 下的全部平台：只校验身份一次，逐平台判活。会话失效表现为跳 SSO 或返回 HTML 拦截页，浏览器访问对应平台一次即续期。',
-    registry: 'config/platforms.json', runner: 'tools/fetch/gen_sysstatus.py',
+    registry: 'config/platforms.json（可选 · 示例 config/platforms.example.json）', runner: 'tools/fetch/gen_sysstatus.py',
     fix: '浏览器打开该平台续期入口一次，再重跑 npm run refresh', fixHref: 'profile.html#cookies'
   };
 
@@ -274,21 +253,14 @@
       runner: 'scripts/lib/skills.js', registry: 'assets/models/datasource-model.js SKILL_SOURCES' }
   ];
 
-  /* 三类之外的旧检测键 ＋ Cookie 平台键：不再进健康页明细、也不计入顶栏徽标（hidden:true），
-   * 但名称与修复指引仍供 env.html 平台卡（hkey）与 datasource.html 状态列解析。
-   * Cookie 平台键与 config/platforms.json 一一对应，状态由三类快照的 cookie.platforms 提供。 */
+  /* 三类之外的旧检测键：不再进健康页明细、也不计入顶栏徽标（hidden:true）。
+   * 核心默认只保留通用本地键；组织 / 业务平台键随业务包注册，不随核心分发。 */
   const LEGACY_HEALTH_KEYS = [
-    { k: 'kunpeng', name: '鲲鹏 / 企典 Cookie', live: false, hidden: true, fix: '在个人中心更新凭据或续期（Chrome 打开 devata.example.com 一次），再重跑 npm run refresh', fixHref: 'profile.html#cookies' },
-    { k: 'devata', name: 'devata 会话', live: false, hidden: true, fix: '在个人中心更新凭据或续期（顶层导航访问 devata records API 一次即续期）', fixHref: 'profile.html#cookies' },
-    { k: 'codict', name: '企典（co-dict）会话', live: false, hidden: true, fix: '浏览器打开 co-dict.example.com 一次即续期，再重跑 npm run refresh', fixHref: 'profile.html#cookies' },
-    { k: 'fbi', name: 'FBI 看板会话', live: false, hidden: true, fix: '浏览器打开 fbi.example.com 一次即续期', fixHref: 'profile.html#cookies' },
     { k: 'chrome', name: 'Chrome CDP（9222）', live: true, hidden: true, fix: '以 --remote-debugging-port=9222 重启 Chrome' },
-    { k: 'a1', name: 'a1 CLI（NCS 登录态）', live: true, hidden: true, fix: '内网环境重登 NCS，或核对 a1 安装路径' },
-    { k: 'crd', name: 'CRD 目标管理', live: true, hidden: true, fix: '在个人中心更新凭据或续期（访问 crd.example.com/okr/my/owner 一次），再重跑 npm run refresh', fixHref: 'profile.html#cookies' },
+    { k: 'a1', name: 'a1 CLI', live: true, hidden: true, fix: '重登 CLI 登录态，或核对 a1 安装路径' },
     { k: 'qoderwake', name: 'QoderWake daemon（本地）', live: true, hidden: true, fix: 'qoderwake start（或 qoderwake CLI 重启 daemon）后重跑 npm run refresh' },
-    { k: 'opportunity', name: '鲲鹏商务项目', live: false, hidden: true, fix: '在个人中心更新凭据或续期（打开 opportunity.devata.example.com/newProject 一次），重跑 npm run refresh -- --only ppl', fixHref: 'profile.html#cookies' },
     { k: 'dws', name: '钉钉 DWS CLI', live: false, hidden: true, fix: '检查 ~/.qoder/bin/dws 与钉钉授权，重跑 npm run refresh -- --only presales 或 ops' },
-    { k: 'cases', name: '案例库（Code 平台 / OSS / 本机挂载）', live: false, hidden: true, fix: 'a1 重登 NCS 或检查 ~/.ossutilconfig，核对 tools/cases.json（含 videos.dirs / local.dirs 挂载目录）后重跑 npm run refresh -- --only cases' }
+    { k: 'cases', name: '案例库（Code 平台 / OSS / 本机挂载）', live: false, hidden: true, fix: '重登代码平台或检查 ~/.ossutilconfig，核对 tools/cases.json（含 videos.dirs / local.dirs 挂载目录）后重跑 npm run refresh -- --only cases' }
   ];
 
   /* 兼容派生：旧 HEALTH_KEYS 消费方（core.js healthState / renderTop、datasource.js 名称解析）
@@ -457,7 +429,7 @@
   const sources = [
     /* ---- cookie：内网平台原始 API ---- */
     { sys: '鲲鹏 CRM · devata「我的客户」', cap: 'cust', ico: '🧭', ch: ['cookie'], grp: 'cust', hk: ['devata'],
-      auth: '共享 OA 登录态（example.com）', via: 'tools/fetch/ecid_fetch.py',
+      auth: '共享 OA 登录态（组织 SSO）', via: 'tools/fetch/ecid_fetch.py',
       api: 'GET olap.devata.example.com/poolGroup/records · viewId=186 / poolId=8 / groupId=64（pageSize 20，被拦截时回落 6）',
       snap: 'tools/inbox/pool_records.json → data/cust_profiles.js', globals: ['__CUST_POOL__', '__CUST_FETCHED_AT__'],
       pages: ['index', 'dingtalk'], cmd: 'npm run refresh -- --only cust',
@@ -487,7 +459,7 @@
       pages: ['index', 'health'], cmd: 'npm run refresh -- --only ppl',
       note: '阶段名经 assets/models/workflow-model.js 的 pplStageMap 归位四阶段；未在映射表内的阶段名会 console.warn 并落 unclassified。' },
     { sys: 'CRD 目标管理（读）', cap: 'okr', ico: '🚩', ch: ['cookie'], grp: 'okr', hk: ['crd'],
-      auth: 'OA 登录态（个人中心 OA 链接；阿里场景 login.example.com · APP aliyun-od-portal）', via: 'tools/fetch/fetch_okr.py',
+      auth: 'OA 登录态（个人中心 OA 链接；组织 SSO · APP 由用户配置）', via: 'tools/fetch/fetch_okr.py',
       api: 'crd.example.com：/sso/login/user/info · /api/v3/allPeriods · /api/v3/objective/fullview · /api/v3/progress/objective/list · /api/v3/jobReview/*',
       snap: 'data/okr.json + data/okr.js', globals: ['__OKR__'],
       pages: ['index', 'profile'], cmd: 'npm run refresh -- --only okr',
@@ -500,10 +472,10 @@
       note: '全站唯一对外部系统的写通道之一。红线：不自动跳过任何一步确认。' },
     { sys: 'OA 身份解析与会话校验', cap: null, ico: '🪪', ch: ['cookie'], grp: null, hk: ['crd'],
       auth: '共享 OA 登录态（浏览器登录态 / manual / auto 三模式，个人中心可切；浏览器支持 Chrome / Chromium / Edge / Brave / Vivaldi）', via: 'tools/fetch/whoami.py ← 本地桥 POST /auth/login · /profile/test',
-      api: '个人中心填写的 OA 链接（默认 login.example.com）：先解析 window.USER_INFO，再试 JSON，解析不了用手填工号兜底',
+      api: '个人中心填写的 OA 链接：先解析 window.USER_INFO，再试 JSON，解析不了用手填工号兜底',
       snap: '~/.open-workbench/users/<工号>/profile.json（0600）', globals: [],
       pages: ['profile', 'health'], cmd: '页面内触发（个人中心登录 / 校验）',
-      note: '同一 OA 下的平台共用一份会话：OA 身份接口通过即视为全部平台有效，不逐平台探测。阿里场景头像另取 work.example.com/photo/<工号>.220x220.jpg。' },
+      note: '同一 OA 下的平台共用一份会话：OA 身份接口通过即视为全部平台有效，不逐平台探测。头像模板由用户在个人中心配置（留空不显示）。' },
     { sys: '登录态健康快照（Cookie 层）', cap: null, ico: '🛡', ch: ['cookie', 'probe'], grp: 'data', hk: ['kunpeng', 'devata', 'crd'],
       auth: '只读 Cookie 计数 + 带 Cookie 逐平台判活', via: 'tools/fetch/gen_sysstatus.py',
       api: 'Cookie 库可用性（条数 / 域名数）· config/platforms.json 逐平台判活（api＝body 判 NOT_LOGIN / JSON；redirect＝不跟随重定向看是否跳 SSO；devata-records＝records API JSON=有效 / HTML=失效）· config probes',
@@ -663,7 +635,7 @@
       note: '未开调试端口时降级为 degraded，并沿用上一轮快照缓存。' },
     { sys: '服务可达性探针（config probes）', cap: 'probes', ico: '🛰', ch: ['probe'], grp: 'data', hk: ['waker', 'harness', 'newapi', 'insight', 'quantdinger', 'crd'],
       auth: '无凭据（redirect: manual，只取状态码）', via: 'scripts/refresh.js probeHttp() + probeOne()',
-      api: 'config.json probes 数组（k / url / ms / okCodes / fix，k 不可与内置健康键同名）＋ 内置 crd 探针（https://crd.example.com/）',
+      api: 'config.json probes 数组（k / url / ms / okCodes / fix，k 不可与内置健康键同名）；未配置即无探针行',
       snap: 'data/data.js（syshealth[k]，附 name/fix 元数据）', globals: ['__SA_DATA__'],
       pages: ['health', 'index'], cmd: 'npm run refresh（data 组）',
       note: '任何 HTTP 响应（含 401/30x）视为可达；配置 okCodes 时不符即降级。health 页检测行由快照 name/fix 动态渲染，未配置即无行。与登录态快照相互独立、独立降级。' },
@@ -818,52 +790,9 @@
       note: '这三项永远是「快照」状态、不会自己更新。首次运行时从旧根 data.json 迁移；Aone 仓库跳转由 ⌘K 命令面板消费。' }
   ];
 
-  /* 环境入口目录：原「平台配置矩阵」（platforms）与「环境入口分组」（envGroups）合并、按环境归属重分五组。
-   * env = 组级环境标签（吸收原平台卡的 env 标记，卡上不再重复）；d = 组描述。
-   * platforms = 平台级详卡（认证方式 / 探活方式 / 健康状态 hkey / 直达入口）；links = 轻量入口链接。
-   * 同一入口不重复登记：QoderWake 网关与控制台、QoderWake daemon、全息平台等已升级为平台卡，链接层不再出现。 */
-  const envSections = [
-    { g: '内网 · 数据与研发平台', env: '内网', d: '公司内网 · Cookie / SSO / NCS 登录态', platforms: [
-      { ico: '🧭', t: '鲲鹏 CRM / devata', auth: 'Chrome Cookie（内置读取，可选自有浏览器通道）', url: 'https://devata.example.com/', hkey: 'devata', bg: 'var(--blue-soft)', fg: 'var(--blue)',
-        d: '客户 / 机会点 / 消费 / 客户池 GAAP 与画像取数主源', how: '健康页 Cookie 类逐平台判活（records API 返回 JSON＝有效 / HTML＝失效）；失效时浏览器访问一次即续期' },
-      { ico: '🏛', t: '企典 co-dict', auth: 'Chrome Cookie（与鲲鹏同库）', url: 'https://co-dict.example.com/', hkey: 'codict', bg: 'var(--purple-soft)', fg: 'var(--purple)',
-        d: '工商 / 组织架构 / 股权穿透 / 融资与招聘', how: '健康页 Cookie 类逐平台判活（带 Cookie GET 不跟随重定向，跳 SSO＝失效）' },
-      { ico: '🎯', t: 'CRD 目标管理', auth: 'SSO（login.example.com · APP aliyun-od-portal）', url: 'https://crd.example.com/okr/my/owner', hkey: 'crd', bg: 'var(--brand-soft)', fg: 'var(--brand-ink)',
-        d: 'OKR / 述职的唯一权威源，「OKR 目标」页的 O/KR 原值取自此', how: 'refresh 对首页做无凭据 HTTP 探活；取数走 tools/fetch/fetch_okr.py（Cookie 直连）' },
-      { ico: '🔀', t: 'Aone / 云效 Code', auth: 'NCS 登录态（a1 CLI 免令牌）', url: 'https://code.example.com', hkey: 'a1', bg: 'var(--brand-soft)', fg: 'var(--brand-ink)',
-        d: '代码库 / 工作项 / Pages / AoneCI', how: 'a1 repo list 探活（refresh 编排同源）' },
-      { ico: '◱', t: 'DataMate', auth: 'NCS 登录态', url: 'https://datamate.example.com/chat.htm', hkey: null, bg: 'var(--blue-soft)', fg: 'var(--blue)',
-        d: '客户运营数据底座（消费明细 / 机会点 / 非结构化数据结构化）', how: '入口已确认；探活待接' },
-      { ico: '📚', t: 'QMind', auth: 'NCS 登录态（MCP 插件）', url: '#', tbd: true, hkey: null, bg: 'var(--purple-soft)', fg: 'var(--purple)',
-        d: '多源知识库 Notebook / 检索', how: 'list_notebooks 自检；无本地直连，走快照继承' }
-    ], links: [] },
-    { g: '公网 · 协作与模型平台', env: '公网', d: '公网账号登录 · 无内网依赖', platforms: [
-      { ico: '💬', t: '钉钉（DWS）', auth: '钉钉账号（DWS CLI 注入认证）', url: 'https://alidocs.dingtalk.com', hkey: 'dws', bg: 'var(--blue-soft)', fg: 'var(--blue)',
-        d: 'AI 表格 / 知识库 / 群聊 / 日历 / 日志 / 待办 / 审批', how: 'dws-runtime-check 自检' },
-      { ico: '📊', t: '百炼控制台', auth: '阿里云账号（个人 / 企业）', url: 'https://bailian.console.aliyun.com', hkey: null, bg: 'var(--amber-soft)', fg: 'var(--amber)',
-        d: '模型 / credits / 限流 / 用量与 SLA', how: '登录入口见「多账号 · 快速登录」组' }
-    ], links: [] },
-    { g: 'ECS · 自部署服务', env: 'ECS', d: '公网 ECS 自部署（实例 / 安全组 / 快照）· 个人服务入口经 config.entries', platforms: [], links: [
-      { t: 'ECS 控制台', d: '实例 / 安全组 / 快照', ico: '☁', url: 'https://ecs.console.aliyun.com' }
-    ]},
-    { g: '本地 · 服务与通道', env: '本地', d: '本机回环 · 免认证 / 本地信任', platforms: [
-      { ico: '🤖', t: 'QoderWake daemon（本地）', auth: '本机 daemon · 无需认证', url: 'http://127.0.0.1:19820', hkey: 'qoderwake', bg: 'var(--green-soft)', fg: 'var(--green)',
-        d: '本地数字员工宿主 · Console / Wakers / Knowledge / Conversations', how: 'refresh 读 daemon.port 探测 /api/health' }
-    ], links: [
-      { t: '个人本体工作台', d: '本站 · file:// 双击直开（零后端）', ico: '🏠', url: '#' },
-      { t: 'Chrome 调试通道', d: 'CDP 9222 · 标签实时', ico: '🌐', url: 'http://127.0.0.1:9222/json' },
-      { t: '本地触发桥', d: 'scripts/bridge.js · 127.0.0.1:8765-8769', ico: '🔌', url: '#' }
-    ]},
-    { g: '多账号 · 快速登录', env: '多账号', d: '个人 / 企业 / 内部账号切换', platforms: [
-      { ico: '🪪', t: '全息平台', auth: '内部账号（POC 登录入口）', url: 'https://quanxi-account.example.com/#/MyAccountManage?status=true', hkey: null, bg: 'var(--amber-soft)', fg: 'var(--amber)',
-        d: '内部阿里云账号 POC 的账号管理与快速登录', how: '直接登录入口，无独立探活' }
-    ], links: [
-      { t: '阿里云个人账号', d: '实名个人账号登录', ico: '👤', url: 'https://account.aliyun.com' },
-      { t: 'RAM 多账号切换', d: '企业 / 角色 / 子账号切换', ico: '🔑', url: 'https://ram.console.aliyun.com' },
-      { t: 'NCS 内网 SSO', d: '内网统一登录态 · 随首访自动建立', ico: '🛡', url: '#', tbd: true },
-      { t: '钉钉登录', d: '钉钉账号', ico: '💬', url: 'https://login.dingtalk.com' }
-    ]}
-  ];
+  /* 环境入口目录：核心默认零平台、零内网域。平台矩阵改为用户配置或可选业务包提供，
+   * 示例见 config/env.example.json；个人入口仍走 config.entries → data/_site.js，未配置不渲染。 */
+  const envSections = [];
 
   function channelOf(id) { return channels.filter(function (c) { return c.id === id; })[0] || null; }
   function groupOf(id) { return groups.filter(function (g) { return g.id === id; })[0] || null; }
@@ -891,7 +820,7 @@
     });
   }
   function freshGroups() { return FRESH_GROUPS; }
-  function entries(siteEntries) { return PUBLIC_ENTRIES.concat(siteEntries || []); }
+  function entries(siteEntries) { return PUBLIC_ENTRIES.concat(Array.isArray(siteEntries) ? siteEntries : []); }
 
   return {
     version: '2026-10-18',

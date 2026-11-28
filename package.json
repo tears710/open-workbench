@@ -1,6 +1,6 @@
 {
   "name": "open-workbench",
-  "version": "2.0.0",
+  "version": "0.1.0",
   "description": "Open Workbench · 纯静态多页快照站（零依赖，file:// 双击直开，npm run refresh 刷新数据）",
   "private": true,
   "bin": {
@@ -47,7 +47,6 @@
     "cases": "node tools/fetch/cases_fetch.js",
     "case-index": "node tools/fetch/case_index_build.js",
     "casehub": "node tools/fetch/casehub_build.js",
-    "ipd": "node tools/fetch/ipd_build.js",
     "crs:ingest": "node tools/fetch/crs_report_fetch.js --ingest",
     "dingtalk:todo:process": "node tools/fetch/dingtalk_realtime_todo.js process",
     "dingtalk:todo:watch": "node tools/fetch/dingtalk_realtime_todo.js watch",

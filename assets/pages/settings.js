@@ -14,12 +14,13 @@
   'use strict';
   const S = window.SA, esc = S.esc;
   const root = document.getElementById('stRoot');
-  const ST = { on: false, cfg: null, users: null, health: null, caps: null, pk: null, wechat: null, upd: null, updCheck: null, busy: '', msg: {}, fb: null };
+  const ST = { on: false, cfg: null, users: null, health: null, caps: null, pk: null, wechat: null, upd: null, updCheck: null, busy: '', msg: {}, fb: null, skills: null, mkeys: null, mcpNew: null, skRes: null };
   const VERSION = '2.0.0';
 
   const SECS = [
     { id: 'caps', t: '能力与页面' },
     { id: 'market', t: '插件市场' },
+    { id: 'skillmcp', t: '技能与 MCP' },
     { id: 'bridge', t: '本地桥' },
     { id: 'bins', t: '可执行文件与路径' },
     { id: 'browser', t: '浏览器' },
@@ -614,6 +615,140 @@
       + (packs.length ? packs.map(row).join('') : '<div class="rs">市场目录为空：在仓库 plugins/ 下新建插件包后重新打开本页。</div>')
       + '<div class="pf-row" style="margin-top:12px">' + msgHtml('market') + '</div></div>';
   }
+  /* 技能与 MCP 引入：扫描来自桥 GET /skills（只读，不执行技能脚本）；
+   * 勾选后 POST /skill/import 复用 skillpack 的幂等 / 改动保护 / 回收站语义；
+   * 「扫描范围」写 config.skills.import；MCP key 明文只在签发响应里出现一次，页面不留存。 */
+  const ROLE_T = { user: '个人技能', qoderwork: 'QoderWork', workbench: '工作台自带', project: '项目内', plugin: '插件缓存' };
+  const CONFLICT_T = { 'multi-effective': '多来源同时生效', 'version-diff': '同名版本不一致', 'size-diff': '同名内容不一致' };
+  const MK_READ = ['live', 'snapshot', 'kb', 'report', 'meta'];
+  const MK_SCOPE_T = { live: '实时取数', snapshot: '快照', kb: '知识库', report: '报告', meta: '元数据', task: '任务面' };
+  function skillMcpSec() {
+    const d = ST.skills;
+    if (!d) return '<div class="card pad st-sec" id="skillmcp"><h3>技能与 MCP</h3>'
+      + '<div class="sub">读取失败：本地桥未运行或版本过旧。</div>' + msgHtml('skillmcp') + '</div>';
+    const srcs = d.sources || [];
+    const labelOf = function (r) {
+      for (let i = 0; i < srcs.length; i++) if (srcs[i].role === r) return srcs[i].label || ROLE_T[r] || r;
+      return ROLE_T[r] || r;
+    };
+    const summ = d.summary || {};
+    const inst = {};
+    (d.installed || []).forEach(function (x) { inst[x.name] = x; });
+    const imp = ((ST.cfg || {}).skills || {}).import || {};
+    const pickedRoles = Array.isArray(imp.roles) ? imp.roles : [];
+    const roles = [];
+    srcs.forEach(function (s) { if (s.role && roles.indexOf(s.role) < 0) roles.push(s.role); });
+
+    const rangeHtml = roles.length
+      ? '<div class="pf-row" style="gap:10px;flex-wrap:wrap">' + roles.map(function (r) {
+        return '<label class="rs" style="display:flex;align-items:center;gap:5px"><input type="checkbox" data-skrng="' + esc(r) + '"'
+          + (pickedRoles.indexOf(r) >= 0 ? ' checked' : '') + '> ' + esc(labelOf(r)) + '</label>';
+      }).join('') + '</div>'
+      : '<div class="rs">没有已登记的扫描目录；可在 config.skills.sources 里登记（以 ~/ 或 @repo/ 开头）。</div>';
+
+    const cardOf = function (s) {
+      const vs = s.variants && s.variants.length ? s.variants
+        : [{ role: (s.sources || [])[0] || '', version: s.version, effective: s.effective }];
+      const blocked = s.status === 'disabled' || s.status === 'broken-link';
+      const ins = inst[s.name];
+      const tags = [];
+      if (ins) tags.push('<span class="tag ' + (ins.modified ? 'amber' : 'green') + '">已装 ' + esc(ins.version) + (ins.modified ? ' · 本地有改动' : '') + '</span>');
+      if (s.conflict) {
+        const why = (s.conflictReason || []).map(function (r) { return CONFLICT_T[r] || r; }).join('、');
+        tags.push('<span class="tag red" title="' + esc(why) + '">多源冲突</span>');
+      }
+      tags.push(s.reusable ? '<span class="tag green">可复用</span>' : '<span class="tag b">' + esc(s.reusability === 'tool-using' ? '需工具' : '未加载') + '</span>');
+      if (blocked) tags.push('<span class="tag tbd">' + esc(s.status === 'disabled' ? '已停用' : '软链断裂') + '</span>');
+      const roleSel = vs.length > 1
+        ? '<select data-skrole="' + esc(s.name) + '" class="fld-sel" style="max-width:240px">'
+          + vs.map(function (v, i) {
+            return '<option value="' + esc(v.role) + '"' + (i === 0 ? ' selected' : '') + '>' + esc(labelOf(v.role))
+              + (v.version ? ' · v' + esc(v.version) : '') + (v.effective ? ' · 生效' : '') + (v.status !== 'ok' ? ' · ' + esc(v.status) : '') + '</option>';
+          }).join('') + '</select>'
+        : '';
+      const varLine = vs.length > 1
+        ? '<div class="rs">同名来源：' + vs.map(function (v) {
+          return esc(labelOf(v.role)) + (v.version ? ' v' + esc(v.version) : '') + (v.effective ? '（生效）' : '');
+        }).join(' · ') + '</div>'
+        : '';
+      return '<div class="pl-row"><div class="pl-row-main">'
+        + '<label style="display:flex;align-items:center;gap:8px"><input type="checkbox" data-skimp="' + esc(s.name) + '"'
+        + (blocked ? ' disabled' : '') + '> <b>' + esc(s.name) + '</b> '
+        + (s.version ? '<span class="mono pl-cid">v' + esc(s.version) + '</span>' : '')
+        + (blocked ? '' : '<span class="tag b">' + esc(labelOf(vs[0].role)) + '</span>') + '</label>'
+        + (s.description ? '<div class="rs">' + esc(String(s.description).slice(0, 200)) + '</div>' : '')
+        + varLine
+        + '</div><div class="pl-row-side" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">'
+        + tags.join(' ') + roleSel + '</div></div>';
+    };
+
+    const resHtml = ST.skRes
+      ? '<div class="rs" style="margin-top:8px">' + (ST.skRes.results || []).map(function (x) {
+        const tone = x.action === 'created' || x.action === 'updated' || x.action === 'unchanged' ? 'green' : x.action === 'skipped' ? 'b' : 'red';
+        return '<div><span class="tag ' + tone + '">' + esc(x.action) + '</span> <b>' + esc(x.name) + '</b>'
+          + (x.reason ? ' · <span class="dim">' + esc(x.reason) + '</span>' : '') + '</div>';
+      }).join('') + (ST.skRes.refresh === 'ok' ? '<div class="rs dim">已刷新健康快照中的技能段。</div>' : '') + '</div>'
+      : '';
+
+    const keys = ST.mkeys;
+    const kNew = ST.mcpNew;
+    const keyHtml = keys && Array.isArray(keys.keys)
+      ? (keys.keys.length
+        ? '<div style="margin-top:8px">' + keys.keys.map(function (k) {
+          return '<div class="pf-row" style="justify-content:space-between;gap:8px;flex-wrap:wrap"><span>'
+            + '<b>' + esc(k.name) + '</b> <span class="mono">' + esc(k.hint) + '…</span> '
+            + (k.revokedAt ? '<span class="tag red">已吊销</span>' : '<span class="tag green">有效</span>')
+            + ' <span class="rs">' + k.scopes.map(function (s) { return esc(MK_SCOPE_T[s] || s); }).join(' / ') + '</span></span>'
+            + (k.revokedAt ? '' : '<button class="btn xs" type="button" data-mkrev="' + esc(k.id) + '"' + (ST.busy ? ' disabled' : '') + '>吊销</button>')
+            + '</div>';
+        }).join('') + '</div>'
+        : '<div class="rs">还没有签发过 key。</div>')
+      : '<div class="rs">读取 key 列表失败：本地桥版本过旧。</div>';
+
+    return '<div class="card pad st-sec" id="skillmcp"><h3>技能与 MCP</h3>'
+      + '<div class="sub">扫描本机已登记的技能目录（只读，不执行技能内脚本），同名技能自动去重并标出冲突；勾选后复制到 <code class="mono">'
+      + esc(d.dest || '~/.qoder/skills') + '</code>。重复引入幂等，安装后被改过的技能需显式确认覆盖，卸载可从回收目录还原。</div>'
+      + '<div class="pf-row" style="gap:10px;flex-wrap:wrap;margin-top:10px"><b>扫描范围</b>' + rangeHtml + '</div>'
+      + '<div class="pf-row" style="gap:8px;margin-top:6px"><span class="rs">可复用性</span><select data-skru class="fld-sel" style="max-width:180px">'
+      + ['any', 'prompt-only', 'tool-using'].map(function (v) {
+        return '<option value="' + v + '"' + ((imp.reusability || 'any') === v ? ' selected' : '') + '>'
+          + (v === 'any' ? '全部' : v === 'prompt-only' ? '仅纯提示词' : '仅带工具') + '</option>';
+      }).join('') + '</select>'
+      + '<button class="btn sm" type="button" data-sksave="1"' + (ST.busy ? ' disabled' : '') + '>保存范围</button>' + msgHtml('skscope')
+      + '<span class="rs">范围只影响列表筛选；实际引入仍以勾选为准。</span></div>'
+      + '<div class="sub" style="margin-top:14px">发现 <b>' + (summ.total || 0) + '</b> 个技能 · 生效 <b>' + (summ.effective || 0)
+      + '</b> · 可复用 <b>' + (summ.reusable || 0) + '</b> · 冲突 <b>' + (d.skills || []).filter(function (s) { return s.conflict; }).length + '</b>'
+      + (summ.broken ? ' · 软链断裂 ' + summ.broken : '') + ' · 已装 <b>' + ((d.installedSummary || {}).total || 0) + '</b></div>'
+      + '<div class="pf-row" style="gap:8px;flex-wrap:wrap;margin:10px 0">'
+      + '<label class="rs" style="display:flex;align-items:center;gap:5px"><input type="checkbox" data-skall> 全选可引入</label>'
+      + '<button class="btn sm" type="button" data-skact="preview"' + (ST.busy ? ' disabled' : '') + '>预览</button>'
+      + '<button class="btn primary sm" type="button" data-skact="run"' + (ST.busy ? ' disabled' : '') + '>引入所选</button>'
+      + ((ST.skRes && (ST.skRes.results || []).some(function (x) { return x.action === 'blocked'; }))
+        ? '<button class="btn danger sm" type="button" data-skact="force"' + (ST.busy ? ' disabled' : '') + '>确认覆盖被改动的项</button>' : '')
+      + msgHtml('skillimport') + '</div>'
+      + ((d.skills || []).length ? (d.skills || []).map(cardOf).join('') : '<div class="rs">未发现技能：检查扫描目录是否存在 SKILL.md。</div>')
+      + resHtml
+      + '<h3 style="margin-top:22px">MCP 服务密钥</h3>'
+      + '<div class="sub">本地 MCP 服务（<code class="mono">/mcp/service</code>）默认只读五项；<b>task</b> 会放宽到任务面，需二次确认。'
+      + '明文只在签发时返回一次，仓库、快照与日志都不保存；吊销后下一请求即生效。</div>'
+      + '<div class="pf-row" style="gap:8px;flex-wrap:wrap;margin-top:8px">'
+      + '<input data-mk="name" placeholder="key 名称（便于审计，如：笔记本 Cowork）" spellcheck="false" style="max-width:280px"/>'
+      + MK_READ.concat(['task']).map(function (s) {
+        return '<label class="rs" style="display:flex;align-items:center;gap:4px"><input type="checkbox" data-mks="' + s + '"'
+          + (s === 'task' ? '' : ' checked') + '> ' + esc(MK_SCOPE_T[s]) + '</label>';
+      }).join('')
+      + '</div>'
+      + '<div class="pf-row" style="gap:10px;flex-wrap:wrap;margin-top:6px">'
+      + '<label class="rs" style="display:flex;align-items:center;gap:5px"><input type="checkbox" data-mk="taskack"> 我确认需要 task scope</label>'
+      + '<button class="btn primary sm" type="button" data-mkact="create"' + (ST.busy ? ' disabled' : '') + '>签发 key</button>'
+      + msgHtml('mcpkey') + '</div>'
+      + (kNew
+        ? '<div class="rs" style="margin-top:10px;color:var(--green)">新 key（只显示这一次）：<code class="mono">' + esc(kNew.key) + '</code> '
+          + '<button class="btn xs" type="button" data-mkact="copy">复制配置片段</button></div>'
+          + '<pre class="mono" style="white-space:pre-wrap;overflow:auto;max-height:220px;margin:6px 0 10px">' + esc(kNew.snippet) + '</pre>'
+        : '')
+      + keyHtml + '</div>';
+  }
   /* 问题反馈：顶栏反馈弹窗与这里读写同一份 config.feedback。
    * token 输入永不回显：留空保持原值，显式勾选「清除」才清空。 */
   function feedbackSec() {
@@ -729,6 +864,7 @@
       const secHtml = {
         caps: pluginsSec(),
         market: marketSec(),
+        skillmcp: skillMcpSec(),
         bridge: bridgeSec(), bins: binsSec(), browser: browserSec(),
         refresh: refreshSec(), wlive: wliveSec(), prompts: promptsSec(),
         reply: replySec(),
@@ -761,7 +897,7 @@
     return S.bridge.ping(true).then(function (on) {
       ST.on = !!on; ST.health = ST.on ? S.bridge.state().health : null;
       if (!ST.on) { render(); return; }
-      return Promise.all([S.bridge.get('/config'), S.bridge.get('/users'), S.bridge.get('/caps'), S.bridge.get('/wechat-qr'), S.bridge.get('/worklog-live'), S.bridge.get('/kb/config'), S.bridge.get('/custorg'), S.bridge.get('/update/status'), S.bridge.get('/plugins'), S.bridge.get('/feedback')]).then(function (r) {
+      return Promise.all([S.bridge.get('/config'), S.bridge.get('/users'), S.bridge.get('/caps'), S.bridge.get('/wechat-qr'), S.bridge.get('/worklog-live'), S.bridge.get('/kb/config'), S.bridge.get('/custorg'), S.bridge.get('/update/status'), S.bridge.get('/plugins'), S.bridge.get('/feedback'), S.bridge.get('/skills'), S.bridge.get('/mcp/keys')]).then(function (r) {
         ST.cfg = r[0] && r[0].ok ? r[0] : null;
         if (!ST.cfg) ST.msg.load = { ok: false, t: (r[0] && r[0].note) || '未知错误' };
         ST.users = r[1] && r[1].ok ? r[1] : null;
@@ -774,6 +910,8 @@
         ST.upd = r[7] && r[7].ok ? r[7] : null;
         ST.pk = r[8] && r[8].ok ? r[8] : null;
         ST.fb = r[9] && r[9].ok ? r[9] : null;
+        ST.skills = r[10] && r[10].ok ? r[10] : null;
+        ST.mkeys = r[11] && r[11].ok ? r[11] : null;
         render();
         applyHash();
       });
@@ -986,6 +1124,97 @@
       render();
     });
   }
+  /* 技能引入：勾选项 → 桥 /skill/import；预览只算动作不落盘，覆盖需显式二次按钮 */
+  function skImport(act) {
+    if (ST.busy) return;
+    const roles = {};
+    Array.from(root.querySelectorAll('[data-skrole]')).forEach(function (s) { roles[s.dataset.skrole] = s.value; });
+    const items = [];
+    Array.from(root.querySelectorAll('[data-skimp]')).forEach(function (c) {
+      if (c.checked && !c.disabled) items.push({ name: c.dataset.skimp, role: roles[c.dataset.skimp] || '' });
+    });
+    if (!items.length) { ST.msg.skillimport = { ok: false, t: '先勾选要引入的技能' }; render(); return; }
+    const force = act === 'force';
+    ST.busy = 'skillimport'; ST.msg.skillimport = null; render();
+    S.bridge.post('/skill/import', { items: items, dryRun: act === 'preview', confirm: force ? 'overwrite' : '' }).then(function (j) {
+      ST.busy = '';
+      if (j && Array.isArray(j.results)) {
+        ST.skRes = j;
+        const n = j.results.filter(function (x) { return x.action === 'created' || x.action === 'updated'; }).length;
+        ST.msg.skillimport = { ok: j.ok, t: act === 'preview'
+          ? '预览：' + n + ' 项可写入（未落盘）'
+          : (j.ok ? '已处理 ' + j.results.length + ' 项' : '部分未完成，见下方结果') };
+        if (act !== 'preview' && j.refresh === 'ok') {
+          S.bridge.get('/skills').then(function (r) { if (r && r.ok) ST.skills = r; render(); });
+        } else render();
+        return;
+      }
+      ST.msg.skillimport = { ok: false, t: (j && j.note) || '引入失败' };
+      render();
+    });
+  }
+  function skScopeSave() {
+    const roles = [];
+    Array.from(root.querySelectorAll('[data-skrng]')).forEach(function (c) { if (c.checked) roles.push(c.dataset.skrng); });
+    const ru = root.querySelector('[data-skru]');
+    ST.busy = 'skscope'; ST.msg.skscope = null; render();
+    S.bridge.put('/config', { skills: { import: { roles: roles, reusability: ru ? ru.value : 'any' } } }).then(function (j) {
+      ST.busy = '';
+      if (j && j.ok) { ST.cfg = j; ST.msg.skscope = { ok: true, t: '已保存' }; }
+      else ST.msg.skscope = { ok: false, t: '保存失败：' + ((j && j.note) || '未知错误') };
+      render();
+    });
+  }
+  /* MCP key：签发后明文只进内存用于一次性展示；刷新页面即消失，不写 config 也不进快照 */
+  function mcpKeyCreate() {
+    if (ST.busy) return;
+    const nameEl = root.querySelector('[data-mk="name"]');
+    const name = nameEl ? nameEl.value.trim() : '';
+    if (!name) { ST.msg.mcpkey = { ok: false, t: '先填 key 名称（便于审计追溯）' }; render(); return; }
+    const scopes = [];
+    Array.from(root.querySelectorAll('[data-mks]')).forEach(function (c) { if (c.checked) scopes.push(c.dataset.mks); });
+    const ack = root.querySelector('[data-mk="taskack"]');
+    ST.busy = 'mcpkey'; ST.msg.mcpkey = null; render();
+    S.bridge.post('/mcp/key', { name: name, scopes: scopes, taskAck: !!(ack && ack.checked) }).then(function (j) {
+      ST.busy = '';
+      if (j && j.ok && j.key) {
+        ST.mcpNew = { key: j.key, snippet: j.snippet || '' };
+        ST.msg.mcpkey = { ok: true, t: '已签发（' + (j.record.scopes || []).length + ' 个 scope）；明文只显示这一次' };
+        S.bridge.get('/mcp/keys').then(function (r) { if (r && r.ok) ST.mkeys = r; render(); });
+        return;
+      }
+      ST.msg.mcpkey = { ok: false, t: (j && j.note) || '签发失败' };
+      render();
+    });
+  }
+  function mcpCopy() {
+    const text = ST.mcpNew && ST.mcpNew.snippet;
+    if (!text) return;
+    const done = function (ok) { ST.msg.mcpkey = { ok: !!ok, t: ok ? '已复制配置片段' : '复制失败，请手动选择文本' }; render(); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { done(true); }, function () { done(false); });
+    else done(false);
+  }
+  async function mcpRevoke(id) {
+    if (ST.busy) return;
+    const ok = await OWGlass.confirm({
+      title: '吊销这个 MCP key？',
+      message: '吊销后下一次请求即被拒绝，且无法恢复；需要请重新签发。',
+      okText: '吊销',
+      tone: 'danger'
+    });
+    if (!ok) return;
+    ST.busy = 'mcpkey'; ST.msg.mcpkey = null; render();
+    S.bridge.del('/mcp/key', { id: +id }).then(function (j) {
+      ST.busy = '';
+      if (j && j.ok) {
+        ST.msg.mcpkey = { ok: true, t: '已吊销 ' + ((j.revoked && j.revoked.name) || id) };
+        S.bridge.get('/mcp/keys').then(function (r) { if (r && r.ok) ST.mkeys = r; render(); });
+        return;
+      }
+      ST.msg.mcpkey = { ok: false, t: (j && j.note) || '吊销失败' };
+      render();
+    });
+  }
   async function delUser(id) {
     const u = ((ST.users && ST.users.users) || []).filter(function (x) { return x.empId === id; })[0];
     const typed = await OWGlass.prompt({
@@ -1053,6 +1282,11 @@
       pkAction(t.dataset.pk, t.dataset.pkId, { force: t.dataset.pkForce === '1', enabled: t.dataset.pkOn === '1' });
       return;
     }
+    if (t.dataset.skact) { skImport(t.dataset.skact); return; }
+    if (t.dataset.sksave) { skScopeSave(); return; }
+    if (t.dataset.mkact === 'create') { mcpKeyCreate(); return; }
+    if (t.dataset.mkact === 'copy') { mcpCopy(); return; }
+    if (t.dataset.mkrev) { mcpRevoke(t.dataset.mkrev); return; }
     if (t.dataset.upd) { updAction(t.dataset.upd); return; }
     if (t.dataset.co === 'import') { custorgImport(); return; }
     if (t.dataset.coclear) { custorgClear(); return; }
@@ -1138,6 +1372,9 @@
       if (g) Array.from(g.querySelectorAll('[data-pluginf],[data-atomf],[data-capsf]')).forEach(function (s) { s.value = i.value; });
     }
     if (i.dataset && i.dataset.rg) { const l = i.closest('label'); if (l) l.lastChild.textContent = i.checked ? '启用' : '停用'; }
+    if (i.dataset && i.dataset.skall != null) {
+      Array.from(root.querySelectorAll('[data-skimp]')).forEach(function (c) { if (!c.disabled) c.checked = i.checked; });
+    }
     if (i.dataset && i.dataset.wlive === 'ai') { const l = i.closest('label'); if (l) l.lastChild.textContent = i.checked ? '启用' : '停用'; }
     if (i.dataset && i.dataset.rkbs) { const l = i.closest('label'); if (l) l.lastChild.textContent = i.checked ? '已选' : '未选'; }
     if (i.dataset && i.dataset.rkc === 'kben') {

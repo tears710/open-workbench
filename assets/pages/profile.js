@@ -31,7 +31,6 @@
     { m: 'auto', t: '自动', d: '粘贴的会话 Cookie 优先，同名缺失项回落到所选浏览器 profile' }
   ];
   const BNAME = { chrome: 'Chrome', chromium: 'Chromium', edge: 'Microsoft Edge', brave: 'Brave', vivaldi: 'Vivaldi' };
-  const OA_FALLBACK = 'https://crd.example.com';  /* 阿里默认；其它公司改成自己的 OA 链接 */
 
   function fmtTime(ts) {
     if (!ts) return '—';
@@ -662,13 +661,13 @@
   const DR = { open: false };
   function drawerOpen() {
     const s = ST.prof.session || {};
-    const oa = (ST.prof.login && ST.prof.login.oaUrl) || OA_FALLBACK;
+    const oa = (ST.prof.login && ST.prof.login.oaUrl) || '';
     DR.open = true;
     document.getElementById('ckTitle').textContent = s.set ? '更新 OA 会话 Cookie' : '粘贴 OA 会话 Cookie';
     document.getElementById('ckBody').innerHTML =
       '<div class="fld"><span>生效范围</span><div class="mono">' + esc((s.domains || []).map(function (d) { return '*.' + d; }).join(' / ')) + '</div>'
         + (s.set ? '<small>当前：' + esc(s.masked) + '（' + s.count + ' 个 cookie）· 保存即整体覆盖</small>' : '<small>尚未配置手工值' + (ST.prof.source.mode === 'manual' ? '' : '，当前取自浏览器') + '</small>') + '</div>'
-      + '<label class="fld"><span>Cookie</span><textarea id="ckValue" spellcheck="false" autocomplete="off" style="min-height:180px" placeholder="DevTools → Network → 任一 ' + esc(oa) + ' 请求 → 复制 Request Headers 里的 Cookie"></textarea><div id="ckNames">' + namesHtml({ names: [], err: '' }) + '</div></label>'
+      + '<label class="fld"><span>Cookie</span><textarea id="ckValue" spellcheck="false" autocomplete="off" style="min-height:180px" placeholder="DevTools → Network → 任一 ' + esc(oa || 'OA') + ' 请求 → 复制 Request Headers 里的 Cookie"></textarea><div id="ckNames">' + namesHtml({ names: [], err: '' }) + '</div></label>'
       + '<div class="pf-note">同一 OA 的登录态只存一份，按登录时配置的域名后缀生效。保存后经本地桥写入 ~/.open-workbench/users/&lt;工号&gt;/profile.json（0600），页面不回显明文，并自动校验一次。</div>'
       + '<div id="ckErr"></div>';
     const ta = document.getElementById('ckValue');

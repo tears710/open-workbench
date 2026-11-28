@@ -30,10 +30,11 @@ test('cleanDomains accepts comma/space string and de-duplicates', () => {
   assert.deepEqual(profile.cleanDomains(['a.example.com', '.a.example.com']), ['a.example.com']);
 });
 
-test('loginView falls back to config default while preserving per-user OA', (t) => {
+test('loginView defaults to empty generic login and preserves per-user OA', (t) => {
   tmpHome(t);
   const def = profile.loginView({});
-  assert.equal(def.oaUrl, profile.OA_DEFAULT);
+  assert.equal(def.oaUrl, '');
+  assert.equal(def.provider, 'generic');
   const own = profile.loginView({ login: { oaUrl: 'https://oa.corp.example.com', oaName: '门户', domains: ['corp.example.com'] } });
   assert.equal(own.oaUrl, 'https://oa.corp.example.com');
   assert.equal(own.oaName, '门户');
