@@ -1,26 +1,23 @@
-{
-  "_comment": "公共入口示例。复制到 config/entries.json 或通过 config.entries 注入才会渲染；核心默认不加载任何入口。",
-  "groups": [
-    { "g": "代码 · 研发", "links": [
-      { "t": "云效 DevOps", "d": "流水线 / 项目 / 制品", "ico": "🚀", "url": "https://devops.aliyun.com" },
-      { "t": "Aone", "d": "研发协同平台", "ico": "🅰", "url": "https://aone.example.com", "tbd": true },
-      { "t": "GitHub", "d": "外部开源仓库", "ico": "🐙", "url": "https://github.com" }
-    ]},
-    { "g": "云控制台 · 多账号", "links": [
-      { "t": "阿里云控制台", "d": "总控制台首页", "ico": "☁️", "url": "https://home.console.aliyun.com" },
-      { "t": "全息平台", "d": "内部阿里云账号 POC 登录", "ico": "🪪", "url": "https://quanxi-account.example.com/#/MyAccountManage?status=true" },
-      { "t": "百炼控制台", "d": "模型 / credits / 限流", "ico": "📊", "url": "https://bailian.console.aliyun.com" },
-      { "t": "PAI 控制台", "d": "GPU / 训练 / 部署", "ico": "🧮", "url": "https://pai.console.aliyun.com" },
-      { "t": "RAM 访问控制", "d": "多账号切换 / 角色", "ico": "🔑", "url": "https://ram.console.aliyun.com" }
-    ]},
-    { "g": "数据 · 客户情报", "links": [
-      { "t": "鲲鹏 CRM", "d": "客户 / 机会点 / 消费", "ico": "🧭", "url": "https://devata.example.com/" },
-      { "t": "DataMate", "d": "客户运营数据底座", "ico": "◱", "url": "https://datamate.example.com/chat.htm" },
-      { "t": "企典 co-dict", "d": "工商 / 股权穿透", "ico": "🏛️", "url": "https://co-dict.example.com/" }
-    ]},
-    { "g": "协同 · 交付 · 知识", "links": [
-      { "t": "钉钉文档 / KAP", "d": "客户账户计划", "ico": "💬", "url": "https://alidocs.dingtalk.com" },
-      { "t": "QMind 知识库", "d": "多源 Notebook", "ico": "📚", "url": "#", "tbd": true }
-    ]}
-  ]
-}
+[
+  { "g": "代码 · 研发", "links": [
+    { "t": "云效 DevOps", "d": "流水线 / 项目 / 制品", "ico": "🚀", "url": "https://devops.aliyun.com" },
+    { "t": "Aone", "d": "研发协同平台", "ico": "🅰", "url": "https://aone.example.com", "tbd": true },
+    { "t": "GitHub", "d": "外部开源仓库", "ico": "🐙", "url": "https://github.com" }
+  ]},
+  { "g": "云控制台 · 多账号", "links": [
+    { "t": "阿里云控制台", "d": "总控制台首页", "ico": "☁️", "url": "https://home.console.aliyun.com" },
+    { "t": "全息平台", "d": "内部阿里云账号 POC 登录", "ico": "🪪", "url": "https://quanxi-account.example.com/#/MyAccountManage?status=true" },
+    { "t": "百炼控制台", "d": "模型 / credits / 限流", "ico": "📊", "url": "https://bailian.console.aliyun.com" },
+    { "t": "PAI 控制台", "d": "GPU / 训练 / 部署", "ico": "🧮", "url": "https://pai.console.aliyun.com" },
+    { "t": "RAM 访问控制", "d": "多账号切换 / 角色", "ico": "🔑", "url": "https://ram.console.aliyun.com" }
+  ]},
+  { "g": "数据 · 客户情报", "links": [
+    { "t": "鲲鹏 CRM", "d": "客户 / 机会点 / 消费", "ico": "🧭", "url": "https://devata.example.com/" },
+    { "t": "DataMate", "d": "客户运营数据底座", "ico": "◱", "url": "https://datamate.example.com/chat.htm" },
+    { "t": "企典 co-dict", "d": "工商 / 股权穿透", "ico": "🏛️", "url": "https://co-dict.example.com/" }
+  ]},
+  { "g": "协同 · 交付 · 知识", "links": [
+    { "t": "钉钉文档 / KAP", "d": "客户账户计划", "ico": "💬", "url": "https://alidocs.dingtalk.com" },
+    { "t": "QMind 知识库", "d": "多源 Notebook", "ico": "📚", "url": "#", "tbd": true }
+  ]}
+]

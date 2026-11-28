@@ -100,21 +100,9 @@ function cleanDomains(list) {
   return Array.from(new Set((Array.isArray(arr) ? arr : []).map(d => String(d || '').trim().toLowerCase().replace(/^\.+/, ''))
     .filter(d => d && d.length <= 120 && DOMAIN_RE.test(d) && !d.includes('..'))));
 }
-/* 会话 Cookie 生效后缀：显式配置优先；否则由 OA 链接推导（host + eTLD+1，常见二级后缀单独处理） */
-const SECOND_LEVEL = ['co.uk', 'org.uk', 'ac.uk', 'com.cn', 'net.cn', 'org.cn', 'gov.cn', 'edu.cn',
-  'com.hk', 'com.tw', 'co.jp', 'co.kr', 'com.sg', 'com.au', 'com.br'];
-function domainsForUrl(url) {
-  let host = '';
-  try { host = new URL(String(url)).hostname.toLowerCase(); } catch (e) { return []; }
-  if (!host || host === 'localhost' || /^\d+(\.\d+){3}$/.test(host)) return host && host !== 'localhost' ? [host] : [];
-  const labels = host.split('.');
-  const out = [host];
-  if (labels.length >= 3) {
-    const last2 = labels.slice(-2).join('.');
-    out.push(SECOND_LEVEL.includes(last2) && labels.length >= 4 ? labels.slice(-3).join('.') : last2);
-  }
-  return Array.from(new Set(out));
-}
+/* 会话 Cookie 生效后缀：显式配置优先；否则由 OA 链接推导（host + eTLD+1，常见二级后缀单独处理）。
+ * 口径统一在 identity.domainsForUrl，config 迁移与 bridge Cookie 域共用。 */
+const domainsForUrl = identity.domainsForUrl;
 function isAliyunHost(url) { return identity.isAliyunHost(url, cookieDomains()); }
 function loginView(prof) {
   const cfg = config.load();
@@ -124,6 +112,7 @@ function loginView(prof) {
     provider: l.provider || c.provider,
     oaUrl: l.oaUrl || c.oaUrl || '',
     oaName: l.oaName || c.oaName,
+    domains: l.domains && l.domains.length ? l.domains : (c.domains || []),
     identityUrl: l.identityUrl != null ? l.identityUrl : c.identityUrl,
     avatarTemplate: l.avatarTemplate != null ? l.avatarTemplate : c.avatarTemplate
   });

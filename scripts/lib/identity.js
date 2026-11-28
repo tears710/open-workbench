@@ -24,6 +24,23 @@ function isAliyunHost(url, domains) {
   });
 }
 
+/* 会话 Cookie 生效后缀：host + eTLD+1（常见二级后缀单独处理，避免把公共后缀当域）。
+ * config 迁移（login.domains）与 profile / bridge 的 Cookie 域共用这一处口径。 */
+const SECOND_LEVEL = ['co.uk', 'org.uk', 'ac.uk', 'com.cn', 'net.cn', 'org.cn', 'gov.cn', 'edu.cn',
+  'com.hk', 'com.tw', 'co.jp', 'co.kr', 'com.sg', 'com.au', 'com.br'];
+function domainsForUrl(url) {
+  let host = '';
+  try { host = new URL(String(url)).hostname.toLowerCase(); } catch (e) { return []; }
+  if (!host || host === 'localhost' || /^\d+(\.\d+){3}$/.test(host)) return host && host !== 'localhost' ? [host] : [];
+  const labels = host.split('.');
+  const out = [host];
+  if (labels.length >= 3) {
+    const last2 = labels.slice(-2).join('.');
+    out.push(SECOND_LEVEL.includes(last2) && labels.length >= 4 ? labels.slice(-3).join('.') : last2);
+  }
+  return Array.from(new Set(out));
+}
+
 function httpUrl(v) {
   const s = typeof v === 'string' ? v.trim() : '';
   if (!s || s.length > MAX_URL || /[\0\n\r\s]/.test(s)) return '';
@@ -76,6 +93,6 @@ function publicView(r) {
 }
 
 module.exports = {
-  PROVIDERS, httpUrl, avatarTemplate, isAliyunHost,
+  PROVIDERS, SECOND_LEVEL, domainsForUrl, httpUrl, avatarTemplate, isAliyunHost,
   providerOf, resolve, avatarFor, publicView
 };
