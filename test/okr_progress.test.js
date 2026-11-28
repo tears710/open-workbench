@@ -1,5 +1,5 @@
 'use strict';
-/* 述职进展回填：模型聚合（okr-progress-model）＋ 桥 POST /okr-progress 写通道。
+/* 述职进展回填：桥 POST /okr-progress 写通道。
  * 桥侧测法同 bridge_harden：临时 OW_HOME/OW_ROOT 起真桥；mcp.sources 锁死只读工作台
  * config.json（屏蔽宿主真实 Qoder 配置），配假 okr-public HTTP 端点做 401 / 全链路写入；
  * OAuth token 按 mcpauth.safeName 口径直接落盘。绝不触达真实 CRD。 */
@@ -12,7 +12,6 @@ const path = require('node:path');
 const { spawn } = require('node:child_process');
 
 const root = path.join(__dirname, '..');
-const model = require('../assets/models/okr-progress-model');
 const PORT = 20765 + Math.floor(Math.random() * 1000);
 const BASE = 'http://127.0.0.1:' + PORT;
 const FAKE_PORT = PORT + 200;
@@ -28,85 +27,6 @@ function req(method, p, opt) {
     .then(async r => ({ status: r.status, json: await r.json().catch(() => null) }));
 }
 const hex24 = n => ('a'.repeat(24) + String(n)).slice(-24);
-
-function fixtureOkr() {
-  return {
-    _fetchedAt: '2026-10-11T10:00:00',
-    objectives: [
-      { idx: 'O1', id: hex24(1), title: 'O一', keyResults: [
-        { idx: 'KR1', id: hex24(11), title: 'KR一一', status: 1, progress: 40 },
-        { idx: 'KR2', id: hex24(12), title: 'KR一二', status: 1, progress: 0 }
-      ] },
-      { idx: 'O2', id: hex24(2), title: 'O二', keyResults: [
-        { idx: 'KR1', id: hex24(21), title: 'KR二一', status: 1, progress: 10 }
-      ] },
-      { idx: 'O3', id: hex24(3), title: 'O三', keyResults: [] }
-    ],
-    mount: {
-      doc: { title: 'FY27 上半财年述职' },
-      evidence: [
-        { o: 'O1', kr: 'KR1', verdict: '达成', claim: 'KR一一已完成', nums: ['GAAP 1.2 亿'], gap: '' },
-        { o: 'O1', kr: 'KR1', verdict: '达成', claim: '补充证据', nums: [], gap: '' },
-        { o: 'O1', kr: 'KR2', verdict: '推进中', claim: 'KR一二进行中', nums: [], gap: '缺分母' },
-        { o: 'O2', kr: 'KR1', verdict: '风险', claim: 'KR二一有风险', nums: [], gap: '' },
-        { o: 'O2', kr: 'KR9', verdict: '达成', claim: '已删 KR', nums: [], gap: '' },
-        { o: 'O3', kr: null, verdict: '部分达成', claim: 'O 层证据', nums: ['保有量 3000 核'], gap: '' }
-      ]
-    }
-  };
-}
-
-test('模型：O 级进展草稿——按 O 聚合、含判定/实测/缺口/源标注，无证据的 O 不出草稿', () => {
-  const d = model.buildDrafts(fixtureOkr());
-  assert.equal(d.items.length, 3);
-  const o1 = d.items.filter(x => x.oIdx === 'O1')[0];
-  assert.equal(o1.oId, hex24(1));
-  assert.equal(o1.evCount, 3);
-  assert.ok(o1.desc.indexOf('《FY27 上半财年述职》') >= 0, '草稿标注述职来源');
-  assert.ok(o1.desc.indexOf('KR1 · 达成') >= 0 && o1.desc.indexOf('KR一一已完成') >= 0);
-  assert.ok(o1.desc.indexOf('实测：GAAP 1.2 亿') >= 0);
-  assert.ok(o1.desc.indexOf('口径缺口：缺分母') >= 0, '推进中证据的缺口如实带上');
-  const o3 = d.items.filter(x => x.oIdx === 'O3')[0];
-  assert.ok(o3.desc.indexOf('O 层 · 部分达成') >= 0 && o3.desc.indexOf('保有量 3000 核') >= 0);
-});
-
-test('模型：KR 状态建议——全部达成→100+已完成，含风险→风险态；推进中/部分达成/已删 KR 不建议', () => {
-  const d = model.buildDrafts(fixtureOkr());
-  assert.equal(d.krSug.length, 2);
-  const s1 = d.krSug.filter(x => x.oIdx === 'O1' && x.krIdx === 'KR1')[0];
-  assert.ok(s1, 'O1·KR1（两条证据全达成）应有建议');
-  assert.deepEqual({ progress: s1.sug.progress, status: s1.sug.status }, { progress: 100, status: 5 });
-  assert.equal(s1.already, false, '快照 status=1 ≠ 建议 5');
-  const s2 = d.krSug.filter(x => x.oIdx === 'O2' && x.krIdx === 'KR1')[0];
-  assert.ok(s2 && s2.sug.status === 3 && s2.sug.progress == null, '含风险 → 风险态且不写进度');
-  assert.ok(!d.krSug.some(x => x.oIdx === 'O1' && x.krIdx === 'KR2'), '推进中不产生建议');
-  assert.ok(!d.krSug.some(x => x.krIdx === 'KR9'), '快照中已删的 KR 不产生建议');
-  assert.ok(!d.krSug.some(x => x.oIdx === 'O3'), 'O 层证据不产生 KR 建议');
-});
-
-test('模型：建议与快照一致 → already；达成+风险混判 → 保守取风险；无证据/无 objectives → 空 drafts', () => {
-  const okr = fixtureOkr();
-  okr.objectives[0].keyResults[0].status = 5;
-  okr.objectives[0].keyResults[0].progress = 100;
-  let d = model.buildDrafts(okr);
-  assert.equal(d.krSug.filter(x => x.oIdx === 'O1' && x.krIdx === 'KR1')[0].already, true);
-
-  okr.mount.evidence[1].verdict = '风险'; /* O1·KR1 变成 达成+风险 混判 */
-  d = model.buildDrafts(okr);
-  const mix = d.krSug.filter(x => x.oIdx === 'O1' && x.krIdx === 'KR1')[0];
-  assert.equal(mix.sug.status, 3, '混判保守取风险态');
-
-  assert.deepEqual(model.buildDrafts({ objectives: [] }), { items: [], krSug: [], docTitle: '', at: '' });
-  assert.equal(model.buildDrafts({ objectives: [{ idx: 'O1', id: hex24(1), keyResults: [] }], mount: {} }).items.length, 0);
-});
-
-test('模型：超长证据被裁到桥白名单上限（4000）内', () => {
-  const okr = fixtureOkr();
-  okr.mount.evidence[0].claim = '长'.repeat(5000);
-  const d = model.buildDrafts(okr);
-  const o1 = d.items.filter(x => x.oIdx === 'O1')[0];
-  assert.ok(o1.desc.length <= model.MAX_DESC);
-});
 
 /* ---------------- 桥写通道 ---------------- */
 test.before(async () => {

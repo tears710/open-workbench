@@ -6,7 +6,6 @@
  *   1. 扩展名白名单：html/css/js/mjs/svg/ico/png/jpg/jpeg/webp/woff/woff2。
  *      .json 一律不服务——data/*.json 比 .js 快照含更多原始字段，config/ 内也是 json。
  *      data/*.js（页面 script 标签要用的快照常量）在白名单内，正常出。
- *      唯一例外：assets/books/ 下的 .pdf（学习页随包电子书，npm run learn:books 下载，不入库）。
  *   2. 相对段 / 隐藏段拒绝：'..'、'.'、任何以 . 开头的段（.git / .env / .well-known 全挡）。
  *   3. 越界双层检查：resolve 后必须仍在 ROOT 内；再 realpath 对比防 symlink 逃逸（macOS /tmp 即软链）。
  *   4. denyPrefixes：调用方（bridge）传入 OW_HOME 等受保护根，命中即 403。
@@ -41,11 +40,10 @@ function resolvePath(root, rawUrl) {
   const bad = rel.split('/').some(s => s === '.' || s === '..' || s[0] === '.');
   if (bad) return { ok: false, code: 403, shape: 'static', note: '路径段非法（相对 / 隐藏段）' };
   const ext = path.extname(rel).toLowerCase();
-  const bookPdf = ext === '.pdf' && /^assets\/books\/[A-Za-z0-9._-]+\.pdf$/i.test(rel);
-  if (!TYPES[ext] && !bookPdf) return { ok: false, code: 403, shape: 'api', note: '扩展名不在白名单：' + (ext || '（无）') };
+  if (!TYPES[ext]) return { ok: false, code: 403, shape: 'api', note: '扩展名不在白名单：' + (ext || '（无）') };
   const abs = path.resolve(root, rel);
   if (abs !== root && abs.indexOf(root + path.sep) !== 0) return { ok: false, code: 403, shape: 'static', note: '越界' };
-  return { ok: true, abs, type: TYPES[ext] || 'application/pdf', shape: 'static' };
+  return { ok: true, abs, type: TYPES[ext], shape: 'static' };
 }
 
 /* 纯判定：给 root + 原始 url，回 {ok:true, abs, type, size} 或 {ok:false, code, shape, note}。

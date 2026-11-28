@@ -254,7 +254,7 @@ printf '%s' '{"password":"YOUR_API_KEY"}' | node tools/credctl.js set llm-api-ke
 
 ```
 pages/                  20 个核心页面入口（双击 pages/index.html file:// 直开；核心页名 ↔ assets/pages/<页名>.js 渲染逻辑一一对应；
-  插件页脚本随包放在 plugins/<id>/assets/pages/；showcase/personal-agent 两页含个人数据，gitignore 不入库）
+  插件页脚本随包放在 plugins/<id>/assets/pages/；personal-agent 长文页含个人数据，gitignore 不入库）
 侧栏核心产品域（file:// 直开；域定义在 core.js `MODULES` 单点定义，未就绪能力对应页面与域入口自动隐藏；
   域内页面在 topbar 下以 Tab 条切换，单页域不显示 Tab 条）：
   驾驶舱         index 驾驶舱

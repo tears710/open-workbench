@@ -20,7 +20,6 @@ function tmpSite(t) {
   w('data/okr.json', '{"secret":"raw"}');
   w('config/a.json', '{"k":"v"}');
   w('docs/d.svg', '<svg/>');
-  w('assets/books/b.pdf', '%PDF-1.4\n');
   w('secret/key.js', 'TOKEN=1;');
   w('.env', 'X=1');
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
@@ -51,14 +50,9 @@ test('statics：白名单内正常出，/ 映射 index.html，data/*.js 快照�
   assert.equal(q.ok, true, 'query 串应被剥掉再解析');
 });
 
-test('statics：仅 assets/books 下的 .pdf 放行，其余 pdf 与越界路径照拒', t => {
+test('statics：pdf 不在白名单（含 assets/books），非白名单扩展名与越界路径一律拒绝', t => {
   const root = tmpSite(t);
-  const pdf = statics.lookup(root, '/assets/books/b.pdf');
-  assert.equal(pdf.ok, true);
-  assert.equal(pdf.type, 'application/pdf');
-  assert.equal(statics.lookup(root, '/assets/books/b.pdf?v=1').ok, true, 'query 串应剥掉');
-
-  for (const url of ['/assets/other/b.pdf', '/data/b.pdf', '/b.pdf', '/assets/books/b.txt', '/assets/books/sub/b.pdf', '/assets/books/../b.pdf']) {
+  for (const url of ['/assets/books/b.pdf', '/assets/books/b.pdf?v=1', '/assets/other/b.pdf', '/data/b.pdf', '/b.pdf', '/assets/books/b.txt', '/assets/books/sub/b.pdf', '/assets/books/../b.pdf']) {
     const r = statics.lookup(root, url);
     assert.equal(r.ok, false, url + ' 应拒');
     assert.ok([400, 403].includes(r.code), url + ' 应 400/403，实得 ' + r.code);
@@ -127,10 +121,7 @@ test('桥端到端：真桥托管静态页——白名单放行，json/越界/�
   const snap = await g('/data/okr.js');
   assert.equal(snap.status, 200, 'data/*.js 快照常量页面要用，必须放行');
 
-  const book = await g('/assets/books/b.pdf');
-  assert.equal(book.status, 200, '学习页随包 PDF 要能出');
-  assert.match(book.type, /application\/pdf/);
-  assert.equal((await g('/assets/books/b.txt')).status, 403, 'books 目录不放行其他扩展名');
+  assert.equal((await g('/assets/books/b.pdf')).status, 403, 'pdf 不在白名单（含 books 目录）');
 
   const raw = await g('/data/okr.json');
   assert.equal(raw.status, 403, '红线：data/*.json 不服务');

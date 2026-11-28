@@ -29,14 +29,7 @@ logs/
 *.sln
 *.sw?
 
-# 学习页电子书（免费/开放许可 PDF，体积大、按需下载，不入仓库；npm run learn:books）
-/assets/books/
-
 # ---------- 个人数据快照（每人本机由 npm run refresh 生成，不入仓库；模板见 *.example） ----------
-# 产品展示页截图（npm run showcase 的素材，含个人经营数据，不入仓库）
-/shots/
-# 展示页单文件（截图 base64 直接内嵌于文件内，同属个人数据，不入仓库）
-/pages/showcase.html
 # 个人长文页（引用内部会议观点，不入仓库）
 /pages/personal-agent.html
 # 本机案例挂载（客户交付物原件，含客户素材，只在本机案例库出现，不入仓库）

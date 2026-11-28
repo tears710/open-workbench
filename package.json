@@ -46,8 +46,6 @@
     "notify:bootstrap": "node scripts/notify_bootstrap.js",
     "cases": "node tools/fetch/cases_fetch.js",
     "case-index": "node tools/fetch/case_index_build.js",
-    "lingyun:import": "node tools/fetch/lingyun_import.js",
-    "lingyun:media": "node tools/fetch/lingyun_media.js",
     "casehub": "node tools/fetch/casehub_build.js",
     "ipd": "node tools/fetch/ipd_build.js",
     "crs:ingest": "node tools/fetch/crs_report_fetch.js --ingest",
@@ -73,11 +71,9 @@
     "desktop:start": "node scripts/desktop.js start",
     "desktop:verify": "node scripts/desktop.js verify",
     "service": "node scripts/service-install.js",
-    "showcase": "node scripts/build_showcase.js",
     "lint": "npx oxlint assets scripts",
     "remote:install": "bash skill/scripts/install-remote.sh",
     "role": "node tools/sync/role.js",
-    "learn:books": "node tools/fetch/learn_books.js",
     "sbom": "node scripts/sbom.js"
   },
   "license": "ISC"
