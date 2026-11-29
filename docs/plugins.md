@@ -21,6 +21,15 @@ v1 明确不做：插件执行任意 Node 代码、注册桥路由、访问凭�
 仓库当前不随附插件包。新包放进 `plugins/<id>/` 即出现在市场目录；`npm run plugins -- validate <id>` 校验清单与文件，
 `install <id>` 安装到 `~/.open-workbench/plugins` 并即时并入导航（页面可见性由清单 `requires` + 页级开关 `off` 共同决定）。
 
+### 1.2 归属规则：数据源与配置跟随能力页面
+
+- 新增能力一律以插件包交付，不往核心加页面。
+- 能力的数据源（清单 `data[]` 声明的数据集，经 `/plugin-data/<id>/<name>` 只读数据面暴露）与全部配置项
+  （开关、路径、阈值、凭据引用等）都归属能力页面自身：配置在包内页面里呈现与保存（页面本地存储或包内静态数据），
+  页面不依赖平台配置即可独立工作。
+- 平台配置（插件中心的产品域 / 页面开关、设置页「外观 / 技能与 MCP / 本地桥 / 可执行文件与路径 / 浏览器」等）只服务核心能力与核心刷新组，
+  不再为插件包新增条目，也不为插件新增全局数据源登记。
+
 ## 2. 目录约定
 
 ```
@@ -169,23 +178,57 @@ npm run plugins -- trust require on|off
 
 写操作会重算能力快照（`data/_caps.js`）并广播 `plugins-changed` 事件；导航在下次页面加载时生效。
 
-## 7. 制作一个新包
+## 7. DSH 插件管理面（DeepSeek Harness）
+
+插件中心底部的「DSH 插件」区把 DeepSeek Harness 已装插件纳入同一处查看与启停。
+定位是**管理面**：只读写 DSH 的配置与依赖，不执行插件代码、不代理插件能力（`scripts/lib/dshplugins`）。
+
+- **发现**：对每个 profile 调 `dsh --profile <p> --dump-config`（5s 缓存），按合成结果取行
+  `{ id, name, disabled }`；只保留出现在 profile 依赖或 profile/全局 patch `insert` 里的行，
+  另外列出「包在依赖里但没挂载」的条目（`unmounted`）。桌面端 profile 由 Electron 独占，`dump` 失败时
+  该 profile 只展示依赖包与报错文案。
+- **启停**：只动行级 `disabled`——在 profile 的 `cordis.patch.yml`（profile 行）或全局
+  `~/.dsh/cordis.patch.yml`（全局行）里追加/更新裸行 `- id` / `name` / `disabled`，注释与插件自带的
+  配置行原样保留；写入前备份到 `~/.open-workbench/dsh-backups/`（保留 20 份），临时文件 + rename 落盘。
+- **拒绝**：条件行（`disabled: !!js ...`）、`plugin-manager` / `tool-plugin-manager` 两个自举行、
+  非法 id / profile 名一律不改；安装 / 卸载只拒绝未在 profile 依赖里的包。
+- **安装 / 卸载**：转调 `dsh plugin --profile <p> add|remove <pkg>`（需显式 `confirm: true`），
+  包名与版本范围先按 npm 规则校验，命令走 `execFile`、不经 shell。
+- **打开 DSH 界面**：配置了回环 `dsh.uiUrl` 时返回该地址，否则 `open` 打开应用包。
+- **生效时机**：profile patch 写 `patchReload: live` 时 DSH 热载约 1s；全局 patch 与依赖变更需重启 DSH。
+- **配置**（`~/.open-workbench/config.json`）：`bins.dsh`（或 `$DSH_BIN`）、`dsh.home`（或 `$DSH_HOME`，
+  默认 `~/.dsh`）、`dsh.uiUrl`（仅接受 `127.0.0.1` / `localhost` / `[::1]`）。不存任何 DSH 凭据。
+
+| 方法 | 路径 | 说明 |
+|---|---|---|
+| GET | `/dsh[?profile=<p>]` | profile 列表 + 行状态 + 摘要（`enabled` / `disabled` / `conditional` / `unmounted`） |
+| POST | `/dsh/toggle` | `{ profile, id, enabled }`，返回 `file` 与生效提示 |
+| POST | `/dsh/install` | `{ profile, spec, confirm }` → `dsh plugin add` |
+| POST | `/dsh/uninstall` | `{ profile, package, confirm }` → `dsh plugin remove` |
+| POST | `/dsh/open` | 打开 DSH 界面（url 或 app） |
+
+DSH 自身没有事务：禁用某个 bundle 里的核心插件可能导致它启动失败，界面里只对「依赖/insert 行」
+开放开关，并提示可在 `dsh-backups` 还原。
+
+## 8. 制作一个新包
 
 1. `plugins/<id>/plugin.json` 按 §3 填写；`pages[].module` 先决定归入哪个产品域。
 2. 页面从核心页面复制骨架（引入 `../assets/components/core.js` 与自己的页面脚本），
    `<body data-page="<page id>">` 与清单一致。
 3. 包内资源放在 `assets/` 下，页面里引用 `/plugin-asset/<id>/...`；静态数据放 `data/` 并在清单 `data[]` 声明，
    页面用 `/plugin-data/<id>/<name>` 读取。
-4. 在系统设置 → 插件市场安装（或 `npm run plugins -- install <id>`）；刷新任意页面查看导航与页面。
+4. 在插件中心（头像菜单 / ⌘K）安装（或 `npm run plugins -- install <id>`）；刷新任意页面查看导航与页面。
 5. 包变更后重新安装即升级；本地改动默认被保护。
 
 示例：`test/plugins.test.js` 在临时 `OW_ROOT` 下生成夹具包 `ow-demo`（清单 + 页面 + 样式 + `data[]`），
 覆盖市场目录、安装 / 幂等 / 改动保护 / 启停 / 卸载与页面、资源、数据面托管。
 
-## 8. 测试
+## 9. 测试
 
 - `test/plugins.test.js`：清单校验（含 `data[]` 权限面）、真实桥安装/幂等/改动保护/启停/卸载、页面与资源托管、数据面护栏、穿越护栏。
 - `test/plugins_sign.test.js`：签名块校验、keygen/sign/verify、未信任拒绝、篡改后摘要不符阻断、`require` 策略、
   显式公钥验签、CLI 签名到安装的闭环。
 - `test/plugins_cli.test.js`：CLI 参数、清单校验、临时 OW_HOME 下的安装 / 启停 / 卸载闭环。
+- `test/dsh_plugins.test.js`：假 `dsh` 二进制 + 临时 `DSH_HOME`，覆盖合成结果解析、profile / 全局 patch 写入、
+  拒绝清单、安装 / 卸载命令参数、桥路由与页面接线。
 - 失败样例参考 `validate()` 的错误文案；新增字段需同步清单契约与测试。

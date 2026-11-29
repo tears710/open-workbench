@@ -4,7 +4,7 @@
  *   插件=off → 隐藏；插件=on → 强制可见；插件=auto（缺省）→ 必须有控制能力且判定就绪才可见，
  *   无控制能力的非核心页 auto 下默认隐藏（显式登记才可见）。
  * 控制能力不在这里重复登记：由 datasource-model caps[].pages 反推（单一事实源）。
- * core:true 为不可关闭的基础页（驾驶舱 / 环境入口 / 数据源 / 数据流架构 / 系统健康 / 日志审计 / 向导 / 个人中心 / 设置 / 访问与设备）。
+ * core:true 为不可关闭的基础页（驾驶舱 / 数据流架构 / 系统健康 / 日志审计 / 向导 / 个人中心 / 设置 / 访问与设备）。
  * guide = 缺依赖开启时跳入的接入指引 id（assets/models/guides-model.js 登记），无则 null。
  * UMD 同构：浏览器挂 window.OW_PLUGINS，Node 侧（caps.js / setup.js / 测试）直接 require。 */
 (function (root, factory) {
@@ -13,6 +13,16 @@
   else root.OW_PLUGINS = model;
 })(typeof window !== 'undefined' ? window : globalThis, function () {
   'use strict';
+
+  /* 产品域插件：默认安装并呈现，可在插件中心关闭或卸载（config.plugins['mod-<id>']）。
+   * 域内页面仍由 core.js PAGES 单点登记；这里只登记域的身份与说明。 */
+  const modules = [
+    { id: 'cockpit', t: '驾驶舱', d: '今天先看什么：待办清单、指标快照、今日行动与团队动态' },
+    { id: 'comm', t: '沟通协作', d: '谁在等我：待回复、钉钉与微信三渠道' },
+    { id: 'knowledge', t: '知识资产', d: '找答案：工作台问答、多源知识库检索与个人助手' },
+    { id: 'cases', t: '案例库', d: '多源案例与素材汇总：统一库、行业专题、产品案例与索引' },
+    { id: 'ontology', t: '本体管理', d: '把人、客户、项目、群组与关系边沉淀成可查询的个人本体' }
+  ];
 
   const plugins = [
     { id: 'index', core: true, guide: null, d: '首页：已接入数据的总览与行动入口' },
@@ -29,8 +39,7 @@
     { id: 'industry', core: false, guide: null, d: '行业专题：按行业方向沉淀的案例与素材' },
     { id: 'qwc', core: false, guide: null, d: '产品案例库：场景提示词、还原产物与素材归档' },
     { id: 'intel', core: false, guide: null, d: '案例索引：跨来源案例的摘要、可引用事实与索引地址' },
-    { id: 'env', core: true, guide: null, d: '环境入口目录（平台入口一屏总控）' },
-    { id: 'datasource', core: true, guide: null, d: '数据源注册表：通道 / 凭据 / 状态总览' },
+    { id: 'plugins', core: true, guide: null, d: '插件中心：产品域 / 页面开关 / 外置插件包 / DSH 插件' },
     { id: 'arch', core: true, guide: null, d: '数据流架构：端侧 → 刷新组 → 取数通道 → 外部数据源' },
     { id: 'health', core: true, guide: null, d: '系统健康：CLI / MCP / Cookie / Agent 检测' },
     { id: 'logs', core: true, guide: null, d: '日志审计：本地桥日志异常聚合、趋势与原因归因' },
@@ -42,5 +51,5 @@
 
   function pluginOf(id) { return plugins.filter(function (p) { return p.id === id; })[0] || null; }
 
-  return { version: '2026-10-17', plugins: plugins, pluginOf: pluginOf };
+  return { version: '2026-11-28', plugins: plugins, modules: modules, pluginOf: pluginOf };
 });

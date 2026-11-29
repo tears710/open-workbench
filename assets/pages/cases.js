@@ -80,7 +80,7 @@
       el.innerHTML = '<div class="card pad ld-setup"><b>尚未接入案例库</b>'
         + '<ol><li>复制 <code>tools/cases.json.example</code> 为 <code>tools/cases.json</code></li>'
         + '<li>填入 Code 平台仓库白名单（<code>code.repos</code>，<code>mode</code> 为 <code>site</code> 整仓一案例 / <code>collection</code> 一级目录一案例）与 OSS 桶（<code>oss.bucket</code> / 对外域名 <code>publicBase</code>）</li>'
-        + '<li>确认 a1 已登录 NCS、ossutil 已配置，然后在<a href="datasource.html">数据源页</a>立即更新「案例库」</li>'
+        + '<li>确认 a1 已登录 NCS、ossutil 已配置，然后在本页点「刷新」立即更新「案例库」</li>'
         + '<li>只想挂本机产物：把 HTML 放进 <code>pages/</code> 下的归档目录，填 <code>local.dirs</code> 即可（链接相对 <code>pages/</code>，不做对外分享）</li></ol></div>';
       document.getElementById('csMain').hidden = true;
       return;

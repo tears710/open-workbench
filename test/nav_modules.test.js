@@ -88,18 +88,18 @@ test('案例库家族：三个库同页，子库 file 指向 cases.html 的库 h
   assert.match(core, /function syncSubNav\(\)/, '切换器选中态跟 hash 同步');
 });
 
-test('域内 Tab：可见域至少有一个 Tab 页，system 运维四页合并为系统工作台', () => {
+test('域内 Tab：可见域至少有一个 Tab 页，system 运维页合并为系统工作台', () => {
   for (const m of modules.filter(x => !x.hidden)) {
     const tabs = m.pages.filter(id => pageById[id].tab);
     assert.ok(tabs.length >= 1, m.id + '：没有可进入的 Tab 页');
   }
   const system = modules.find(m => m.id === 'system');
   assert.ok(system && system.hidden, 'system 域必须 hidden，不占左栏');
-  /* P1：环境入口 / 数据源 / 健康 / 日志 Tab 化成一个系统工作台；配置与身份页仍单页直达 */
+  /* 健康 / 日志 Tab 化成一个系统工作台；插件中心、架构、配置与身份页仍单页直达 */
   const tabbed = system.pages.filter(id => pageById[id].tab);
-  assert.deepEqual(tabbed, ['env', 'datasource', 'health', 'logs'], '系统运维四页应进域内 Tab');
-  for (const id of ['setup', 'profile', 'settings']) {
-    assert.equal(pageById[id].tab, false, '配置 / 身份页不应进系统 Tab 条：' + id);
+  assert.deepEqual(tabbed, ['health', 'logs'], '系统运维页应进域内 Tab');
+  for (const id of ['plugins', 'arch', 'setup', 'profile', 'settings', 'access']) {
+    assert.equal(pageById[id].tab, false, '单页直达的系统页不应进 Tab 条：' + id);
   }
   assert.ok(pages.filter(p => p.tab).length >= 14, '域内 Tab 页数量异常偏少');
 });
@@ -110,15 +110,18 @@ test('导航接线：boot 注入域内 Tab 条，头像菜单覆盖系统入口'
   assert.match(core, /modtabs-tag/, '系统域应带域标签补位侧栏归属');
   assert.match(css, /\.modtabs\{/, 'app.css 应有 .modtabs 样式');
   assert.match(css, /\.modtabs-tag\{/, 'app.css 应有系统域标签样式');
-  /* 头像菜单只留日常高频项；logs / access 收进设置页「系统工具」页签，setup 配置完成前条件显示 */
-  for (const href of ['env.html', 'datasource.html', 'health.html', 'settings.html']) {
+  /* 头像菜单只留日常高频项；系统设置 / 关于收进左下角图标轨，setup 配置完成前条件显示 */
+  for (const href of ['plugins.html', 'health.html']) {
     assert.ok(core.includes('href="' + href + '"'), '头像菜单应包含系统入口：' + href);
   }
-  const settings = fs.readFileSync(path.join(root, 'assets', 'pages', 'settings.js'), 'utf8');
-  assert.match(settings, /syslinksSec/, '设置页应提供「系统工具」分区');
-  for (const href of ['access.html', 'logs.html', 'setup.html']) {
-    assert.ok(settings.includes("row('" + href + "'"), '系统工具分区应收容低频页：' + href);
+  assert.ok(!core.includes('href="env.html"'), '头像菜单不应再有环境入口');
+  assert.ok(!core.includes('href="datasource.html"'), '头像菜单不应再有数据源入口');
+  assert.match(core, /rail-acts/, '左下角应注入系统设置 / 关于图标轨');
+  for (const href of ['settings.html', 'settings.html#about']) {
+    assert.ok(core.includes('href="' + href + '"'), '左下角应包含入口：' + href);
   }
+  const settings = fs.readFileSync(path.join(root, 'assets', 'pages', 'settings.js'), 'utf8');
+  assert.ok(!/syslinksSec|marketSec|pluginsSec/.test(settings), '设置页只保留通用能力，插件 / 市场 / 系统工具分区已迁出');
   assert.match(core, /setupDone \? '' : item\('a', 'href="setup\.html"'/, '接入向导应在配置完成后从头像菜单隐藏');
   assert.ok(!core.includes('NAV_GROUPS'), '旧 NAV_GROUPS 单点定义应已移除');
 });

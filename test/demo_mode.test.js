@@ -346,7 +346,7 @@ test('页面接线：引 core.js 的页面都先引 demo_alias.js / demo-model.j
     assert.ok(s.indexOf('../data/demo_alias.js') < s.indexOf('../assets/components/core.js'), p + ' 词典先于 core.js 加载');
     assert.ok(s.indexOf('../assets/components/demo-mode.js') < s.indexOf('../assets/components/core.js'), p + ' 模块先于 core.js（求值期落 html.demo 类）');
   }
-  assert.ok(n >= 20, '接线的页面数');
+  assert.ok(n >= 19, '接线的页面数');
 });
 
 test('core.js 优先吃预生成全站词典：本页快照为空也能命中客户名与项目名', () => {

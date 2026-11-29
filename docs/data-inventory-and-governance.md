@@ -9,11 +9,11 @@
 ## 0. 结论先行
 
 1. **现状是「快照导向」，不是「数仓导向」。** 工作台的主链路是：外部源 → 采集脚本/常驻桥 → `data/*.js|json` 物化快照 → 页面直接读全局变量。它解决的是「页面打开就有数据」，不是「跨期可分析」。
-2. **不要把所有数据表化。** 56 个数据源里，真正值得进结构化表的只有 **客户/商机/群/待办/工作记录/OKR/案例** 这几类有稳定业务键、需要跨期比较、且有多个消费方的数据；AI 输出、运行状态、凭据、消息正文都不该进表。
+2. **不要把所有数据表化。** 55 个数据源里，真正值得进结构化表的只有 **客户/商机/群/待办/工作记录/OKR/案例** 这几类有稳定业务键、需要跨期比较、且有多个消费方的数据；AI 输出、运行状态、凭据、消息正文都不该进表。
 3. **表化的正确姿势是「旁路派生」，不是「替换快照」。** 快照继续作为应用层物化视图；新增一层本地结构化库（SQLite/DuckDB），由快照派生。这样页面、MCP、分身三条消费链都不用改。
 4. **治理的最小闭环是六件事**：唯一注册表（目录）、数据契约（schema + 语义 + 分级 + SLA）、质量规则（七类校验）、血缘（source → 表 → 消费方）、权限分级（L1/L2/L3）、变更与事故流程。缺任何一件，表化只会把混乱从 JSON 搬到 SQL。
 5. **现有 AI 表格影子层不是主库。** `Open Workbench 数据` base 的定位是「协作视图 / 对外可见缓冲」，主库应留在本地；否则等于把客户主数据和经营指标托管到一个没有事务、没有版本、没有回滚的表格里。
-6. **目录计数已收口**：以 `assets/models/datasource-model.js` 为唯一事实源，实测 **56 源 / 24 组 / 33 能力 / 8 通道**；README、架构文档与本文统一采用该口径，并由 `npm run lint:counts` 在 CI 中防漂移。
+6. **目录计数已收口**：以 `assets/models/datasource-model.js` 为唯一事实源，实测 **55 源 / 24 组 / 33 能力 / 8 通道**；README、架构文档与本文统一采用该口径，并由 `npm run lint:counts` 在 CI 中防漂移。
 
 ---
 
@@ -41,7 +41,7 @@ Aone/OSS/本机        scripts/bridge.js         data/*.json (原始)       /mcp
 | 维度 | 实测值 | 说明 |
 |---|---|---|
 | 刷新组 | **24** | `data/cust/custusage/custfiles/leads/ainews/relations/ppl/okr/presales/ops/dingtalk/todo/wechat/worklog/cases/industry/qwc/campaign/aitable/crs/team/ledger/ontology` |
-| 数据源条目 | **56** | 注册在 `datasource-model.js` 的 `sources` |
+| 数据源条目 | **55** | 注册在 `datasource-model.js` 的 `sources` |
 | 快照文件 | **43 个 `.js` + 44 个 `.json`** | 含 `.example` 模板与 `.state.json` 状态文件 |
 | 采集通道 | **8** | `cookie`(9) / `aitable`(8) / `dws`(9) / `local`(18) / `cli`(4) / `probe`(8) / `llm`(2) / `static`(4)；合计 62 条通道归属，5 个源跨多通道 |
 | 能力开关 | **33** | `caps` 列表，未配置即隐藏 |
@@ -534,7 +534,7 @@ lineage{upstream[], downstream[]}
 ## 10. 验收清单
 
 - [ ] 目录由注册表生成，不再手写组数/源数。
-- [ ] 56 个源全部有 owner、敏感级、保留期、SLA。
+- [ ] 55 个源全部有 owner、敏感级、保留期、SLA。
 - [ ] 14 类必表数据集全部有契约与业务键。
 - [ ] 七类质量规则至少各有一条可执行校验。
 - [ ] 每个事实行可回溯到 `source_id + sync_run_id + fetched_at + snapshot_hash`。

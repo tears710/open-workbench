@@ -318,37 +318,34 @@ test('pluginsVisible D1: 无控制能力的非核心页 auto 默认隐藏，on �
   for (const id of ['msgcenter', 'reply-workflow', 'ask', 'pet', 'ontology', 'intel']) {
     assert.equal(vis[id].visible, false, id + ' 空配置下应默认隐藏');
   }
-  for (const id of ['index', 'env', 'datasource', 'arch', 'health', 'logs', 'setup', 'profile', 'settings', 'access']) {
+  for (const id of ['index', 'arch', 'health', 'logs', 'setup', 'profile', 'settings', 'access']) {
     assert.equal(vis[id].visible, true, id + ' 应为核心页常显');
   }
   assert.equal(vis.pet.depsOk, false, '无控制能力不应报依赖就绪');
   const on = Object.fromEntries(caps.pluginsVisible({}, { plugins: { pet: 'on' } }).map(p => [p.id, p]));
   assert.equal(on.pet.visible, true, 'on 应强制显示');
-  const off = Object.fromEntries(caps.pluginsVisible({}, { plugins: { env: 'off' } }).map(p => [p.id, p]));
-  assert.equal(off.env.visible, true, 'core 页不可关闭');
+  const off = Object.fromEntries(caps.pluginsVisible({}, { plugins: { health: 'off' } }).map(p => [p.id, p]));
+  assert.equal(off.health.visible, true, 'core 页不可关闭');
 });
 
-test('frontend caps contract is present (core gate + datasource refresh home + settings two-level switches)', () => {
+test('frontend caps contract is present (core gate + plugin center switches + settings alias)', () => {
   const core = fs.readFileSync(path.join(root, 'assets', 'components', 'core.js'), 'utf8');
   assert.match(core, /__SA_CAPS__/);
   assert.match(core, /function applyCaps\(\)/);
   assert.match(core, /function capGate\(\)/);
-  const ds = fs.readFileSync(path.join(root, 'assets', 'pages', 'datasource.js'), 'utf8');
-  assert.match(ds, /renderGroups/);
-  assert.match(ds, /unconfigured/);
-  /* 待开通只读视图已收敛到系统设置「能力」，数据源页不再重复渲染 */
-  assert.doesNotMatch(ds, /renderPending/);
-  assert.doesNotMatch(ds, /data-panel="pending"/);
+  /* 数据源与环境入口已移除，能力开关收敛到插件中心 */
+  assert.ok(!fs.existsSync(path.join(root, 'assets', 'pages', 'datasource.js')), 'datasource.js 应已删除');
+  assert.ok(!fs.existsSync(path.join(root, 'pages', 'datasource.html')), 'datasource.html 应已删除');
+  assert.ok(!fs.existsSync(path.join(root, 'pages', 'env.html')), 'env.html 应已删除');
+  const pk = fs.readFileSync(path.join(root, 'assets', 'pages', 'plugins.js'), 'utf8');
+  assert.match(pk, /data-mod=/);
+  assert.match(pk, /data-page-plug=/);
+  assert.match(pk, /data-pack=/);
   const st = fs.readFileSync(path.join(root, 'assets', 'pages', 'settings.js'), 'utf8');
-  /* 能力与页面已合并为两级开关：域级批量 + 原子能力 / 数据能力 / 页面三级选择器 */
-  assert.match(st, /data-atomf/);
-  assert.match(st, /data-capsf/);
-  assert.match(st, /data-plgall/);
-  assert.match(st, /pluginsSec\(\)/);
-  assert.doesNotMatch(st, /capsSec\(\)/, '独立能力表已并入插件中心，不再重复渲染');
+  assert.doesNotMatch(st, /pluginsSec\(\)|marketSec\(\)|syslinksSec\(\)/, '插件 / 市场 / 系统工具分区已迁出设置页');
   assert.match(st, /HASH_ALIAS/);
-  const dsh = fs.readFileSync(path.join(root, 'pages', 'datasource.html'), 'utf8');
-  assert.match(dsh, /settings\.html#refresh/, '刷新组头部应链至设置页启用/超时配置');
+  /* 旧锚点仍可落到通用能力分区 */
+  assert.match(st, /plugins: 'appearance'/);
 });
 
 test('dwsSessionOk: access token 过期但 refresh token 有效仍可刷新', () => {

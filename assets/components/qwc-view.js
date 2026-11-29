@@ -72,7 +72,7 @@
       el.innerHTML = '<div class="card pad ld-setup"><b>尚未接入千问办公案例库</b>'
         + '<ol><li>复制 <code>tools/qwc.json.example</code> 为 <code>tools/qwc.json</code></li>'
         + '<li><code>root</code> 指向「MKT千问办公最佳实践弹药库」目录：Excel 与 <code>-FILE</code> 素材树放在同一层</li>'
-        + '<li>到<a href="datasource.html">数据源页</a>立即更新「千问办公」，或在本页点「刷新」</li></ol></div>';
+        + '<li>在本页点「刷新」立即更新「千问办公」</li></ol></div>';
       return;
     }
     const notes = [];

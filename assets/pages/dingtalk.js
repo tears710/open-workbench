@@ -79,7 +79,7 @@
     const errFlag = window.__DINGTALK_ERR__ || !D();
     const note = errFlag
       ? '暂无钉钉数据。本地服务运行后会自动取数；首次需本机 dws CLI 已登录钉钉（<code>dws auth login</code>）。'
-      : '当前为占位模板（<code>npm run init</code> 铺设）。本地服务会在下一轮自动取数，也可到<a href="datasource.html">数据源页</a>立即更新。';
+      : '当前为占位模板（<code>npm run init</code> 铺设）。本地服务会在下一轮自动取数，也可在本页点「刷新」立即更新。';
     return '<div class="card pad" style="grid-column:1/-1;font-size:var(--fs-body);color:var(--ink-3);line-height:1.9">' + note +
       '<br/><span style="color:var(--ink-4)">全部钉群目录来自 chat group list-all；客户群只列近 ' + ((D() && D().window && D().window.groupActivityDays) || 30) + ' 天活跃的群（活跃由窗口内消息时间推导，仅取会话 ID 与时间）；消息与待办继续使用短窗口来源。</span></div>';
   }
@@ -740,7 +740,7 @@
       /* 关系全景（原环境入口 Tab2）首次激活才挂载星图：面板可见时才量得到尺寸 */
       onChange: function (id) { if (id === 'rel' && window.OW_REL) window.OW_REL.mount(); }
     });
-    /* 深链直达（env.html「关系全景 →」）：hash 命中 Tab 时无视上次停留的 Tab */
+    /* 深链直达（关系全景「→」）：hash 命中 Tab 时无视上次停留的 Tab */
     const hTab = (location.hash || '').slice(1);
     if (hTab && Array.prototype.some.call(document.querySelectorAll('#dtRoot .pt-tab'), function (b) { return b.dataset.tab === hTab; })) TABS.set(hTab);
     /* 客户群深链：?q=<客户名> 强制客户群 Tab 并预填群筛选（客户矩阵入口） */

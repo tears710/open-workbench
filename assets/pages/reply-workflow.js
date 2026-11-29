@@ -336,6 +336,136 @@
   }
 
   /* ---------------- 事件 ---------------- */
+  /* ---------------- AI 上下文与判定（原系统设置「待回复与上下文」分区） ---------------- */
+  const CTX = { cfg: null, kb: null, org: null, busy: '', msg: null };
+  const CO_SAMPLE = '{"customers":{"示例客户":{"items":[{"dept":"交付部","name":"张三","title":"交付经理","contact":"钉钉：张三"}]}}}';
+
+  function ctxMsg() {
+    return CTX.msg ? '<span class="pf-note" style="color:' + (CTX.msg.ok ? 'var(--green)' : '#e11d48') + '">' + esc(CTX.msg.t) + '</span>' : '';
+  }
+  function loadCtx() {
+    return Promise.all([S.bridge.get('/config'), S.bridge.get('/kb/config'), S.bridge.get('/custorg')]).then(function (r) {
+      CTX.cfg = r[0] && r[0].ok ? r[0] : null;
+      CTX.kb = r[1] && r[1].ok ? r[1] : null;
+      CTX.org = r[2] && r[2].ok ? r[2] : null;
+      renderCtx();
+    }).catch(function () { renderCtx(); });
+  }
+  function renderCtx() {
+    const root = q('rwCtxBody');
+    if (!root) return;
+    if (!CTX.cfg) { root.innerHTML = '<div class="pf-note">本地桥离线，上下文配置不可用。</div>'; return; }
+    const ra = CTX.cfg.replyAi || {};
+    const c = ra.context || {}, d = ra.decision || {}, de = ra.decisionEngine || {};
+    const kb = c.kb || {};
+    const modeVal = ['auto', 'on', 'off'].indexOf(d.mode) >= 0 ? d.mode : 'auto';
+    const picked = kb.sources || [];
+    const enabledSources = (((CTX.kb || {}).kb || {}).sources || []).filter(function (s) { return s.enabled; });
+    const srcRows = enabledSources.length ? enabledSources.map(function (s) {
+      const on = picked.indexOf(s.id) >= 0;
+      return '<tr><td><div><b>' + esc(s.name) + '</b><div class="rs mono">' + esc(s.type) + ' · ' + esc(s.id) + '</div></div></td>'
+        + '<td style="text-align:right"><label class="st-sw"><input type="checkbox" data-rkbs="' + esc(s.id) + '"' + (on ? ' checked' : '') + (kb.enabled ? '' : ' disabled') + '/></label></td></tr>';
+    }).join('') : '<tr><td class="pf-note">暂无已启用的知识库源。先到 <a href="kb.html">知识库</a> 启用并测试源，再回来勾选。</td><td></td></tr>';
+    const org = CTX.org || { customers: [] };
+    const orgRows = (org.customers || []).map(function (cu) {
+      return '<tr><td><b>' + esc(cu.name || cu.key) + '</b> <span class="mono" style="color:var(--ink-4);font-size:var(--fs-meta)">' + esc(cu.key) + '</span>'
+        + '<div class="rs">' + (cu.items || []).map(function (r) { return esc([r.dept, r.name, r.title].filter(Boolean).join(' · ')); }).filter(Boolean).join('；') + '</div></td>'
+        + '<td class="mono" style="text-align:right">' + esc(String(cu.rows || 0)) + ' 行</td></tr>';
+    }).join('');
+    const num = function (k, v, min, max) {
+      return '<input data-rkc="' + k + '" type="number" min="' + min + '" max="' + max + '" value="' + esc(String(v != null ? v : '')) + '" style="width:110px;font:inherit;font-size:var(--fs-body);border:1px solid var(--line);border-radius:8px;padding:5px 8px"/>';
+    };
+    root.innerHTML =
+      '<div class="st-row"><div><b>知识库产品资料检索</b><div class="rs">开启后按会话名查已勾选的知识库源，命中片段注入建议生成</div></div>'
+      + '<div><label class="st-sw"><input type="checkbox" data-rkc="kben"' + (kb.enabled ? ' checked' : '') + '/>' + (kb.enabled ? '启用' : '停用') + '</label></div><span></span></div>'
+      + '<div class="st-row"><div><b>参与检索的源</b><div class="rs">只列「知识库」里已启用的源；全部不勾＝不做 KB 检索</div></div>'
+      + '<div><table class="st-users" style="max-width:520px"><tbody>' + srcRows + '</tbody></table></div><span></span></div>'
+      + '<div class="st-row"><div><b>命中片段上限</b><div class="rs">每次生成注入的 KB 片段数（0–8）</div></div><div>' + num('maxKbHits', c.maxKbHits != null ? c.maxKbHits : 3, 0, 8) + '</div><span></span></div>'
+      + '<div class="st-row"><div><b>上下文总字数上限</b><div class="rs">画像＋组织＋找人＋KB 合计截断长度（400–6000 字符）</div></div><div>' + num('maxChars', c.maxChars != null ? c.maxChars : 1600, 400, 6000) + '</div><span></span></div>'
+      + '<h3 style="margin-top:18px;font-size:var(--fs-body)">待回复判定（百炼决策模型）</h3>'
+      + '<div class="sub">按会话指纹缓存；判定层只发对方最后一条（≤' + esc(String(d.maxMsgChars != null ? d.maxMsgChars : 400)) + ' 字）与会话元数据，不落盘、不进日志；建议正文仍由本机引擎生成。</div>'
+      + '<div class="st-row"><div><b>判定引擎</b><div class="rs">' + esc(modeVal === 'off' ? '已关停，按规则层判定'
+        : (de.ready ? 'bl + API Key + 业务空间齐备' : (de.note || '未就绪，当前按规则层判定')))
+      + (de.workspaceId ? ' · 空间 <span class="mono">' + esc(de.workspaceId) + '</span>' : '') + '</div></div>'
+      + '<div>' + (modeVal === 'off' ? '<span class="tag b">已关停</span>'
+        : (de.ready ? '<span class="tag green">就绪</span>' : '<span class="tag amber">规则层兜底</span>')) + '</div><span></span></div>'
+      + '<div class="st-row"><div><b>启用方式</b><div class="rs">自动＝bl / Key / 空间齐备即启用；强制开启在缺件时会失败并按退避重试</div></div>'
+      + '<div><select data-rkd="mode" class="fld-sel" style="font:inherit;font-size:var(--fs-body);border:1px solid var(--line);border-radius:8px;padding:5px 8px;width:110px">'
+      + ['auto', 'on', 'off'].map(function (v) { return '<option value="' + v + '"' + (modeVal === v ? ' selected' : '') + '>' + ({ auto: '自动', on: '强制开启', off: '关停' })[v] + '</option>'; }).join('')
+      + '</select></div><span></span></div>'
+      + '<div class="st-row"><div><b>百炼业务空间 ID</b><div class="rs">端点按空间隔离，API Key 须属于同一空间。密钥用 <code>bl auth login --api-key</code> 录入，本页面不收密钥</div></div>'
+      + '<div><input data-rkd="workspaceId" value="' + esc(d.workspaceId || '') + '" placeholder="llm-xxxxxxxxxxxxxxxx" spellcheck="false"/></div><span></span></div>'
+      + '<div class="st-row"><div><b>每轮判定上限</b><div class="rs">新候选最多判定几条（0–20）；指纹命中缓存后稳态不再调用</div></div>'
+      + '<div>' + num('maxPerTick', d.maxPerTick != null ? d.maxPerTick : 6, 0, 20) + '</div><span></span></div>'
+      + '<div class="pf-row" style="margin-top:8px"><button class="btn sm primary" type="button" data-rwctx="save"' + (CTX.busy ? ' disabled' : '') + '>' + (CTX.busy === 'save' ? '保存中…' : '保存上下文与判定') + '</button>' + ctxMsg() + '</div>'
+      + '<h3 style="margin-top:18px;font-size:var(--fs-body)">客户组织架构</h3>'
+      + '<div class="sub">粘贴 JSON 或 CSV / TSV 文本导入（CSV 表头须含「客户」列）。存 <code>data/cust_org.json</code>（仓库外 · 0600），生成建议时按客户键注入「该客户该找谁」。同名客户重复导入＝替换该客户。含真人姓名，只经本机回环桥读写。</div>'
+      + ((org.customers || []).length
+        ? '<table class="st-users" style="max-width:640px"><thead><tr><th>客户</th><th style="text-align:right">条目数</th></tr></thead><tbody>' + orgRows + '</tbody></table>'
+        : '<div class="pf-note">尚未导入任何组织架构。</div>')
+      + '<textarea data-co="text" rows="5" spellcheck="false" placeholder="' + esc(CO_SAMPLE) + '" style="width:100%;margin-top:8px;font:inherit;font-size:var(--fs-meta)" aria-label="组织架构导入内容"></textarea>'
+      + '<div class="pf-row" style="margin-top:6px;gap:8px">'
+      + '<button class="btn sm primary" type="button" data-co="import"' + (CTX.busy ? ' disabled' : '') + '>' + (CTX.busy === 'custorg' ? '导入中…' : '导入') + '</button>'
+      + '<button class="btn sm danger" type="button" data-coclear="1"' + (CTX.busy ? ' disabled' : '') + '>清空全部</button>'
+      + ctxMsg() + '</div>';
+  }
+  function readCtx() {
+    const root = q('rwCtxBody');
+    const put = function (v, min, max) { const n = Number(v); return isFinite(n) ? Math.min(max, Math.max(min, Math.round(n))) : undefined; };
+    const kben = root.querySelector('[data-rkc="kben"]');
+    const sources = [];
+    root.querySelectorAll('[data-rkbs]').forEach(function (i) { if (i.checked) sources.push(i.dataset.rkbs); });
+    const val = function (k) { const el = root.querySelector('[data-rkc="' + k + '"]'); return el ? el.value : ''; };
+    const dval = function (k) { const el = root.querySelector('[data-rkd="' + k + '"]'); return el ? el.value : ''; };
+    return {
+      context: {
+        kb: { enabled: !!(kben && kben.checked), sources: sources },
+        maxKbHits: put(val('maxKbHits'), 0, 8),
+        maxChars: put(val('maxChars'), 400, 6000)
+      },
+      decision: { mode: dval('mode') || 'auto', workspaceId: dval('workspaceId').trim(), maxPerTick: put(val('maxPerTick'), 0, 20) }
+    };
+  }
+  function saveCtx() {
+    CTX.busy = 'save'; CTX.msg = null; renderCtx();
+    S.bridge.put('/config', { replyAi: readCtx() }, 10000).then(function (j) {
+      CTX.busy = '';
+      CTX.msg = j && j.ok ? { ok: true, t: '已保存，下次聚合生效' } : { ok: false, t: (j && j.note) || '保存失败' };
+      if (j && j.ok) return loadCtx();
+      renderCtx();
+    });
+  }
+  function custorgImport() {
+    const ta = q('rwCtxBody').querySelector('[data-co="text"]');
+    const text = ta ? ta.value : '';
+    if (!text.trim()) { CTX.msg = { ok: false, t: '先粘贴 JSON 或 CSV 文本' }; renderCtx(); return; }
+    CTX.busy = 'custorg'; CTX.msg = null; renderCtx();
+    S.bridge.post('/custorg/import', { text: text }).then(function (j) {
+      CTX.busy = '';
+      if (j && j.ok) {
+        CTX.msg = { ok: true, t: '已导入 ' + j.added + ' 行 · 覆盖 ' + j.convs + ' 个客户 · 共 ' + j.total + ' 行' };
+        return loadCtx();
+      }
+      CTX.msg = { ok: false, t: (j && j.note) || '导入失败' };
+      renderCtx();
+    });
+  }
+  function custorgClear() {
+    const sure = window.OWGlass ? window.OWGlass.confirm({
+      title: '清空客户组织架构数据？', message: '全部客户组织架构数据将被清除，该操作不可恢复。', okText: '清空', tone: 'danger'
+    }) : Promise.resolve(window.confirm('清空客户组织架构数据？'));
+    sure.then(function (ok) {
+      if (!ok) return;
+      CTX.busy = 'custorg'; CTX.msg = null; renderCtx();
+      S.bridge.post('/custorg/clear', {}).then(function (j) {
+        CTX.busy = '';
+        CTX.msg = j && j.ok ? { ok: true, t: '已清空' } : { ok: false, t: (j && j.note) || '清除失败' };
+        if (j && j.ok) return loadCtx();
+        renderCtx();
+      });
+    });
+  }
+
   function onRootClick(e) {
     const btn = e.target.closest('button[data-a], a[data-a]');
     if (!btn) return;
@@ -380,6 +510,21 @@
     const root = document.querySelector('.wrap') || document;
     root.addEventListener('click', onRootClick);
     root.addEventListener('change', onRootChange);
+    root.addEventListener('click', function (e) {
+      const c = e.target.closest ? e.target.closest('[data-rwctx],[data-co],[data-coclear]') : null;
+      if (!c) return;
+      if (c.dataset.rwctx === 'save') { saveCtx(); return; }
+      if (c.dataset.co === 'import') { custorgImport(); return; }
+      if (c.dataset.coclear) custorgClear();
+    });
+    root.addEventListener('change', function (e) {
+      const el = e.target;
+      if (!el || !el.getAttribute || el.getAttribute('data-rkc') !== 'kben') return;
+      const wrap = q('rwCtxBody');
+      if (wrap) wrap.querySelectorAll('[data-rkbs]').forEach(function (x) { x.disabled = !el.checked; });
+      const l = el.closest('label');
+      if (l && l.lastChild) l.lastChild.textContent = el.checked ? '启用' : '停用';
+    });
     const refresh = q('rwRefresh');
     if (refresh) refresh.addEventListener('click', function () { load(); });
     const nw = q('rwNew');
@@ -415,6 +560,7 @@
   function init() {
     bind();
     load();
+    loadCtx();
   }
   /* 走公共壳 boot（侧栏/顶栏/⌘K/登录门禁）：直接 DOMContentLoaded 起页会漏掉整站骨架 */
   S.boot(init);

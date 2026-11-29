@@ -2,7 +2,7 @@
    全部由 data/health.js 快照驱动（window.__SA_HEALTH__）；本地桥在线时可逐类现场重检与接入 MCP。
    CLI / Cookie 域 / Agent 的接入走自动扫描＋开关（config.integrations）：已接入默认开、
    新发现默认关且默认隐藏，展开「接入管理」可开可关。四类之外的旧检测项（Chrome CDP /
-   QoderWake daemon / 自定义服务探针 / 案例库）已移出本页，状态仍可在 env.html 与 datasource.html 查到。 */
+   QoderWake daemon / 自定义服务探针 / 案例库）已移出本页，状态可在本页与「插件中心」查到。 */
 (function () {
   'use strict';
   const S = window.SA, esc = S.esc, stColor = S.stColor, stText = S.stText, stTag = S.stTag,
@@ -1035,7 +1035,7 @@
     if (!S.ownerMismatch()) { el.innerHTML = ''; return; }
     const o = S.snapOwner();
     el.innerHTML = '<div class="own-bar">' + S.svgIcon('shuffle') + '<span>当前健康检查结果由 <b>' + esc(o.nick || o.empId) + '（' + esc(o.empId) + '）</b>于 ' + esc(o.at || '—') + ' 生成，与当前登录用户不一致——登录态检测结果可能不是你的会话。</span>'
-      + '<a class="btn sm" href="datasource.html">用我的身份刷新</a></div>';
+      + '<a class="btn sm" href="index.html">用我的身份刷新</a></div>';
   }
   function loadSession() {
     renderSession(null); renderOwnBar();

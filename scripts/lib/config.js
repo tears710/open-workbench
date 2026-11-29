@@ -26,6 +26,7 @@ const ENV_MAP = {
   'bins.bl': 'BAILIAN_BIN',
   'bins.kunpengTools': 'OW_KUNPENG_TOOLS',
   'bins.magpie': 'MAGPIE_BIN',
+  'bins.dsh': 'DSH_BIN',
   'browser.cdp': 'CHROME_CDP',
   'browser.chromeProfile': 'CHROME_PROFILE',
   'browser.browser': 'OW_BROWSER',
@@ -67,7 +68,9 @@ function defaults() {
       bl: 'bl',
       kunpengTools: '',
       /* magpie 本地模型网关（Agent 调度页）：CLI 只用于列 agent / 切模型 / 应用 profile */
-      magpie: 'magpie'
+      magpie: 'magpie',
+      /* DeepSeek Harness CLI（插件管理面）：裸命令名沿 PATH 解析，app 安装路径由 lib/dshplugins 自动兜底 */
+      dsh: 'dsh'
     },
     /* cdp = 只读探测用的 DevTools 端点；debugPort/profileDir/chromePath 是「工作台专用浏览器」
      * （scripts/lib/cdp.js）：独立数据目录 + 调试端口，免系统权限读取 OA 登录态 */
@@ -106,6 +109,9 @@ function defaults() {
     tasks: { confirmKinds: [] },
     /* 插件层开关（assets/models/plugins-model.js）：插件 id → auto|on|off；缺省 auto（跟随能力判定） */
     plugins: {},
+    /* DSH（DeepSeek Harness）管理面：home 留空 = $DSH_HOME 或 ~/.dsh；
+     * uiUrl 仅接受本机回环地址，用于「打开 DSH 界面」；不存任何 DSH 凭据 */
+    dsh: { home: '', uiUrl: '' },
     /* 原子能力开关（assets/models/atoms-model.js）：原子 id → auto|on|off；缺省 auto（依赖能力就绪即开） */
     atoms: {},
     /* 内置提示词覆盖层（scripts/lib/prompts.js）：提示词 id → {text,updatedAt}；缺键即用代码内默认 */
@@ -461,6 +467,14 @@ function resolved() {
     skills: eff.skills || {},
     features: eff.features || {},
     plugins: eff.plugins || {},
+    dsh: (function () {
+      const d = eff.dsh || {};
+      return {
+        home: typeof d.home === 'string' ? d.home : '',
+        uiUrl: typeof d.uiUrl === 'string' ? d.uiUrl : '',
+        homeEnv: process.env.DSH_HOME ? 'env' : null
+      };
+    })(),
     atoms: eff.atoms || {},
     /* 问题反馈（设置页）：只回通道与仓库坐标，token 仅以 hasToken 暴露 */
     feedback: (function () {
@@ -706,6 +720,20 @@ function sanitize(patch) {
     }
     if (Object.keys(o).length) out.feedback = o;
   }
+  /* DSH 管理面：home 只收 ~ 或绝对路径；uiUrl 只收本机回环地址 */
+  if (patch && patch.dsh && typeof patch.dsh === 'object' && !Array.isArray(patch.dsh)) {
+    const d = patch.dsh, o = {};
+    if (typeof d.home === 'string') {
+      const v = d.home.trim();
+      if (!v) o.home = '';
+      else if (v.length <= 500 && /^(~\/|\/)/.test(v) && v.indexOf('..') < 0) o.home = v;
+    }
+    if (typeof d.uiUrl === 'string') {
+      const v = d.uiUrl.trim();
+      o.uiUrl = !v ? '' : (/^https?:\/\/(127\.0\.0\.1|localhost|\[::1\])(:\d+)?(\/|$)/i.test(v) ? v : '');
+    }
+    if (Object.keys(o).length) out.dsh = o;
+  }
   if (patch && patch.mcp && typeof patch.mcp === 'object') {
     const m = patch.mcp, o = {};
     if (['none', 'effective', 'all'].indexOf(m.live) >= 0) o.live = m.live;
@@ -753,7 +781,7 @@ function sanitize(patch) {
   if (patch && patch.plugins && typeof patch.plugins === 'object' && !Array.isArray(patch.plugins)) {
     const f = {};
     for (const [k, v] of Object.entries(patch.plugins).slice(0, 60)) {
-      if (/^[a-z][\w-]{0,29}$/.test(k) && (v === 'auto' || v === 'on' || v === 'off')) f[k] = v;
+      if (/^[a-z][\w-]{0,29}$/.test(k) && (v === 'auto' || v === 'on' || v === 'off' || v === 'removed')) f[k] = v;
     }
     out.plugins = f;
   }
@@ -1249,6 +1277,8 @@ function childEnv(extra) {
     const q = resolveBin(c.bins.qodercli);
     env.OW_QODERCLI = q.exists ? q.resolved : expand(c.bins.qodercli);
   }
+  if (c.bins.dsh) env.DSH_BIN = expand(c.bins.dsh);
+  if (c.dsh && c.dsh.home) env.DSH_HOME = expand(c.dsh.home);
   if (c.browser.cdp) env.CHROME_CDP = c.browser.cdp;
   for (const k of ['groupId', 'poolId', 'viewId']) {
     if (c.devata && c.devata[k]) env['OW_DEVATA_' + k.toUpperCase()] = c.devata[k];

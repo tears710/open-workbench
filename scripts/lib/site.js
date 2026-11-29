@@ -4,7 +4,7 @@
  *
  * 把配置中的品牌与个人入口组物化为前端快照 data/_site.js（window.__SA_SITE__）：
  *   brand   {title, subtitle, logo}  全站侧栏品牌（core.js 注入；未配置用默认「个人本体工作台 / Personal Ontology Workbench」，logo 空 = 页面壳默认）
- *   entries [{g, links[]}]     个人入口分组（⌘K 追加 + env.html「个人」组渲染；未配置不渲染）
+ *   entries [{g, links[]}]     个人入口分组（⌘K 追加；未配置不渲染）
  *   syshost [{ico,t,use,way,rot}] 凭据托管清单（health.html 渲染；未配置整段隐藏）
  *   rootHash  仓库目录指纹（sha256 前 8 位；前端 bridgePing 与桥 /health 对账，防旧目录桥实例遮蔽）
  *

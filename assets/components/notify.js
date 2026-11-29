@@ -107,10 +107,10 @@
     bell.className = 'pill sdot ntf-btn';
     bell.type = 'button';
     bell.id = 'ntfBell';
-    bell.title = '消息中心';
     bell.setAttribute('aria-label', '消息中心');
+    bell.setAttribute('data-tip', '消息');
     bell.hidden = true; /* state 拉到再显示，避免离线时留下死按钮 */
-    bell.innerHTML = BELL_SVG + '<span>消息</span><span class="ntf-badge" hidden></span>';
+    bell.innerHTML = BELL_SVG + '<span class="mk-t">消息</span><span class="ntf-badge" hidden></span>';
     const badge = bell.querySelector('.ntf-badge');
     bell.addEventListener('click', function () { if (ST.open) close(); else open(); });
     wrap.appendChild(bell);

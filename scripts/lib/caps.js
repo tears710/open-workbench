@@ -20,6 +20,7 @@ const { execFileSync } = require('child_process');
 const config = require('./config');
 const MODEL = require('../../assets/models/datasource-model');
 const PLUGINS = require('../../assets/models/plugins-model').plugins;
+const MODULES = require('../../assets/models/plugins-model').modules;
 
 /* —— token 解析与点路径 —— */
 function parseToken(token) {
@@ -299,7 +300,7 @@ function pagesVisible(results) {
 }
 
 /* 插件可见性（产品层开关，叠在能力层之上）：
- *   off → 隐藏；on → 强制可见（depsOk 另列，供 UI 提示）；auto/缺省 → 必须有控制能力且判定为 ok 才可见。
+ *   off / removed → 隐藏；on → 强制可见（depsOk 另列，供 UI 提示）；auto/缺省 → 必须有控制能力且判定为 ok 才可见。
  *   无控制能力的非 core 页在 auto 下默认隐藏（显式登记才可见）；core 插件恒可见。
  *   控制能力与 depsOk 由 caps[].pages 反推，不重复登记。 */
 function pluginsVisible(results, cfg) {
@@ -310,9 +311,21 @@ function pluginsVisible(results, cfg) {
     const capsList = ctl[pl.id] || [];
     const depsOk = capsList.length > 0 && capsList.some(cid => results[cid] && results[cid].state === 'ok');
     const want = modes[pl.id];
-    const mode = pl.core ? 'core' : (want === 'on' || want === 'off' ? want : 'auto');
-    const visible = pl.core === true ? true : mode === 'off' ? false : mode === 'on' ? true : depsOk;
+    const mode = pl.core ? 'core' : (want === 'on' || want === 'off' || want === 'removed' ? want : 'auto');
+    const visible = pl.core === true ? true : (mode === 'off' || mode === 'removed') ? false : mode === 'on' ? true : depsOk;
     return { id: pl.id, mode, caps: capsList, depsOk, visible, guide: pl.guide || null };
+  });
+}
+
+/* 产品域插件可见性：默认安装并呈现；关闭（off）与卸载（removed）都不进导航。
+ * 域内页面由 core.js 依此逐页判定，避免域入口消失后仍能经 ⌘K 直达。 */
+function modulesVisible(cfg) {
+  const modes = (cfg && cfg.plugins) || {};
+  return MODULES.map(m => {
+    const key = 'mod-' + m.id;
+    const want = modes[key];
+    const mode = want === 'off' || want === 'removed' || want === 'on' ? want : 'auto';
+    return { id: m.id, key: key, t: m.t, d: m.d || '', mode: mode, visible: mode !== 'off' && mode !== 'removed' };
   });
 }
 
@@ -333,4 +346,4 @@ function atomsVisible(results, cfg) {
   return out;
 }
 
-module.exports = { evaluate, pagesVisible, pluginsVisible, atomsVisible, parseToken, dotGet, oaSessionOk, bucSessionOk, dwsSessionOk, resetCache };
+module.exports = { evaluate, pagesVisible, pluginsVisible, modulesVisible, atomsVisible, parseToken, dotGet, oaSessionOk, bucSessionOk, dwsSessionOk, resetCache };

@@ -126,17 +126,17 @@ test('registry 声明表：schema 2 包输出 caps/groups/sources/routes/mcp/job
   } finally { fs.rmSync(home, { recursive: true, force: true }); }
 });
 
-test('接线：导航合并插件注册表、设置页有插件市场、空市场返回空目录', () => {
+test('接线：导航合并插件注册表、插件中心管理市场、空市场返回空目录', () => {
   const core = fs.readFileSync(path.join(root, 'assets/components/core.js'), 'utf8');
   assert.match(core, /CAPS && CAPS\.registry/, '壳层读插件注册表');
   assert.match(core, /location\.protocol === 'file:'/, 'file:// 下跳过合并（桌面走桥）');
   assert.match(core, /p\.plugin \? '插件『/, '命令面板标注插件来源');
 
-  const st = fs.readFileSync(path.join(root, 'assets/pages/settings.js'), 'utf8');
-  assert.match(st, /\{ id: 'market', t: '插件市场' \}/, '设置页有插件市场分栏');
-  for (const act of ['install', 'toggle', 'uninstall']) assert.match(st, new RegExp('data-pk="' + act + '"'), '市场行内按钮 ' + act);
-  assert.match(st, /\/plugins\/' \+ act/, '动作走桥接口');
-  assert.match(st, /可升级|本地已修改/, '市场行展示升级与改动状态');
+  const pk = fs.readFileSync(path.join(root, 'assets/pages/plugins.js'), 'utf8');
+  assert.match(pk, /外置插件包/, '插件中心有外置包分区');
+  for (const act of ['install', 'toggle', 'uninstall']) assert.match(pk, new RegExp('data-pack="' + act + '"'), '市场行内按钮 ' + act);
+  assert.match(pk, /\/plugins\/(install|toggle|uninstall)/, '动作走桥接口');
+  assert.match(pk, /可升级|本地已修改/, '市场行展示升级与改动状态');
 
   const doc = fs.readFileSync(path.join(root, 'docs/plugins.md'), 'utf8');
   for (const r of ['`/plugins`', '`/plugins/install`', '`/plugins/toggle`', '`/plugins/uninstall`', '/plugin-asset/', '/plugin-data/', '`data[]`']) {
@@ -154,7 +154,7 @@ test('接线：导航合并插件注册表、设置页有插件市场、空市�
   /* IPD 迁包：内置注册表不再登记 ipd，页面/资源改由 plugins/ipd 包提供 */
   const pm = require('../assets/models/plugins-model');
   assert.equal(pm.pluginOf('ipd'), null, '内置插件表不应再有 ipd');
-  for (const id of ['env', 'datasource', 'arch', 'health', 'logs']) {
+  for (const id of ['arch', 'health', 'logs']) {
     assert.equal(pm.pluginOf(id).core, true, id + ' 应为 core 页');
   }
 });

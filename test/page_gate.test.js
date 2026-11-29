@@ -63,7 +63,7 @@ test('页面归属：每个 PAGES 都有插件开关，受控页都能反查到�
   for (const p of pages) assert.ok(pluginIds.has(p.id), p.id + ' 缺少插件层开关');
   for (const pl of PLUGINS.plugins) assert.ok(pageIds.has(pl.id), '插件 ' + pl.id + ' 没有对应页面');
   assert.deepEqual(PLUGINS.plugins.filter(p => p.id === 'ipd'), [], '内置插件表不应再有 ipd');
-  for (const id of ['env', 'datasource', 'arch', 'health', 'logs']) {
+  for (const id of ['arch', 'health', 'logs']) {
     assert.equal(PLUGINS.pluginOf(id).core, true, id + ' 应为核心页（不可关闭）');
   }
   const ctl = new Set(MODEL.caps.flatMap(c => c.pages || []));
@@ -75,7 +75,7 @@ test('页面归属：每个 PAGES 都有插件开关，受控页都能反查到�
 
 test('空配置默认矩阵：非 core 无能力页隐藏，core 页常显，受控页不可见', () => {
   const vis = visMap(allResults('unconfigured'));
-  for (const id of ['index', 'env', 'datasource', 'arch', 'health', 'logs', 'setup', 'profile', 'settings', 'access']) {
+  for (const id of ['index', 'arch', 'health', 'logs', 'setup', 'profile', 'settings', 'access']) {
     assert.equal(vis[id].visible, true, id + ' 应为核心页常显');
     assert.equal(vis[id].mode, 'core');
   }
@@ -91,9 +91,9 @@ test('on 强制显示 / off 隐藏：无控制能力的页 auto 不再常显', (
   assert.equal(on.pet.visible, true, 'on 应强制显示无能力页');
   assert.equal(on.msgcenter.visible, true, 'on 应强制显示受控页');
   assert.equal(on.pet.depsOk, false, '强制显示不改变依赖就绪度');
-  const off = visMap(none, { plugins: { env: 'off' } });
-  assert.equal(off.env.visible, true, 'core 页不可被 off 关闭');
-  assert.equal(off.env.mode, 'core');
+  const off = visMap(none, { plugins: { health: 'off' } });
+  assert.equal(off.health.visible, true, 'core 页不可被 off 关闭');
+  assert.equal(off.health.mode, 'core');
 });
 
 test('补齐能力后页面自动出现：im / ask / intel / ontology 归属生效', () => {

@@ -444,3 +444,19 @@ html[data-theme="dark"] .nav-panel{
 }
 html[data-theme="dark"] .nav-panel a:hover,html[data-theme="dark"] .nav-panel a:focus-visible{background:rgba(255,143,79,.14);color:var(--ink)}
 html[data-theme="dark"] .nav-panel a.active{background:linear-gradient(120deg,rgba(255,143,79,.22),rgba(255,143,79,.07));color:#ffd8c0}
+html[data-theme="dark"] .side-restore{
+  background:linear-gradient(90deg,rgba(255,255,255,.10),rgba(255,255,255,.04)),var(--gl-tint-2);
+  border-color:var(--gl-bd);color:var(--ink-3);
+  box-shadow:0 12px 28px -14px rgba(0,0,0,.9),inset 0 1px 0 rgba(255,255,255,.14);
+}
+html[data-theme="dark"] .side-restore:hover,html[data-theme="dark"] .side-restore:focus-visible{
+  color:#ffd8c0;background:linear-gradient(90deg,rgba(255,143,79,.18),rgba(255,143,79,.05)),var(--gl-tint-2);
+}
+
+/* 插件中心 / 左下角入口（深色） */
+html[data-theme="dark"] .rail-act{color:var(--ink-3)}
+html[data-theme="dark"] .rail-act:hover,html[data-theme="dark"] .rail-act:focus-visible{background:rgba(255,255,255,.08);color:var(--ink)}
+html[data-theme="dark"] .pk-h .mono{color:var(--ink-4)}
+html[data-theme="dark"] .st-nav{background:rgba(255,255,255,.04);border-color:var(--line)}
+html[data-theme="dark"] .st-nav .tabbtn{color:var(--ink-3)}
+html[data-theme="dark"] .st-nav .tabbtn.active{background:rgba(255,138,76,.16);color:#ffd8bd}

@@ -167,6 +167,8 @@ const caps = require('./lib/caps');
 const capsdoc = require('./lib/capsdoc');
 const pluginLib = require('./lib/plugins');
 const packHost = require('./lib/packs/host');
+/* DSH 插件管理面：只读装配 + patch 启停 + dsh plugin 装卸，不加载 DSH 插件代码 */
+const dshPluginLib = require('./lib/dshplugins');
 const collectionsLib = require('./lib/collections');
 const site = require('./lib/site');
 const brandlogo = require('./lib/brandlogo');
@@ -431,6 +433,8 @@ const watchdogW = require('./lib/watchdog').create({
 });
 const FIELDS = { o: ['title', 'desc', 'weight'], kr: ['title', 'weight', 'targetValue', 'unit'] };
 const BODY_LIMIT = 256 * 1024;
+/* /feedback 可带最多 3 张截图（base64），放宽到 12MB；单张上限在 feedback.js 里校验 */
+const FEEDBACK_BODY_LIMIT = 12 * 1024 * 1024;
 const ACTIONS = ['okr-ai', 'refresh', 'refresh-okr', 'sync-dry', 'sync-confirm', 'okr-progress', 'auth', 'profile', 'config', 'schedule', 'users', 'caps', 'agentloop', 'kb', 'report', 'notify', 'presales', 'health', 'cli-switch', 'health-renew', 'reply', 'mcp', 'mcp-service', 'wechat', 'guide', 'ontology', 'jobs', 'live', 'freshness', 'stale', 'events', 'worklog-live', 'pick-dir'];
 /* 桥协议版本：/health.version≥2 才带 rootHash（前端只认匹配实例，防旧目录桥遮蔽） */
 const BRIDGE_VERSION = 2;
@@ -1416,9 +1420,10 @@ function corsHeaders(req) {
 function readBody(req, limit) {
   return new Promise((resolve, reject) => {
     let size = 0; const chunks = [];
+    const cap = limit || BODY_LIMIT;
     req.on('data', c => {
       size += c.length;
-      if (size > (limit || BODY_LIMIT)) { reject(new Error('body 超限（≤256KB）')); req.destroy(); return; }
+      if (size > cap) { reject(new Error('body 超限（≤' + Math.round(cap / 1024) + 'KB）')); req.destroy(); return; }
       chunks.push(c);
     });
     req.on('end', () => {
@@ -1489,6 +1494,9 @@ function capsView(force) {
   const results = caps.evaluate({ cfg, profile: userspace.activeProfile(), cred }, { bridge: () => true });
   const plugins = {};
   for (const p of caps.pluginsVisible(results, cfg)) plugins[p.id] = p;
+  /* 产品域插件：默认呈现，可关闭/卸载（config.plugins['mod-<id>']） */
+  const modules = {};
+  for (const m of caps.modulesVisible(cfg)) modules[m.id] = m;
   /* 外置插件包：已安装且启用的包并入页面可见性（页面 id 与产品域不冲突由安装期校验保证） */
   let registry = { packs: [], modules: [], pages: [] };
   try {
@@ -1502,6 +1510,7 @@ function capsView(force) {
     caps: results,
     pages: caps.pagesVisible(results),
     plugins,
+    modules,
     atoms: caps.atomsVisible(results, cfg),
     registry,
     setup: { done: !!(cfg.setup && cfg.setup.done === true) }
@@ -2579,7 +2588,9 @@ async function handle(req, res) {
 
   let body = {};
   if (m === 'POST' || m === 'PUT' || m === 'PATCH' || m === 'DELETE') {
-    try { body = await readBody(req); } catch (e) { return sendJson(req, res, e.message.includes('超限') ? 413 : 400, { ok: false, note: '请求体不合法：' + e.message }); }
+    /* 问题反馈可带截图（base64），单独放宽体积上限；其余接口维持 256KB */
+    const fbLimit = (m === 'POST' && url === '/feedback') ? FEEDBACK_BODY_LIMIT : undefined;
+    try { body = await readBody(req, fbLimit); } catch (e) { return sendJson(req, res, e.message.includes('超限') ? 413 : 400, { ok: false, note: '请求体不合法：' + e.message }); }
   }
   /* 问答流式通道：SSE 长响应，不能走 sendJson，交 ask 服务自己写帧（断开即中止并杀 QoderCLI 子进程） */
   if (m === 'POST' && url === '/ask/stream') {
@@ -2802,6 +2813,26 @@ async function handle(req, res) {
       catch (e) { return { code: 400, obj: { ok: false, note: redact(String(e.message || e)).slice(0, 200) } }; }
       if (r.ok) { refreshPluginCaps(); bus.emit('plugins-changed', { id: r.id, action: 'uninstalled' }); }
       return { code: r.ok ? 200 : 409, obj: r };
+    });
+    /* DSH（DeepSeek Harness）插件管理面：发现/启停/装卸/打开界面。
+     * 只读写 ~/.dsh 的装配结果与 patch，安装卸载委托 dsh CLI；不执行 DSH 插件代码。 */
+    case 'GET /dsh': return dshPluginLib.list({ cfg: config.load(), profile: String(u.searchParams.get('profile') || '') })
+      .then(o => sendJson(req, res, o.ok ? 200 : 400, o));
+    case 'POST /dsh/toggle': return locked(req, res, 'dsh-plugin-toggle', async () => {
+      try { return { code: 200, obj: await dshPluginLib.toggle({ cfg: config.load(), profile: body.profile, id: body.id, enabled: body.enabled === true }) }; }
+      catch (e) { return { code: 400, obj: { ok: false, note: redact(String(e.message || e)).slice(0, 240) } }; }
+    });
+    case 'POST /dsh/install': return locked(req, res, 'dsh-plugin-install', async () => {
+      try { return { code: 200, obj: await dshPluginLib.install({ cfg: config.load(), profile: body.profile, spec: body.spec, confirm: body.confirm === true }) }; }
+      catch (e) { return { code: 400, obj: { ok: false, note: redact(String(e.message || e)).slice(0, 240) } }; }
+    });
+    case 'POST /dsh/uninstall': return locked(req, res, 'dsh-plugin-uninstall', async () => {
+      try { return { code: 200, obj: await dshPluginLib.uninstall({ cfg: config.load(), profile: body.profile, package: body.package, confirm: body.confirm === true }) }; }
+      catch (e) { return { code: 400, obj: { ok: false, note: redact(String(e.message || e)).slice(0, 240) } }; }
+    });
+    case 'POST /dsh/open': return locked(req, res, 'dsh-open', async () => {
+      const r = await dshPluginLib.openUi({ cfg: config.load() });
+      return { code: r.ok ? 200 : 404, obj: r };
     });
     /* 接入指引：定义只读分发；检测步只读（dws 会话判定有子进程开销，走锁串行）；动作步二次确认 */
     case 'GET /guides': return sendJson(req, res, 200, require('./lib/guides').defs());

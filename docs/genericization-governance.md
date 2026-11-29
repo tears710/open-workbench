@@ -3,11 +3,11 @@
 > 用途：记录「换一家公司、换一个岗位、不安装任何外部内部平台之后仍不成立」的能力，作为通用化治理依据。
 > 判定口径：**换一家公司、换一个岗位、不安装任何外部内部平台之后，这项能力是否仍然成立**；不成立即记为「非通用」。
 > 证据来自运行注册表导出、页面 / 脚本引用检索与分发规则阅读。本文已脱敏：不写具体内网域名、个人账号与凭据。
-> 计数以 `assets/models/datasource-model.js` 实测为准（当前 56 源 / 24 组 / 30 能力），并由 `npm run lint:counts` 校验。
+> 计数以 `assets/models/datasource-model.js` 实测为准（当前 55 源 / 24 组 / 33 能力），并由 `npm run lint:counts` 校验。
 
 ## 一、结论先行
 
-1. 注册表实测 **56 个数据源 / 24 个刷新组 / 33 项能力**；本文与 `docs/data-inventory-and-governance.md` 统一采用该口径。
+1. 注册表实测 **55 个数据源 / 24 个刷新组 / 33 项能力**；本文与 `docs/data-inventory-and-governance.md` 统一采用该口径。
 2. 24 个刷新组里，只有 `data`、`todo`、`ontology` 3 组可算通用底子；**21 组绑定客户经营、售前、组织经营或特定办公产品**。33 项能力里，**29 项是业务或特定产品口径**，通用能力只有 `probes`、`kb`、`todo`、`ontology` 4 项。
 3. 首次启动就会暴露组织身份：入口注册表无条件注入 16 个入口（含多个内网域），环境矩阵再列 5 组内网平台卡，身份默认值仍绑定组织 OA、组织头像服务与内网 Cookie 域。
 4. CHANGELOG 已写明「客户经营 / 目标战略等专题域的页面删除，**后端数据能力与 MCP 工具面保留**」。这批后端、刷新组、MCP 工具、skill references 与业务测试，目前仍全部随核心包和桌面安装包分发。
@@ -88,7 +88,7 @@
 | ID | 位置 / 证据 | 现状与影响 | 处置 |
 | --- | --- | --- | --- |
 | G-08 | `datasource-model.js` 健康键与修复文案；`scripts/lib/caps.js` 的平台提示；`assets/pages/health.js` | 健康检测内置多个业务平台键，修复文案写死内网域；通用用户看到一堆无法处理的红色项 | **A/C**：核心只保留桥、Node、配置、插件、数据新鲜度；业务健康键随包注册 |
-| G-09 | `datasource-model.js` 的 `groups/sources/caps`；`npm run init`、`refresh --only` | 21/24 组、26/30 能力为业务或产品口径；空配置下 `datasource` / `arch` 页仍展示全部 56 个源，等于把业务地图当产品说明书 | **A**：拆「核心注册表 + 业务包注册表」；`datasource` 只显示已启用能力；未安装业务包不出现其源 |
+| G-09 | `datasource-model.js` 的 `groups/sources/caps`；`npm run init`、`refresh --only` | 21/24 组、26/30 能力为业务或产品口径；空配置下 `arch` 页仍展示全部 55 个源，等于把业务地图当产品说明书 | **A**：拆「核心注册表 + 业务包注册表」；`datasource` 只显示已启用能力；未安装业务包不出现其源 |
 | G-10 | `scripts/lib/{crs,presales,report,twin,waker,wechat,reply,notify,oppty,pet,magpie}` 等 | 页面删除后后端仍常驻：报备、方案工坊、日报 / 周报、数字分身、本地助手、微信、待回复、通知分发、商机、小橙、Magpie | **A**：按业务包懒加载；桥启动只注册核心路由；业务 worker 仅在包启用时启动 |
 | G-11 | `scripts/lib/mcpserver/tools.js`、`keys.js`、`live/registry.js`、`router/index.js` | 默认 scope 含 `live` / `report`，暴露客户、OKR、项目、协作文档、周报；instructions 明写业务对象；Router 内置业务任务 | **A**：核心 MCP 只留 `snapshot/kb/meta/task` 与通用任务；业务工具由独立 MCP 模块注册 |
 | G-12 | `assets/models/plugins-model.js`；caps 注册表 | 插件市场描述仍是客户盘面 / 协作工具 / 微信 / 案例库；`ask/msgcenter/reply-workflow/pet/intel/env/health/datasource/logs/arch` 无 cap，按规则默认常显；`intel` 的 cap 在 `PAGES` 中存在但注册表缺失 | **C**：业务页面补 cap 或默认 `off`；插件描述中性化；补齐或删除 `intel` cap |
