@@ -19,7 +19,7 @@
 ## 10 分钟快速开始（无需任何业务数据）
 
 ```bash
-git clone <repo> && cd open-workbench
+git clone https://github.com/tears710/open-workbench.git && cd open-workbench
 npm run init          # 从 *.example 生成缺失的数据占位（真实数据由 refresh 生成）
 npm run demo          # 只读演示：内置合成数据，不写 data/、不连本地桥
 npm test              # 核心单元测试（跨平台 node --test "test/core/*.test.js"）

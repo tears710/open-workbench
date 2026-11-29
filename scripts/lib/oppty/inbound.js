@@ -422,7 +422,7 @@ function compose(input) {
 function readJson(fp) {
   try { return JSON.parse(fs.readFileSync(fp, 'utf8')); } catch (e) { return null; }
 }
-/* 快照写法不统一：refresh 写 'window.X = '，wxkey 写 'window.X='，还带行尾注释。
+/* 快照写法不统一：有的生成器写 'window.X = '，有的写 'window.X='，还带行尾注释。
  * 从等号后第一个 { 起做括号配对截取，避免被字符串里的 。；/ 注释干扰。 */
 function readJsWindow(fp, name) {
   try {

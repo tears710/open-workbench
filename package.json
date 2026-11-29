@@ -3,6 +3,10 @@
   "version": "0.1.0",
   "description": "Open Workbench · 纯静态多页快照站（零依赖，file:// 双击直开，npm run refresh 刷新数据）",
   "private": true,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tears710/open-workbench.git"
+  },
   "bin": {
     "open-workbench": "bin/open-workbench.js"
   },
