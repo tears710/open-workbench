@@ -87,7 +87,7 @@ test('starView：客户聚合 · BE 中转 · 直客直连 · 触达连回与未
   assert.equal(v.directCusts, 1);
   assert.equal(v.directWan, 50);
 
-  assert.deepEqual(v.me.deptChain.map(d => d.t), ['解决方案架构部', 'Maaster SA', 'AI企业三部SA', '山东']);
+  assert.deepEqual(v.me.deptChain.map(d => d.t), ['示例云集团', '公共云业务', '解决方案部']);
   assert.equal(v.me.okr[0].progress, 42, '0-1 量纲折算百分数');
   assert.equal(v.me.okr[1].progress, 100);
   assert.deepEqual(v.me.verdicts, [{ label: '推进中', count: 7 }, { label: '达成', count: 1 }, { label: '风险', count: 1 }]);

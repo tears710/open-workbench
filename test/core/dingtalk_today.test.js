@@ -102,7 +102,7 @@ test('当日聚合：客户群按 CID 命中台账列入，未关联群只进「
   assert.equal(v.conversations[0].msgCount, 2);
   assert.equal(v.conversations[0].lastMsgAt, fmt(at(14, 4)));
   assert.equal(v.conversations[0].firstMsgAt, fmt(at(13, 41)));
-  assert.deepEqual(v.conversations[0].senders.map(s => s.name).sort(), ['示例用户', '王文涛']);
+  assert.deepEqual(v.conversations[0].senders.map(s => s.name).sort(), ['王文涛', '示例用户']);
 
   /* 未列入会话的名字与发言人不得进任何产物 */
   const raw = ['dingtalk-today.json', 'dingtalk-today.js', 'dingtalk-today.state.json']
