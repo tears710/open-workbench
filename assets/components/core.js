@@ -206,7 +206,7 @@
     { id: 'knowledge', t: '知识资产', ico: '▤', d: '找答案：工作台问答、多源知识库检索与个人助手；专题认知页由插件市场按需安装', pages: ['ask', 'kb', 'pet'] },
     { id: 'ontology', t: '本体管理', ico: '⌬', d: '把人、客户、项目、群组与关系边沉淀成可查询的个人本体', pages: ['ontology'] },
     { id: 'cases', t: '案例库', ico: '⌸', d: '多源案例与素材汇总：统一库叠加解决方案、行业专题、产品案例与案例索引', pages: ['cases', 'industry', 'qwc', 'intel'] },
-    { id: 'system', t: '系统', ico: '⚙', d: '环境入口 / 数据源 / 健康 / 日志合并为一个系统工作台（头像菜单 / ⌘K 可达）', pages: ['env', 'datasource', 'arch', 'health', 'logs', 'setup', 'profile', 'settings', 'access'], hidden: true }
+    { id: 'system', t: '系统', ico: '⚙', d: '插件中心 / 健康 / 日志合并为一个系统工作台（头像菜单 / 左下角 / ⌘K 可达）', pages: ['plugins', 'arch', 'health', 'logs', 'setup', 'profile', 'settings', 'access'], hidden: true }
   ];
   const MODULE_T = {};      /* 域 id → 域标题 */
   const MODULE_NAMES = {};  /* 域标题集合（cmdk 默认视图判定） */
@@ -257,8 +257,7 @@
     { id: 'qwc', file: 'cases.html#/qwc', t: '产品案例', ico: '◫', cap: 'qwc', grp: 'cases', sub: 'cases' },
     { id: 'intel', file: 'cases.html#/intel', t: '案例索引', ico: '⌗', cap: 'intel', grp: 'cases', sub: 'cases' },
     { id: 'pet', file: 'pet.html', t: '小橙', ico: '◕', tab: false, grp: 'knowledge' },
-    { id: 'env', file: 'env.html', t: '环境入口', ico: '⌂', grp: 'system' },
-    { id: 'datasource', file: 'datasource.html', t: '数据源', ico: '⊞', grp: 'system' },
+    { id: 'plugins', file: 'plugins.html', t: '插件中心', ico: '⇱', tab: false, grp: 'system' },
     { id: 'arch', file: 'arch.html', t: '数据流架构', ico: '⤳', tab: false, grp: 'system' },
     { id: 'health', file: 'health.html', t: '系统健康', ico: '◱', grp: 'system' },
     { id: 'logs', file: 'logs.html', t: '日志审计', ico: '≣', grp: 'system' },
@@ -273,6 +272,13 @@
   function pageOf(id) { return PAGE_BY_ID[id] || null; }
   function moduleOf(id) {
     return MODULES.filter(function (m) { return m.pages.indexOf(id) >= 0; })[0] || null;
+  }
+  /* 产品域插件状态（data/_caps.js modules 段）：关闭 / 卸载后整域不进导航，域内页面一并不再直达。
+   * 旧快照没有 modules 字段时一律视为呈现，行为与插件化之前一致。 */
+  function moduleState(id) { return (CAPS && CAPS.modules && CAPS.modules[id]) || null; }
+  function moduleVisible(id) {
+    const st = moduleState(id);
+    return !st || st.visible !== false;
   }
   function modulePages(m) {
     return m.pages.map(pageOf).filter(function (p) { return p && pageVisible(p.id); });
@@ -406,6 +412,7 @@
     const out = [];
     MODULES.forEach(function (m) {
       if (m.hidden) return;
+      if (!moduleVisible(m.id)) return;
       const items = modulePages(m);
       if (!items.length) return;
       out.push({
@@ -563,8 +570,8 @@
     initNavRail();
   }
   /* 域内 Tab 条：进入域内任一页面时，在 topbar 下横向列出同域页面。
-   * 单页域 / 配置页（tab:false）不渲染；system 域虽不进侧栏，但其运维四页（环境入口 / 数据源 /
-   * 系统健康 / 日志审计）在这里合并成同一个「系统」工作台，左侧加域标签补位侧栏缺失的归属感。 */
+   * 单页域 / 配置页（tab:false）不渲染；system 域虽不进侧栏，但其运维两页（系统健康 / 日志审计）
+   * 在这里合并成同一个「系统」工作台，左侧加域标签补位侧栏缺失的归属感。 */
   function initModuleTabs() {
     const pid = document.body.dataset.page || '';
     const m = moduleOf(pid);
@@ -638,7 +645,8 @@
 
   /* ---------------- 导航轨隐藏（桌面，全站生效） ----------------
    * body.smin → 整条 rail 隐藏，正文回到左边界；状态记忆 localStorage('sa.sideMin')。
-   * 恢复入口：⌘\、⌘K 命令面板；<900px 抽屉不适用（CSS 复原）。 */
+   * 恢复入口：左侧浮出的 .side-restore 把手（主入口）、⌘\、⌘K 命令面板；
+   * <900px 抽屉不适用（CSS 复原）。 */
   const SIDE_MIN_KEY = 'sa.sideMin';
   let sideApply = null;
   function toggleSideMin(force) {
@@ -655,11 +663,23 @@
     tg.type = 'button';
     tg.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="15" height="15" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>';
     side.appendChild(tg); /* 位于 side-foot 之后，贴底 */
+    /* rail 整条隐藏后，把手上没有任何按钮；留一个贴左边缘的恢复把手，
+     * 否则只能靠 ⌘\ 或命令面板，鼠标用户会以为导航丢了。 */
+    const rs = document.createElement('button');
+    rs.className = 'side-restore';
+    rs.type = 'button';
+    rs.setAttribute('aria-label', '显示导航栏');
+    rs.title = '显示导航栏（⌘\\）';
+    rs.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="14" height="14" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>';
+    rs.onclick = function () { toggleSideMin(false); };
+    document.body.appendChild(rs);
     function apply(min) {
       document.body.classList.toggle('smin', min);
       if (min && typeof navClose === 'function') navClose(false);
       tg.setAttribute('aria-label', min ? '显示导航栏' : '隐藏导航栏');
       tg.title = min ? '显示导航栏（⌘\\）' : '隐藏导航栏（⌘\\）';
+      rs.setAttribute('aria-expanded', min ? 'false' : 'true');
+      rs.hidden = !min;
     }
     sideApply = apply;
     tg.onclick = function () { toggleSideMin(); };
@@ -730,6 +750,8 @@
   /* 插件层优先（data/_caps.js plugins 段，P0 起物化）；旧快照无 plugins 字段时回落能力层 pages 判定 */
   function pageVisible(id) {
     if (REMOTE && REMOTE_HIDDEN.indexOf(id) >= 0) return false;
+    const pg = PAGE_BY_ID[id];
+    if (pg && !moduleVisible(pg.grp)) return false;
     const pl = CAPS && CAPS.plugins && CAPS.plugins[id];
     if (pl) return pl.visible !== false;
     return !(CAPS && CAPS.pages && CAPS.pages[id] === false);
@@ -1214,12 +1236,8 @@
     }
     const setupDone = CAPS && CAPS.setup && CAPS.setup.done === true;
     h += '<div class="um-g">'
-      + item('a', 'href="env.html"', 'globe', '环境入口')
-      + item('a', 'href="datasource.html"', 'database', '数据源')
+      + item('a', 'href="plugins.html"', 'plug', '插件中心')
       + item('a', 'href="health.html"', 'shield', '系统健康', TOP_SUM.text ? '<span class="um-r ' + TOP_SUM.cls + '"><i class="bd"></i>' + esc(TOP_SUM.text) + '</span>' : '')
-      + item('a', 'href="settings.html"', 'wrench', '系统设置')
-      + item('button', 'type="button" data-act="feedback"', 'message', '问题反馈')
-      + item('a', 'href="' + esc(safeUrl(langHref())) + '"', 'globe', currentLang() === 'en-US' ? '中文' : 'English')
       + (setupDone ? '' : item('a', 'href="setup.html"', 'compass', '接入向导'))
       + '</div>';
     if (u || au) {
@@ -1668,7 +1686,7 @@
       const el = document.createElement('div');
       el.className = 'card pad';
       el.style.cssText = 'border-color:var(--brand);display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px';
-      el.innerHTML = '<b>👋 首次使用？</b><span style="color:var(--ink-3);font-size:var(--fs-sub)">从数据源接入（Cookie / CLI / Agent）开始，一步步完成本地化适配。</span>'
+      el.innerHTML = '<b>👋 首次使用？</b><span style="color:var(--ink-3);font-size:var(--fs-sub)">从接入向导（Cookie / CLI / Agent）开始，一步步完成本地化适配。</span>'
         + '<a class="btn sm primary" href="setup.html">进入接入向导</a>'
         + '<button type="button" class="btn sm" id="setupBannerOff">本次不再提示</button>';
       host.insertBefore(el, host.firstChild);
@@ -2384,21 +2402,67 @@
       try { sessionStorage.setItem('sa.authPromptLater', '1'); } catch (e) { /* 忽略 */ }
     });
   }
+  /* 左下角：系统设置与关于平台常驻入口（rail 底部，图标 + 悬浮说明）。 */
+  function initSideLinks() {
+    const side = document.querySelector('.side');
+    if (!side || document.querySelector('.rail-acts')) return;
+    const box = document.createElement('div');
+    box.className = 'rail-acts';
+    box.innerHTML = '<a class="rail-act" href="settings.html" title="系统设置" aria-label="系统设置">⚙</a>'
+      + '<a class="rail-act" href="settings.html#about" title="关于平台" aria-label="关于平台">ⓘ</a>';
+    const tg = side.querySelector('.side-toggle');
+    if (tg && tg.parentNode === side) side.insertBefore(box, tg); else side.appendChild(box);
+  }
+
   /* 品牌注入：侧栏 brand 区文本与 Logo 由 __SA_SITE__.brand 覆盖（html 静态文本为未配置默认值）；
    * logo 为图片地址时作背景图，否则当文本/emoji（≤8 字符）写入 Logo 块，空串保持壳默认。 */
-  /* 顶栏常驻插件市场入口：右上角注入，所有页面零 HTML 改动；深链到设置页市场 Tab */
-  function injectMarketBtn() {
+  /* 顶栏常驻动作：主题 / 语言 / 小橙。全站注入，右侧只保留这组 + 消息铃铛 + 反馈 + 头像。
+   * 图标态：名称由 CSS 藏起（.mk-t），悬浮 / 聚焦走 data-tip 全局气泡（#sa-tip）。 */
+  function injectTopActions() {
     const meta = document.querySelector('.topbar .meta');
-    if (!meta || document.getElementById('marketBtn')) return;
-    const a = document.createElement('a');
-    a.id = 'marketBtn';
-    a.className = 'kbtn';
-    a.href = 'settings.html#market';
-    a.title = tr('actions', 'market', '插件市场') + '：安装 / 更新 / 启停插件包';
-    a.setAttribute('aria-label', tr('actions', 'market', '插件市场'));
-    a.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M17.5 14v7M14 17.5h7"/></svg>'
-      + '<span class="mk-t">' + esc(tr('actions', 'market', '插件市场')) + '</span>';
-    meta.appendChild(a);
+    if (!meta) return;
+    const btn = function (id, label, svg, tip) {
+      const b = document.createElement('button');
+      b.type = 'button'; b.id = id; b.className = 'kbtn';
+      b.setAttribute('aria-label', tip);
+      b.setAttribute('data-tip', label || tip);
+      b.innerHTML = svg + '<span class="mk-t">' + esc(label) + '</span>';
+      return b;
+    };
+    const THEME_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
+    const LANG_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a14.5 14.5 0 0 1 0 20 14.5 14.5 0 0 1 0-20"/></svg>';
+    const PET_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><circle cx="9" cy="9" r="1"/><circle cx="15" cy="9" r="1"/></svg>';
+    const modeT = { auto: '跟随系统', light: '浅色', dark: '深色' };
+    const themeBtn = btn('themeBtn', '', THEME_SVG, '主题：切换浅色 / 深色 / 跟随系统');
+    const paintTheme = function () {
+      const m = themeGet();
+      const t = modeT[m] || m;
+      themeBtn.setAttribute('aria-label', '主题：' + t + '（点击切换）');
+      themeBtn.setAttribute('data-tip', '主题：' + t);
+      themeBtn.querySelector('.mk-t').textContent = t;
+    };
+    paintTheme();
+    themeBtn.addEventListener('click', function () {
+      const order = ['auto', 'light', 'dark'];
+      const cur = order.indexOf(themeGet());
+      themeSet(order[(cur + 1) % order.length]);
+      paintTheme();
+    });
+    const langA = document.createElement('a');
+    langA.id = 'langBtn'; langA.className = 'kbtn';
+    langA.href = safeUrl(langHref());
+    const langTip = currentLang() === 'en-US' ? '切换到中文' : 'Switch to English';
+    langA.setAttribute('aria-label', langTip);
+    langA.setAttribute('data-tip', langTip);
+    langA.innerHTML = LANG_SVG + '<span class="mk-t">' + (currentLang() === 'en-US' ? 'EN' : '中') + '</span>';
+    const petBtn = btn('petBtn', '小橙', PET_SVG, '小橙对话：个人助手 · 仅本机生成');
+    petBtn.addEventListener('click', function () {
+      loadAsk().then(function (a) { if (a) a.open({ profile: 'pet' }); });
+    });
+    const fb = document.getElementById('feedbackBtn');
+    [themeBtn, langA, petBtn].forEach(function (el) {
+      if (fb && fb.parentNode === meta) meta.insertBefore(el, fb); else meta.appendChild(el);
+    });
   }
   /* 顶栏常驻问题反馈入口：与插件市场并排，所有页面零 HTML 改动 */
   function injectFeedbackBtn() {
@@ -2408,8 +2472,8 @@
     b.type = 'button';
     b.id = 'feedbackBtn';
     b.className = 'kbtn';
-    b.title = tr('actions', 'feedback', '问题反馈') + '：提交问题或建议，写入仓库 issue（GitHub / 云效工作项）';
-    b.setAttribute('aria-label', tr('actions', 'feedback', '问题反馈'));
+    b.setAttribute('aria-label', tr('actions', 'feedback', '问题反馈') + '：提交问题或建议，写入仓库 issue（GitHub / 云效工作项）');
+    b.setAttribute('data-tip', tr('actions', 'feedback', '问题反馈'));
     b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8M8 13h5"/></svg>'
       + '<span class="mk-t">' + esc(tr('actions', 'feedback', '问题反馈')) + '</span>';
     b.addEventListener('click', openFeedback);
@@ -2476,9 +2540,9 @@
     const pg = PAGES.filter(function (p) { return p.id === id; })[0];
     const pl = pluginState(id);
     const title = pg ? pg.t : capName(id);
-    /* 关闭原因分流：插件手动关闭 → 插件中心；缺依赖且有指引 → 接入指引；其余 → 系统设置 */
-    let why = '能力未开通', href = 'settings.html', hrefT = '前往系统设置';
-    if (pl && pl.mode === 'off') { why = '页面已在插件中心关闭'; href = 'settings.html#caps'; hrefT = '前往插件中心开启'; }
+    /* 关闭原因分流：插件关闭 → 插件中心；缺依赖且有指引 → 接入指引；其余 → 插件中心 */
+    let why = '能力未开通', href = 'plugins.html', hrefT = '前往插件中心';
+    if (pl && (pl.mode === 'off' || pl.mode === 'removed')) { why = '页面已在插件中心关闭'; hrefT = '前往插件中心开启'; }
     else if (pl && pl.guide) { why = '数据源依赖未接入'; href = 'setup.html#guide/' + pl.guide; hrefT = '前往接入指引'; }
     const el = document.createElement('div');
     el.id = 'cap-gate';
@@ -2506,12 +2570,13 @@
       if (smask) smask.addEventListener('click', function () { setSide(false); });
       document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !CK.open) { closeCust(); setSide(false); } });
       initSideToggle();
+      initSideLinks();
       initCustDrawer();
       initCmdk();
       initTip();
       renderTop();
-      injectMarketBtn();
       injectFeedbackBtn();
+      injectTopActions();
       initUserMenu();
       initNewDataBanner();
       DM.init();

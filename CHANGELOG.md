@@ -8,20 +8,47 @@
 ### 发布概览
 
 - 修复双主题叠加：把 `app.css` 末尾未加作用域的深色层迁入 `assets/css/theme-dark.css`，每条规则收敛到 `html[data-theme="dark"]`；浅色恢复为唯一默认主题。
+- 左侧图标轨收起后新增左缘「展开」把手，鼠标可直接恢复；问题反馈升级为 Qoder 式单框表单，桌面端自动截图并生成反馈 ID 贯穿 issue 正文与本机日志，同时修掉弹窗打开的偏移遮挡。
 
 ### 用户可见更新
 
+- 导航重构：驾驶舱 / 沟通协作 / 知识资产 / 案例库 / 本体管理改为插件包形态（默认安装），插件中心可按域关闭 / 卸载 / 重装，并按页控制显示。
+- 移除环境入口与数据源页（含头像菜单、⌘K、设置页入口）；取数依赖与刷新回归各业务页。
+- 右上角收敛为个人头像菜单（个人中心 / 消息中心 / 小橙 / 问题反馈 / 插件中心 / 系统健康，接入向导条件显示）；系统设置与关于迁到左下角图标轨。
+- 右上角动作改为图标态（演示模式 / 消息 / 主题 / 语言 / 小橙 / 问题反馈）：悬浮或键盘聚焦才出名称气泡，顶栏更紧凑；未读红点保留，铃铛前冗余状态点去掉。
+- 系统设置只保留通用能力（外观 / 技能与 MCP / 本地桥 / 可执行文件 / 浏览器 / 公众号与品牌 / 问题反馈 / 版本与升级 / 关于），改为左栏分区 + 右侧内容的 AutoWonder 式布局；知识库接入回到知识库页，回复上下文与判定迁到回复工作流页。
+- 个人中心默认不再展示人设上下文、OA 会话凭据与偏好。
 - 修复浅色主题下白字白底 / 浅底深块（侧栏标题、页签选中态、分段控件、价值头、表格首列等）：深色规则不再泄漏到浅色页面。
 - 设置页新增「外观」：自动（跟随系统）/ 浅色 / 深色三态即时切换，偏好只存本机（`sa.theme`），默认浅色；`file://` 直开可用，本地存储不可用时仅当前页生效。
 - 演示模式强制深色，退出后恢复用户上次选择；`?demo=1` 首屏即深色。
 - 场景价值头改为可开关的原子能力（设置页「能力与页面」），默认关闭，开启后全站 12 页出现；旧快照也不显示。
 - 全站字体统一 sans，取消价值头宋体标题。
+- 收起左侧导航（`⌘\`）后，主区左缘浮出「›」把手，点一下即可展开；仍可点 logo 或 `⌘K` →「显示导航栏」恢复。
+- 问题反馈改版（对齐 Qoder）：问题 / 建议切换 + 单输入框（首行即 issue 标题）+ 截图区（最多 3 张）+ 联系邮箱；
+  桌面端打开弹窗前自动截当前页，浏览器端可粘贴 / 拖拽 / 选择文件补图。
+- 提交后展示反馈 ID（`FB-YYYYMMDD-XXXX`，可一键复制）：ID 写进 issue / 工作项正文和本机
+  `~/.open-workbench/logs/feedback.jsonl`，设置 → 日志审计按 ID 即可追溯对应日志与截图。
+- 插件中心新增「DSH 插件」区：列出 DeepSeek Harness 各 profile 的插件装配与开关状态，启停写回 DSH 的 patch，
+  支持按包安装 / 卸载（转调 `dsh plugin --profile`）与一键打开 DSH 界面。只读写 DSH 配置，不执行插件代码；
+  DSH 桌面端托管的 profile 只展示报错与依赖，不提供写入。
+- 修复反馈弹窗打开时整体左上偏移、底部按钮被挤出视口：入场动画改为只位移 + 缩放，不再复用 50/50 居中位移。
 
 ### 开发者与治理更新
 
+- 新增 `pages/plugins.html` + `assets/pages/plugins.js`（三层插件中心）；`PAGES` / `MODULES` 与 `_caps.js` 的 `modules` 段联动导航可见性；`test/nav_modules.test.js` 等契约随新 IA 更新。
 - 新增 `assets/css/theme-dark.css`（唯一深色层）与 `assets/components/theme-boot.js`（head 内同步，避免闪屏）；`core.js` 导出 `SA.theme` 薄封装，`renderSceneValue()` 增加原子闸门，`demo-mode.js` 进入/退出同步主题。
 - `scripts/lib/caps.js` 支持原子 `defaultMode:'off'`；新增 `test/theme.test.js`，`test/atoms.test.js` 补默认关闭断言。
 - 与双浮层导航（60660）对齐：`glass.css` 只保留浅色玻璃与 rail/panel 布局，`theme-dark.css` 仅换材质与色彩、不再携带旧栅格侧栏规则；浅色下 rail 补回 `--gl-*` 定位令牌。
+- `desktop/preload.js` 暴露 `window.owDesktop.capture()`（IPC `ow:capture`：`capturePage` → 1280 宽、JPEG 72），
+  `contextIsolation` / `sandbox` / 禁用 Node 集成保持不变；`desktop/package.json` 打包文件补 `preload.js`。
+- `POST /feedback` 请求体上限单独放宽到 12MB；`scripts/lib/feedback.js` 新增 `makeRef` / `saveShots` / `logFeedback`：
+  截图落 `~/.open-workbench/feedback/`（0600，目录 0700），审计日志追加 `logs/feedback.jsonl`（0600）。
+- 测试：`test/feedback.test.js` 覆盖 panel-pop 入场、反馈 ID 格式、截图白名单与落盘 / 日志；`test/nav_rail.test.js` 覆盖 `.side-restore` 把手与深浅主题样式。
+- 新增 `scripts/lib/dshplugins`（DSH 管理面）：`dsh --dump-config` 解析合成行、行级 `disabled` 写入 profile / 全局
+  `cordis.patch.yml`（保留注释与插件配置行，写前备份到 `~/.open-workbench/dsh-backups`）、`dsh plugin add|remove`
+  转调与 `open` 打开应用；桥新增 `GET /dsh` 与 `POST /dsh/{toggle,install,uninstall,open}`（写操作走 `locked`），
+  配置新增 `bins.dsh` / `dsh.home` / `dsh.uiUrl`（`uiUrl` 只接受回环地址）；`test/dsh_plugins.test.js` 用假 `dsh`
+  覆盖发现、启停、拒绝清单、安装卸载参数与页面接线。
 
 ## [0.1.0] - 2026-11-28
 

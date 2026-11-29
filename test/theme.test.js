@@ -69,7 +69,7 @@ test('app.css：深色层已迁出，宋体已统一为 sans', () => {
 
 test('页面 head：theme-boot 在 app.css 前，theme-dark 在 glass.css 后，CSP 在首个脚本前', () => {
   const pages = fs.readdirSync(path.join(root, 'pages')).filter(f => f.endsWith('.html'));
-  assert.ok(pages.length >= 20, '壳页面数量异常：' + pages.length);
+  assert.ok(pages.length >= 19, '壳页面数量异常：' + pages.length);
   for (const f of pages) {
     const html = read('pages/' + f);
     const csp = html.indexOf('http-equiv="Content-Security-Policy"');

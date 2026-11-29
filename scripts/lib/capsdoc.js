@@ -27,6 +27,9 @@ function doc(results, pagesArr) {
     const plugins = {};
     for (const p of capsLib.pluginsVisible(results || {}, cfg)) plugins[p.id] = p;
     d.plugins = plugins;
+    const modules = {};
+    for (const m of capsLib.modulesVisible(cfg)) modules[m.id] = m;
+    d.modules = modules;
     d.atoms = capsLib.atomsVisible(results || {}, cfg);
     d.setup = { done: !!(cfg.setup && cfg.setup.done === true) };
   } catch (e) { /* 配置不可读时省略：前端按全 auto 兼容旧行为 */ }

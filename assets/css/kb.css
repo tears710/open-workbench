@@ -83,7 +83,7 @@
 .kb-md th{background:var(--line-2)}
 @media (max-width:1100px){.kb-lay.has-doc{grid-template-columns:200px minmax(0,1fr)}.kb-lay.has-doc .kb-doc{grid-column:1/-1}}
 @media (max-width:760px){.kb-lay,.kb-lay.has-doc{grid-template-columns:1fr}}
-/* 系统设置 · 知识库接入分区 */
+/* 知识库 · 接入配置分区 */
 .kbs-h{display:flex;align-items:center;gap:7px;font-size:var(--fs-body);font-weight:700;color:var(--ink);margin:18px 0 4px;padding-top:12px;border-top:1px solid var(--line-2)}
 .kbs-h:first-of-type{border-top:0;padding-top:0;margin-top:6px}
 .kbs-h svg{width:15px;height:15px;color:var(--brand)}
@@ -100,3 +100,12 @@
 .kbs-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .kbs-grid label{display:flex;flex-direction:column;gap:3px;font-size:var(--fs-meta);color:var(--ink-4)}
 .kbs-bl{border:1px solid var(--line-2);border-radius:10px;padding:2px 12px;margin-bottom:10px}
+/* 接入配置就地展开（原系统设置分区，迁回知识库页） */
+.kb-setup{margin-bottom:14px}
+.kb-setup[hidden]{display:none}
+.kb-setup-h{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}
+.kb-setup-h b{font-size:var(--fs-h);color:var(--ink)}
+.kb-th-btn{border:0;background:none;color:var(--ink-4);display:inline-flex;cursor:pointer;padding:2px;border-radius:5px}
+.kb-th-btn:hover{color:var(--brand);background:var(--line-2)}
+.kb-linkbtn{border:0;background:none;font:inherit;color:var(--brand-ink);cursor:pointer;padding:0;text-decoration:underline}
+@media (max-width:760px){.kbs-grid{grid-template-columns:1fr}}

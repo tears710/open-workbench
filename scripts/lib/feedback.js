@@ -17,6 +17,7 @@
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
+const crypto = require('crypto');
 const { execFile } = require('child_process');
 const config = require('./config');
 
@@ -25,7 +26,8 @@ const TYPE = {
   bug: { label: '问题', a1: 'bug', prefix: '问题反馈' },
   idea: { label: '建议', a1: 'req', prefix: '需求建议' }
 };
-const LIMITS = { title: 120, desc: 8000, contact: 200, page: 200, ua: 400, body: 12000 };
+const LIMITS = { title: 120, desc: 8000, contact: 200, page: 200, ua: 400, body: 12000, shot: 4 * 1024 * 1024, shots: 3 };
+const SHOT_RE = /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=\s]+$/;
 const COOLDOWN_MS = 15000;
 const FETCH_TIMEOUT_MS = 15000;
 const A1_TIMEOUT_MS = 30000;
@@ -42,6 +44,28 @@ function clean(v, max) {
     .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '')
     .trim()
     .slice(0, max);
+}
+
+function normalizeShots(input) {
+  const list = Array.isArray(input) ? input : (typeof input === 'string' ? [input] : []);
+  const out = [];
+  for (const s of list) {
+    if (out.length >= LIMITS.shots) break;
+    if (typeof s !== 'string') continue;
+    const t = s.trim();
+    if (t.length > LIMITS.shot || !SHOT_RE.test(t)) continue;
+    out.push(t);
+  }
+  return out;
+}
+
+/* 反馈 ID：FB-YYYYMMDD-XXXX。日期段便于按天归档，随机段用于同日区分；
+ * 它同时写进 issue 正文与本机 logs/feedback.jsonl，是「反馈 ↔ 日志」的关联键。 */
+function makeRef(now) {
+  const d = now ? new Date(now) : new Date();
+  const p = n => String(n).padStart(2, '0');
+  const ymd = '' + d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate());
+  return 'FB-' + ymd + '-' + crypto.randomBytes(2).toString('hex').toUpperCase();
 }
 
 function normalize(input) {
@@ -63,7 +87,8 @@ function normalize(input) {
       at: clean(i.at, 40) || new Date().toISOString(),
       platform: process.platform + ' ' + os.release() + ' ' + process.arch,
       node: process.version,
-      version: pkgVersion()
+      version: pkgVersion(),
+      shots: normalizeShots(i.shots)
     }
   };
 }
@@ -74,6 +99,9 @@ function issueTitle(v) {
 
 function issueBody(v) {
   const lines = [
+    '### 反馈 ID',
+    v.ref || '—',
+    '',
     '### 反馈类型',
     TYPE[v.type].label + '（' + v.type + '）',
     '',
@@ -91,6 +119,10 @@ function issueBody(v) {
     '### 联系方式',
     v.contact || '未填写'
   ];
+  if (v.shotFiles && v.shotFiles.length) {
+    lines.push('', '### 截图（已存本机，可在日志审计里检索反馈 ID 找到）');
+    v.shotFiles.forEach(function (s, i) { lines.push('- 截图 ' + (i + 1) + '：' + s.display); });
+  }
   return lines.join('\n').slice(0, LIMITS.body);
 }
 
@@ -106,6 +138,56 @@ function localFile() { return path.join(config.paths().home, 'feedback.jsonl'); 
 function localCount() {
   try { return fs.readFileSync(localFile(), 'utf8').split('\n').filter(Boolean).length; }
   catch (e) { return 0; }
+}
+
+/* 截图落 ~/.open-workbench/feedback/<ref>-<n>.<ext>（0700 目录 / 0600 文件）。
+ * 返回 [{ path, display, bytes }]，display 是给 issue 正文看的 ~ 路径。 */
+function saveShots(ref, shots) {
+  const list = Array.isArray(shots) ? shots : [];
+  if (!list.length) return [];
+  const dir = path.join(config.paths().home, 'feedback');
+  const out = [];
+  try { fs.mkdirSync(dir, { recursive: true, mode: 0o700 }); } catch (e) { return out; }
+  list.forEach(function (s, i) {
+    const m = /^data:image\/(png|jpeg);base64,([\s\S]+)$/.exec(String(s || '').trim());
+    if (!m) return;
+    const buf = Buffer.from(m[2].replace(/\s+/g, ''), 'base64');
+    if (!buf.length || buf.length > LIMITS.shot) return;
+    const fp = path.join(dir, ref + '-' + (i + 1) + '.' + (m[1] === 'png' ? 'png' : 'jpg'));
+    try {
+      fs.writeFileSync(fp, buf, { mode: 0o600 });
+      try { fs.chmodSync(fp, 0o600); } catch (e2) { /* 非本人文件忽略 */ }
+    } catch (e) { return; }
+    out.push({ path: fp, display: '~/.open-workbench/feedback/' + path.basename(fp), bytes: buf.length });
+  });
+  return out;
+}
+
+/* 反馈轨迹：logs/feedback.jsonl（日志审计会自动发现该源，可按反馈 ID 检索）。
+ * 只记关联信息（ID / 通道 / 目标 / 页 / 截图数），不落截图内容。 */
+function logFeedback(v, result) {
+  try {
+    const dir = path.join(config.paths().home, 'logs');
+    fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+    const fp = path.join(dir, 'feedback.jsonl');
+    const r = result || {};
+    const target = r.channel === 'local' ? (r.file || 'local') : (r.id ? '#' + r.id : (r.channel || ''));
+    const rec = {
+      at: new Date().toISOString(),
+      tag: 'feedback',
+      ok: r.ok !== false,
+      code: null,
+      ms: 0,
+      pid: process.pid,
+      ref: v.ref,
+      note: '反馈 ' + v.ref + ' · ' + TYPE[v.type].label + ' · ' + (target || '未知通道') + ' · ' + clean(v.title, 80),
+      page: v.page || '',
+      shots: (v.shotFiles || []).length
+    };
+    if (r.ok === false) rec.tail = clean(r.note || '', 300);
+    fs.appendFileSync(fp, JSON.stringify(rec) + '\n', { encoding: 'utf8', mode: 0o600 });
+    try { fs.chmodSync(fp, 0o600); } catch (e) { /* 忽略 */ }
+  } catch (e) { /* 日志失败不影响反馈本身 */ }
 }
 
 function a1Bin(cfg) {
@@ -148,9 +230,10 @@ function status(cfg) {
 function localSave(v, st, note) {
   const file = localFile();
   const rec = {
-    at: new Date().toISOString(), type: v.type, title: v.title, desc: v.desc,
+    at: new Date().toISOString(), ref: v.ref || '', type: v.type, title: v.title, desc: v.desc,
     contact: v.contact, page: v.page, ua: v.ua, platform: v.platform,
-    node: v.node, version: v.version
+    node: v.node, version: v.version,
+    shots: (v.shotFiles || []).map(function (s) { return s.display; })
   };
   try {
     fs.mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
@@ -161,9 +244,11 @@ function localSave(v, st, note) {
   }
   const obj = {
     ok: true, channel: 'local', id: null,
+    ref: v.ref || '',
     file,
     note: note || '已暂存本地（远端通道未配置）：' + file
   };
+  if (v.shotFiles && v.shotFiles.length) obj.shots = v.shotFiles.map(function (s) { return s.display; });
   const url = prefillUrl(st.github, v);
   if (url) obj.prefillUrl = url;
   return { code: 200, obj };
@@ -203,7 +288,7 @@ async function githubCreate(cfg, st, v, opts) {
   let j = null;
   try { j = await res.json(); } catch (e) { /* 非 JSON 响应 */ }
   if (res.status === 201 && j && j.html_url) {
-    return { ok: true, channel: 'github', id: j.number, url: j.html_url, note: '已写入 GitHub issue #' + j.number };
+    return { ok: true, channel: 'github', id: j.number, url: j.html_url, ref: v.ref || '', note: '已写入 GitHub issue #' + j.number };
   }
   return { ok: false, note: ghError(res.status, j, repo) };
 }
@@ -255,7 +340,7 @@ function a1Create(cfg, st, v, opts) {
       const ids = collectIds(parsed, {}, 0);
       if (ids.id) {
         resolvePromise({
-          ok: true, channel: 'a1', id: ids.id, url: ids.url || '',
+          ok: true, channel: 'a1', id: ids.id, url: ids.url || '', ref: v.ref || '',
           note: '已创建云效工作项 #' + ids.id + (ids.url ? '' : '（未解析到链接）')
         });
         return;
@@ -281,6 +366,8 @@ async function submit(opts) {
 
   STATE.inflight = true;
   let result;
+  v.ref = makeRef();
+  v.shotFiles = saveShots(v.ref, v.shots);
   try {
     if (st.active === 'github' && st.github.ready) {
       result = await githubCreate(cfg, st, v, o);
@@ -295,18 +382,26 @@ async function submit(opts) {
 
   if (result && result.ok) {
     STATE.lastOkAt = Date.now();
+    result.ref = v.ref;
+    if (v.shotFiles.length) result.shots = v.shotFiles.map(function (s) { return s.display; });
+    logFeedback(v, result);
     return { code: 200, obj: result };
   }
   /* 远端失败不丢反馈：落本地暂存，结果里带上失败原因，页面可直接复制再提交 */
   const why = (result && result.note) || '远端写入失败';
   const fallback = localSave(v, st, '远端写入失败（' + why + '），已暂存本地');
-  if (fallback.obj && fallback.obj.ok) fallback.obj.remoteError = why;
+  if (fallback.obj && fallback.obj.ok) {
+    fallback.obj.remoteError = why;
+    fallback.obj.ref = v.ref;
+    if (v.shotFiles.length) fallback.obj.shots = v.shotFiles.map(function (s) { return s.display; });
+    logFeedback(v, Object.assign({ ok: false }, fallback.obj));
+  }
   return fallback;
 }
 
 module.exports = {
   CHANNELS, TYPE, LIMITS, COOLDOWN_MS,
-  clean, normalize, issueTitle, issueBody, prefillUrl,
-  resolve, status, submit, localFile, localCount,
+  clean, normalize, normalizeShots, makeRef, issueTitle, issueBody, prefillUrl,
+  resolve, status, submit, localFile, localCount, saveShots, logFeedback,
   _resetCooldown: function () { STATE.lastOkAt = 0; STATE.inflight = false; }
 };

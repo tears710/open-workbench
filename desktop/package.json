@@ -33,6 +33,7 @@
     },
     "files": [
       "main.js",
+      "preload.js",
       "lib/**",
       "package.json"
     ],

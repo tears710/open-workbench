@@ -83,7 +83,7 @@
       + '<span class="tn-name">' + esc(g.name) + (g.platform === 'wechat' ? ' <i style="font-style:normal;color:var(--ink-4);font-weight:550">微信</i>' : '') + '</span>'
       + '<span class="tn-meta">' + (g.awaiting ? '@我 ' + g.awaiting + ' · ' : '') + (g.msgCount7 ? '近窗 ' + g.msgCount7 + ' 条' : (g.memberCount ? g.memberCount + ' 人' : '')) + '</span></div>').join('');
     return '<div class="rcard"><h4>群与我<span class="h4n">' + (im.groupsCount || 0) + ' 群 · ' + (im.personsCount || 0) + ' 人</span></h4>'
-      + '<div class="touchlist">' + (rows || '<div class="rel-note">本体层尚无群数据（在数据源页更新「个人本体」后即见）</div>') + '</div>'
+      + '<div class="touchlist">' + (rows || '<div class="rel-note">本体层尚无群数据（在接入向导同步「个人本体」后即见）</div>') + '</div>'
       + (wxBad ? '<div class="rel-note" style="margin-top:8px;color:#b45309">微信源未接入：' + esc(im.sourceStatus.wechat.note || '') + '</div>' : '')
       + '</div>';
   }
@@ -126,7 +126,7 @@
     const v = eff ? GM.starView(eff) : { ok: false, missing: ['ontology'] };
     if (!v.ok) {
       root.innerHTML = '<section class="rel-stage"><div class="rel-canvas"><div class="rel-empty">本体生效图未就绪，关系数据不可用。<br>'
-        + '到<a href="datasource.html">数据源页</a>更新「个人本体」后回到本页即见。</div></div></section>';
+        + '在本页点「刷新」更新「个人本体」后即见。</div></div></section>';
       return;
     }
     /* 生效图名字可能来自钉钉快照之外的源（微信群等）：喂进演示词典，否则 dn() 漏真名 */

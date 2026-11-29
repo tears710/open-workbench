@@ -106,7 +106,7 @@
     if (!ROOT) return;
     if (!ST.state || !ST.graph) {
       ROOT.removeAttribute('data-skel');
-      ROOT.innerHTML = '<div class="offline-note">' + S.svgIcon('plug') + '<div><b>本地服务未运行或本体未构建</b>：服务恢复后会自动构建；也可到<a href="datasource.html">数据源页</a>立即更新「个人本体」。</div></div>';
+      ROOT.innerHTML = '<div class="offline-note">' + S.svgIcon('plug') + '<div><b>本地服务未运行或本体未构建</b>：服务恢复后会自动构建；也可在本页点「刷新」立即更新「个人本体」。</div></div>';
       TABS = null;
       return;
     }

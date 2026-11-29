@@ -412,8 +412,12 @@
     if (btn) {
       btn.classList.toggle('on', on);
       btn.setAttribute('aria-pressed', on ? 'true' : 'false');
-      btn.innerHTML = (on ? DEMO_ICO_EYE_OFF : DEMO_ICO_SCREEN) + '<span>演示模式</span>';
-      btn.title = (on ? '演示中：数值已模糊、客户名与项目名已替换为别名' : '演示模式：模糊金额等数值，客户名与项目名替换为别名；结构说明保持清晰') + '（Shift+D）';
+      btn.innerHTML = (on ? DEMO_ICO_EYE_OFF : DEMO_ICO_SCREEN) + '<span class="mk-t">演示模式</span>';
+      /* 名称进 data-tip（顶栏图标态），状态与快捷键留给读屏的 aria-label */
+      btn.setAttribute('data-tip', on ? '演示模式 · 已开启' : '演示模式');
+      btn.setAttribute('aria-label', (on
+        ? '演示模式已开启：数值已模糊、客户名与项目名已替换为别名，点击退出'
+        : '演示模式：模糊金额等数值，客户名与项目名替换为别名，结构说明保持清晰') + '（Shift+D）');
     }
     const badge = document.getElementById('demoBadge');
     if (badge) badge.hidden = !on;

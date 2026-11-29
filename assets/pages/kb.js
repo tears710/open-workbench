@@ -76,9 +76,9 @@
   /* ---------------- 左侧来源树 ---------------- */
   function renderTree() {
     const list = ST.sources || [];
-    let h = '<div class="kb-th">已开启知识库<a href="settings.html#kb" title="管理知识库接入">' + S.svgIcon('wrench') + '</a></div>';
+    let h = '<div class="kb-th">已开启知识库<button type="button" class="kb-th-btn" data-kbsetup title="管理知识库接入" aria-label="管理知识库接入">' + S.svgIcon('wrench') + '</button></div>';
     if (!list.length) {
-      h += '<div class="kb-empty">还没有开启任何知识库。<br/><a href="settings.html#kb">去「知识库接入」开启 →</a></div>';
+      h += '<div class="kb-empty">还没有开启任何知识库。<br/><button type="button" class="kb-linkbtn" data-kbsetup>去「知识库接入」开启 →</button></div>';
     }
     list.forEach(function (s) {
       const t = typ(s.type), open = ST.open[s.id] !== false;
@@ -88,7 +88,7 @@
         + '<span class="tag ' + t.cls + '">' + t.t + '</span></button>';
       if (open) {
         if (!s.ok) h += '<div class="kb-err" title="' + esc(s.note || '') + '">不可用：' + esc(s.note || '未知错误') + '</div>';
-        else if (!s.spaces.length) h += '<div class="kb-err muted">未选择空间 / 索引，<a href="settings.html#kb">去配置</a></div>';
+        else if (!s.spaces.length) h += '<div class="kb-err muted">未选择空间 / 索引，<button type="button" class="kb-linkbtn" data-kbsetup>去配置</button></div>';
         s.spaces.forEach(function (sp) {
           const on = ST.nav && ST.nav.source === s.id && ST.nav.space === sp.id;
           h += '<button type="button" class="kb-sp' + (on ? ' on' : '') + '" data-src="' + esc(s.id) + '" data-sp="' + esc(sp.id) + '" data-spn="' + esc(sp.name) + '" title="' + esc(sp.name) + '">'
@@ -299,6 +299,22 @@
     else if (ds.a === 'reping') start();
   }
 
+  /* 知识库接入配置（kb-settings.js）就地从页面展开，首次展开时才挂载与拉取配置 */
+  function setupToggle(open) {
+    const box = document.getElementById('kbSetup');
+    if (!box) return;
+    if (!open) { box.hidden = true; return; }
+    if (box.hidden) {
+      box.hidden = false;
+      const body = document.getElementById('kbSetupBody');
+      if (body && !body.dataset.mounted && window.OW_KB_SETTINGS) {
+        body.dataset.mounted = '1';
+        window.OW_KB_SETTINGS.mount(body);
+      }
+    }
+    box.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  }
+
   function start() {
     if (!S.cap('kb')) return; /* 能力未开通：capGate 会跳回驾驶舱，此处兜底防渲染 */
     S.bridge.ping(true).then(function (on) {
@@ -309,6 +325,14 @@
       if (b) b.addEventListener('click', start);
     });
   }
+
+  document.addEventListener('click', function (e) {
+    const t = e.target.closest('[data-kbsetup],[data-kbsetup-close]');
+    if (!t) return;
+    e.preventDefault();
+    setupToggle(!t.hasAttribute('data-kbsetup-close'));
+  });
+  window.addEventListener('ow:kb-config', function () { if (ST.sources) loadSources(); });
 
   S.boot(start);
 })();

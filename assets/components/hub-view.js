@@ -88,7 +88,7 @@
     if (!unconfigured()) { el.innerHTML = ''; return; }
     const miss = SRC_ORDER.filter(function (s) { return !(C.sources || {})[s] || (C.sources || {})[s].status === 'missing'; });
     el.innerHTML = '<div class="card pad ld-setup"><b>统一库还没有数据</b>'
-      + '<ol><li>统一库是四库快照的归一化产物：先让至少一个来源库出数据（<a href="datasource.html">数据源页</a>更新「案例库 / 千问办公 / 行业专题」，内部索引跑 <code>npm run case-index</code>）</li>'
+      + '<ol><li>统一库是四库快照的归一化产物：先让至少一个来源库出数据（在本页点「刷新」更新「案例库 / 千问办公 / 行业专题」，内部索引跑 <code>npm run case-index</code>）</li>'
       + '<li>然后运行 <code>npm run casehub</code>（或任一次 <code>npm run refresh</code> 末步自动重建）</li></ol>'
       + (miss.length ? '<p class="dim" style="margin-top:8px">缺失的源快照：' + esc(miss.join(' · ')) + '</p>' : '')
       + '</div>';

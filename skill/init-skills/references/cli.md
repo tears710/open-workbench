@@ -44,7 +44,7 @@
 1. 安装：`npm i -g bailian-cli`（命令 `bl`，实测 2.5.0）。装在别处：`node scripts/setup.js set bins.bl <路径>`（env `BAILIAN_BIN`）。
 2. 凭据（二选一）：`bl auth login --api-key`（存进 bl 自有配置，工作台只查存在性、永不读明文）；
    或 `node tools/credctl.js set llm-api-key`（与 DashScope 兜底同一条）。key 均不写 shell、不落仓库、不进日志。
-3. 业务空间：设置页 → 待回复 → 「待回复判定（百炼决策模型）」填业务空间 ID（`config replyAi.decision.workspaceId`），
+3. 业务空间：回复工作流页 → 「AI 上下文与待回复判定」填业务空间 ID（`config replyAi.decision.workspaceId`），
    默认 region `cn-beijing`；key 与空间必须配套——错配空间的端点报 403 `Workspace endpoint access denied`，
    key 自属空间过认证后未开模型才报 400。工作台显式拼 `https://{空间}.{region}.maas.aliyuncs.com` 端点，
    bl 配置里的出厂 `base_url`（dashscope 主站）不参与。

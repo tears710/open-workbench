@@ -19,7 +19,7 @@
     { id: 'cust-profile', t: '客户画像', d: '客户 chip 与画像抽屉（客户池盘面 / 实时企业信息 / 价值评估 / 项目）', pages: ['dingtalk', 'cases', 'index'], deps: [] },
     { id: 'case-card', t: '案例卡', d: '解决方案案例卡片、对外链接与详情预览', pages: ['cases'], deps: ['cases'] },
     { id: 'msg-item', t: '消息条目', d: '站内通知收件箱条目：类型 / 已读 / 钉钉深链', pages: ['msgcenter'], deps: [] },
-    { id: 'refresh-group', t: '刷新组动作', d: '页面上一篇内触发刷新组（本地桥执行，离线降级为终端命令）', pages: ['datasource', 'profile'], deps: [] },
+    { id: 'refresh-group', t: '刷新组动作', d: '页面上一篇内触发刷新组（本地桥执行，离线降级为终端命令）', pages: ['profile'], deps: [] },
     { id: 'scene-value', t: '场景价值头', d: '页面首屏价值头：一句场景定位 + 价值/提效/风控三要点（全站 12 个页面复用）；默认关闭，开启后全站 12 页出现',
       pages: ['index', 'todo', 'msgcenter', 'dingtalk', 'wechat', 'reply-workflow', 'kb', 'ontology', 'cases', 'industry', 'qwc', 'intel'],
       deps: [], defaultMode: 'off' }

@@ -74,7 +74,7 @@
         + '<ol><li>复制 <code>tools/industry.json.example</code> 为 <code>tools/industry.json</code></li>'
         + '<li>填客户画像、工作沉淀、行业案例与沙龙信息；<code>discover.roots</code> 指向 Qoder 会话目录（默认 <code>~/.qoder/projects</code> ＋ <code>~/.qoderwork/projects</code>）</li>'
         + '<li>沙龙视频放进 <code>tools/industry.json</code> 的 <code>videos.dirs</code> 挂载目录，文件名与 <code>salon.videos[].file</code> 一致（与案例库视频列表相互独立）</li>'
-        + '<li>到<a href="datasource.html">数据源页</a>立即更新「行业专题」，或在本页点「刷新」</li></ol></div>';
+        + '<li>在本页点「刷新」立即更新「行业专题」</li></ol></div>';
       return;
     }
     const notes = [];

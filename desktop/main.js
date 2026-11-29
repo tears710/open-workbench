@@ -10,7 +10,7 @@
  *
  * 红线：只监听回环地址；不加载远端页面；窗口禁用 Node 集成与 WebView。
  */
-const { app, BrowserWindow, Menu, dialog, shell, session } = require('electron');
+const { app, BrowserWindow, Menu, dialog, shell, session, ipcMain } = require('electron');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -273,6 +273,24 @@ function onBridgeLost() {
   });
 }
 
+/* 问题反馈自动截图：只服务于本窗口，压缩成 JPEG（≤1280 宽）后回给页面。
+ * 页面拿不到文件系统，也拿不到其它窗口；失败一律返回空串，由页面降级为粘贴截图。 */
+function registerCapture() {
+  ipcMain.handle('ow:capture', async (e) => {
+    if (!win || win.isDestroyed() || e.sender !== win.webContents) return '';
+    try {
+      const img = await win.webContents.capturePage();
+      if (!img || img.isEmpty()) return '';
+      const { width } = img.getSize();
+      const out = width > 1280 ? img.resize({ width: 1280, quality: 'good' }) : img;
+      return 'data:image/jpeg;base64,' + out.toJPEG(72).toString('base64');
+    } catch (err) {
+      log('反馈截图失败：' + String(err && err.message || err));
+      return '';
+    }
+  });
+}
+
 function createWindow() {
   win = new BrowserWindow({
     width: 1440,
@@ -283,6 +301,7 @@ function createWindow() {
     backgroundColor: '#f6f7fb',
     title: APP_NAME,
     webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
@@ -429,6 +448,7 @@ async function main() {
     currentRoot = ensurePayload();
     initPayload(currentRoot);
     buildMenu();
+    registerCapture();
     await startBridge(currentRoot);
     createWindow();
     watchUpdates();

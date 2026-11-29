@@ -72,9 +72,20 @@ test('smin 语义：隐藏 rail，logo 回驾驶舱，⌘\\ 与 ⌘K 保持恢�
   assert.match(core, /'显示导航栏' : '隐藏导航栏'/, '命令面板提供恢复入口');
 });
 
+test('smin 恢复把手：rail 收起后鼠标可达的展开按钮，窄屏不参与', () => {
+  assert.match(core, /className = 'side-restore'/, 'core 注入 .side-restore 把手');
+  assert.match(core, /rs\.onclick = function \(\) \{ toggleSideMin\(false\); \}/, '把手点击直接展开 rail');
+  assert.match(core, /rs\.hidden = !min/, '把手只在 smin 时可见');
+  assert.match(glassCss, /\.side-restore\{position:fixed;left:0/, '把手贴左边缘');
+  assert.match(glassCss, /body\.smin \.side-restore\{display:flex\}/, 'smin 显示把手');
+  assert.match(glassCss, /body:not\(\.smin\) \.side-restore\{display:none\}/, '展开时不占位');
+  assert.match(glassCss, /\.side-restore\{display:none!important\}/, '窄屏抽屉不显示把手');
+  assert.match(read('assets/css/theme-dark.css'), /html\[data-theme="dark"\] \.side-restore\{/, '深色主题有配套样式');
+});
+
 test('无 JS：核心页与插件页带 ow-js 标记，核心页静态清单覆盖全部页面', () => {
   const pages = corePages();
-  assert.ok(pages.length >= 20, '核心页数量异常：' + pages.length);
+  assert.ok(pages.length >= 19, '核心页数量异常：' + pages.length);
   const linked = pages.map(rel => {
     const s = read(rel);
     assert.ok(s.includes("document.documentElement.className += ' ow-js'"), rel + ' 缺 ow-js 标记');

@@ -166,10 +166,10 @@ test('CLI：keygen → sign → trust add → verify → install --require-signa
   } finally { cleanup(f); }
 });
 
-test('接线：市场页展示签名状态与信任策略，文档同步', () => {
-  const st = fs.readFileSync(path.join(__dirname, '..', 'assets/pages/settings.js'), 'utf8');
-  for (const s of ['已签名·受信任', '签名未受信任', '未签名', '要求签名', 'keygen|sign|trust']) {
-    assert.ok(st.includes(s), '设置页应展示 ' + s);
+test('接线：插件中心展示签名状态与信任策略，文档同步', () => {
+  const pk = fs.readFileSync(path.join(__dirname, '..', 'assets/pages/plugins.js'), 'utf8');
+  for (const s of ['已签名·受信任', '已签名·未受信任', '未签名', '要求签名', 'keygen|sign|trust']) {
+    assert.ok(pk.includes(s), '插件中心应展示 ' + s);
   }
   const doc = fs.readFileSync(path.join(__dirname, '..', 'docs/plugins.md'), 'utf8');
   for (const s of ['trust.json', '`digest`', '`signature`', '`keyId`', 'trust require', 'requireSignature']) {

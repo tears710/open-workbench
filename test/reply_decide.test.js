@@ -437,19 +437,20 @@ test('config：bins.bl + replyAi.decision 默认；sanitize 白名单与两段�
   assert.strictEqual(both.replyAi.decision.workspaceId, '', '空串 = 显式清空');
 });
 
-test('装配：候选应答带判定引擎能力位；设置页有判定分区；worker 状态含 decided', function () {
+test('装配：候选应答带判定引擎能力位；回复工作流页有判定分区；worker 状态含 decided', function () {
   const src = fs.readFileSync(path.join(__dirname, '..', 'scripts', 'bridge.js'), 'utf8');
   assert.ok(src.indexOf("require('./lib/reply/decide')") >= 0, '桥应加载判定层模块');
   assert.match(src, /replyDecide\.engine\(\{ cfg: ra\.decision \}\)/, '能力位要按 replyAi.decision 解析');
   assert.match(src, /decision: decideView/, '候选应答的 engine 段应带 decision');
   assert.strictEqual(src.indexOf('bl: de.bl'), -1, 'bl 本机路径不必回传前端');
 
-  const st = fs.readFileSync(path.join(__dirname, '..', 'assets', 'pages', 'settings.js'), 'utf8');
-  assert.ok(st.indexOf('data-rkd="workspaceId"') >= 0, '设置页应有业务空间 ID 输入');
-  assert.ok(st.indexOf('data-rkd="mode"') >= 0, '设置页应有启用方式');
-  assert.ok(st.indexOf("decision: { mode: modeEl ? modeEl.value : 'auto', workspaceId: ws, maxPerTick: maxPerTick }") >= 0,
-    '保存时应提交 decision 段');
-  assert.ok(st.indexOf("bl: { t: '百炼 CLI（bl）'") >= 0, '可执行文件分区应能配置 bl');
+  const rw = fs.readFileSync(path.join(__dirname, '..', 'assets', 'pages', 'reply-workflow.js'), 'utf8');
+  assert.ok(rw.indexOf('data-rkd="workspaceId"') >= 0, '回复工作流页应有业务空间 ID 输入');
+  assert.ok(rw.indexOf('data-rkd="mode"') >= 0, '回复工作流页应有启用方式');
+  assert.ok(rw.indexOf('decision: { mode: dval(\'mode\')') >= 0, '保存时应提交 decision 段');
+  const settings = fs.readFileSync(path.join(__dirname, '..', 'assets', 'pages', 'settings.js'), 'utf8');
+  assert.ok(settings.indexOf('data-rkd="mode"') < 0, '设置页不再承载判定配置');
+  assert.ok(settings.indexOf("bl: { t: '百炼 CLI（bl）'") >= 0, '可执行文件分区应能配置 bl');
 
   const cfgSrc = fs.readFileSync(path.join(__dirname, '..', 'scripts', 'lib', 'config.js'), 'utf8');
   assert.ok(cfgSrc.indexOf('decisionEngine:') >= 0, '系统设置视图应透出判定引擎就绪度');

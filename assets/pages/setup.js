@@ -112,7 +112,7 @@
       + collSummary()
       + '<div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap">'
       + (ST.on ? btn('checkData', '重新盘点') : btn('reping', '重新检测'))
-      + '<a class="btn sm" href="datasource.html">数据源管理 →</a>'
+      + '<a class="btn sm" href="health.html">系统健康 →</a>'
       + '<a class="btn sm" href="todo.html">待办页 →</a>'
       + skipBtn('data') + nextBtn('data') + '</div></div>';
   }
