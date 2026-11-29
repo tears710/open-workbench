@@ -465,6 +465,17 @@ test('页面覆盖：除单文件独立页（showcase 展示页 / personal-agent
   }
 });
 
+test('驾驶舱注意力：卡片在 .wrap 内，客户名走演示词典替换', () => {
+  const html = read('pages/index.html');
+  const body = html.slice(html.indexOf('class="wrap'), html.indexOf('</main>'));
+  assert.ok(body.indexOf('id="blkAttn"') >= 0, '注意力面板在 .wrap 内');
+  assert.ok(body.indexOf('id="attnFeed"') >= 0, '注意力列表在 .wrap 内');
+  const d = loadDemo(lsStub(), docStub(), {
+    __DEMO_ALIAS__: { generatedAt: '2026-11-01T00:00:00.000Z', entities: [['澜图', '杭州澜图智能科技有限公司']], projects: [] }
+  });
+  assert.equal(d.aliasText('商机节点临期：杭州澜图智能科技有限公司 · 模型项目'), '商机节点临期：客户01 · 模型项目');
+});
+
 test('源头替换：星图 / 图谱这类会被截断或整块重绘的文本，写 DOM 前就换掉', () => {
   const og = read('assets/components/ontology-graph.js');
   assert.match(og, /const dn = \(s\) => \(S && S\.demoText \? S\.demoText\(s\) : s\);/, '统一图谱引擎标签走源头替换');

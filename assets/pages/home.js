@@ -1,7 +1,7 @@
-/* 驾驶舱：可选接入的业务快照（指标 / 日报 / 用量结构）· 右栏：机会信号（群聊 AI 扫描）
- * · 今日任务（桥 /reply/tasks）· 本周安排 · 群聊 @我 · 团队动态。
+/* 驾驶舱：可选接入的业务快照（指标 / 日报 / 用量结构）· 右栏：注意力（SMART 五要素卡）
+ * · 机会信号（群聊 AI 扫描）· 今日任务（桥 /reply/tasks）· 本周安排 · 群聊 @我 · 团队动态。
  * 驾驶舱数据口径：机会信号、今日任务、本周安排与团队动态。
- * 金额与口径以接入源为准；规则在 assets/models/cockpit-model.js。 */
+ * 金额与口径以接入源为准；规则在 assets/models/cockpit-model.js 与 attention-model.js。 */
 (function () {
   'use strict';
   const S = window.SA, M = window.OW_COCKPIT, OM = window.OW_OPPORTUNITY, esc = S.esc;
@@ -85,7 +85,8 @@
     const names = Object.assign({}, S.CUST_SHORT);
     Object.keys(S.CUST_META || {}).forEach(function (k) { names[k] = k; });
     return { now: Date.now(), th: prefs(), dingtalk: dt, ppl: ppl, okr: okr, aitable: ad, worklog: wl, team: team,
-      ops: ops, profiles: profiles, custNames: names, fresh: fresh };
+      ops: ops, profiles: profiles, custNames: names, fresh: fresh,
+      health: window.__SA_HEALTH__ || null, sysstatus: window.__SYS_STATUS__ || null };
   }
 
   function custChip(row) {
@@ -728,6 +729,117 @@
     document.getElementById('teamFeed').innerHTML = h;
   }
 
+  /* ---- 右栏：注意力（SMART 五要素卡） ----
+   * 信号来自日报 / 商机 / 待办 / 群 @ / 目标 / 取数通道的既有快照，规则在 attention-model。
+   * 完成/忽略只在本机留痕并压制 7 天（误点可撤销），不写 data/、不推任何通道。 */
+  const ATT = { more: false, last: null, tm: null };
+  function attnFbKey() {
+    try { return S.userKey('sa.attention.feedback'); } catch { return 'sa.attention.feedback'; }
+  }
+  function attnFbLoad() {
+    let o = {};
+    try { o = JSON.parse(localStorage.getItem(attnFbKey()) || '{}') || {}; } catch { o = {}; }
+    const ttl = (window.OW_ATTENTION && window.OW_ATTENTION.FB_TTL_D) || 7;
+    let dirty = false;
+    Object.keys(o).forEach(function (k) {
+      const at = o[k] && +o[k].at;
+      if (!isFinite(at) || Date.now() - at >= ttl * 86400000) { delete o[k]; dirty = true; }
+    });
+    if (dirty) attnFbSave(o);
+    return o;
+  }
+  function attnFbSave(o) { try { localStorage.setItem(attnFbKey(), JSON.stringify(o)); } catch { /* 隐私模式：本机留痕失败不阻塞 */ } }
+  function attnFbSet(fp, state) {
+    if (!fp) return;
+    const o = attnFbLoad();
+    o[fp] = { state: state, at: Date.now() };
+    attnFbSave(o);
+    ATT.last = { fp: fp, label: state === 'done' ? '完成' : '忽略' };
+    if (ATT.tm) clearTimeout(ATT.tm);
+    ATT.tm = setTimeout(function () { ATT.last = null; if (LAST_INP) renderAttn(LAST_INP); }, 8000);
+    renderAttn(LAST_INP);
+  }
+  function attnFbUndo() {
+    if (!ATT.last) return;
+    const o = attnFbLoad();
+    delete o[ATT.last.fp];
+    attnFbSave(o);
+    ATT.last = null;
+    if (ATT.tm) clearTimeout(ATT.tm);
+    renderAttn(LAST_INP);
+  }
+  function attnFbReset() {
+    attnFbSave({});
+    ATT.last = null;
+    if (ATT.tm) clearTimeout(ATT.tm);
+    renderAttn(LAST_INP);
+  }
+  const ATTN_TAG = { metric: 'red', ppl: 'amber', todo: 'red', at: 'blue', okr: 'purple', health: 'amber' };
+  function attnCard(it) {
+    const t = it.target || {};
+    const attrs = t.type === 'metric' ? ' data-attn-metric="' + esc(t.key) + '"'
+      : t.type === 'cust' ? ' data-attn-cust="' + esc(t.cust) + '"'
+        : ' data-attn-href="' + esc(S.safeUrl(t.href)) + '"';
+    const rows = ['S', 'M', 'A', 'R', 'T'].map(function (k) {
+      const tag = k === 'M' && !it.mBase ? ' <span class="tag amber" title="快照没有目标基线，不虚构目标">无目标基线</span>' : '';
+      return '<div class="attn-k"><i>' + k + '</i><span>' + esc(it[k]) + tag + '</span></div>';
+    }).join('');
+    return '<article class="card attn-card"' + attrs + '>'
+      + '<div class="attn-h"><span class="tag ' + (ATTN_TAG[it.kind] || '') + '">' + esc(it.kindLabel) + '</span>'
+      + '<b>' + esc(it.title) + '</b><span class="attn-sc" title="排序分：' + esc(it.reason) + '">' + esc(String(it.score)) + '</span></div>'
+      + '<div class="attn-smart">' + rows + '</div>'
+      + '<div class="attn-why">依据：' + esc(it.why) + ' · ' + esc(it.reason) + '</div>'
+      + '<div class="attn-act"><button class="attn-go" type="button">' + esc(t.label || '查看') + ' ›</button>'
+      + '<button class="btn xs" type="button" data-attn-state="done" data-attn-fp="' + esc(it.fp) + '">完成</button>'
+      + '<button class="btn xs" type="button" data-attn-state="ignored" data-attn-fp="' + esc(it.fp) + '">忽略</button>'
+      + '</div></article>';
+  }
+  function attnOpen(el) {
+    if (el.dataset.attnMetric) openDrillMetric(el.dataset.attnMetric);
+    else if (el.dataset.attnCust) openDrillCust(el.dataset.attnCust);
+    else if (el.dataset.attnHref) window.location.href = S.safeUrl(el.dataset.attnHref);
+  }
+  function renderAttn(inp) {
+    const box = document.getElementById('blkAttn');
+    if (!box) return;
+    const AM = window.OW_ATTENTION;
+    const v = AM ? AM.build(inp, { feedback: attnFbLoad() }) : null;
+    if (!v) {
+      blkShow('attn', box, false);
+      if (TABS_SIDE) TABS_SIDE.setCount('attn', '');
+      return;
+    }
+    blkShow('attn', box, true);
+    /* 新模块是右栏默认落点；用户已选过其他 tab 时 preferSide 不动 */
+    preferSide('attn');
+    document.getElementById('atCount').textContent = v.total;
+    if (TABS_SIDE) TABS_SIDE.setCount('attn', v.total || '');
+    const src = v.sources.map(function (s) { return s.label + (s.n ? ' ' + s.n : ''); }).join(' · ');
+    document.getElementById('atMeta').textContent = '按紧迫 × 影响 × 可执行排序 · ' + src
+      + (v.items.length > v.firstN ? ' · 首屏 ' + v.firstN + ' 项' : '')
+      + (v.suppressed ? ' · 已压制 ' + v.suppressed : '');
+    const root = document.getElementById('attnFeed');
+    const undo = ATT.last
+      ? '<div class="tk-undo">已标记「' + esc(ATT.last.label) + '」，7 天内不再提醒。'
+        + '<button class="btn xs" type="button" data-attn-undo>撤销</button></div>'
+      : '';
+    if (!v.total) {
+      const reset = v.suppressed ? '<div class="attn-foot">已压制 ' + v.suppressed + ' 项'
+        + '<button class="btn xs" type="button" data-attn-reset>全部恢复</button></div>' : '';
+      root.innerHTML = undo + '<div class="card"><div class="wk-none">' + esc(v.empty) + '</div>' + reset + '</div>';
+      return;
+    }
+    const list = ATT.more ? v.items : v.items.slice(0, v.firstN);
+    const more = v.items.length > v.firstN
+      ? '<button class="btn xs attn-more" type="button" data-attn-more>' + (ATT.more ? '收起' : '展开其余 ' + (v.items.length - v.firstN) + ' 项') + '</button>'
+      : '';
+    const foot = v.suppressed
+      ? '<div class="attn-foot">已压制 ' + v.suppressed + ' 项（完成/忽略，7 天后重新评估）'
+        + '<button class="btn xs" type="button" data-attn-reset>全部恢复</button></div>'
+      : '';
+    root.innerHTML = undo + '<div class="attn-list">' + list.map(attnCard).join('') + '</div>' + more + foot;
+  }
+
   function renderFresh(inp) {
     const items = inp.fresh.map(function (f) {
       /* team 组无 staleH 阈值：warnMs 缺省时按 FRESH_TTL['team'] 的组级 TTL 判档（core.js freshState） */
@@ -978,13 +1090,13 @@
     /* 「今日任务」是右栏默认落点，但它要等桥应答才知道该不该出现，而 panelTabs 构造时会把当时首个
      * 可见 tab（本周安排）写进 localStorage。所以构造前先读一份用户的真实偏好：没有偏好（或本来就选
      * 今日任务）才在任务块到达后把落点抢回来，用户自己选过的 tab 不动。
-     * 升级前存过 week/todo 的偏好里没有「今日任务」这个 tab，一次性清掉（写迁移标记），
+     * 升级前存过旧 tab 的偏好在新增「注意力」后需要一次性清掉（写迁移标记），
      * 否则老用户永远落在旧落点上，看不到新功能；标记写过之后就完全尊重用户选择。 */
     try {
       SIDE_PREF = localStorage.getItem('sa.ptab.ixSide');
-      if (SIDE_PREF && !localStorage.getItem('sa.ptab.ixSide.v2')) {
+      if (SIDE_PREF && !localStorage.getItem('sa.ptab.ixSide.v3')) {
         localStorage.removeItem('sa.ptab.ixSide');
-        localStorage.setItem('sa.ptab.ixSide.v2', '1');
+        localStorage.setItem('sa.ptab.ixSide.v3', '1');
         SIDE_PREF = null;
       }
     } catch (e) { SIDE_PREF = null; }
@@ -1006,6 +1118,20 @@
     renderTeam(inp);
     renderOpp(inp);
     syncStart();
+    renderAttn(inp);
+
+    /* 注意力卡：卡体下钻复用穿透/页面；完成/忽略/撤销/展开都在块内处理，不冒泡到全局穿透委托 */
+    const attnFeed = document.getElementById('attnFeed');
+    attnFeed.addEventListener('click', function (ev) {
+      const closest = function (sel) { return ev.target.closest ? ev.target.closest(sel) : null; };
+      const st = closest('[data-attn-state]');
+      if (st) { ev.preventDefault(); ev.stopPropagation(); attnFbSet(st.dataset.attnFp, st.dataset.attnState); return; }
+      if (closest('[data-attn-undo]')) { ev.preventDefault(); ev.stopPropagation(); attnFbUndo(); return; }
+      if (closest('[data-attn-reset]')) { ev.preventDefault(); ev.stopPropagation(); attnFbReset(); return; }
+      if (closest('[data-attn-more]')) { ev.preventDefault(); ev.stopPropagation(); ATT.more = !ATT.more; renderAttn(LAST_INP); return; }
+      const card = closest('[data-attn-metric],[data-attn-cust],[data-attn-href]');
+      if (card) { ev.preventDefault(); ev.stopPropagation(); attnOpen(card); }
+    });
 
     /* 全局委托：KPI / 席位卡（data-drill）与表格 Δ、贡献行（data-drillcust）穿透 */
     document.addEventListener('click', function (ev) {

@@ -53,3 +53,37 @@
 - `test/cockpit_model.test.js`：drillMetric（排序/占比/合并/席位近似/split）、custChain（动作过滤/商机节点 label 取 text/相关人/规划/空态）。
 - `test/demo_mode.test.js`：DEMO_SCOPE 含 #drill-drawer 的源码锁。
 - 浏览器实测（127.0.0.1:8765/pages/index.html）：KPI→数字层→客户层→面包屑返回→演示脱敏，全链通过；演示模式下无真名落 DOM。
+
+## 9. 注意力（SMART 五要素卡）
+
+右栏 `#ixSide` 首个 tab「注意力」，规则全在 `assets/models/attention-model.js`（UMD，纯函数，浏览器与 Node 共用），只消费既有快照，无新增拉取 / 推送。
+
+### 9.1 信号与阈值
+
+| 信号 | 来源 | 入选条件（`TH`） |
+| --- | --- | --- |
+| 指标负向 Δ | 日报 kpi 合计 / 业务线 / 产品线 | 环比 ≤ -5% |
+| 商机节点 | PPL 预计签约 / 起量 | 7 天内或已超期 |
+| 待办逾期 | 钉钉任务 dueMs / due | 截止已过（纯日期按当日 23:59） |
+| 群 @ 未回 | cockpit `todoFeed` 客户群 @我 | 超 4 小时或已过回复时限 |
+| 目标风险 | OKR KR status | 3 风险 / 6 高风险 |
+| 取数通道 | `__SA_HEALTH__` CLI / Cookie，缺失回退 `__SYS_STATUS__` | down / error / expired |
+
+### 9.2 SMART 与诚实标注
+
+每卡固定 S / M / A / R / T 五行：S 具体对象与事实、M 可衡量值、A 1–3 条动作并标注来源（日报穿透 / PPL 商机 / 钉钉待办 / 客户群消息 / 目标看板 / 系统健康）、R 关联目标 / 客户 / 日报战役、T 时限或逾期天数。日报 / 商机 / 待办 / 群 @ 没有目标值，一律 `mBase=false`，页面在 M 行显式挂「无目标基线」，不造任何目标。目标与取数通道有期望值，`mBase=true`。
+
+### 9.3 排序与理由
+
+`score = 0.5·紧迫 + 0.3·影响 + 0.2·可执行`，卡片右上角展示分数，`title` 与卡片底部展示 `紧迫 u × 0.5 + 影响 i × 0.3 + 可执行 a × 0.2 = score` 与信号依据。排序 `score desc → urgency desc → fp asc`，同输入结果确定；同 `fp`（同指标日 / 同项目 / 同任务 / 同会话 / 同 KR / 同通道）去重并记 `dup`。首屏 5 张，其余收在「展开其余 N 项」。
+
+### 9.4 反馈、空态与隐藏
+
+- 完成 / 忽略写入本机 `sa.attention.feedback:<empId>`（`S.userKey`），压制 7 天后自动失效；顶部 8 秒撤销条，底部「全部恢复」清空。
+- 数据源全部缺失返回 `null`，整块隐藏且 tab 不出现；已接入但无信号时给出阈值空态；全部被反馈压制时说明可恢复，不静默留白。
+- 卡片点击：指标 → `openDrillMetric`，商机 → `openDrillCust`（无客户时 `ask.html`），待办 → `todo.html`，群 @ → `dingtalk.html`，目标 → `ask.html`，取数 → `health.html`；全部复用既有下钻 / 页面，不新增路由。
+- 注意力面板位于 `.wrap` 内，沿用 `DEMO_SCOPE` 的别名替换与数值模糊；不新增 CSP、不新增依赖或构建步骤。
+
+### 9.5 测试
+
+`test/attention_model.test.js`：六类信号生成、SMART 字段与 `mBase`、排序确定性 / 理由复算、同 fp 去重、反馈压制与 7 天失效、全压制恢复说明、全缺失隐藏 / 阈值空态、下钻目标、阈值边界，以及页面接线源码锁。`test/demo_mode.test.js` 增加注意力面板在 `.wrap` 内与客户名别名替换用例。
