@@ -10,7 +10,7 @@
  * 扩容续报：renew(plan) 在原单生效值上翻倍（RPM/TPM，异步回落并发/队列），只产出草稿字段。
  * 红线：本模型只做只读归一、对齐与草稿字段推导，不含任何提交 / 撤回 / 取消报备单的能力。
  * 报备写入走另一条链：crs-file-model.js（草稿字段与任务状态）→ scripts/lib/crs/store.js（OW_HOME 队列）
- * → Qoder 宿主按 tools/prompts/qoderwake_crs_autofile_prompt.txt 执行；本模型不参与。 */
+ * → Qoder 宿主任务执行（宿主侧自备任务提示词）；本模型不参与。 */
 (function (root, factory) {
   const model = factory();
   if (typeof module !== 'undefined' && module.exports) module.exports = model;

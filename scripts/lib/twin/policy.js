@@ -2,7 +2,7 @@
 /*
  * Open Workbench · 数字分身策略与硬规则（纯函数，无 I/O）
  *
- * 对应 docs/business/twin-management-requirements.md §9 硬规则：
+ * 对应 docs/nexus-twin/07-security-audit.md 的硬规则：
  *   H1 客户群默认草稿放行；P0 未开自动回复白名单 —— 绑定模式只允许 draft
  *   H2 L3 私有数据不进客户群；内部群需 owner 显式开启
  *   H5 报价 / 承诺 / POC / 合同问题不直接回答 —— 命中即拦截转人工

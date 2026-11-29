@@ -133,11 +133,10 @@
 
 ### 开发者与治理更新
 
-- Cookie 多来源扫描契约：`tools/fetch/chrome_cookies.py` 新增 `scan_cookie_sources()` 与 Safari
-  `Cookies.binarycookies` 域名计数解析（复制库后 `GROUP BY host_key`，不派生密钥、不读加密列）；
-  `gen_sysstatus.py` 的 cookie 段新增 `scan.sources / scan.cap / scan.totalHosts / scan.truncated`
+- Cookie 多来源扫描契约：`gen_sysstatus.py` 的 cookie 段新增 `scan.sources / scan.cap / scan.totalHosts / scan.truncated`
   与 platform 的 `source` 引用，候选域按最长后缀映射平台并标 `ambiguous`，无凭据判活受
   `SCAN_LIVE_MAX` / `SCAN_LIVE_BUDGET` 约束；均为 cookie 子段内字段，快照顶层键与 `counts` 不变。
+  公开核心不含浏览器 Cookie 库读取层，缺失时该段按不可用降级。
 
 - CI 四道门禁：三平台 × Node 22/24 全量测试、oxlint 0 error、数据契约（examples）、行覆盖率 ≥70%；另加 SBOM 冒烟。
 - 数据契约：`scripts/lib/datasets.js` 登记 10 个高频数据集（快照 / 全局变量 / 分组 / schema / 页面），

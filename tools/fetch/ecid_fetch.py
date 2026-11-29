@@ -7,7 +7,8 @@ groupId / poolId / viewId 读 OW_DEVATA_* env（refresh/bridge 经 childEnv 注�
 """
 import json, os, sys, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from sa_cookies import cookie_store
+def cookie_store(*args, **kwargs):
+    raise RuntimeError("当前构建不含浏览器 Cookie 提取层，ECID 抓取不可用")
 from kunpeng_adapter import load_kunpeng  # noqa: E402  客户经营可选集成
 KunpengEcidClient = load_kunpeng().KunpengEcidClient
 
@@ -44,7 +45,12 @@ def atomic_write(fp, text):
     os.replace(tmp, fp)
 
 
-ck = cookie_store()
+try:
+    ck = cookie_store()
+except Exception as e:  # noqa: BLE001  公共核心快照不含浏览器 Cookie 提取层
+    print(json.dumps({"ok": False, "note": "当前构建不含浏览器 Cookie 提取层：%s" % (str(e)[:120] or type(e).__name__)},
+                     ensure_ascii=False))
+    sys.exit(0)
 cli = KunpengEcidClient(ck)
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(os.path.dirname(HERE), "inbox")  # 中间产物入 tools/inbox/（目录级 gitignore，新增零维护）

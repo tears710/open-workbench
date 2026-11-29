@@ -1,5 +1,5 @@
 /* 微信办公：群聊 / 与我有关 / @我待办 / 关系图谱
- * 数据源 data/wechat.js —— 由 tools/wxkey/build.js 从本机微信解密库产出（全程本地、不联网）。
+ * 数据源 data/wechat.js —— 微信办公只读快照（由本机构建产出，全程本地、不联网）。公共核心不含取密钥工具。
  * 口径：@我 = 消息 source 的 atuserlist 含我的 wxid；免打扰群同样计入（本机 109/112 群设了免打扰，
  * 所以不走系统通知）。群→客户绑定：confirmed 人工 / matched 群名自动推断 / pending 待确认。 */
 (function () {
@@ -1444,9 +1444,9 @@
     });
   }
 
-  /* ---------------- 接入与密钥（本机定位 / 六步向导 / QoderWake 引导） ----------------
-   * 扫描与向导全在本地桥（/wechat/locate、/wechat/keys/*）：只读扫描 + wxmac 子进程；
-   * 风险步骤（prepare / restore）页面二次确认后才带 confirm 提交，日志只显示脱敏尾。 */
+  /* ---------------- 接入说明与 AI 帮手（只读定位 / 向导可用性 / QoderWake 引导） ----------------
+   * 公共核心构建不含取密钥工具：桥返回 wizard.available=false 时本区只显示说明，不提供执行按钮；
+   * 带本机工具的构建仍走 /wechat/keys/*（风险步骤二次确认、日志只显示脱敏尾）。 */
   const WXSET = {
     ready: false, loading: false, err: '', msg: '',
     locate: null, watcher: null, send: null, wizard: null, wake: null, cfg: null,
@@ -1560,6 +1560,12 @@
   }
   function setupLocateHtml() {
     const L = WXSET.locate || {};
+    if (L.available === false) {
+      return '<div class="card pad wx-guide"><div class="wx-guide-head"><span class="wx-guide-num">1</span><h3>本机微信接入</h3>'
+        + '<span class="tag tbd">当前构建未提供</span></div>'
+        + '<p class="wx-guide-lead">公共核心构建不扫描本机微信、也不提供密钥提取工具。已有的 data/wechat.js 快照仍可只读查看；'
+        + '如需在本机接入微信，请使用带本机工具的构建。</p></div>';
+    }
     const app = L.app || {}, ct = L.container || {}, work = L.work || {}, keys = work.keys || {}, dec = work.decrypted || {};
     const accounts = Array.isArray(L.accounts) ? L.accounts : [];
     const found = !!app.exists;
@@ -1591,6 +1597,13 @@
       + '</details></div>';
   }
   function setupWizardHtml() {
+    const W0 = WXSET.wizard || {};
+    if (W0.available === false) {
+      return '<div class="card pad wx-guide"><div class="wx-guide-head"><span class="wx-guide-num">2</span><h3>获取聊天记录的钥匙</h3>'
+        + '<span class="tag tbd">当前构建未提供</span></div>'
+        + '<p class="wx-guide-lead">公共核心构建不含本机微信密钥提取 / 解密工具，因此不提供密钥向导与实时同步。'
+        + '把本机构建生成的 data/wechat.js 快照放进数据目录后，群聊与待回消息仍可只读查看。</p></div>';
+    }
     const W = setupWizardState();
     const w = W.w, steps = W.steps, job = w.job || {};
     const cur = w.running ? (steps.filter(function (s) { return s.running; })[0] || null) : W.next;
@@ -1688,7 +1701,8 @@
       hint.textContent = !BRIDGE_ON ? '本地服务没开'
         : WXSET.loading ? '正在看…'
         : WXSET.err && !WXSET.locate ? '没扫描成功'
-        : (foundWx ? '微信已找到' : '还没找到微信') + ' · ' + (keysDone ? '钥匙已拿到' : '还没拿钥匙');
+        : (L.available === false ? '当前构建不含本机微信工具（快照只读）'
+          : (foundWx ? '微信已找到' : '还没找到微信') + ' · ' + (keysDone ? '钥匙已拿到' : '还没拿钥匙'));
     }
     if (f) {
       f.innerHTML = setupProgress(foundWx, keysDone, wakeOk)
@@ -2148,22 +2162,14 @@
     const bad = !!window.__SA_WECHAT_ERR__;
     const st = STATE || {};
     return '<div class="card pad wx-empty">' +
-      '<h3>' + (bad ? '微信数据没加载出来' : '还没有接入微信') + '</h3>' +
+      '<h3>' + (bad ? '微信数据没加载出来' : '还没有微信办公快照') + '</h3>' +
       '<p class="dim">' + (bad
         ? '页面数据脚本没加载成功。先刷新一次；还不行，就看看本地服务是不是没开。'
-        : '接好之后，这里会显示群聊、谁在找你、哪些 @ 还没回。只读这台电脑上的微信，不上传任何地方。') + '</p>' +
-      '<div class="wx-guide-act"><button type="button" class="btn primary" data-wx-gosetup>开始接入微信</button>' +
+        : '这里展示的是 data/wechat.js 只读快照：群聊、谁在找你、哪些 @ 还没回。公共核心构建不含本机取密钥工具，快照需由本机构建生成后放入数据目录。') + '</p>' +
+      '<div class="wx-guide-act"><button type="button" class="btn primary" data-wx-gosetup>查看接入说明</button>' +
         '<a class="chip" href="weixin://">打开微信</a></div>' +
-      '<details class="wx-more"><summary>给懂电脑的人：也可以自己用命令做</summary>' +
-        '<ol class="wx-steps">' +
-          '<li><code>node tools/wxkey/wxmac.js doctor</code><span class="dim">体检：微信版本/签名/加密库/容器</span></li>' +
-          '<li><code>node tools/wxkey/wxmac.js prepare --yes --kill</code><span class="dim">原容器整份搬到 .sabak，克隆体上跑重签副本</span></li>' +
-          '<li><code>node tools/wxkey/wxmac.js capture --seconds 200</code><span class="dim">LLDB 断点采集密钥候选并逐库校验</span></li>' +
-          '<li><code>node tools/wxkey/wxmac.js decrypt</code><span class="dim">解密全部库到 ~/.open-workbench/wx/decrypted</span></li>' +
-          '<li><code>node tools/wxkey/wxmac.js restore</code><span class="dim">还原原容器、清理副本、重启官方微信</span></li>' +
-          '<li><code>node tools/wxkey/sync.js</code><span class="dim">重建页面数据 data/wechat.js</span></li>' +
-        '</ol>' +
-        '<div class="wx-setup-kv"><span class="dim">拿到钥匙后不用天天管：常驻同步会按节奏重解密有变化的库（约 1 秒）。</span></div>' +
+      '<details class="wx-more"><summary>公共核心构建说明</summary>' +
+        '<div class="wx-setup-kv"><span class="dim">本构建只读 data/wechat.js；不包含本机微信密钥提取 / 解密工具，也不会自动同步本机微信。</span></div>' +
       '</details>' +
       (st && st.note ? '<p class="dim">上次同步：' + esc(String(st.status || '')) + ' · ' + esc(String(st.note || '')) + '</p>' : '') +
       '</div>';
@@ -2172,10 +2178,10 @@
   function renderFresh() {
     const d = D();
     if (!d) {
-      S.setFresh([{ group: 'wechat', label: S.fresh.label('wechat'), bad: true, hint: '还没有微信数据 · 到「接入微信」接一下' }]);
+      S.setFresh([{ group: 'wechat', label: S.fresh.label('wechat'), bad: true, hint: '还没有微信数据 · 需要先放入微信快照' }]);
       return;
     }
-    const items = [{ group: 'wechat', label: S.fresh.label('wechat'), fetchedAt: d.updatedAt, hint: 'tools/wxkey/build.js 从本机解密库重建 · ' + S.fresh.note('wechat') }];
+    const items = [{ group: 'wechat', label: S.fresh.label('wechat'), fetchedAt: d.updatedAt, hint: '只读微信快照 · ' + S.fresh.note('wechat') }];
     if (STATE && STATE.lastRunAt) {
       items.push({
         label: '微信同步', fetchedAt: STATE.lastRunAt,

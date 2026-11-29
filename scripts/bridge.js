@@ -322,7 +322,7 @@ const todayScan = require('./lib/live/today').create({
         return r;
       })
 });
-/* 微信 LIVE 同步：对活容器重解密变化库并重建 data/wechat.js（tools/wxkey/sync.js）。
+/* 微信 LIVE 同步：工具随构建存在时重解密变化库并重建 data/wechat.js；缺失时 worker 不启用。
  * 成功后经 bus 推 wechat-sync（仅计数与时间），页面重读快照局部重渲染。未取密钥时不空转。 */
 const wxSync = require('./lib/live/wechat').create({
   root: ROOT_DIR,
@@ -634,7 +634,7 @@ async function actOkrProgress(body) {
 }
 
 /* ---------------- 动作实现：账号 ---------------- */
-/* 浏览器数据目录：与 tools/fetch/chrome_cookies.py 的 _BROWSERS 对齐（新增浏览器时两处同步） */
+/* 浏览器数据目录：与 Python 抓取器内置的浏览器清单对齐（新增浏览器时两处同步） */
 const BROWSER_DIRS = {
   chrome: { name: 'Chrome', mac: 'Google/Chrome', linux: 'google-chrome' },
   chromium: { name: 'Chromium', mac: 'Chromium', linux: 'chromium' },
@@ -1226,14 +1226,19 @@ function wechatView() {
       bindings: Object.keys(bindings).length,
       scopes: Object.keys(scopes).length,
       bindFile: 'tools/wechat_groups.json',
-      fixHint: hasKeys ? 'node tools/wxkey/sync.js'
-        : 'node tools/wxkey/wxmac.js doctor → prepare --yes --kill → capture → verify → decrypt → restore'
+      fixHint: fs.existsSync(path.join(ROOT_DIR, 'tools', 'wxkey', 'sync.js'))
+        ? (hasKeys ? '用本机构建重建微信快照' : '先在本机构建里取密钥并解密，再重建快照')
+        : '当前构建不含本机密钥工具：把生成的 data/wechat.json 快照放进数据目录即可只读查看'
     }
   };
 }
 function runWxSync() {
+  const syncScript = path.join(ROOT_DIR, 'tools', 'wxkey', 'sync.js');
+  if (!fs.existsSync(syncScript)) {
+    return Promise.resolve({ ok: false, r: null, note: '当前构建不含本机微信同步工具，微信快照只读' });
+  }
   return new Promise(resolve => {
-    execFile(process.execPath, [path.join(ROOT_DIR, 'tools', 'wxkey', 'sync.js')],
+    execFile(process.execPath, [syncScript],
       { timeout: 5 * 60 * 1000, cwd: ROOT_DIR, maxBuffer: 8 * 1024 * 1024 },
       (err, stdout, stderr) => {
         const r = lastJson(stdout);
@@ -1785,7 +1790,7 @@ async function actReplySend(body) {
 
 /* ---------------- CRS 自动报备（2026-10-28）：草稿 → 人工确认 → 宿主任务队列 ----------------
  * 能力边界：本模块只做本机状态流转（草稿/入队/取消/重试/结果回写），不直连 CRS。
- * 真正的写 CRS（validate → save → submit）由 Qoder 宿主按 tools/prompts/qoderwake_crs_autofile_prompt.txt
+ * 真正的写 CRS（validate → save → submit）由 Qoder 宿主任务指令执行（宿主侧自备任务提示词）
  * 调 crs_demand_mcp 执行，结果用 tools/crs_jobs.js result 或 POST /crs/job/result 回写；
  * 桥侧自持 token 调 CRS 恒 [403/1008]，所以这里连试都不试。
  * 隐私：草稿只存结构化字段（客户/模型/额度/场景 ≤160 字），不存会话正文。 */
@@ -1808,7 +1813,7 @@ function actCrsView() {
   v.cfg = (config.load() || {}).crsAi || {};
   v.host = {
     cli: 'node tools/crs_jobs.js claim --limit 1 --by qoder',
-    prompt: 'tools/prompts/qoderwake_crs_autofile_prompt.txt',
+    prompt: '',
     note: '写 CRS 只在宿主任务里执行；本页入队后需由宿主（合规 Qwen 模型）认领'
   };
   return v;

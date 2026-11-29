@@ -16,7 +16,7 @@ const PPL = [
 ];
 
 test('compact / scoreText：剥离公司后缀，采购/扩容为正，运维噪声为负', () => {
-  assert.equal(oppty.compact('示例机械有限公司'), '山东示例机械机械');
+  assert.equal(oppty.compact('示例机械有限公司'), '示例机械');
   assert.equal(oppty.scoreText('麻烦报价一下，预算多少？').intent, 'quote');
   assert.ok(oppty.scoreText('麻烦给个报价？').score >= 6);
   assert.ok(oppty.scoreText('帮忙看下报错，登录不了').score < 0);

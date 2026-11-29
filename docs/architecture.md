@@ -20,7 +20,7 @@ pages/ 静态页（file:// 双击 pages/index.html 直开，零查询零等待�
 
 | 页面 | 职责 | 数据源 |
 |---|---|---|
-| `index.html` | 驾驶舱（只读，双栏）：左栏 = Agent & MaaS 日报（钉钉 AI 表格「Agent&MaaS日报」快照，按数据日期分区 T+1 更新：KPI 带（合计/MaaS/Agent 日 GAAP+环比、席位结构、双战役客户数）+ 千问办公使用与积分（席位使用率＝当日活跃席位 ÷ 在用席位、分配率、积分消耗与多日趋势）+ 汇总（结论与建议 + 双战役客户表）/ MaaS（客户·模型变化 TOP10 + 新上量放量 + 场景归因卡）/ Agent（产品变化 + 客户 TOP10 + 席位结构卡）三板块 Tab，按表自身「板块」维度组织）；右栏 = 客户机会挖掘（群聊 AI 机会清单：按 S2 轨道筛选、原话证据逐字校验、匹配度排序，模型在 `assets/models/opportunity-model.js`；默认落点，无快照时退回今日任务）+ 今日任务 + 本周重点客户安排（未来 7 天客户日程逐场关联该客户 PPL 商机，在谈阶段优先取 3 条）+ 客户群 @我 + 团队动向。规则在 `assets/models/cockpit-model.js`（`aiterview` / `weekPlan` / `todoFeed`，与本地桥偏好校验、`test/cockpit_model.test.js` 共用），需求见 `docs/archive/cockpit-revamp-spec.md`（§11 为 v1.3） | `__AITABLE_DAILY__`（`npm run refresh -- --only aitable`，可选，日报整块）+ `__DINGTALK__`（`calendarEvents` 周安排；客户群 @我）+ `__OPS__`（战略机会板块，缺失则整块隐藏）+ `__PPL__`（周安排商机关联）+ `__CUST_PROFILES__`（客户名解析）+ `__OKR__` + `__SYS_STATUS__`；未开通的来源整块/整类隐藏 |
+| `index.html` | 驾驶舱（只读，双栏）：左栏 = Agent & MaaS 日报（钉钉 AI 表格「Agent&MaaS日报」快照，按数据日期分区 T+1 更新：KPI 带（合计/MaaS/Agent 日 GAAP+环比、席位结构、双战役客户数）+ 千问办公使用与积分（席位使用率＝当日活跃席位 ÷ 在用席位、分配率、积分消耗与多日趋势）+ 汇总（结论与建议 + 双战役客户表）/ MaaS（客户·模型变化 TOP10 + 新上量放量 + 场景归因卡）/ Agent（产品变化 + 客户 TOP10 + 席位结构卡）三板块 Tab，按表自身「板块」维度组织）；右栏 = 客户机会挖掘（群聊 AI 机会清单：按 S2 轨道筛选、原话证据逐字校验、匹配度排序，模型在 `assets/models/opportunity-model.js`；默认落点，无快照时退回今日任务）+ 今日任务 + 本周重点客户安排（未来 7 天客户日程逐场关联该客户 PPL 商机，在谈阶段优先取 3 条）+ 客户群 @我 + 团队动向。规则在 `assets/models/cockpit-model.js`（`aiterview` / `weekPlan` / `todoFeed`，与本地桥偏好校验、`test/cockpit_model.test.js` 共用），需求见驾驶舱重构 spec（内部构建随附） | `__AITABLE_DAILY__`（`npm run refresh -- --only aitable`，可选，日报整块）+ `__DINGTALK__`（`calendarEvents` 周安排；客户群 @我）+ `__OPS__`（战略机会板块，缺失则整块隐藏）+ `__PPL__`（周安排商机关联）+ `__CUST_PROFILES__`（客户名解析）+ `__OKR__` + `__SYS_STATUS__`；未开通的来源整块/整类隐藏 |
 | `cases.html` | 解决方案案例库（侧栏，能力 `cases`）：已发布 HTML-PPT / 方案页的元数据盘面——KPI（总数 / 近 30 天更新 / 关联客户 / 可对外分享）、平台 × 可见范围 × 类型 × 客户四维筛选 + 关键词搜索、案例卡（类型 / 渠道徽标 / 客户 chip / 更新时间 / 页数 / 打开 · 复制对外链接 · 详情）、详情抽屉（复用 `#cust-drawer`，`#/case/<id>` 深链：访问渠道逐条链接 + 按需 iframe 预览 + 目录内页面 + 客户跳转）；「对外」链接才给复制入口，POC 类对外材料复制前二次确认；预览被 XFO / CSP / 安全网关拦截或超时（9s）降级为「新窗口打开」；未配置时只显示接入指引。「视频案例」tab（未配置 `videos.dirs` 时整 tab 隐藏）：16:9 门面卡（案例集 chip / 时长 / 大小 / 日期）+ 案例集筛选与搜索，模态播放走桥 `/media/video/<token>`（Range 可拖），桥离线回落同前缀 OSS 直连，OSS 交叉命中的卡片额外给对外分享链接（`#/vid/<id>` 深链）；演示模式不发起任何视频请求，只显示「真实客户素材不外放」占位 | `__CASES__`（含 `videos` 段）+ `OW_CASES` 查询模型 / `__CUST_PROFILES__` 判定客户 chip 是否有画像 |
 | `dingtalk.html` | 钉钉办公：会话盘面 KPI / 客户&BTE 相关会话矩阵 / 近期活跃群 / 聊天待办工作项；「关系全景」子 Tab 承载力导向星图（`#rel` hash 深链直达、首次激活才挂载） | `__DINGTALK__`（客户名单取自 `__CUST_POOL__` 口径的快照内嵌）+ `__RELATIONS__` + `__ONTOLOGY__` + `__PPL__` + `__WORKLOG__` + `__OKR__`（星图层） |
 | `health.html` | 系统健康（不进侧栏，头像菜单 / ⌘K 进入）：只回答「现在还能不能取到数」——**会话与 Cookie 直连**（当前账号与共享 OA 登录态状态：在线取 `/profile` lastCheck 与快照 Cookie 层**谁新用谁**，避免自相矛盾；下接逐平台判活 · 覆盖能力 · 浏览器续期入口）/ CLI 登录态（身份 · 有效期 · 检测方式 · 修复命令；接入管理按用途分组呈现本机扫描结果，人工勾选接入范围后批量落盘，未勾选不检测、失效给可复制修复命令与目标页；个人中心旧「本机授权」只读卡已并入此处）/ MCP 连接器（Qoder 连接器口径卡片：传输徽标 · 状态 · 工具数可展开 · 来源与「未加载」告警 · 重新检测 / 接入生效宿主 / 启停 / 配置片段 · 添加连接器）/ Agent 应用 / 凭据托管清单；快照 `_owner` 与当前用户不一致时提示条。**旧三类之外不再检测**：Chrome CDP、QoderWake daemon、自定义服务探针、案例库已移出本页（状态仍经 `SA.healthState()` 可查，也不再计入顶栏徽标）。数据源清单与刷新动作归各业务页 | `__SA_HEALTH__`（主源）+ `__SA_DATA__` + `__SYS_STATUS__`（兜底）+ `__PPL__` + `__PRESALES__` + `__OPS__` |
@@ -86,31 +86,31 @@ bridge.js (127.0.0.1:8765-8769) ── /auth（含 /auth/detect） /chrome/profi
    │  读写 ~/.open-workbench/{active.json, config.json, users/<工号>/profile.json, users/<工号>/snapshots/}
    │  子进程注入 env OW_PROFILE_FILE / OW_USER_ID / CHROME_PROFILE / OW_BROWSER
    ▼
-refresh.js / tools/*.py ── tools/fetch/sa_cookies.py.cookie_store() 统一取 Cookie
+refresh.js / tools/*.py ── Python 取数脚本按 profile（`OW_PROFILE_FILE`）使用登录态
 ```
 
 - **身份**：OA 系统链接由用户在个人中心填写（`profile.login.oaUrl`，默认 `https://crd.example.com`，可换任意公司 OA，也可填 SSO 登录跳板）；
   「从浏览器识别」经 bridge `GET /auth/detect` 调 `tools/fetch/oa_discover.py`，按本机浏览历史与 Cookie 库域名（只读 host / 计数，
-  不读值）打分给出候选并自动填入，首次打开登录页自动试一次。未登录不再强制跳转：功能页按快照只读，右下角提示登录，写操作才需身份。
+  不读值）打分给出候选并自动填入（需要带本机 Cookie 读取层的构建；公共核心不含该层，此入口直接给出「手动填写」提示）。
+  未登录不再强制跳转：功能页按快照只读，右下角提示登录，写操作才需身份。
   `tools/fetch/whoami.py` 请求该链接（或其身份接口，跳登录页 / 401 / 403 / 登录壳页即视为会话失效），
   入口是登录跳板（`login.` / `sso.` 主机，如 `login.example.com`）时改请求 CRD 的 `/sso/login/user/info`——
   避免把 SSO 入口当身份接口（该主机上会 404）；先解析身份（`USER_INFO` / JSON）再判登录壳，应用页里出现 `login.*`
   字样不算失效。`empId` / `name` / `nick` / `email` / `dept` 取白名单字段；
   OA 不暴露身份时用户可填工号与显示名兜底（`login.fallback`，`code=no_identity` 时采用）。
   `refresh --only okr` 后把 `okr.json` executor 的 `avatarUrl/deptShort/bu/job/email` 合并进 profile.user（身份补全）。
-- **Cookie 来源**（`profile.source.mode`）：`chrome`（`ChromeCookies(profile, browser)`，内置 cookie 库解密，支持
-  Chrome / Chromium / Edge / Brave / Vivaldi，`profile.source.browser` 或 `OW_BROWSER` 选择）/ `manual`（`ManualCookies`，
-  共享会话按 `session.domains` 后缀展开）/ `auto`（手工覆盖浏览器同名 cookie）/ `cdp`（工作台专用浏览器：见下）；
-  无 profile 时等同旧行为（所选浏览器 Default）。
+- **Cookie 来源**（`profile.source.mode`）：公共核心只用 `manual`（个人中心粘贴的共享会话，按 `session.domains`
+  后缀展开，实现见 `tools/fetch/manual_cookies.py`）。浏览器 Cookie 库读取层不在公共核心中：旧配置的
+  `chrome` / `cdp` / `auto` 来源在缺少该层时按「未接入」降级并提示重新粘贴会话，不报栈、不影响页面只读展示。
 - **工作台专用浏览器**（`scripts/lib/cdp.js`，`POST /browser/open`）：新版 Chrome 用 `com.apple.macl` 锁住数据目录、
   cookie 值改 v11 加密后，文件级读取在多数机器上不可用；改由桥拉起独立数据目录
   （`~/.open-workbench/chrome-profile`，调试端口 `browser.debugPort` 默认 9333）的 Chrome，用户在其中登录一次 OA。
   桥经 DevTools `Storage.getCookies` 取会话（只在内存拼 Cookie 头，不落盘、不回页面），`/auth/detect` 在常规浏览器
   读不到时回落扫该 profile 的 Cookie 域名 / 历史（`oa_discover.py --profile-dir`，同样只读 host / 计数）。
   核心身份默认 `generic`：未配置 OA 链接时没有内置登录入口、头像模板与 Cookie 域，全部由个人中心或配置提供。
-  `profile.source.mode=cdp` 登录后把会话快照存入 `profile.session`，`sa_cookies.cookie_store()` 按 `manual` 同口径供
-  全部取数脚本使用；`POST /profile/test` 会先从窗口同步一次再校验。日常 Chrome 配置与系统权限都不受影响。
-  核心层 `tools/fetch/chrome_cookies.py` 只用标准库（AES 内置实现），不依赖 `kunpeng_ecid`；
+  `profile.source.mode=cdp` 登录后把会话快照存入 `profile.session`，按 `manual` 同口径供全部取数脚本使用；
+  `POST /profile/test` 会先从窗口同步一次再校验。日常 Chrome 配置与系统权限都不受影响。
+  公共核心不含浏览器 Cookie 库读取层（仅本机构建随附），缺失时相关检测统一降级为 `unconfigured`；
   客户经营脚本需要「浏览器库失败 → 自有浏览器 CDP 续期」时才经 `tools/fetch/kunpeng_adapter.py` 加载可选集成。
 - **共享会话**：同一 OA 域下平台共用一份会话 Cookie（域名由个人中心配置，核心默认不内置任何组织域），凭据只存一份、
   只校验一次——OA 身份接口通过即视为全部平台有效，不逐平台存储 / 探测；生效域名由 OA 链接按 eTLD+1 推导（含 `com.cn` 等
@@ -171,9 +171,8 @@ core.js 顶部读入：`ENTRIES = PUBLIC_ENTRIES.concat(SITE.entries)`（⌘K �
 另有 `cookie` 分组＝三类健康检测的 Cookie 层：`{source:{mode,browser,profile,status,cookieCount,domainCount,note}, platforms:[…], scan:{domains,sources,cap,totalHosts,truncated,checkedAt}}`，
 platforms 按可选的 `config/platforms.json` 登记逐平台判活（模板见 `config/platforms.example.json`，未登记则不探测；
 `check.kind`：`api` 按 body 判 NOT_LOGIN / JSON、`redirect` 不跟随重定向看是否跳 SSO、`devata-records` 走 records API）。crd / devata 复用扁平键的同一次请求，不重复打。
-`scan` 来自 `chrome_cookies.scan_cookie_sources()`：逐已装浏览器 × profile（Chromium 系读 `Cookies` 库、Safari 解析
-`Cookies.binarycookies`、工作台专用浏览器独立标注）只取 host→条数（复制库后 `GROUP BY host_key`，不派生密钥、不读加密列），
-按父域过滤；`domains` 项含 `platform/hits/ambiguous/registered/enabled/caps/source/liveness`——命中最长后缀平台，
+`scan` 来自本机构建随附的 Cookie 源扫描（逐已装浏览器 × profile 只取 host→条数，不派生密钥、不读加密列，按父域过滤）；
+公共核心不含该扫描层，`scan` 恒为空并标 `unconfigured`；`domains` 项含 `platform/hits/ambiguous/registered/enabled/caps/source/liveness`——命中最长后缀平台，
 命中多个标 `ambiguous` 交页面人工确认，未登记域按无凭据 GET 判 `candidate(30x→登录页)/reachable/down/unchecked`，
 判活数量与总时长受 `SCAN_LIVE_MAX` / `SCAN_LIVE_BUDGET` 约束；超过 `cap`(50) 只列前 50 并置 `truncated`。
 扁平键口径保持不变（`crd` 会话失效写 `degraded` 而非 `expired`），env / datasource / home 页仍按扁平键消费。
@@ -465,7 +464,7 @@ npm run refresh -- --only ppl  # 可选组名见 scripts/lib/config.js GROUPS：
 - 平台 Cookie：`~/.open-workbench/users/<工号>/profile.json`（0600）。**红线：仅 bridge 读写 profile，且只写不回显**；
   页面只见掩码（前 4 位 + 长度）与 cookie 名称；Python 子进程经 `OW_PROFILE_FILE` 读取，whoami 登录校验用的临时 profile 0600 且用后即删。
 - `data/` 全部产物不入仓库（`.gitignore` 逐项忽略，含 `data/.owner.json`），`data/*.example` 模板强制入库。
-- Cookie 仅在 Python 子进程（`tools/fetch/chrome_cookies.py` 内置读取；核心不依赖外部模块）内使用。
+- Cookie 仅在 Python 子进程内使用；公共核心不含浏览器 Cookie 库读取层，缺失时取数按未接入降级，不打印、不落盘。
   可选集成 `kunpeng_ecid`（客户池 / 画像 / PPL / 资源预测）只经 `tools/fetch/kunpeng_adapter.py` 接入，缺失时仅相关能力置灰，登录与判活不受影响。
 - PPL 只落盘白名单业务字段；Obsidian 不落正文；运营快照不含任何钉群消息原文；钉钉办公快照的消息样本仅落本机 gitignore 的 `data/dingtalk.js`，不入仓库。
 - 群消息会发送到 `tools/lifecycle.json` 配置的模型端点，仅处理 `ops.groups` 显式列出的群。
@@ -473,7 +472,7 @@ npm run refresh -- --only ppl  # 可选组名见 scripts/lib/config.js GROUPS：
 
 ## 2026-10-18 决策：去快照感知 · AI 介入回复 · 提示词/技能治理
 
-四条需求同批落地，决策与边界如下（实现见对应模块，历史方案见 `docs/archive/live-architecture-plan.md`）：
+四条需求同批落地，决策与边界如下（实现见对应模块）：
 
 1. **快照机制保留、感知取消。** `data/*.js` 全局常量仍是 file:// 冷启动与 last-good 兜底的唯一形态，**不删**；
    取消的是用户侧感知：术语、待刷新计数、手动刷新作为主路径、桥离线 alert 全部移除（196 行 JS 文案 + 47 处 HTML）。
@@ -610,8 +609,8 @@ npm run refresh -- --only ppl  # 可选组名见 scripts/lib/config.js GROUPS：
 （自动回复侧 / 生命周期报备缺口 / 报备任务面板 / 定时自动扫描）。
 
 1. **为什么不能由桥直接写。** 桥自持 token 调 CRS 恒 `[403/1008]`；合规模型限制只有 Qwen 系列能调（他型 `[403/1051]`）。
-   因此桥只维护**本机队列**，真正写（validate → 建单 → 提交）由 Qoder 宿主按
-   `tools/prompts/qoderwake_crs_autofile_prompt.txt` 执行，结果用 `node tools/crs_jobs.js result` 或
+   因此桥只维护**本机队列**，真正写（validate → 建单 → 提交）由 Qoder 宿主任务执行（宿主侧自备任务提示词），
+   结果用 `node tools/crs_jobs.js result` 或
    `POST /crs/job/result` 回写。桥代码里没有任何 CRS 工具名，`test/crs_model.test.js` 继续做全仓零引用护栏。
 2. **状态机与硬闸门。** `OW_HOME/crs-jobs.json`（0600、仓库外、不入快照）：
    `draft --人工 confirm===true--> queued --宿主 claim(30min TTL)--> claimed --回写--> submitted | failed`；
@@ -654,7 +653,7 @@ MacMini  runtime: 联网组 + 全量桥 worker + serve.js(登录页 / 设备权�
 - **同步**：`tools/sync/snapshot_sync.js` 用 manifest + 逐文件 sha256；接收端先落 `data/.sync-tmp-*`
   校验后再 rename；`tools/sync/role.js` 一条命令写两机刷新组与 `~/.open-workbench/sync.json`。
 - 部署步骤、P0 排雷（Chrome TCC / dws esa / kunpeng / 16GB 负载）与回滚见
-  [MacMini 部署手册](business/macmini-deploy.md)。
+  [桌面端与部署](desktop.md)。
 
 ## 2026-11-01 决策：三线改造（账本+闸门 → observe 干跑 → Job 化+看门狗）
 

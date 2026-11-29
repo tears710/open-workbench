@@ -118,7 +118,7 @@
   }
   function cookiePanel() {
     return '<div class="card pad"><h3>🔑 Cookie 接入（内网平台取数）</h3>'
-      + '<div class="rs" style="line-height:1.9">内网平台共用同一份 OA 登录态：在个人中心填好 OA 系统链接（可选浏览器登录态或粘贴会话 Cookie）并校验一次即可，Cookie 只在 Python 侧内存拼请求头，不落盘。</div>'
+      + '<div class="rs" style="line-height:1.9">内网平台共用同一份 OA 登录态：在个人中心填好 OA 系统链接并粘贴 OA 会话 Cookie，校验一次即可；Cookie 只在 Python 侧内存拼请求头，不落盘。</div>'
       + '<div style="margin-top:10px">' + (cookieOk()
         ? '<span class="tag green">已登录</span> <span class="rs">' + esc(((ST.auth.user || {}).nick) || ((ST.auth.user || {}).empId) || '') + '</span>'
         : '<span class="tag amber">未登录</span>') + '</div>'

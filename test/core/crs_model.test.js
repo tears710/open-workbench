@@ -436,8 +436,8 @@ test('登记：crs 组 / 能力 / 快照 / 忽略项四处对齐', () => {
   assert.match(cfgTpl, /crs_reports\.json/);
   assert.ok(fs.existsSync(path.join(ROOT, 'data', 'crs_reports.js.example')));
   assert.ok(fs.existsSync(path.join(ROOT, 'tools', 'crs_reports.json.example')));
-  const readme = fs.readFileSync(path.join(ROOT, 'docs', 'business-packs', 'README.md'), 'utf8');
-  assert.match(readme, /data\/crs_reports\.js/);
+  const ds = fs.readFileSync(path.join(ROOT, 'assets', 'models', 'datasource-model.js'), 'utf8');
+  assert.match(ds, /data\/crs_reports\.js/);
   /* 刷新编排有 crs runner */
   const refresh = fs.readFileSync(path.join(ROOT, 'scripts', 'refresh.js'), 'utf8');
   assert.match(refresh, /crs: refreshCrs/);

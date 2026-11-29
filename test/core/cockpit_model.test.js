@@ -1,5 +1,5 @@
 'use strict';
-/* 驾驶舱模型（docs/archive/cockpit-revamp-spec.md）：Agent&MaaS 日报 · 本周安排 · 客户群 @我 · 今日任务 */
+/* 驾驶舱模型：Agent&MaaS 日报 · 本周安排 · 客户群 @我 · 今日任务 */
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const M = require('../../assets/models/cockpit-model');

@@ -45,7 +45,7 @@ CTX = ssl._create_unverified_context()
 
 def build_session():
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-    from sa_cookies import cookie_store  # noqa: E402  按登录用户的 Cookie 来源取（无 profile 时同旧 ChromeCookies）
+    raise SystemExit("[x] 当前构建不含浏览器 Cookie 提取层，无法按本机登录态写入 OKR")
     ck = cookie_store().cookie_header(CRD)
     return {
         "Cookie": ck,

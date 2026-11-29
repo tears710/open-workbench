@@ -2,7 +2,7 @@
 /*
  * Open Workbench · 数字分身管理服务（本地桥 /twins /bindings /qa /bot 路由）
  *
- * 接口与 docs/business/twin-management-requirements.md §8.4 对齐；复用桥的 JSON 约定
+ * 接口与 docs/nexus-twin/08-api-contracts.md 对齐；复用桥的 JSON 约定
  * （ctx.send(code, obj)）与鉴权边界（桥只接受本机回环 + X-Open-Workbench）。
  * 分身配置与审计只给 owner / 值班人看；凭据、QCA 资源 ID、问答正文都不出现在响应快照里。
  *

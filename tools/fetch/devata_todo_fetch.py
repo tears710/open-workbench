@@ -3,7 +3,7 @@
 """Open Workbench · Devata 任务中心取数（待我处理审批 + PROCESSING 任务）
 
 与 ~/.qoderwork/tools/devata-todo 同一套接口，但 Cookie 走工作台统一来源
-（tools/fetch/sa_cookies.py：个人中心 chrome / manual / auto，由桥注入 OW_PROFILE_FILE），
+（个人中心 Cookie 来源：chrome / manual / auto，由桥注入 OW_PROFILE_FILE；公共核心快照不含浏览器读取层），
 因此手工粘贴的共享 BUC 会话也能直接复用。
 
 输出：stdout 最后一段 JSON（refresh.js 按最后一行解析）。登录态失效不抛异常，
@@ -36,7 +36,13 @@ except ImportError:  # pragma: no cover
     print(json.dumps({"ok": False, "auth": False, "note": "缺少 requests：pip3 install requests"}, ensure_ascii=False))
     raise SystemExit(0)
 
-from sa_cookies import cookie_store, source_label  # noqa: E402
+# 公共核心不含浏览器 Cookie 提取层：main 会把这句异常转成「未接入」JSON
+def cookie_store(*args, **kwargs):
+    raise RuntimeError("当前构建不含浏览器 Cookie 提取层，Devata 待办不可用")
+
+
+def source_label(store):  # noqa: ARG001
+    return "unavailable"
 
 
 class AuthExpired(RuntimeError):

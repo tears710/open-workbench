@@ -1,4 +1,4 @@
-"""whoami / sa_cookies 离线解析：「真名(花名)」拆分、工号拼头像、ManualCookies 三种粘贴格式。
+"""whoami 离线解析：「真名(花名)」拆分、工号拼头像、身份字段解析。
 
 运行：python3 test/test_whoami_parse.py -v（npm test 经 test/whoami_parse.test.js 调起）
 """
@@ -9,7 +9,7 @@ import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tools", "fetch"))
 
-import sa_cookies  # noqa: E402
+import manual_cookies  # noqa: E402
 import whoami  # noqa: E402
 
 
@@ -73,18 +73,18 @@ class CookieText(unittest.TestCase):
     WANT = [("a", "1"), ("b", "x=y")]
 
     def test_header_form(self):
-        self.assertEqual(sa_cookies.parse_cookie_text("Cookie: a=1; b=x=y"), self.WANT)
+        self.assertEqual(manual_cookies.parse_cookie_text("Cookie: a=1; b=x=y"), self.WANT)
 
     def test_pairs_form(self):
-        self.assertEqual(sa_cookies.parse_cookie_text("a=1;b=x=y\n"), self.WANT)
+        self.assertEqual(manual_cookies.parse_cookie_text("a=1;b=x=y\n"), self.WANT)
 
     def test_devtools_json(self):
         s = json.dumps([{"name": "a", "value": "1", "domain": ".example.com"}, {"name": "b", "value": "x=y"}])
-        self.assertEqual(sa_cookies.parse_cookie_text(s), self.WANT)
+        self.assertEqual(manual_cookies.parse_cookie_text(s), self.WANT)
 
     def test_dedup_and_empty(self):
-        self.assertEqual(sa_cookies.parse_cookie_text("a=1; a=2; =bad; noeq"), [("a", "1")])
-        self.assertEqual(sa_cookies.parse_cookie_text(""), [])
+        self.assertEqual(manual_cookies.parse_cookie_text("a=1; a=2; =bad; noeq"), [("a", "1")])
+        self.assertEqual(manual_cookies.parse_cookie_text(""), [])
 
 
 class ManualStore(unittest.TestCase):
@@ -93,7 +93,7 @@ class ManualStore(unittest.TestCase):
             "crd.example.com": {"value": "Cookie: SESSION=s1; XSRF-TOKEN=t1"},
             "devata.example.com": {"value": json.dumps([{"name": "dv", "value": "9"}])},
         }}
-        st = sa_cookies.ManualCookies(prof)
+        st = manual_cookies.ManualCookies(prof)
         h = st.cookie_header("https://crd.example.com/sso/login/user/info")
         self.assertIn("SESSION=s1", h)
         self.assertNotIn("dv=9", h)
@@ -101,18 +101,23 @@ class ManualStore(unittest.TestCase):
         self.assertEqual(st.xsrf_token("https://crd.example.com/"), "t1")
 
     def test_shared_session_covers_all_subdomains(self):
-        prof = {"session": {"value": "Cookie: SESSION=s1; XSRF-TOKEN=t1", "domains": ["example.com", "example.com"]}}
-        st = sa_cookies.ManualCookies(prof)
+        prof = {"session": {"value": "Cookie: SESSION=s1; XSRF-TOKEN=t1", "domains": ["example.com"]}}
+        st = manual_cookies.ManualCookies(prof)
         for url in ("https://crd.example.com/x", "https://olap.devata.example.com/poolGroup/records",
                     "https://co-dict.example.com/", "https://fbi.example.com/"):
             self.assertEqual(st.cookie_header(url), "SESSION=s1; XSRF-TOKEN=t1", url)
-        self.assertEqual(st.cookie_header("https://evil.example.com/"), "")
-        self.assertEqual(st.cookie_header("https://example.com.evil.com/"), "")
+        self.assertEqual(st.cookie_header("https://evil.test/"), "")
+        self.assertEqual(st.cookie_header("https://example.com.evil.test/"), "")
         self.assertEqual(st.xsrf_token("https://devata.example.com/"), "t1")
 
     def test_session_default_domains(self):
-        st = sa_cookies.ManualCookies({"session": {"value": "a=1"}})
+        st = manual_cookies.ManualCookies({"session": {"value": "a=1"}})
         self.assertEqual(st.cookie_header("https://x.example.com/"), "a=1")
+
+    def test_browser_layer_not_advertised(self):
+        st = manual_cookies.ManualCookies({})
+        with self.assertRaises(manual_cookies.CookieError):
+            st.load()
 
 
 if __name__ == "__main__":

@@ -1,5 +1,5 @@
 'use strict';
-/* 数字分身 · 预设与一键创建（docs/business/twin-management-requirements.md A1 五分钟建好）
+/* 数字分身 · 预设与一键创建（docs/nexus-twin 的上下文与人格设计）
  *
  * 覆盖：
  *   ① /twins/options 给出四个角色模板、运行默认与可入驻群

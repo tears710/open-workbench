@@ -2,11 +2,14 @@
 /*
  * Open Workbench · 微信密钥向导（页面驱动的六步 job 执行器）
  *
- * 只做「起进程 + 记录进度 + 回传日志尾」，取密钥的全部逻辑仍在 tools/wxkey/wxmac.js：
+ * 只做「起进程 + 记录进度 + 回传日志尾」，取密钥的全部逻辑在本机构建附带的 wxmac.js：
  *   doctor → prepare → capture → verify → decrypt → restore
  * prepare / restore 会退出微信、搬动容器目录，必须显式 confirm；
  * 同一时刻只允许一个步骤在跑，job 状态落 OW_HOME/wx/wizard.json（0600），
  * 完整输出追加到 OW_HOME/wx/wizard.log（0600），页面只拿到脱敏后的尾部。
+ *
+ * 公共核心快照不含本机微信工具：此时向导整体置为不可用（available:false），
+ * start 返回 code:'unavailable'，页面据此显示说明，而不是假装能取密钥。
  *
  * 桥只监听 127.0.0.1 且要求 X-Open-Workbench 头，页面是唯一调用方。
  */
@@ -15,7 +18,8 @@ const os = require('os');
 const path = require('path');
 const { spawn } = require('child_process');
 const config = require('../config');
-const locate = require('../../../tools/wxkey/locate');
+const WXKEY = require('../wxkey-safe');
+const locate = WXKEY.locate;
 
 const STEPS = [
   {
@@ -72,6 +76,10 @@ function create(opts) {
   const spawnFn = o.spawn || spawn;
   const cfgFn = typeof o.cfg === 'function' ? o.cfg : (() => Object.assign({}, config.load() || {}));
 
+  const wxmac = path.join(root, 'tools', 'wxkey', 'wxmac.js');
+  const available = !!locate && fs.existsSync(wxmac);
+  const UNAVAILABLE_NOTE = '当前构建不含本机微信密钥工具，密钥向导不可用';
+
   let current = null;   /* { step, child, startedAt, timer } */
 
   function writeState(s) {
@@ -93,6 +101,7 @@ function create(opts) {
 
   function resolveLoc() {
     const cfg = cfgFn() || {};
+    if (!locate) return WXKEY.fallbackLocate({ home: home, workDir: workDir });
     return locate.resolve({ root: root, home: home, workDir: workDir, cfg: cfg.wechat || {} });
   }
 
@@ -146,6 +155,7 @@ function create(opts) {
   }
 
   function start(step, q) {
+    if (!available) return { ok: false, code: 'unavailable', note: UNAVAILABLE_NOTE };
     const s = STEPS.filter(x => x.k === step)[0];
     if (!s) return { ok: false, code: 'bad_step', note: '未知步骤：' + String(step || '').slice(0, 20) };
     if (current) return { ok: false, code: 'busy', note: '已有步骤在执行：' + current.step };
@@ -160,7 +170,7 @@ function create(opts) {
 
     const args = argsFor(step, q);
     const startedAt = iso(nowFn());
-    const child = spawnFn(process.execPath, [path.join(root, 'tools', 'wxkey', 'wxmac.js')].concat(args), {
+    const child = spawnFn(process.execPath, [wxmac].concat(args), {
       cwd: root, env: typeof config.childEnv === 'function' ? config.childEnv() : process.env, stdio: ['ignore', 'pipe', 'pipe']
     });
     const state = {
@@ -237,6 +247,7 @@ function create(opts) {
       if (s.k === 'decrypt') { done = loc.work.decrypted.exists && loc.work.decrypted.files > 0; ready = loc.work.keys.exists; }
       if (s.k === 'restore') { done = stage === 'restored'; ready = loc.container.backup || loc.work.clone.exists; }
       if (!ready) note = precheck(s.k, loc);
+      if (!available) { done = false; ready = false; note = UNAVAILABLE_NOTE; }
       const running = !!(current && current.step === s.k);
       return {
         k: s.k, label: s.label, desc: s.desc, risky: !!s.risky, risk: s.risk || '',
@@ -244,6 +255,8 @@ function create(opts) {
       };
     });
     return {
+      available: available,
+      reason: available ? '' : UNAVAILABLE_NOTE,
       running: !!current,
       step: current ? current.step : (job && job.status === 'running' ? job.step : ''),
       job: job,

@@ -1,5 +1,5 @@
 {
-  "_comment": "微信办公页快照的空态模板（真实产物 data/wechat.json 由 tools/wxkey/build.js 从本机微信解密库生成，0600、gitignore、不入仓库）。数据全程本地：密钥由 tools/wxkey 在本机抓取，解密库与产物都放在 ~/.open-workbench/wx/ 下，仓库内只留这份页面快照。快照含群名、成员显示名与消息短摘要（他人内容），故按个人数据处理；群→客户绑定优先取 tools/wechat_groups.json 的人工配置，其次复用 tools/fetch_dingtalk.js 的 loadCustomers/matchCustomersForGroup 自动推断（customerStatus: confirmed 人工 / matched 自动 / pending 待确认）。",
+  "_comment": "微信办公页快照的空态模板（真实产物 data/wechat.json 由本机构建生成，0600、gitignore、不入仓库）。数据全程本地：解密库与产物都放在 ~/.open-workbench/wx/ 下，仓库内只留这份页面快照；公共核心构建只读该快照。快照含群名、成员显示名与消息短摘要（他人内容），故按个人数据处理；群→客户绑定优先取 tools/wechat_groups.json 的人工配置，其次复用 tools/fetch_dingtalk.js 的 loadCustomers/matchCustomersForGroup 自动推断（customerStatus: confirmed 人工 / matched 自动 / pending 待确认）。",
   "version": 1,
   "updatedAt": null,
   "me": {

@@ -97,7 +97,7 @@ class _TwoChannel:
 
 def fallback_store(profile=None):
     """客户经营脚本专用：Chrome 库 → 自有浏览器（CDP）双通道 Cookie。"""
-    from sa_cookies import cookie_store
+    raise RuntimeError("[x] 当前构建不含浏览器 Cookie 提取层，请改用带本机工具的构建")
     base = cookie_store(profile)
     kp = load_kunpeng()
     fb = getattr(kp, "FallbackCookies", None)

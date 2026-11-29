@@ -2,9 +2,9 @@
 /*
  * Open Workbench · 微信 LIVE 同步 worker（微信办公页实时性的驱动）
  *
- * 每 intervalMs 跑一次 tools/wxkey/sync.js：对活容器里 mtime/size 变化的加密库整库重解密
- * （23 库全量仅 0.2s，无需省），再重建 data/wechat.js 快照。微信 4.1 的 WAL 帧是非标准加密结构、
- * 不可增量解密，所以「实时」的粒度＝微信自身 checkpoint 的时机；无变化时一轮约 0.3s。
+ * 每 intervalMs 跑一次本机构建附带的微信同步脚本（存在时）：
+ * 对活容器里 mtime/size 变化的加密库整库重解密，再重建 data/wechat.js 快照。微信 4.1 的
+ * WAL 帧是非标准加密结构、不可增量解密，所以「实时」的粒度＝微信自身 checkpoint 的时机；无变化时一轮约 0.3s。
  * 新消息真正落盘时由 fs.watch 盯 db_storage（防抖 + 最小间隔）立刻补一轮，intervalMs 只做兜底，
  * 执行记录才能「收到就出现」而不是等下一个轮询周期。
  * 成功后 bus.emit('wechat-sync', 元数据)：只出计数与时间，不出群名与正文；
@@ -15,12 +15,15 @@
  *   - 单飞：上一轮未结束不起新轮（watch 事件先挂起，跑完立刻补）；
  *   - 失败指数退避（intervalMs 起、封顶 maxBackoffMs），成功即回常规节奏；
  *   - 未取过密钥（no_keys）或微信容器不在（no_container）时不空转：记状态、按长退避重试，页面给修复指引；
+ *   - 公共核心快照不含本机微信工具：同步脚本缺失时 worker 直接不启用（start 返回 false），
+ *     页面只读 data/wechat.js 快照；
  *   - config wechatLive.mode:'off' 或 OW_WECHAT_SYNC=off → 不启动（单测据此不拉起真实解密）；
  *   - fs.watch 不可用/目录不存在 → 只靠轮询，不报错。
  */
 const fs = require('fs');
 const path = require('path');
 const { execFile } = require('child_process');
+const WXKEY = require('../wxkey-safe');
 
 const DEF = Object.freeze({
   mode: 'auto',
@@ -35,8 +38,12 @@ const DEF = Object.freeze({
 });
 
 function runSyncScript(options) {
+  const script = path.join(options.root, 'tools', 'wxkey', 'sync.js');
+  if (!fs.existsSync(script)) {
+    return Promise.resolve({ ok: false, status: 'unavailable', note: '当前构建不含本机微信同步工具' });
+  }
   return new Promise(resolve => {
-    execFile(process.execPath, [path.join(options.root, 'tools', 'wxkey', 'sync.js')],
+    execFile(process.execPath, [script],
       { timeout: options.timeoutMs || DEF.timeoutMs, cwd: options.root, maxBuffer: 8 * 1024 * 1024 },
       (err, stdout, stderr) => {
         let r = null;
@@ -73,7 +80,10 @@ function create(opts) {
 
   function enabled() {
     if (String(process.env.OW_WECHAT_SYNC || '').toLowerCase() === 'off') return false;
-    return conf().mode !== 'off';
+    if (conf().mode === 'off') return false;
+    /* 工具缺失即整体停用：不空转、不假装同步。注入了 runner 的单元测试不受影响。 */
+    if (typeof o.runner === 'function') return true;
+    return fs.existsSync(path.join(root, 'tools', 'wxkey', 'sync.js'));
   }
   function schedule(delayMs) {
     if (stopping) return;
@@ -93,7 +103,8 @@ function create(opts) {
   function watchTargets() {
     if (Array.isArray(o.watchDirs)) return o.watchDirs.slice();
     try {
-      const locate = require('../../../tools/wxkey/locate');
+      const locate = WXKEY.locate;
+      if (!locate) return [];
       const r = locate.resolve({ cfg: (cfg() || {}).wechat || {}, workDir: o.workDir });
       return (r.accounts || [])
         .map(a => path.join(a.dir, 'db_storage'))

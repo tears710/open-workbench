@@ -3,9 +3,9 @@
  * Open Workbench · 微信接入服务（页面 /wechat/locate + /wechat/keys/* + 发送通道探测）
  *
  * 三件事收敛在一个服务里：
- *   ① 本机扫描定位：复用 tools/wxkey/locate.js（与 CLI 完全同口径），后台低频比对
- *      微信客户端 / 容器 / 账号目录的变化，经 SSE wechat-env 推给页面；
- *   ② 密钥向导：scripts/lib/wechat/wizard.js 起 wxmac 子进程跑六步；
+ *   ① 本机扫描定位：本机工具存在时复用 locate.js（与 CLI 同口径）；公共构建不含该工具，
+ *      此时返回只读占位并标记 available:false，页面显示「本机构建不含密钥工具」；
+ *   ② 密钥向导：scripts/lib/wechat/wizard.js 起 wxmac 子进程跑六步；工具缺失时不可用；
  *   ③ 发送通道：scripts/lib/wechat/sender.js 的探测与计划（真发送入口在 /waker/send）。
  *
  * 只读优先：扫描不写文件；向导与发送的写动作都落在 OW_HOME/wx/（0600），不进仓库。
@@ -13,7 +13,8 @@
 const os = require('os');
 const path = require('path');
 const config = require('../config');
-const locate = require('../../../tools/wxkey/locate');
+const WXKEY = require('../wxkey-safe');
+const locate = WXKEY.locate;
 const wizardMod = require('./wizard');
 const senderMod = require('./sender');
 
@@ -42,10 +43,12 @@ function create(opts) {
 
   function resolveLoc() {
     const c = cfgFn() || {};
+    if (!locate) return WXKEY.fallbackLocate({ home: home, workDir: workDir });
     return locate.resolve({ root: root, home: home, workDir: workDir, cfg: c.wechat || {} });
   }
   function locPublic(loc) {
     return {
+      available: loc.available !== false,
       platform: loc.platform,
       app: loc.app,
       container: loc.container,
@@ -128,7 +131,7 @@ function create(opts) {
       if (m === 'POST' && p === '/wechat/keys/job') {
         const step = String(B.step || '').trim();
         const r = wiz.start(step, B);
-        if (!r.ok) return err(r.code === 'busy' ? 409 : r.code === 'bad_step' ? 400 : r.code === 'need_confirm' ? 428 : 409, r);
+        if (!r.ok) return err(r.code === 'busy' ? 409 : r.code === 'bad_step' ? 400 : r.code === 'need_confirm' ? 428 : r.code === 'unavailable' ? 503 : 409, r);
         return ok({ job: r.job, wizard: status() });
       }
       if (m === 'POST' && p === '/wechat/keys/job/cancel') {

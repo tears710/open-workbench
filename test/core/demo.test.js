@@ -6,6 +6,7 @@ const os = require('os');
 const path = require('path');
 const demo = require('../../scripts/demo');
 const snapshots = require('../../scripts/lib/demo-snapshot');
+const { hasInternalDomain } = require('../helpers/_internal_domains');
 
 const ROOT = path.join(__dirname, '..', '..');
 
@@ -23,7 +24,7 @@ test('demo snapshot is synthetic and covers the 5-minute path', function () {
   });
   assert.match(m.get('_site.js'), /"demo":true/);
   assert.match(m.get('casehub.js'), /__CASEHUB__/);
-  assert.doesNotMatch(m.get('cases.js'), /alibaba-inc\.com/);
+  assert.equal(hasInternalDomain(m.get('cases.js')), false, '示例快照不应含内网域名');
 });
 
 test('demo server serves pages and snapshots without touching data/', async function () {

@@ -13,7 +13,7 @@ test('cookieHeader：只收 OA 域名族，过期剔除，同名按域长度优�
     { name: 'sso_ticket', value: 'BBB', domain: 'crd.example.com', expires: nowSec + 3600 },
     { name: 'csrf', value: 'CCC', domain: '.example.com', expires: -1 },
     { name: 'dead', value: 'DDD', domain: '.example.com', expires: nowSec - 10 },
-    { name: 'other', value: 'EEE', domain: '.example.com', expires: nowSec + 3600 },
+    { name: 'other', value: 'EEE', domain: '.other.test', expires: nowSec + 3600 },
     { name: 'bad', value: 'has;sep', domain: '.example.com', expires: -1 }
   ];
   const header = cdp.cookieHeader(cookies, HOST, ['example.com', 'example.com']);

@@ -480,19 +480,19 @@ function writePplFixtures() {
   fs.writeFileSync(path.join(tmpRoot, 'data', 'ppl.js'), 'window.__PPL__ = ' + JSON.stringify({
     fetchedAt: '2026-10-16T19:23:19+0800', status: 'ok', total: 2,
     rows: [
-      { projectName: 'FY27-示例客户戊-千问办公', customerName: '示例网络技术有限公司', cid: 1, ecid: '301', projectStageNameCn: '商务方案', projectPrice: 2000000, gmtCreateTime: '2026-10-08' },
+      { projectName: 'FY27-示例客户戊-千问办公', customerName: '示例网络科技有限公司', cid: 1, ecid: '301', projectStageNameCn: '商务方案', projectPrice: 2000000, gmtCreateTime: '2026-10-08' },
       { projectName: 'FY27-示例客户甲-GPU续约', customerName: '示例制造集团济南动力有限公司', cid: 2, ecid: '302', projectStageNameCn: '潜在商机', projectPrice: 2600000, gmtCreateTime: '2026-09-01' }
     ]
   }) + ';\n');
   fs.writeFileSync(path.join(tmpRoot, 'data', 'entity_alias.js'), 'window.__ENTITY_ALIAS__ = {"customers":{},"ignore":[]};\n');
   fs.mkdirSync(path.join(tmpRoot, 'tools', 'inbox'), { recursive: true });
   fs.writeFileSync(path.join(tmpRoot, 'tools', 'inbox', 'pool_records.json'), JSON.stringify([
-    { name: '示例网络技术有限公司', cid: 1, ecid: '301' },
+    { name: '示例网络科技有限公司', cid: 1, ecid: '301' },
     { name: '示例软件有限公司', cid: 3, ecid: '303' },
     { name: '示例客户乙集团', cid: 4, ecid: '304' }
   ]));
   fs.writeFileSync(path.join(tmpRoot, 'tools', 'cust_map.json'), JSON.stringify({ custs: [
-    { short: '示例客户戊', name: '示例网络技术有限公司' },
+    { short: '示例客户戊', name: '示例网络科技有限公司' },
     { short: '中国示例客户甲', name: '示例制造集团济南动力有限公司' },
     { short: '示例软件', name: '示例软件有限公司' },
     { short: '示例客户乙集团', name: '示例客户乙集团' }

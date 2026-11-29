@@ -9,7 +9,7 @@
   'use strict';
   const S = window.SA, esc = S.esc;
   const root = document.getElementById('pfRoot');
-  const ST = { on: false, status: null, prof: null, chrome: null, owner: null, busy: '', out: '', outTag: '', ps: null, psEdit: null, psPrev: null, busyDetect: false, cdp: null, busyCdp: false, lg: { mode: 'chrome', oaUrl: '', oaName: '', domains: '', provider: 'auto', identityUrl: '', avatarTemplate: '', empId: '', nick: '', realName: '', browser: '', chromeProfile: '', err: '', ok: null, detected: [], detectNote: '', detectPerms: false } };
+  const ST = { on: false, status: null, prof: null, chrome: null, owner: null, busy: '', out: '', outTag: '', ps: null, psEdit: null, psPrev: null, busyDetect: false, cdp: null, busyCdp: false, lg: { mode: 'manual', oaUrl: '', oaName: '', domains: '', provider: 'auto', identityUrl: '', avatarTemplate: '', empId: '', nick: '', realName: '', browser: '', chromeProfile: '', err: '', ok: null, detected: [], detectNote: '', detectPerms: false } };
   let TABS = null;
 
   /* 多分区折入页级 Tab；hash 深链（#cookies 等）由 afterRender 映射到对应 Tab */
@@ -24,11 +24,10 @@
 
   /* 刷新组 ↔ 快照全局 / 时间戳（与 scripts/refresh.js 组名一致；表由 core.js 单点维护） */
   const GROUPS = S.FRESH_GROUPS;
+  /* 公共核心只提供手工会话与工作台专用浏览器（CDP）；不读取系统浏览器 Cookie 库 */
   const MODES = [
-    { m: 'cdp', t: '工作台浏览器', d: '由工作台拉起独立 Chrome（专属数据目录 + 调试端口）：在里面登录一次 OA 即可自动读取登录态，无需系统权限、不动你日常的浏览器配置' },
-    { m: 'chrome', t: '浏览器登录态', d: '读取所选浏览器 / profile 的 Cookies 库（macOS 需给运行桥的终端及其 Python「完全磁盘访问权限」；新版 Chrome 有系统数据保护时可能读不到）' },
-    { m: 'manual', t: '手工 Cookie', d: '只用粘贴的 OA 会话 Cookie；按 OA 链接推导（或手填）的域名后缀生效' },
-    { m: 'auto', t: '自动', d: '粘贴的会话 Cookie 优先，同名缺失项回落到所选浏览器 profile' }
+    { m: 'manual', t: '手工 Cookie', d: '粘贴 OA 登录后的会话 Cookie；按 OA 链接推导（或手填）的域名后缀生效。公共核心不读取浏览器 Cookie 库。' },
+    { m: 'cdp', t: '工作台浏览器', d: '由工作台拉起独立 Chrome（专属数据目录 + 调试端口）：在里面登录一次 OA 即可读取会话，不动你日常的浏览器配置' }
   ];
   const BNAME = { chrome: 'Chrome', chromium: 'Chromium', edge: 'Microsoft Edge', brave: 'Brave', vivaldi: 'Vivaldi' };
 
@@ -103,10 +102,11 @@
   }
   function loginHtml() {
     const L = ST.lg, cur = S.user();
-    const modeD = MODES.filter(function (x) { return x.m === L.mode; })[0];
+    const mode = L.mode === 'cdp' ? 'cdp' : 'manual';   /* 公共核心只有手工与工作台浏览器两种来源 */
+    const modeD = MODES[0];
     let h = '<div class="card login-card pf-sec" id="login">'
       + '<h3>使用登录态登录（OA / SSO）</h3>'
-      + '<p class="lead" style="font-size:var(--fs-body);color:var(--ink-3)">工作台不收集密码：填写你所在公司的登录入口，用浏览器登录态或粘贴 Cookie 校验身份。'
+      + '<p class="lead" style="font-size:var(--fs-body);color:var(--ink-3)">工作台不收集密码：填写你所在公司的登录入口，粘贴 OA 登录后的会话 Cookie 校验身份。'
       + '部分内网页面可自动解析工号；通用 SSO 可填身份接口，解析不到时用下方工号兜底。</p>';
     /* 从功能页提示 / 头像菜单进入：说明来因，并预告登录后跳回 */
     let backFile = '';
@@ -136,9 +136,9 @@
       + '<label class="fld" style="flex:1;min-width:140px"><span>显示名 · 可选</span><input id="lgNick" type="text" maxlength="40" value="' + esc(L.nick || '') + '" placeholder="花名 / 姓名"></label></div>'
       + '</div>';
     h += '<div class="seg" role="tablist" aria-label="Cookie 来源">' + MODES.map(function (x) {
-      return '<button type="button" role="tab" aria-selected="' + (x.m === L.mode) + '" class="' + (x.m === L.mode ? 'on' : '') + '" data-lm="' + x.m + '">' + esc(x.t) + '</button>';
+      return '<button type="button" role="tab" aria-selected="' + (x.m === mode) + '" class="' + (x.m === mode ? 'on' : '') + '" data-lm="' + x.m + '">' + esc(x.t) + '</button>';
     }).join('') + '</div><p class="pf-note" style="margin:8px 0 14px">' + esc(modeD.d) + '</p><div style="display:grid;gap:12px">';
-    if (L.mode === 'cdp') {
+    if (mode === 'cdp') {
       const cd = ST.cdp || {};
       h += '<div class="pf-row" style="gap:10px;align-items:center">'
         + '<button class="btn sm" type="button" data-a="openCdp"' + (ST.busyCdp ? ' disabled' : '') + '>' + (ST.busyCdp ? '启动中…' : '打开工作台浏览器') + '</button>'
@@ -146,13 +146,13 @@
           ? '已在运行（调试端口 ' + esc(String(cd.port || '')) + '）：在窗口里登录 OA 后点「登录」'
           : '尚未运行：打开后在新窗口登录 OA，Cookie 只在内存里读取') + '</span></div>';
     }
-    if (L.mode !== 'manual' && L.mode !== 'cdp') {
+    if (mode !== 'manual' && mode !== 'cdp') {
       h += '<div class="pf-row" style="gap:10px"><label class="fld" style="min-width:180px"><span>浏览器</span><select id="lgBrowser">' + browserOpts(L.browser) + '</select></label>'
         + '<label class="fld" style="flex:1;min-width:220px"><span>浏览器 profile</span><select id="lgProfile">' + chromeOpts(L.chromeProfile) + '</select>'
         + '<small>该 profile 需已登录过上方 OA 链接</small></label></div>';
     }
-    if (L.mode === 'manual' || L.mode === 'auto') {
-      h += '<label class="fld"><span>OA 会话 Cookie' + (L.mode === 'auto' ? ' · 可选' : '') + '</span>'
+    if (mode === 'manual' || mode === 'auto') {
+      h += '<label class="fld"><span>OA 会话 Cookie' + (mode === 'auto' ? ' · 可选' : '') + '</span>'
         + '<textarea id="lgCookie" spellcheck="false" autocomplete="off" placeholder="DevTools → Network → 任一 OA 请求 → 复制 Request Headers 里的 Cookie（同一 OA 只需一份）"></textarea>'
         + '<div id="lgNames">' + namesHtml({ names: [], err: '' }) + '</div></label>';
     }
@@ -242,7 +242,7 @@
       render();
     });
   }
-  /* 未登录且未配置 OA 时自动试一次：识别 + 用浏览器登录态直接登录（每个标签会话只试一次） */
+  /* 未登录且未配置 OA 时自动试一次：识别 + 用已粘贴会话直接登录（每个标签会话只试一次） */
   function autoDetectLogin() {
     if (!ST.on || (ST.status && ST.status.user) || ST.lg.oaUrl || ST.lg.mode === 'manual') return Promise.resolve();
     try { if (sessionStorage.getItem('sa.oaAutoTried')) return Promise.resolve(); sessionStorage.setItem('sa.oaAutoTried', '1'); } catch (e) { /* 隐私模式忽略 */ }
@@ -257,7 +257,7 @@
     const val = function (id) { const el = document.getElementById(id); return el ? el.value.trim() : ''; };
     const sel = document.getElementById('lgProfile'), bs = document.getElementById('lgBrowser'), ta = document.getElementById('lgCookie');
     const body = {
-      mode: L.mode, oaUrl: val('lgOa'), oaName: val('lgOaName'), domains: val('lgDomains'),
+      mode: ST.lg.mode === 'cdp' ? 'cdp' : 'manual', oaUrl: val('lgOa'), oaName: val('lgOaName'), domains: val('lgDomains'),
       provider: val('lgProvider') || 'auto', identityUrl: val('lgIdentityUrl'), avatarTemplate: val('lgAvatar'),
       empId: val('lgEmp'), nick: val('lgNick')
     };
@@ -270,7 +270,7 @@
       const r = parseNames(ta.value);
       if (r.err) { L.err = r.err; render(); return; }
       body.cookie = ta.value;
-    } else if (L.mode === 'manual') { L.err = '手工模式需粘贴 OA 登录后的会话 Cookie'; render(); return; }
+    } else if (body.mode === 'manual') { L.err = '需粘贴 OA 登录后的会话 Cookie'; render(); return; }
     L.err = ''; L.renew = ''; L.ok = null;
     ST.busy = 'login'; render();
     S.bridge.post('/auth/login', body, 120000).then(function (j) {
@@ -325,7 +325,7 @@
   }
   function sourceHtml() {
     const src = ST.prof.source;
-    return '<div class="sec-h pf-sec" id="source"><h3>Cookie 来源' + S.tipIcon('8 个取数脚本统一经 tools/fetch/sa_cookies.py 按此来源取 Cookie；bridge 以 profile 注入当前用户', 'Cookie 来源说明') + '</h3></div>'
+    return '<div class="sec-h pf-sec" id="source"><h3>Cookie 来源' + S.tipIcon('本机取数脚本按此来源使用 Cookie；bridge 以 profile 注入当前用户，Cookie 只在取数子进程内使用', 'Cookie 来源说明') + '</h3></div>'
       + '<div class="card pad"><div class="pf-row"><div class="seg" role="tablist" aria-label="Cookie 来源">' + MODES.map(function (x) {
         return '<button type="button" role="tab" aria-selected="' + (x.m === src.mode) + '" class="' + (x.m === src.mode ? 'on' : '') + '" data-sm="' + x.m + '">' + esc(x.t) + '</button>';
       }).join('') + '</div>'
@@ -354,7 +354,7 @@
       + (oa ? '<a class="btn sm" href="' + esc(S.safeUrl(oa.renew || 'https://' + oa.domain + '/')) + '" target="_blank" rel="noopener" title="在浏览器打开 OA 续期登录态">续期 ↗</a>' : '')
       + '<button class="btn sm primary" type="button" data-a="sessEdit">' + (s.set ? '更新 Cookie' : '粘贴 Cookie') + '</button></div></div>'
       + '<div class="card sess-card"><div class="sess-kv">'
-      + kv('来源', srcText, s.set ? '' : chrome ? '实时读取浏览器登录态' : '手工模式需粘贴')
+      + kv('来源', srcText, s.set ? '' : '手工会话；未配置时请先粘贴')
       + kv('掩码', s.set ? '<span class="mono">' + esc(s.masked) + '</span>' : '—', s.set ? s.count + ' 个 cookie' : '')
       + kv('生效范围', esc((s.domains || []).map(function (d) { return '*.' + d; }).join(' / ') || '—'), '该 OA 及其子域')
       + kv('更新时间', esc(s.updatedAt ? fmtTime(s.updatedAt) : '—'), s.updatedAt ? esc(ago(s.updatedAt)) : '')
@@ -662,7 +662,7 @@
     document.getElementById('ckTitle').textContent = s.set ? '更新 OA 会话 Cookie' : '粘贴 OA 会话 Cookie';
     document.getElementById('ckBody').innerHTML =
       '<div class="fld"><span>生效范围</span><div class="mono">' + esc((s.domains || []).map(function (d) { return '*.' + d; }).join(' / ')) + '</div>'
-        + (s.set ? '<small>当前：' + esc(s.masked) + '（' + s.count + ' 个 cookie）· 保存即整体覆盖</small>' : '<small>尚未配置手工值' + (ST.prof.source.mode === 'manual' ? '' : '，当前取自浏览器') + '</small>') + '</div>'
+        + (s.set ? '<small>当前：' + esc(s.masked) + '（' + s.count + ' 个 cookie）· 保存即整体覆盖</small>' : '<small>尚未配置手工值（公共核心只用手工会话）</small>') + '</div>'
       + '<label class="fld"><span>Cookie</span><textarea id="ckValue" spellcheck="false" autocomplete="off" style="min-height:180px" placeholder="DevTools → Network → 任一 ' + esc(oa || 'OA') + ' 请求 → 复制 Request Headers 里的 Cookie"></textarea><div id="ckNames">' + namesHtml({ names: [], err: '' }) + '</div></label>'
       + '<div class="pf-note">同一 OA 的登录态只存一份，按登录时配置的域名后缀生效。保存后经本地桥写入 ~/.open-workbench/users/&lt;工号&gt;/profile.json（0600），页面不回显明文，并自动校验一次。</div>'
       + '<div id="ckErr"></div>';
@@ -741,7 +741,7 @@
       case 'sessDel': {
         const ok = await OWGlass.confirm({
           title: '清除 OA 会话 Cookie？',
-          message: '清除本机保存的 OA 会话 Cookie。' + (ST.prof.source.mode === 'manual' ? '手工模式下清除后将无法取数。' : '清除后回落到浏览器登录态。'),
+          message: '清除本机保存的 OA 会话 Cookie。清除后取数需重新粘贴。',
           okText: '清除',
           tone: 'danger'
         });

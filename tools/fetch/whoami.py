@@ -116,7 +116,8 @@ def parse_json_identity(obj, host="", avatar_template=None):
             real, nick2 = split_name(nick)
             nick = nick2
         if avatar_template is None:
-            avatar = photo_url(emp) if host.endswith(("example.com", "example.com")) else ""
+            # 公共核心不内置任何组织头像服务：未显式给模板时默认不拼头像
+            avatar = ""
         else:
             avatar = photo_url(emp, avatar_template)
         user = {
@@ -191,7 +192,8 @@ def _fallback_identity(profile, env):
 
 def whoami(store=None, oa_url=None):
     from fetch_okr import OPENER  # noqa: E402
-    from sa_cookies import cookie_store, read_profile  # noqa: E402
+    # 公共核心只支持个人中心粘贴的共享会话（不含浏览器 Cookie 库读取层）
+    from manual_cookies import ManualCookies, read_profile  # noqa: E402
     profile = read_profile() or {}
     login = profile.get("login") or {}
     oa = oa_url or os.environ.get("OW_OA_URL") or login.get("oaUrl") or DEFAULT_OA
@@ -216,7 +218,7 @@ def whoami(store=None, oa_url=None):
         avatar_template = None if internal and provider != "generic" else ""
     else:
         avatar_template = tpl_env.strip()
-    st = store or cookie_store(profile)
+    st = store or ManualCookies(profile)
     ck = st.cookie_header(check) or st.cookie_header(oa)
     if not ck:
         return {"ok": False, "code": "no_cookie",

@@ -1,6 +1,6 @@
 /* Open Workbench · CRS 资源报备草稿与任务模型（msgcenter.html / scripts/lib/crs 共用；UMD，浏览器挂 window.OW_CRS_FILE）
  * 职责：从群消息 / AI 建议里抽结构化字段 → 草稿必填校验 → 宿主任务状态与去重键。
- * 本模型不调用任何 CRS 接口；写操作只由 Qoder 宿主任务（tools/prompts/qoderwake_crs_autofile_prompt.txt）
+ * 本模型不调用任何 CRS 接口；写操作只由 Qoder 宿主任务（宿主侧自备任务提示词）
  * 在人工确认后执行。sfm 一单一模型，多模型诉求要拆成多张草稿。
  * 隐私：草稿只存结构化字段（客户/模型/额度/上量时间/场景摘要），不存消息正文或对话记录。 */
 (function (root, factory) {

@@ -23,7 +23,7 @@
 - `caps[]`（`assets/models/datasource-model.js`）+ `caps.js` 判定 + `_caps.js` 物化：能力状态与页面显隐；
 - `skill/` 安装包 + `doctor` / `setup` / `release`：安装、诊断、发布链路。
 
-但 C 端化仍被五类能力卡住：它们要么依赖内网身份，要么依赖本机环境，要么携带个人数据，要么消耗私有额度，要么随内网版本漂移。过去的处理是 `docs/archive/distribution-plan.md` D4 的"保留代码、默认 auto、未配置即隐藏"——这能隐藏界面，但代码、依赖和默认装配仍在发行物里，无法回答三个问题：
+但 C 端化仍被五类能力卡住：它们要么依赖内网身份，要么依赖本机环境，要么携带个人数据，要么消耗私有额度，要么随内网版本漂移。过去的处理是"保留代码、默认 auto、未配置即隐藏"——这能隐藏界面，但代码、依赖和默认装配仍在发行物里，无法回答三个问题：
 
 - 这个能力**允许**在谁的边界内运行？
 - 它能**看到**什么数据、能把什么数据**带出去**？
@@ -110,7 +110,7 @@ manifest、Tool Schema、Data Class、Approval Level、Health 状态先定，再
         │ 本地 IPC          │ 出站 mTLS         │ HTTPS
 ┌───────▼────────┐  ┌──────▼───────────┐  ┌────▼────────────┐
 │ Local Companion│  │ Enterprise Gateway│  │ Hosted Provider │
-│ dws / wxkey /  │  │ CRD / 鲲鹏 /      │  │ 飞书 / 邮件 /    │
+│ dws / 本地采集  │  │ CRD / 鲲鹏 /      │  │ 飞书 / 邮件 /    │
 │ QoderCLI / 文件 │  │ Devata / AITable  │  │ Telegram / 模型 │
 └────────────────┘  └──────────────────┘  └─────────────────┘
 ```
@@ -133,7 +133,7 @@ manifest、Tool Schema、Data Class、Approval Level、Health 状态先定，再
 
 | 边界 | 运行位置 | 通信 | 适用 | 关键约束 |
 |---|---|---|---|---|
-| `local-companion` | 用户桌面（Tauri/Electron 伴侣） | 本机 IPC / 回环 | `dws`、wxkey、QoderCLI、本地文件、探针 | 仅用户显式安装；无云端凭据；可离线 |
+| `local-companion` | 用户桌面（Tauri/Electron 伴侣） | 本机 IPC / 回环 | `dws`、本地采集器、QoderCLI、本地文件、探针 | 仅用户显式安装；无云端凭据；可离线 |
 | `enterprise-gateway` | 企业内网 | 出站 mTLS + 签名请求 | CRD、鲲鹏、Devata、AI 表格、AgentLoop | 不开入站端口；只回传窄契约；企业密钥签名 |
 | `hosted-provider` | 厂商云 / 第三方 SaaS | HTTPS / Webhook | 飞书、企业微信、邮件、Telegram、模型 API | 官方 API；数据最小化；区域合规 |
 
@@ -385,7 +385,7 @@ type ToolExec = {
 | `sa-global-im` | 邮件、Telegram、WhatsApp、Slack、Discord | C 端海外 |
 | `sa-models` | 公共模型 provider、BYOK | 所有 |
 | `sa-enterprise-cn` | CRD、鲲鹏、Devata、AI 表格、AgentLoop、企业网关 | 企业私有 |
-| `sa-local-companion` | `dws`、wxkey、QoderCLI、本地文件、探针 | 个人高级 |
+| `sa-local-companion` | `dws`、本地采集器、QoderCLI、本地文件、探针 | 个人高级 |
 | `sa-dev` | 示例插件、插件模板、调试工具 | 开发者 |
 
 Profile 示例：

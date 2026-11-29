@@ -11,7 +11,7 @@ const MODEL = require(path.join(root, 'assets', 'models', 'datasource-model'));
 const identity = require(path.join(root, 'scripts', 'lib', 'identity'));
 const config = require(path.join(root, 'scripts', 'lib', 'config'));
 
-const INTERNAL_DOMAIN = /aliyun-inc\.com|alibaba-inc\.com/;
+const { INTERNAL_DOMAIN } = require('../helpers/_internal_domains');
 
 function walk(dir, out) {
   for (const name of fs.readdirSync(dir)) {

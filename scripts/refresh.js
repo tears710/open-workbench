@@ -54,7 +54,7 @@
  * 触发：手动，或 Qoder schedule 定时调 npm run refresh；个人中心 / 账号菜单经本地桥 POST /refresh
  * 契约：所有快照原子写（.tmp → renameSync）；Chrome cookie 只在 Python 侧，Node 不碰凭据。
  * 账号：按当前登录用户（~/.open-workbench/active.json）向子进程注入 OW_PROFILE_FILE / OW_USER_ID / CHROME_PROFILE
- *       （tools/fetch/sa_cookies.py 据此选 Cookie 来源）；每份快照写 _owner:{empId,nick,at}，刷新后写 data/.owner.json；
+ *       （Python 抓取器据此选 Cookie 来源）；每份快照写 _owner:{empId,nick,at}，刷新后写 data/.owner.json；
  *       okr 组成功后把 CRD 人员信息（头像 / 部门 / 职位 / 邮箱）补全进当前用户 profile。无登录用户时照常运行（打印 warning）。
  * 配置：bin 路径 / CDP / 刷新组开关 / 超时 经 scripts/lib/config.js（env > ~/.open-workbench/config.json > 默认值）。
  */
@@ -196,7 +196,7 @@ function enrichIdentity(okr) {
   let changed = false;
   for (const [k, v] of Object.entries(add)) {
     if (v == null || v === '' || p.user[k] === v) continue;
-    if (k === 'avatarAlt' && !/^https:\/\/[a-z0-9.-]+\.(alibaba-inc\.com|aliyun-inc\.com|alicdn\.com)\//.test(String(v))) continue;
+    if (k === 'avatarAlt' && !/^https:\/\/[a-z0-9.-]+\//i.test(String(v))) continue;  /* 头像只收 https 绝对地址 */
     p.user[k] = v; changed = true;
   }
   if (changed) profile.save(RUN.owner.empId, p);
@@ -777,13 +777,22 @@ function runNode(script, timeoutMs, args) {
   });
 }
 /* ---------------- ontology 组：个人本体构建（钉钉快照 + 微信产物归一） ---------------- */
-/* 微信办公：对活容器重解密变化的库并重建快照（tools/wxkey/sync.js，末行输出 JSON）。
- * 排在 ontology 之前——本体的微信源吃的正是这里产出的 graph_data.json。 */
+/* 微信办公：工具随构建存在时重解密变化的库并重建快照（末行输出 JSON）。
+ * 排在 ontology 之前——本体的微信源吃的正是这里产出的 graph_data.json。
+ * 公共核心快照不含本机微信工具：此时如实记为 degraded，保留既有快照，不执行子进程。 */
 async function refreshWechat(results) {
   const NAME = 'wechat（微信办公）';
+  const syncScript = path.join(ROOT, 'tools', 'wxkey', 'sync.js');
+  if (!fs.existsSync(syncScript)) {
+    results.push({
+      name: NAME, status: snapHasData('wechat.js') ? 'degraded' : 'skipped', ms: 0,
+      out: '当前构建不含本机微信同步工具；保留现有 data/wechat.js 快照（只读查看）'
+    });
+    return;
+  }
   const r = await new Promise(resolve => {
     const t0 = Date.now();
-    execFile(process.execPath, [path.join(ROOT, 'tools', 'wxkey', 'sync.js')],
+    execFile(process.execPath, [syncScript],
       { timeout: tmo('wechat', 5 * 60 * 1000), cwd: ROOT, env: RUN.env, maxBuffer: 8 * 1024 * 1024 },
       (err, stdout, stderr) => {
         const ms = Date.now() - t0;
@@ -860,7 +869,7 @@ async function refreshAitable(results) {
 
 /* ---------------- crs 组：MaaS 资源报备（宿主侧产出 inbox → 本站归一） ----------------
  * 本机自持 OAuth token 调 crs_demand_mcp 恒 [403/1008] 禁止访问（2026-10-15 实测），故不在刷新进程内直连；
- * 原始单据由 Qoder 宿主写入 tools/inbox/crs_reports.json（口径见 tools/prompts/qoderwake_crs_sync_prompt.txt）。 */
+ * 原始单据由 Qoder 宿主写入 tools/inbox/crs_reports.json（任务提示词由宿主侧自备）。 */
 async function refreshCrs(results) {
   const NAME = 'crs（MaaS 资源报备）';
   const r = await runNode('crs_report_fetch.js', tmo('crs', 60 * 1000));

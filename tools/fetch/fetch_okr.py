@@ -121,7 +121,7 @@ def sanitize(obj):
 # --------------------------------------------------------------------------
 def build_session():
     sys.path.insert(0, HERE)
-    from sa_cookies import cookie_store  # noqa: E402  按登录用户的 Cookie 来源取（无 profile 时同旧 ChromeCookies）
+    raise SystemExit("[x] 当前构建不含浏览器 Cookie 提取层，无法按本机登录态拉取 OKR")
     ck = cookie_store().cookie_header(CRD)
     return {
         "Cookie": ck,

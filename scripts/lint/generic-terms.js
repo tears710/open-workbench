@@ -15,7 +15,7 @@ const { execFileSync } = require('child_process');
 const TEXT_EXT = new Set(['.md', '.js', '.json', '.html', '.css', '.yml', '.yaml', '.sh', '.py', '.txt']);
 const MAX_BYTES = 512 * 1024;
 const RULES = [
-  { id: 'org-domain', label: '组织域名', re: /\b(?:aliyun-inc\.com|alibaba-inc\.com|alibaba\.net|ali-baba\.com)\b/gi },
+  { id: 'org-domain', label: '组织域名', re: /\b[a-z0-9-]+-inc\.(?:com|net)\b|\bcodeup\.[a-z0-9-]+\.com\b/gi },
   { id: 'job-title', label: '岗位名', re: /客户经理|售前|销售代表|客户运营|商务经理|销售运营/g },
   { id: 'business-term', label: '业务术语', re: /\b(?:OKR|PPL|KPI|GAAP|ECID)\b|战役|拓新|台账|商机|资源报备|客户池|重点客户/g }
 ];

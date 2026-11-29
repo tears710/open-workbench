@@ -6,6 +6,7 @@ const { execFileSync } = require('node:child_process');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const { hasInternalDomain } = require('../helpers/_internal_domains');
 
 const root = path.join(__dirname, '..', '..');
 const capsdoc = require(path.join(root, 'scripts', 'lib', 'capsdoc'));
@@ -86,7 +87,7 @@ test('init lays snapshot placeholders, materializes site+caps, and never spreads
   /* 空配置首启：核心不给任何内置入口，也不出现内网域 */
   const siteDoc = JSON.parse(site.match(/window\.__SA_SITE__\s*=\s*([\s\S]+);\s*$/)[1]);
   assert.deepEqual(siteDoc.entries || [], []);
-  assert.equal(/aliyun-inc\.com|alibaba-inc\.com/.test(site), false);
+  assert.equal(hasInternalDomain(site), false);
   const capsDoc = capsdoc.readJs(path.join(repoDir, 'data', '_caps.js'));
   assert.ok(capsDoc);
   assert.deepEqual(capsDoc.caps, {});

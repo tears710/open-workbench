@@ -11,7 +11,7 @@
 - 开关：`config.json` → `mcp.service.enabled`（默认 `auto`＝有未吊销 key 即开，无则 404 隐藏）
 
 模块边界：[scripts/lib/mcpserver/](../scripts/lib/mcpserver/)（index / protocol / tools / keys / audit），
-桥是唯一常驻进程（[docs/archive/live-architecture-plan.md](archive/live-architecture-plan.md) §2.3），不新建第二服务。
+桥是唯一常驻进程（见 [架构文档](architecture.md) 的桥与实时通道一节），不新建第二服务。
 
 ## 快速接入（三步）
 

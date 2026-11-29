@@ -4,8 +4,8 @@
 
 检测项（均只读，不落盘任何凭据值，只记状态/计数/时间戳）：
   - kunpeng : 本机 cookie 库中会话域 cookie 可用性（条数/域名数；域来自个人中心
-              profile.login.domains，未配置则跳过统计标 unconfigured）。内置解密（chrome_cookies），
-              不依赖 kunpeng_ecid 工具包。
+              profile.login.domains，未配置则跳过统计标 unconfigured）。公共核心快照不含浏览器
+              Cookie 提取层，此项按不可用降级；不依赖 kunpeng_ecid 工具包。
   - devata  : 我的客户 records API 带 cookie 探活（JSON=有效，登录挑战页=会话失效；
               groupId/poolId/viewId 未配置时标 unconfigured，跳过探活）
   - probes  : config.json 的探针数组（OW_CONFIG_FILE 可覆盖路径），k/name/fix 随快照携带
@@ -27,7 +27,7 @@
       data/sysstatus.json（同一份 doc 的纯 JSON，Node 侧 scripts/lib/health.js 汇总用）
 说明：会话失效时用 user-browser-use 访问一次对应平台页面即续期，再重跑本脚本；
       crd 续期页面取 platforms.json 登记项的 renew。
-      本脚本只依赖标准库与核心 cookie 层（chrome_cookies）；kunpeng_ecid 工具包缺失时
+      本脚本只依赖标准库；浏览器 Cookie 提取层缺失时 Cookie 类检测按不可用降级；kunpeng_ecid 工具包缺失时
       客户经营类取数（画像 / PPL）不可用，但本快照的 Cookie / 登录态检测照常产出。
       红线：Cookie 值只在内存里拼请求头，任何 cookie / token / 密码都不打印、不落盘。
 """
@@ -42,8 +42,20 @@ PLATFORMS_FILE = os.path.join(ROOT, "config", "platforms.json")
 os.makedirs(os.path.dirname(OUT), exist_ok=True)
 CRD_BASE = "https://crd.example.com"
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from sa_cookies import cookie_store, CookieError  # noqa: E402  核心 cookie 层（不依赖 kunpeng_ecid）
-from chrome_cookies import scan_cookie_sources  # noqa: E402  多来源只计数扫描（不解密）
+# 公共核心不含浏览器 Cookie 提取层：Cookie 类检测统一降级为 unconfigured，不影响其余健康项。
+COOKIE_LAYER = False
+
+
+class CookieError(Exception):
+    pass
+
+
+def cookie_store(*args, **kwargs):
+    raise CookieError("当前构建不含浏览器 Cookie 提取层")
+
+
+def scan_cookie_sources(*args, **kwargs):
+    return []
 
 
 def stamp():

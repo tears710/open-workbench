@@ -201,7 +201,7 @@ Aone/OSS/本机        scripts/bridge.js         data/*.json (原始)       /mcp
 | 运行期配置 | `~/.open-workbench/config.json` | JSON 0600 | L3 | 不入库 |
 | 加密凭据库 | `~/.open-workbench/credentials.enc` | AES-256-GCM | L3 | **永不入库** |
 
-### 3.9 分身与治理域（本期新增，需求见 `docs/business/twin-management-requirements.md`）
+### 3.9 分身与治理域（本期新增，领域模型见 `docs/nexus-twin/02-domain-model.md`）
 
 | 数据集 | 粒度 | 键 | 敏感级 | 说明 |
 |---|---|---|---|---|

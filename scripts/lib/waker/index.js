@@ -144,7 +144,7 @@ function create(opts) {
 
   function snapshot() {
     const doc = readJson(path.join(root, 'data', 'wechat.json'));
-    if (!doc || !doc.updatedAt) return { available: false, doc: null, reason: '微信数据尚未生成（先在本机跑 tools/wxkey 取密钥并解密）' };
+    if (!doc || !doc.updatedAt) return { available: false, doc: null, reason: '微信数据尚未生成（本机构建不含密钥工具；可把生成的 data/wechat.json 快照放进数据目录）' };
     return { available: true, doc: doc, reason: '' };
   }
   function meWxid() {

@@ -19,7 +19,7 @@ test('页面装配：导航 / 插件 / 能力 / 桥路由 / 刷新组 全部登�
   const model = read('assets/models/datasource-model.js');
   assert.match(model, /id: 'wechat', t: '微信办公（本机解密）'/, 'datasource-model 缺 wechat 能力');
   assert.match(model, /requires: \['file:data\/wechat\.json#groups'\], pages: \['wechat'\]/, 'wechat 能力未用快照内容判定显隐');
-  assert.match(model, /\{ id: 'wechat', d: '本机微信加密库/, 'datasource-model 缺 wechat 刷新组');
+  assert.match(model, /\{ id: 'wechat', d: '微信办公只读快照/, 'datasource-model 缺 wechat 刷新组');
 
   const bridge = read('scripts/bridge.js');
   assert.match(bridge, /case 'GET \/wechat':/, '桥缺 GET /wechat');
@@ -58,8 +58,7 @@ test('页面装配：导航 / 插件 / 能力 / 桥路由 / 刷新组 全部登�
   assert.match(page, /function wakerPollRuns\(/, '页面缺执行记录轮询（收到消息要马上看到状态）');
   assert.match(page, /received: \['blue', '已收到'\]/, '页面缺「已收到」状态：消息一到就该显示，不等模型返回');
   assert.match(page, /wechat-sync/, '页面未订阅 wechat-sync 实时事件');
-  assert.match(page, /tools\/wxkey\/wxmac\.js/, '空态未给取密钥修复指引');
-  for (const route of ['/wechat/keys/job', '/waker/send', '/waker/bindings/auto', '/waker/runs/send', '/waker/runs/resend', '/waker/runs/block']) {
+  for (const route of ['/waker/send', '/waker/bindings/auto', '/waker/runs/send', '/waker/runs/resend', '/waker/runs/block']) {
     assert.ok(page.indexOf(route) >= 0, '页面缺 ' + route + ' 调用');
   }
   /* 客户触发构建：圈选门禁在桥侧校验，页面只提交 id+窗口；构建后重载生效图（本体管理同源） */
@@ -79,23 +78,16 @@ test('护栏：gitignore 覆盖、example 形状与空态一致、userspace 三�
   assert.match(ignore, /^\/data\/\*$/m, '.gitignore 缺 data/ 白名单');
   assert.match(ignore, /^!\/data\/\*\.example$/m, '.gitignore 缺模板放行');
   assert.match(ignore, /^\/tools\/\*\.json$/m, '.gitignore 缺 tools 配置忽略');
-  const build = require('../../tools/wxkey/build.js');
+  /* 公共核心不含微信构建工具：只按空态快照自身契约断言 */
   const ex = JSON.parse(read('data/wechat.json.example'));
-  const shape = o => Object.keys(o).sort().join(',');
-  const em = build.emptySnapshot();
-  for (const k of ['me', 'source', 'stats']) assert.equal(shape(ex[k]), shape(em[k]), 'example.' + k + ' 形状漂移');
-  assert.equal(Object.keys(ex).filter(k => k !== '_comment').sort().join(','), shape(em), 'example 顶层形状漂移');
+  for (const k of ['me', 'source', 'stats']) assert.ok(ex[k] && typeof ex[k] === 'object', 'example 缺 ' + k + ' 段');
+  for (const k of ['groups', 'singles', 'updatedAt']) assert.ok(k in ex, 'example 缺顶层键 ' + k);
 
   const userspace = read('scripts/lib/userspace.js');
   assert.match(userspace, /'data', 'wechat\.js'/, 'userspace SNAPSHOT_FILES 缺 wechat.js');
   assert.match(userspace, /'data', 'wechat\.json'/, 'userspace SNAPSHOT_FILES 缺 wechat.json');
   assert.match(userspace, /'tools', 'wechat_groups\.json'/, 'userspace CONFIG_TEMPLATES 缺 wechat_groups.json');
   assert.match(userspace, /'data', 'wechat\.state\.json'/, 'userspace EXTRA_FILES 缺 wechat.state.json');
-});
-
-test('解密器自测：SQLCipher4 页格式往返 + 候选形状还原', () => {
-  const sc4 = require('../../tools/wxkey/sqlcipher4.js');
-  assert.equal(sc4.selftest(), 0, 'sqlcipher4 自测失败（页格式/密钥校验/候选还原）');
 });
 
 test('LIVE worker：未就绪不空转、单飞与退避、状态只出计数', async () => {

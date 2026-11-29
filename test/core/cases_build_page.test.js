@@ -5,6 +5,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const { INTERNAL_DOMAIN } = require('../helpers/_internal_domains');
 
 const ROOT = path.join(__dirname, '..', '..');
 const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
@@ -62,7 +63,7 @@ test('内容骨架：结论先行、阶段时间线、每日用法、架构、�
 test('对外口径：不出现内部系统名、内网地址、真实客户线索与外部嵌入', () => {
   const seg = buildSegment();
   const forbidden = [
-    [/aliyun-inc|alibaba-inc/i, '内网域名'],
+    [INTERNAL_DOMAIN, '内网域名'],
     [/https?:\/\//, '外部链接'],
     [/\bBUC\b/, '内部登录体系'],
     [/鲲鹏|CRD\b|Qoder|Aone|OSS\b/, '内部平台名'],

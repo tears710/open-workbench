@@ -248,14 +248,3 @@ test('scan：只建草稿、同客户同模型去重，第二轮不再重复建'
   assert.equal(v.drafts[0].form.scenario.indexOf('麻烦'), -1);
   fs.rmSync(root, { recursive: true, force: true });
 });
-
-/* ---------------- 宿主提示词 / 页面接线 ---------------- */
-test('宿主提示词存在，且写明 validate → 建单 → 提交 与队列回写', () => {
-  const p = path.join(ROOT, 'tools', 'prompts', 'qoderwake_crs_autofile_prompt.txt');
-  assert.equal(fs.existsSync(p), true);
-  const text = fs.readFileSync(p, 'utf8');
-  assert.match(text, /crs_jobs\.js claim/);
-  assert.match(text, /crs_jobs\.js result/);
-  assert.match(text, /validate/i);
-  assert.match(text, /submit/i);
-});

@@ -7,16 +7,14 @@
 数据**由本地常驻服务自动维护**：`scripts/bridge.js` 以 launchd LaunchAgent 常驻，桥内过期监督器按各组 TTL 巡检，
 发现过期自动补刷（`scripts/lib/live/stale.js`），页面侧无需人工干预；`npm run refresh` 保留为手动补刷的高级动作。单源失败独立降级，页面永远可用。
 能力未就绪的页面 / 导航 / 健康项**自动隐藏**（caps → pages → plugins → atoms）；页面以插件包扩展（仓库默认不随附，放入 `plugins/<id>/` 后在插件市场安装）。
-架构与数据契约详见 [架构文档](docs/architecture.md)，导航与原子能力重构见 [信息架构重构](docs/ia-refactor.md)，实时化历史方案见
-[实时化改造历史方案](docs/archive/live-architecture-plan.md)。
-办公室 MacMini 主节点部署（联网组 + 完整桥 + 登录页/设备权限对外服务、两机快照互通）见
-[MacMini 部署手册](docs/business/macmini-deploy.md)。
+架构与数据契约详见 [架构文档](docs/architecture.md)，导航与原子能力重构见 [信息架构重构](docs/ia-refactor.md)。
+桌面端与常驻服务的部署说明见 [桌面端与部署](docs/desktop.md)。
 
 ## 定位与适用范围
 
 - **核心（通用）**：静态壳 / 本地桥 / 导航与能力判定 / 插件市场 / 知识库 / 服务探活 / 待办 / 大模型通道 / MCP 服务。本文档与 `skill/` 只覆盖这部分。
-- **业务能力（按包扩展）**：客户经营、OKR、钉钉办公与群运营、线索、案例库、数字员工 / AgentLoop 等，连同其宿主依赖（MCP / CLI / 登录态）在**业务能力包**中，需单独安装（`npm run skill:install:business`）。业务叙事、业务页面与业务数据产物清单见 [业务能力包](docs/business-packs/README.md)，业务技能源码在 [skill-packs/business](skill-packs/business/SKILL.md)。
-- 通用客户把「身份类型」切到「通用 SSO」并填自己的 OA 入口即可，不依赖任何特定厂商地址（详见业务能力包的账号与凭据说明）。
+- **本仓库只包含核心**：静态壳 / 本地桥 / 导航与能力判定 / 插件市场 / 知识库 / 服务探活 / 待办 / 大模型通道 / MCP 服务。业务域能力（客户经营、OKR、群运营、线索、案例库等）不在公开核心中，页面与数据能力按插件包扩展。
+- 身份接入把「身份类型」切到「通用 SSO」并填自己的 OA 入口即可，不依赖任何特定厂商地址（见下文「登录」一节）。
 
 ## 10 分钟快速开始（无需任何业务数据）
 
@@ -56,8 +54,7 @@ npm run test:packs    # 包能力测试（test/packs/**/*.test.js）
   静态数据经清单 `data[]` 声明后走 `/plugin-data/<id>/<name>`（未声明一律 404，单文件 ≤ 1MB）。
   插件中心（头像菜单 / ⌘K 可达）可安装 / 升级 / 启停 / 卸载，并管理产品域与页面开关（无界面时用 `npm run plugins -- list|install|disable|uninstall`），详见 [外置插件包](docs/plugins.md)。
   仓库默认不随附插件包，放入 `plugins/<id>/` 即出现在插件中心的外置包目录。
-- **Skill 分发**：仓库随附两套可安装技能——核心技能 `skill/`（部署 / 升级 / 诊断 / 通用能力）与业务包 `skill-packs/business/`
-  （业务能力 + 岗位依赖编排）。`npm run skill:install|update` **默认只装核心**；业务包用 `skill:install:business|update:business` 显式安装。
+- **Skill 分发**：仓库随附核心技能 `skill/`（部署 / 升级 / 诊断 / 通用能力），用 `npm run skill:install|update|uninstall` 安装与维护。
   安装后记录版本与内容摘要，重复安装幂等、改过的文件默认拒绝覆盖（`--force` 放行）、卸载移入回收目录。详见 [Skill 分发](docs/skill-distribution.md)。
 - **个人数据**：`data/` 只入库 `*.example`；`tools/*.json`、`~/.open-workbench/`、日志与截图均不入库。
   安全模型与漏洞上报见 [SECURITY.md](SECURITY.md)，贡献约束见 [CONTRIBUTING.md](CONTRIBUTING.md)。
@@ -155,17 +152,16 @@ npm run refresh                # 全量刷新（各源独立降级）
 npm run refresh -- --only <组>  # 单组补刷（组清单见 assets/models/datasource-model.js groups）
 ```
 
-- **登录**：先在个人中心填写本公司的 **OA 系统链接**（默认留空＝通用模式，不内置任何组织入口；点「从浏览器识别」会按本机历史与
-  Cookie 域名自动填入候选，不用手抄），再选 Cookie 来源
-  （**工作台浏览器＝一键拉起独立 Chrome，在里面登录一次 OA 即可**（免系统权限、不动日常配置；新版 Chrome 锁数据目录时首选）/
-  浏览器登录态（Chrome / Chromium / Edge / Brave / Vivaldi 可切换）/ 手工粘贴 OA 会话 Cookie / 自动＝手工优先、缺失回落浏览器）
+- **登录**：先在个人中心填写本公司的 **OA 系统链接**（默认留空＝通用模式，不内置任何组织入口），再把 OA 登录后的会话 Cookie
+  粘贴到「OA 会话凭据」（`Cookie:` 请求头 / `a=b; c=d` / DevTools JSON 数组三种格式）。
+  公共核心只使用这份手工会话，不读取浏览器 Cookie 库、也不做浏览器登录态抓取（需要时请用带本机工具的构建）。
   → bridge 调 `tools/fetch/whoami.py` 请求 OA 身份接口：能解析 `USER_INFO` 或 JSON（`user/data/result` 包裹）就自动取工号与花名，
   解析不了则用手填的工号/显示名兜底。头像按 `login.avatarTemplate` 拼接（默认不配置即不显示；需要时填自己的头像服务模板，
   含 `{id}` 占位即可）。页面 localStorage `sa.user` 只存身份，不含凭据。
 - **未配置 OA 不阻塞**：未登录时功能页仍按本地快照只读展示（右下角提示登录），只有刷新 / 保存 / 切换归属等写操作需要登录。
-- **按用户取数**：bridge 触发的 refresh 给子进程注入 `OW_PROFILE_FILE / OW_USER_ID / CHROME_PROFILE / OW_BROWSER`，各 Python 脚本经
-  `tools/fetch/sa_cookies.py` 统一取 Cookie；数据产物写 `_owner:{empId,nick,at}`，与当前用户不一致时右上角 / 系统健康给出琥珀色提示。
-- **切换账号**：先退出再用另一浏览器 profile / Cookie 登录；首次登录认领当前数据，换人时当前数据归档到
+- **按用户取数**：bridge 触发的 refresh 给子进程注入 `OW_PROFILE_FILE / OW_USER_ID / OW_BROWSER`，各取数脚本按 profile 使用登录态；
+  数据产物写 `_owner:{empId,nick,at}`，与当前用户不一致时右上角 / 系统健康给出琥珀色提示。
+- **切换账号**：先退出再粘贴另一位用户的 OA 会话；首次登录认领当前数据，换人时当前数据归档到
   `~/.open-workbench/users/<旧工号>/snapshots/`，再恢复目标用户归档（无归档铺 `.example` 占位）。
 - **个人中心「OA 会话凭据」**：本地平台共用一份 OA 登录态 Cookie，只粘贴一次（`Cookie:` 请求头 / `a=b; c=d` / DevTools JSON 数组），
   生效域名由你填写的 OA 系统链接自动推导（可在个人中心手工增删后缀；核心默认不内置任何组织域）；只写不回显（页面只见前 4 位掩码与条数），
@@ -173,7 +169,7 @@ npm run refresh -- --only <组>  # 单组补刷（组清单见 assets/models/dat
 - **系统设置**（左下角图标轨进入；左栏分区 + 右侧内容）：外观、技能与 MCP、本地桥、可执行文件路径、浏览器、公众号与品牌、问题反馈、版本与升级、关于；插件与页面开关在插件中心，知识库接入在知识库页，回复上下文与判定在回复工作流页，
   写 `~/.open-workbench/config.json`（优先级 env（`OW_OA_URL` / `OW_BROWSER` 等）> config.json > 默认值，未知键原样保留）。
 
-业务刷新组与逐条补齐命令见 [业务能力包 · 业务刷新组](docs/business-packs/README.md#业务刷新组与补齐命令)。
+刷新组与逐条补齐命令见下文「常用命令」与 `assets/models/datasource-model.js` 的 groups 清单。
 
 ### 3. 从 example 初始化（新环境 / 接手他人 clone）
 
@@ -203,8 +199,7 @@ npm run refresh                  # 再拉真实数据
 
 数据产物在 `data/`（gitignore；`*.example` 模板入库），写入为原子写（`.tmp` → rename），页面永远读到完整文件；
 `data/*.json` 可被任何 Agent / 脚本直接读取。通用产物（探针聚合 `data.js` / 健康 `health.js` / 日志审计 `logaudit.js` /
-登录态 `sysstatus.js`）随核心刷新生成；业务产物（客户 / OKR / 钉钉 / 案例 / 数字员工等）逐项说明见
-[业务能力包 · 业务数据产物一览](docs/business-packs/README.md#业务数据产物一览)。
+登录态 `sysstatus.js`）随核心刷新生成；其余产物由对应插件包或本机取数脚本按需生成，未生成时页面整块隐藏。
 
 ## 目录结构
 
@@ -230,7 +225,7 @@ assets/models/workflow-model.js  SA 四阶段九环节标准模型（浏览器�
 assets/models/datasource-model.js  数据源注册表：8 类取数通道（含管理要点）/ 24 个刷新组 / 55 个源 / 33 项能力 / 环境入口目录 envSections（浏览器与 Node 共用）
 assets/pages/*.js       各页渲染逻辑（纯函数，无 API 依赖）
 data/                   数据产物（gitignore；*.example 模板入库）
-tools/                  数据面：fetch/（Python 抓取器 + sa_cookies.py 统一取 Cookie（多浏览器）+ whoami.py OA 身份）· sync/（AI 表格同步器）· prompts/（AI 提示词素材）· credctl.js（加密凭据库）· wxkey/（微信密钥提取）；中间产物统一落 inbox/（gitignore），本地配置 *.json 不入库、*.example 模板与 schema 入库
+tools/                  数据面：fetch/（Python 抓取器 + whoami.py OA 身份）· sync/（AI 表格同步器）· credctl.js（加密凭据库）；中间产物统一落 inbox/（gitignore），本地配置 *.json 不入库、*.example 模板与 schema 入库
 config/platforms.example.json  可选：共享会话覆盖的平台清单模板（域 / 用途 / 续期链接；复制为 platforms.json 后才生效，核心默认不登记任何平台）
 scripts/refresh.js      刷新编排（替代旧常驻自愈：一次性执行，独立降级）
 scripts/bridge.js       本地桥（127.0.0.1）：命令白名单 + 账号 / 个人中心 / 系统设置 / MCP 路由
@@ -238,15 +233,11 @@ scripts/mcpkeys.js      MCP 服务 key 管理（add / list / revoke / audit / sn
 scripts/lib/            config.js（配置解析）· profile.js（用户 profile）· userspace.js（数据归属与切换）· caps.js（能力发现）· logaudit.js（日志审计与异常归因）· live/（桥内实时通道）· kb / notify / report / lifecycle / ontology / ontology-mcp/（功能模块）· ledger.js · admit.js · observe.js · jobs.js + live/jobs.js · watchdog.js · demo_alias.js · sls.js / agentloop.js · wakeproxy.js · mcpserver/
 scripts/init.js         example 铺设 + 凭据库初始化
 skill/                  核心技能（部署 / 升级 / 诊断 / 通用能力）
-skill-packs/business/   业务能力包（业务能力 references + init-skills 岗位依赖编排）
 docs/architecture.md    架构与数据契约
 docs/branching.md       分支模型与命名规范（master / develop / release.x.y.z / 短命分支与合并方向）
 docs/ia-refactor.md     信息架构重构（历史设计稿）：7 产品域 / 系统 Tab 工作台 / 原子能力层（客户经营、复盘目标、数字员工页面已移除，数据侧能力保留）
 docs/plugins.md         外置插件包：清单契约 / 安装升级启停卸载 / 页面托管与护栏
-docs/business-packs/    业务能力叙事与数据产物清单
 plugins/<id>/           外置插件包市场目录（plugin.json + pages/ + assets/）
-docs/archive/            一次性 spec 归档（历史方案快照，现状以 architecture.md 为准；见 docs/archive/README.md）
-docs/business/           业务文档（非通用底座，随业务包维护；索引见 docs/business/README.md）
 ```
 
 ## 功能线收口规范（每条功能线合并前过一遍）
@@ -280,8 +271,7 @@ docs/business/           业务文档（非通用底座，随业务包维护；�
   可复用性），含断链检测；只读扫描，绝不调用 enable/disable。
 - **技能复用通道**（默认关）：`config.ai.skillReuse=true` + 白名单后才把 QoderCLI 的 `--tools ''` 放宽为
   `--tools Skill`，仅多 Skill 一个工具，Bash/Read/Write 仍全禁。
-- **业务侧 AI**（待回复建议 / 任务识别 / 回复工作流 / 微信分身等，均本机优先 + 隐私红线）见
-  [业务能力包 · AI 能力](docs/business-packs/README.md#ai-能力业务侧--本机优先)。
+- **回复类 AI**（待回复建议 / 任务识别 / 回复工作流等）均本机优先，正文只在进程内流转，不落盘、不上传；口径与隐私红线见 `docs/architecture.md`。
 
 ## 常用命令
 
@@ -291,7 +281,7 @@ npm run bridge        # 本地触发桥（可选）：启动后页面可直接�
 npm run sbom          # 生成 CycloneDX SBOM → dist/open-workbench-sbom.cdx.json（零依赖校验）
 npm run agent:install # 装 launchd 常驻桥（数据自动维护的前提；卸载用 agent:uninstall）
 npm run init          # 初始化（--reset 接手他人仓库时重置个人数据）
-npm run skill:install # 安装核心技能；业务包用 skill:install:business
+npm run skill:install # 安装核心技能（skill/）
 node tools/credctl.js list   # 查看加密凭据条目（仅名称，不显示密码）
 npx oxlint assets scripts    # 按需 lint（零依赖，无需安装）
 ```

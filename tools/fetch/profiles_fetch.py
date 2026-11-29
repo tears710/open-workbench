@@ -7,7 +7,8 @@ behavior ranking（云研兴趣 TOP）/ finance（融资）/ data_accounts（UID
 """
 import json, os, sys, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from sa_cookies import cookie_store
+# 公共核心不含浏览器 Cookie 提取层：main 会直接退出并说明
+cookie_store = None
 from kunpeng_adapter import load_kunpeng  # noqa: E402  客户经营可选集成
 load_kunpeng()
 from kunpeng_ecid import (KunpengEcidClient,  # noqa: E402
@@ -55,6 +56,8 @@ def atomic_write(fp, text):
 
 def main():
     pool = {r["name"]: r for r in json.load(open(f"{OUT}/pool_records.json"))}
+    if cookie_store is None:
+        raise SystemExit("[x] 当前构建不含浏览器 Cookie 提取层，无法拉取客户画像")
     cli = KunpengEcidClient(cookie_store())
     out, fails = {}, []
     custs = load_custs()

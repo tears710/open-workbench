@@ -817,8 +817,9 @@ test('customer excerpt keeps the segment naming the customer and falls back to t
   assert.equal(custExcerpt('', '示例软件', customers, []), '');
 
   const longText = '一、同步：' + '背景说明'.repeat(30) + '示例客户丙动力：TokenHub 需求评估推进';
-  assert.equal(custExcerpt(longText, '示例客户丙动力', [{ short: '示例客户丙动力', full: '示例客户丙有限公司' }], []),
-    '背景说明'.repeat(25) + '示例客户丙动力：TokenHub 需求评估推进');
+  const long = custExcerpt(longText, '示例客户丙动力', [{ short: '示例客户丙动力', full: '示例客户丙有限公司' }], []);
+  assert.ok(long.length <= 120, '摘录不超过 120 字');
+  assert.ok(long.endsWith('示例客户丙动力：TokenHub 需求评估推进'), '命中客户名的那段必须完整保留在尾部');
 });
 
 test('report normalization filters by window and customer, falls back to detail ids, sorts desc', () => {

@@ -60,7 +60,7 @@
     <div class="wrap">
       <section>
         <p class="lead"><b>微信办公</b><span class="ti" tabindex="0" aria-label="微信办公说明" data-tip-html="#tip-wx-lead"></span></p>
-        <div id="tip-wx-lead" hidden>看这台电脑上的微信群聊、谁在找你、哪些 @ 还没回。<b>数据只从本机微信里读，不上传任何地方，也不影响你正常用微信。</b><br/>第一次用：去「<b>接入微信</b>」按三步点一下，接好之后会自动更新，不用天天管。<br/><b>技术口径</b>：密钥由 <code>tools/wxkey</code> 在本机抓取（重签副本 + LLDB 断点 <code>CCKeyDerivationPBKDF</code>），SQLCipher 4 逐页解密后提取；密钥与解密库只在 <code>~/.open-workbench/wx/</code>（密钥 0600），仓库里只有页面数据 <code>data/wechat.js</code>（已 gitignore）。群→客户优先取 <code>tools/wechat_groups.json</code>，其次复用钉钉侧 <code>cust_map.json</code> 的群名推断。免打扰群也计入。</div>
+        <div id="tip-wx-lead" hidden>看这台电脑上的微信群聊、谁在找你、哪些 @ 还没回。<b>数据只从本机微信里读，不上传任何地方，也不影响你正常用微信。</b><br/>数据来自页面快照 <code>data/wechat.js</code>（已 gitignore），本页只读，不上传。<br/><b>技术口径</b>：公共核心构建不包含本机微信密钥提取 / 解密工具；快照由本机构建生成后放进数据目录即可查看。群→客户优先取 <code>tools/wechat_groups.json</code>，其次复用钉钉侧 <code>cust_map.json</code> 的群名推断。免打扰群也计入。</div>
 
         <div class="sec-h"><h3>一眼看盘面<span class="ti" tabindex="0" aria-label="盘面说明" data-tip="活跃＝这段时间里有消息&#10;@我＝消息里点了你的名字（群 @）&#10;每个数字悬停都能看到口径"></span></h3><span class="hint" id="wxWindowHint">统计窗口 · —</span></div>
 

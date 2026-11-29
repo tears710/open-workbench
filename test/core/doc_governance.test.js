@@ -40,18 +40,10 @@ test('非通用词默认只报告、不阻断', () => {
   assert.ok(Array.isArray(out.sample));
 });
 
-test('业务与归档文档有索引并标注仅历史', () => {
-  const business = path.join(ROOT, 'docs', 'business', 'README.md');
-  const archive = path.join(ROOT, 'docs', 'archive', 'README.md');
-  assert.ok(fs.existsSync(business), 'docs/business/README.md 缺失');
-  assert.ok(fs.existsSync(archive), 'docs/archive/README.md 缺失');
-  assert.match(fs.readFileSync(archive, 'utf8'), /仅历史/);
-  const packs = path.join(ROOT, 'docs', 'business-packs', 'README.md');
-  assert.ok(fs.existsSync(packs), 'docs/business-packs/README.md 缺失');
-  assert.ok(
-    fs.readFileSync(packs, 'utf8').includes('../business/README.md'),
-    '业务能力包 README 未指向 docs/business/ 索引'
-  );
+test('公开核心不含业务/归档文档目录', () => {
+  for (const rel of ['business', 'business-packs', 'archive', 'articles']) {
+    assert.ok(!fs.existsSync(path.join(ROOT, 'docs', rel)), 'docs/' + rel + '/ 不应出现在公开核心');
+  }
 });
 
 test('非通用词严格模式阻断且豁免目录不命中', () => {
@@ -63,10 +55,13 @@ test('非通用词严格模式阻断且豁免目录不命中', () => {
   assert.ok(Array.isArray(out.sample));
   const plain = run('generic-terms.js', ['--json']);
   const hits = JSON.parse(plain.stdout).sample;
+  const allow = JSON.parse(fs.readFileSync(path.join(LINT, 'generic-terms.allow.json'), 'utf8'));
+  for (const d of allow.exemptDirs || []) {
+    assert.ok(!/^(docs\/business|docs\/business-packs|docs\/archive|skill-packs\/business)/.test(d),
+      '豁免目录不应指向已移除路径：' + d);
+  }
   for (const h of hits) {
-    assert.ok(!h.file.startsWith('docs/business/'), `豁免目录仍命中 ${h.file}`);
-    assert.ok(!h.file.startsWith('docs/business-packs/'), `豁免目录仍命中 ${h.file}`);
-    assert.ok(!h.file.startsWith('docs/archive/'), `豁免目录仍命中 ${h.file}`);
+    assert.ok(!/^docs\/(business|business-packs|archive)\//.test(h.file), `移除目录仍命中 ${h.file}`);
   }
 });
 

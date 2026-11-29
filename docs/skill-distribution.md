@@ -1,29 +1,17 @@
 # Skill 分发
 
-把本仓的 `skill/`（核心技能）与 `skill-packs/business/`（业务能力包）像普通软件一样装进 Agent 的技能目录，并跟踪版本与改动。
+把本仓的 `skill/`（核心技能）像普通软件一样装进 Agent 的技能目录，并跟踪版本与改动。
 灵感来自 [skills-manager](https://github.com/xingkongliang/skills-manager)：技能是可安装、可升级、可卸载的产物，而不是一份拷贝来拷去的手册。
 实现：`scripts/lib/skillpack/index.js`（纯 Node，零依赖）；命令行：`scripts/skill.js`（也可 `open-workbench skill …`）。
 
-## 核心技能与业务包
+## 核心技能
 
-仓库内置两套可安装技能，各自是含 `SKILL.md` 的独立目录：
+仓库内置一套可安装技能 `skill/`（技能名 `open-workbench`），范围＝部署 / 升级 / 诊断 / 通用能力，
+外加通用 MCP、知识库、探活、待办、大模型通道。
 
-| 源码目录 | 技能名 | 范围 |
-| --- | --- | --- |
-| `skill/` | `open-workbench` | 核心：部署 / 升级 / 诊断 / 通用能力，外加通用 MCP、知识库、探活、待办、大模型通道 |
-| `skill-packs/business/` | `open-workbench-business` | 业务：客户经营 / OKR / 钉钉办公与群运营 / 线索 / 案例库 / 数字员工 / AgentLoop，连同 `init-skills` 岗位依赖编排 |
-
-- `npm run skill:install` / `skill:update` **默认只装核心技能**；业务包用显式命令安装：
-
-  ```bash
-  npm run skill:install:business   # = node scripts/skill.js install --source skill-packs/business
-  npm run skill:update:business
-  npm run skill:uninstall:business
-  ```
-
-- 两者装到同一 `--dest` 下的不同子目录（`open-workbench/` 与 `open-workbench-business/`），各写一份 `.open-workbench.json`，互不覆盖；`skill:status` 会一并列出。
-- **迁移**：旧版单包（`open-workbench` 内含业务 references）升级到核心后，业务内容会从核心目录移除；需要业务能力时再 `npm run skill:install:business`。旧安装目录不会被自动删除，可用 `skill:uninstall` / `skill:uninstall:business` 移入回收目录。
-- 发布产物当前只打包核心技能（release `paths: ['skill']`）；业务包从仓库 `skill-packs/business` 目录安装，或自行打包后用 `--from <tar.gz>` 安装。
+- 安装与维护：`npm run skill:install` / `skill:update` / `skill:uninstall`。
+- 安装目录写一份 `.open-workbench.json`（名称、版本、来源、摘要），`skill:status` 据此判断 `outdated` / `modified`。
+- 发布产物只打包核心技能（release `paths: ['skill']`）。
 
 ## 命令
 

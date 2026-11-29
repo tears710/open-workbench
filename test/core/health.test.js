@@ -5,6 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const { hasInternalDomain } = require('../helpers/_internal_domains');
 const http = require('node:http');
 
 const root = path.join(__dirname, '..', '..');
@@ -248,7 +249,7 @@ test('collectCookie：读 sysstatus.json 的 cookie 分组；缺失与旧格式�
   assert.equal(legacy.status, 'ok');
   assert.equal(legacy.source.cookieCount, 58);
   assert.equal(legacy.platforms.length, 0, '未登记平台时不生成任何平台行');
-  assert.equal(/aliyun-inc\.com|alibaba-inc\.com/.test(JSON.stringify(legacy)), false);
+  assert.equal(hasInternalDomain(JSON.stringify(legacy)), false);
 });
 
 test('可选平台示例（platforms.example.json）结构与判活规格自洽', () => {

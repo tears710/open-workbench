@@ -59,7 +59,7 @@ OUT = os.path.join(os.path.dirname(HERE), "inbox")  # tools/inbox/
 CACHE_FP = os.path.join(OUT, "cust_usage_cache.json")
 OUT_FP = os.path.join(OUT, "cust_usage.json")
 sys.path.insert(0, HERE)
-import sa_cookies  # noqa: E402
+# 公共核心不含浏览器 Cookie 提取层：只用可选的鲲鹏 profile（缺失时 open_session 会如实报错）
 from kunpeng_adapter import load_kunpeng  # noqa: E402  可选的自有浏览器兜底通道
 
 BASE = "https://fbi.example.com"
@@ -200,11 +200,10 @@ def widget(date, meta, header, gc_values=None):
 def open_session():
     """按个人中心 Cookie 来源打开 FBI 会话；返回 (header, meta, source)。
 
-    sa_cookies.cookie_store() 尊重 profile（chrome / manual）；FBI 需 SSO 会话，
+    Cookie Store 尊重 profile（chrome / manual）；FBI 需 SSO 会话，
     读不到时回落到鲲鹏 MCP 自有 Chrome profile（BrowserCookies，零系统授权）。
     """
-    sources = [("profile", lambda: sa_cookies.cookie_store()),
-               ("browser", lambda: load_kunpeng().BrowserCookies())]
+    sources = [("browser", lambda: load_kunpeng().BrowserCookies())]
     errs = []
     for label, make in sources:
         try:

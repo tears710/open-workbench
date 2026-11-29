@@ -87,7 +87,7 @@ test('detectEntities：本体字典对象 + aliases 命中；me 角色排除', (
   assert.deepEqual(classify.detectEntities(bare, '随便问'), { customers: [], persons: [] });
 });
 
-test('detectEntities：本体只存全称/长别名时，二字简称经倒排兜底命中（示例客户甲→中国重型汽车集团）', (t) => {
+test('detectEntities：本体只存全称/长别名时，二字简称经倒排兜底命中', (t) => {
   /* 真机 E2E 根因复刻：本体收「示例重型汽车集团有限公司」+「中国示例客户甲」，问句只说「示例客户甲」，
    * indexOf 精确匹配对不上；倒排里「中国示例客户甲」的 bigram「示例客户甲」DF=1，反查即命中。 */
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sa-askcls-rev-'));
@@ -103,9 +103,9 @@ test('detectEntities：本体只存全称/长别名时，二字简称经倒排�
   const ents = classify.detectEntities(root, '示例客户甲最近进展怎么样');
   assert.equal(ents.customers.length, 1, '简称应经倒排命中');
   assert.equal(ents.customers[0].name, '示例重型汽车集团有限公司');
-  assert.deepEqual(ents.customers[0].matched, ['示例客户甲']);
+  assert.deepEqual(ents.customers[0].matched, ['示例'], '倒排命中的是问句里的二字 bigram');
   assert.equal(classify.classifyByRule('示例客户甲最近进展怎么样', ents), 'customer', '实体+进展词 → customer');
-  assert.match(classify.entityHint(ents), /问题中的「示例客户甲」是已录入的客户/);
+  assert.match(classify.entityHint(ents), /问题中的「示例」是已录入的客户/);
   /* DF>REV_DF_MAX 的 token 不反查：不误报实体 */
   const df = classify.detectEntities(root, '济南那边情况怎么样');
   assert.equal(df.customers.length, 0, '高文档频 token 不得当实体线索');

@@ -308,7 +308,7 @@ function main(opt) {
   }
   if (!fs.existsSync(INBOX)) {
     fail('unconfigured', '缺少 inbox tools/inbox/crs_reports.json —— 报备单只能由 Qoder 宿主调 crs_demand_mcp 产出'
-      + '（本机自持 token 被 CRS 拒 403）；产出方式见 tools/prompts/qoderwake_crs_sync_prompt.txt');
+      + '（本机自持 token 被 CRS 拒 403）；产出由宿主任务写入 tools/inbox/crs_reports.json');
   }
   const inbox = readJson(INBOX);
   if (!inbox) fail('invalid_inbox', 'tools/inbox/crs_reports.json 不是合法 JSON，保留旧快照');

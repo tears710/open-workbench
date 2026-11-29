@@ -73,14 +73,14 @@
 
 - 证据：`skill/SKILL.md` 的描述与正文面向特定岗位；`skill/references/` 约 20 份业务域说明（客户 / OKR / PPL / 拓新 / 战役 / 报备 / 协作工具 / 案例等）；`skill/init-skills/SKILL.md` 依赖多个宿主技能。
 - 现状：`npm run skill:install` 默认安装的是业务版 Skill，不是通用安装 / 诊断 Skill；桌面 payload 也包含整套 references。
-- 处置：**A**。拆成 `skill/`（安装、升级、doctor、插件、MCP 通用面）与 `skill-packs/business/`（业务 references 与宿主依赖）；默认只安装前者。
+- 处置：**A**。公开发布只保留 `skill/`（安装、升级、doctor、插件、MCP 通用面）；业务 references 与宿主依赖不随公开核心发布。
 - 验收：默认安装后的 Skill 不出现客户 / OKR / 协作工具业务指令；业务包需显式安装。
 
 ### G-07 README 与主文档仍以单一岗位工作台为产品定义
 
 - 证据：`README.md` 标题与快速开始、能力介绍大量围绕单一业务场景；`docs/data-inventory-and-governance.md` 大部分是客户经营数据清单。
 - 现状：代码层已经开始通用化，对外叙事仍是「某岗位个人工作台」，新用户无法判断通用边界。
-- 处置：**E + D**。README 重写为通用定位与 10 分钟快速开始；业务场景迁到 `docs/business/` 或业务包内；保留本审计文档作为治理依据。
+- 处置：**E + D**。README 重写为通用定位与 10 分钟快速开始；业务场景不随公开核心发布；保留本审计文档作为治理依据。
 - 验收：README 首屏不出现组织名、内网平台与岗位名；通用快速开始可在无任何业务数据时跑通。
 
 ## 四、P1：核心常驻路径仍绑定业务
@@ -102,9 +102,9 @@
 | G-20 | `package.json` scripts：`okr-*`、`worklog*`、`business:sync*`、`custfiles/leads/ainews/relations`、`cases/case-index/casehub/lingyun/ipd/crs/dingtalk:*`、`dttask:*`、`notify:*` 等 40+ 项 | 通用安装包暴露整套业务命令；用户无需这些命令也会看到 | **A**：业务命令迁到包内 `package.json` 或 `ow pack run`；核心只留 refresh / doctor / demo / bridge / release |
 | G-21 | `tools/*.example` 共 27 个 | 模板字段就是组织口径：战役区域、看板、客户短名、OKR 挂载、周报节点、通知台账、IM 监听、导入等 | **A/D**：业务模板随包；核心示例只留通用 `config` / `probes` / `entries` |
 | G-22 | `scripts/lib/demo-snapshot.js`、`data/*.example`；`npm run demo` | 演示数据仍是客户 GAAP、业务日报、战役、IM 会话；演示会把业务术语当成产品第一印象 | **D**：重做一套通用演示（任务、文档、日程、IM 通用消息、知识库）；业务演示随包 |
-| G-23 | `test/` 中按文件名归类的业务用例（aitable / cases / cust / crs / ledger / okr / ppl / presales / reply / twin / waker / wechat / worklog / team / todo / ontology / pet / ipd / qwc / industry / oppty / dttask / minutes / wxkey / learn / ebook / report / notify / dingtalk 等） | 业务测试与核心测试同目录、同 `npm test`；删除或迁出业务代码会被测试门禁挡住，形成「代码不敢删」的锁 | **A**：拆 `test/core` 与 `test/packs/*`；核心 CI 只跑通用面，业务包各自跑 |
+| G-23 | `test/` 中按文件名归类的业务用例（aitable / cases / cust / crs / ledger / okr / ppl / presales / reply / twin / waker / wechat / worklog / team / todo / ontology / pet / ipd / qwc / industry / oppty / dttask / minutes / learn / ebook / report / notify / dingtalk 等） | 业务测试与核心测试同目录、同 `npm test`；删除或迁出业务代码会被测试门禁挡住，形成「代码不敢删」的锁 | **A**：拆 `test/core` 与 `test/packs/*`；核心 CI 只跑通用面，业务包各自跑 |
 | G-24 | `scripts/lib/campaign.js`、`scripts/lib/oppty/inbound.js`、`assets/models/workflow-model.js`、`scripts/lib/custorg.js` | 看板 URL / ID 写死；内部商机识别正则含组织专有产品名；`workflow-model` 是单一岗位生命周期方法论；客户组织树按组织口径 | **A**：全部随业务包；核心不保留岗位方法论与组织识别规则 |
-| G-25 | `docs/business/*.md`、`docs/archive/` | 业务设计文档与通用架构文档混在 `docs/`；`docs/archive/` 还豁免隐私扫描，容易沉淀过期组织信息 | **E**：已迁 `docs/business/`；归档目录加「仅历史」标识与定期清理（见 `docs/archive/README.md`） |
+| G-25 | 业务设计文档与一次性 spec 曾与通用架构文档混在 `docs/` | 业务文档与归档容易沉淀过期组织信息 | **E**：业务文档与归档已移出公开核心，现状以 `docs/architecture.md` 为准 |
 | G-26 | `scripts/lib/desktop/index.js` 的 `wanted()` | payload 只过滤 `data/` 与 `tools/*.json`，不过滤业务 `scripts/tools/skill/plugins`；通用安装包实际携带全部业务后端与业务 Skill | **A**：按包清单生成 payload；默认包只含核心目录；业务包单独构建 |
 | G-27 | `assets/data/learn-books.js`、`assets/models/learn-model.js`、`test/learn_model.test.js` | 跟踪文件里写着个人目标与读书数量；对应页面已不存在，但测试仍强制该契约 | **B**：删除书目数据、模型与测试；个人目标不入仓库 |
 
@@ -118,7 +118,7 @@
 | G-31 | `docs/data-inventory-and-governance.md`、`CHANGELOG.md` | 文档与实现曾双向漂移（旧计数 55/23/29；CHANGELOG 声称已完成中性化） | **E**：已按实测 56/24/30 更新文档；CHANGELOG 改为「导航层已中性化，数据与页面内部待治理」并链接本文 |
 | G-32 | `plugins/ipd/plugin.json` | 特定岗位方法论作为唯一随仓库插件、默认进入安装包 | **A**：移出默认仓库或改为可下载示例插件 |
 | G-33 | `data/*.example` 约 50 个业务快照模板 | 通用演示与业务演示混在一起，新用户不知道哪些是产品自带、哪些是组织模板 | **D**：按包拆分 `data/core` 与 `data/packs` |
-| G-34 | `tools/prompts/*`、`scripts/lib/harness`、`scripts/lib/pet`、`scripts/lib/magpie` | Prompt、特定 Agent 产品、小橙人设、Magpie 均绑定特定产品与岗位话术 | **A**：归入 Agent 业务包；核心只保留通用 Prompt 接口 |
+| G-34 | `scripts/lib/harness`、`scripts/lib/pet`、`scripts/lib/magpie` | 特定 Agent 产品、小橙人设、Magpie 均绑定特定产品与岗位话术 | **A**：业务化人设与产品绑定能力按包扩展；核心只保留通用 Prompt 接口 |
 
 ## 六、建议治理批次
 
@@ -146,7 +146,7 @@
 **第 4 批（P2，收口文档）**
 
 1. 更新数据治理文档的源 / 组数量与能力口径（已完成 56 / 24 / 30）。
-2. 业务文档迁 `docs/business/`（已完成），归档目录标注「仅历史」（见 `docs/archive/README.md`）。
+2. 业务文档与一次性 spec 已移出公开核心（已完成）；现状以 `docs/architecture.md` 为准。
 3. 建立季度「非通用词」检索门禁（组织域名、岗位名、业务术语），当前为 warning（`npm run lint:terms`）。
 
 ## 七、验收清单

@@ -26,7 +26,8 @@ import urllib.parse
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
-import chrome_cookies as cc  # noqa: E402
+# 公共核心不含浏览器 Cookie 库读取层：discover() 直接返回「请手动填写」的说明。
+cc = None
 
 CHROME_EPOCH_OFFSET = 11644473600  # 1601-01-01 → 1970-01-01（秒）
 SSO_RE = re.compile(r"^(login|sso|signin|sign-in|auth|passport|oauth|iam|cas|id)([.-]|$)", re.I)
@@ -233,6 +234,9 @@ def discover(browser=None, limit=8, profile_dir=None):
     if pdir_only and not os.path.isdir(pdir_only):
         return {"ok": False, "candidates": [], "scanned": [], "errors": [], "perms": False,
                 "note": "工作台浏览器数据目录不存在（尚未打开过）：先点「打开工作台浏览器」并登录 OA"}
+    if cc is None:
+        return {"ok": False, "candidates": [], "scanned": [], "errors": [], "perms": False,
+                "note": "当前构建不含浏览器 Cookie 读取层：无法从本机浏览器识别 OA 入口，请手动填写 OA 链接（或使用带本机工具的构建）"}
     browsers = []
     if pdir_only:
         browsers = ["workbench"]

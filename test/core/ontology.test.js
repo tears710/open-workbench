@@ -14,7 +14,7 @@ const pool = [
   { name: '示例客户乙集团股份有限公司', cid: 103, ecid: 'E3' },
   { name: '示例客户丁有限公司', cid: 105, ecid: 'E5' }
 ];
-const profiles = { '中国示例客户甲': { ecid: 'E4' }, '示例客户乙集团': { ecid: 'E3', pool: '示例客户乙集团股份有限公司' }, '示例客户丁': { ecid: 'E5' } };
+const profiles = { '中国示例客户甲': { ecid: 'E4' }, '示例客户甲贸易': { ecid: 'E1' }, '示例客户乙集团': { ecid: 'E3', pool: '示例客户乙集团股份有限公司' }, '示例客户丁': { ecid: 'E5' } };
 const worklog = { customers: [
   { name: '示例客户甲', count: 5, lastAt: '2026-10-10' },
   { name: '示例客户乙集团', count: 4, lastAt: '2026-10-09' },

@@ -12,7 +12,9 @@
  * 红线：返回的 messages 只在进程内流转，交 suggest.js 拼进 prompt 送本机 QoderCLI；
  *       调用方不得把它写进 data/ 或日志（日志只记条数与字符数）。
  */
-const wx = require('../../../tools/wxkey/build.js');
+/* 公共核心快照不含本机微信工具：可选加载，缺失时微信支路如实降级为「不可读」。 */
+const wx = require('../wxkey-safe').build;
+const WX_NOTE = '当前构建不含本机微信读取工具，无法取微信会话上下文';
 /* 走 fetch_dingtalk 的 dws 定位链（OW_DWS_BIN/DWS_BIN → ~/.qoderwork → ~/.qoder → PATH），
  * 不用 config bins.dws：那个键指向新版二进制，桥进程内 spawn 会被 esa 企业安全策略按祖先链
  * 恒拒（ENTERPRISE_NOT_AUTHORIZED，见 ~/.qoder/bin/.dws/esa/agent.log）；QoderWork shim 自管
@@ -47,6 +49,7 @@ function budgetTrim(rows, maxChars) {
  * 三个消息分库都要找——会话落在哪个库由微信自己决定。
  * 显示名取自 contact.db（remark 优先，其次 nick_name）；取不到就退回 wxid，不猜。 */
 function contactNames() {
+  if (!wx) return {};
   const db = wx.open('contact.db');
   if (!db) return {};
   try {
@@ -65,6 +68,7 @@ function wechatThread(convId, meWxid, opts) {
   const o = Object.assign({}, DEF, opts || {});
   const id = String(convId || '');
   if (!id) return { ok: false, note: '缺会话 id', messages: [] };
+  if (!wx) return { ok: false, note: WX_NOTE, messages: [] };
   const me = String(meWxid || '');
   const table = 'Msg_' + wx.md5(id);
   for (const dbName of MSG_DBS) {
@@ -123,6 +127,7 @@ function lastPeerMessage(convId, meWxid, opts) {
   const o = Object.assign({}, DEF, opts || {});
   const id = String(convId || '');
   if (!id) return { ok: false, text: '' };
+  if (!wx) return { ok: false, text: '' };
   const me = String(meWxid || '');
   const table = 'Msg_' + wx.md5(id);
   for (const dbName of MSG_DBS) {

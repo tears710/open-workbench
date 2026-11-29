@@ -1633,8 +1633,8 @@ test('enrich 兜底：custKeys 为空时按会话 id 精确命中本体群绑定
   const r1 = await enrich.enrich(root, { custKeys: [], convId: 'cidABC==', convName: '【客】_bound客户 项目群' }, {});
   assert.ok(r1.flags.opp, '群 id 精确命中绑定边，客户应被找到（机会名带出）：' + JSON.stringify(r1.flags));
   assert.ok(r1.query.indexOf('绑定客户的机会') >= 0, '查询词带该客户机会名：' + r1.query);
-  /* ② 会话名分词唯一命中：示例客户辛软件 ⊂ 示例软件股份有限公司，且不误中「示例客户辛创智」 */
-  const r2 = await enrich.enrich(root, { custKeys: [], convId: 'cidNONE==', convName: '【客】示例客户辛软件&阿里云-AutoWonder' }, {});
+  /* ② 会话名分词唯一命中：示例软件 ⊂ 示例软件股份有限公司，且不误中「示例创智软件」 */
+  const r2 = await enrich.enrich(root, { custKeys: [], convId: 'cidNONE==', convName: '【客】示例软件&阿里云-AutoWonder' }, {});
   assert.ok(r2.flags.who, '唯一命中要找到人');
   assert.ok(r2.who.some(w => w.name === '赵总监'), 'manages 人进名单：' + JSON.stringify(r2.who));
   assert.ok(r2.flags.opp, '机会名应随命中客户带出');
@@ -1642,13 +1642,13 @@ test('enrich 兜底：custKeys 为空时按会话 id 精确命中本体群绑定
   /* ③ 两个客户都含同一 token 时宁可放弃，不猜 */
   fs.writeFileSync(path.join(root, 'data', 'ontology_effective.json'), JSON.stringify({
     objects: {
-      cA: { id: 'cA', type: 'customer', name: '甲示例客户辛软件股份有限公司' },
-      cB: { id: 'cB', type: 'customer', name: '乙示例客户辛软件科技有限公司' },
+      cA: { id: 'cA', type: 'customer', name: '甲示例软件股份有限公司' },
+      cB: { id: 'cB', type: 'customer', name: '乙示例软件科技有限公司' },
       pA: { id: 'pA', type: 'person', name: '甲负责人' }
     },
     links: [{ type: 'manages', from: 'pA', to: 'cA' }]
   }));
-  const r3 = await enrich.enrich(root, { custKeys: [], convId: '', convName: '【客】示例客户辛软件&阿里云-AutoWonder' }, {});
+  const r3 = await enrich.enrich(root, { custKeys: [], convId: '', convName: '【客】示例软件&阿里云-AutoWonder' }, {});
   assert.strictEqual(r3.flags.who, false, '多客户命中同一 token 必须放弃：' + JSON.stringify(r3.who));
   assert.strictEqual(r3.who.length, 0);
   /* ④ <4 字的噪声 token（阿里云）不参与匹配 */

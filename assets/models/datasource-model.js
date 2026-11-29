@@ -14,7 +14,7 @@
    * mgmt = 通道管理要点（凭据续期 / 配置位置 / 触发命令 / 护栏），驱动数据源页的通道管理卡 */
   const channels = [
     { id: 'cookie', short: 'Cookie 直连', name: 'Cookie 直连原始平台 API', cls: 'blue', ico: '🔑',
-      auth: 'Chrome 系浏览器 Cookie 库 / 个人中心粘贴的 OA 会话（tools/fetch/sa_cookies.py 统一取，Node 侧不碰凭据）',
+      auth: '个人中心粘贴的 OA 会话（按 profile 注入取数脚本；Node 侧不碰凭据）',
       desc: '带登录态直接打内网平台原始接口，取回结构化 JSON 落快照。会话失效表现为返回 HTML 拦截页，浏览器访问一次对应平台即续期。',
       mgmt: [
         { k: '续期', v: '浏览器访问对应内网平台一次即续期；或个人中心粘贴新会话' },
@@ -88,7 +88,7 @@
     { id: 'ops', d: '群消息 → AI 运营概要（花 LLM 调用费）' },
     { id: 'dingtalk', d: '钉钉会话 / 日历 / 日志 / 待办提取' },
     { id: 'todo', d: '待办汇总（@我 / 待回复 / 聊天任务 / 审批 / 任务 / 日历）＋ Devata 任务中心' },
-    { id: 'wechat', d: '本机微信加密库 → 变化库重解密 ＋ 群聊 / @我待办 / 与我有关（tools/wxkey/sync.js，全程本地）' },
+    { id: 'wechat', d: '微信办公只读快照 → 群聊 / @我待办 / 与我有关（读 data/wechat.js，全程本地）' },
     { id: 'worklog', d: '历史工作分类（AI 表格优先，MD 回退）' },
     { id: 'cases', d: '解决方案案例库 · Code 平台 ＋ OSS 发布的 HTML-PPT ＋ 本地视频案例挂载 ＋ pages 下本机 HTML 挂载（按源 last-good）' },
     { id: 'industry', d: '行业专题 · Qoder 会话自动发现 ＋ tools/industry.json 人工口径 ＋ 沙龙视频挂载' },
@@ -493,7 +493,7 @@
       pages: [], cmd: 'npm run okr-sync',
       note: '全站唯一对外部系统的写通道之一。红线：不自动跳过任何一步确认。' },
     { sys: 'OA 身份解析与会话校验', cap: null, ico: '🪪', ch: ['cookie'], grp: null, hk: ['crd'],
-      auth: '共享 OA 登录态（浏览器登录态 / manual / auto 三模式，个人中心可切；浏览器支持 Chrome / Chromium / Edge / Brave / Vivaldi）', via: 'tools/fetch/whoami.py ← 本地桥 POST /auth/login · /profile/test',
+      auth: '共享 OA 登录态（个人中心粘贴的会话 Cookie；工作台浏览器 CDP 可选；公共核心不读取系统浏览器 Cookie 库）', via: 'tools/fetch/whoami.py ← 本地桥 POST /auth/login · /profile/test',
       api: '个人中心填写的 OA 链接：先解析 window.USER_INFO，再试 JSON，解析不了用手填工号兜底',
       snap: '~/.open-workbench/users/<工号>/profile.json（0600）', globals: [],
       pages: ['profile', 'health'], cmd: '页面内触发（个人中心登录 / 校验）',
@@ -762,7 +762,7 @@
       via: '宿主侧调 crs-sfm-demand-my-tracked → node tools/fetch/crs_report_fetch.js --ingest <MCP 返回文件> 白名单裁剪写 tools/inbox/crs_reports.json → 同脚本归一',
       api: '报备单：demandPlanId / deliveryPlanId / bpid / cid / uid / 客户 / 模型 / 资源类型 / 地域 / RPM·TPM·并发·队列申请值 / 日 Token 估算 / 报备原因 / 期望上量 / 审批与交付状态。口径＝本人作为 SA / BTE 跟进的客户所提报备单',
       snap: 'data/crs_reports.js', globals: ['__CRS_REPORTS__'],
-      pages: [], cmd: 'npm run refresh -- --only crs（inbox 产出口径见 tools/prompts/qoderwake_crs_sync_prompt.txt；草稿/任务队列 `node tools/crs_jobs.js help`，宿主提示词 tools/prompts/qoderwake_crs_autofile_prompt.txt）',
+      pages: [], cmd: 'npm run refresh -- --only crs（inbox 产出口径由宿主任务决定；草稿/任务队列 `node tools/crs_jobs.js help`）',
       note: '台账只读；报备写操作走「人工确认 → 本机队列 → Qoder 宿主执行」：本站只自动建草稿（缺口 / 回复侧），不直连 CRS、不自动提交、不撤回 / 不取消。队列在 OW_HOME/crs-jobs.json（0600，仓库外），草稿只存结构化字段、不存会话正文。sfm 一单一模型，多子单只记 itemCount 不猜。inbox 过期（crs.staleDays，默认 3 天）或窗口内行数腰斩标 degraded 但保留数据可见（腰斩若由窗口右移＋上游 total 已拉全解释则只记说明）。inbox、快照与队列均不入 git。' },
     { sys: '战略方向（会议提炼）', cap: null, ico: '◎', ch: ['local'], grp: null, hk: null,
       auth: '无', via: '人工维护 data/strategy.js（内部会议纪要的个人提炼，模板见 data/strategy.js.example）',

@@ -22,7 +22,7 @@ const RULES = [
     return true;
   }],
   ['macOS 用户路径', /\/Users\/[A-Za-z0-9._-]+/g],
-  ['个人域名 example.com', /[A-Za-z0-9-]+\.alylz\.com/g],
+  ['组织域名 -inc', /\b[A-Za-z0-9-]+-inc\.(?:com|net)\b/g],
   ['devata 视图参数赋值', /\b(?:groupId|poolId|viewId|OW_DEVATA_(?:GROUP|POOL|VIEW))\s*[:=]\s*["']?\d{4,}/g],
   ['ecid 值', /\becid\s*[:=]\s*["']?\d{6,15}\b/gi],
   ['阿里云 AK', /\bLTAI[0-9A-Za-z]{12,}/g],
