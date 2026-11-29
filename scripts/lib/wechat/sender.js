@@ -106,6 +106,7 @@ function create(opts) {
   const nowFn = o.now || (() => Date.now());
   const execFn = o.exec || execFile;
   const execSyncFn = o.execSync || execFileSync;
+  const platform = o.platform || process.platform;
 
   const sendCfg = () => Object.assign({ enabled: false, disclosure: true }, ((cfgFn() || {}).wechat || {}).send || {});
 
@@ -194,7 +195,7 @@ function create(opts) {
   }
   function env(fresh) {
     if (!fresh && envCache && nowFn() - envAt < PROBE_TTL_MS) return envCache;
-    const supported = process.platform === 'darwin';
+    const supported = platform === 'darwin';
     envCache = {
       supported: supported,
       running: supported ? wechatRunning() : false,
@@ -208,7 +209,7 @@ function create(opts) {
     const c = sendCfg();
     const e = env(fresh === true);
     return {
-      platform: process.platform, supported: e.supported,
+      platform: platform, supported: e.supported,
       wechatRunning: e.running, accessibility: e.ax,
       enabled: !!c.enabled,
       ready: e.supported && e.running && e.ax && !!c.enabled,

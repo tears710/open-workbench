@@ -23,9 +23,10 @@ function loadRefreshSubject() {
 test('package test script runs every test file', () => {
   /* Node 24.18+ 不再接受目录参数（MODULE_NOT_FOUND），改用通配；
      通配加引号由 npm 原样传给 Node，展开在 Node 内完成，Windows cmd/PowerShell 下同样不依赖 shell glob。
-     分域后 npm test 只跑核心；包用例走 npm run test:packs（CI 两者都跑） */
-  assert.equal(packageJson.scripts.test, 'node --test "test/core/*.test.js"');
-  assert.equal(packageJson.scripts['test:packs'], 'node --test "test/packs/**/*.test.js"');
+     分域后 npm test 只跑核心；包用例走 npm run test:packs（CI 两者都跑）。
+     --test-force-exit/--test-timeout 防止 Windows 下残留句柄或单测挂死拖住 job。 */
+  assert.match(packageJson.scripts.test, /^node --test .*"test\/core\/\*\.test\.js"$/);
+  assert.match(packageJson.scripts['test:packs'], /^node --test .*"test\/packs\/\*\*\/\*\.test\.js"$/);
 });
 
 test('M7: runGroup 兜底单组运行器异常，不短路 Promise.all 并行批', () => {

@@ -40,6 +40,7 @@ function mk(over) {
     home: home,
     workDir: path.join(home, '.open-workbench', 'wx'),
     root: o.root,
+    platform: 'darwin',
     convs: () => (convs === null ? { available: false, items: [] } : { available: true, items: convs }),
     cfg: () => ({ wechat: { send: { enabled: o.enabled !== false, disclosure: o.disclosure !== false } } }),
     execSync: execSync,

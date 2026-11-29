@@ -14,9 +14,9 @@
     "node": ">=22.5.0"
   },
   "scripts": {
-    "test": "node --test \"test/core/*.test.js\"",
-    "test:packs": "node --test \"test/packs/**/*.test.js\"",
-    "test:coverage": "node --test --experimental-test-coverage --test-coverage-lines=70 \"test/core/*.test.js\" \"test/packs/**/*.test.js\"",
+    "test": "node --test --test-force-exit --test-timeout=120000 \"test/core/*.test.js\"",
+    "test:packs": "node --test --test-force-exit --test-timeout=120000 \"test/packs/**/*.test.js\"",
+    "test:coverage": "node --test --test-force-exit --test-timeout=120000 --experimental-test-coverage --test-coverage-lines=70 \"test/core/*.test.js\" \"test/packs/**/*.test.js\"",
     "validate:data": "node scripts/validate-data.js",
     "refresh": "node scripts/refresh.js",
     "refresh:dingtalk:import": "node tools/fetch/import_dingtalk_snapshot.js",

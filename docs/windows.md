@@ -60,4 +60,4 @@
 - `skill/scripts/install.ps1` 在 Windows PowerShell 5.1 与 PowerShell 7 下的行为（执行策略、中文路径、`npm` 为 `.cmd` 时的调用）。
 - 目录选择弹窗的置顶与取消行为（PowerShell 版本差异）。
 
-CI 会在 `windows-latest` + Node 22/24 上执行全量单元测试，覆盖路径处理、平台分支、升级打包/校验、服务计划生成等逻辑。
+CI 会在 `windows-latest` + Node 24/26 上执行全量单元测试，覆盖路径处理、平台分支、升级打包/校验、服务计划生成等逻辑。
