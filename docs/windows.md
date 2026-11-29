@@ -1,7 +1,7 @@
 # Windows 支持（一期）
 
-> **验收状态**：无 Windows 真机。以下能力以「代码 + 单元测试 + CI（windows-latest）」为准，
-> 尚未在真实 Windows 设备上完成端到端人工验收。遇到问题请附 `node -v`、`npm test` 输出与 `npm run doctor` 结果提 issue。
+> **验收状态**：无 Windows 真机。以下能力以「代码 + 单元测试」为准，
+> 尚未在真实 Windows 设备上完成端到端人工验收，Windows 也暂未纳入阻断性 CI 矩阵。遇到问题请附 `node -v`、`npm test` 输出与 `npm run doctor` 结果提 issue。
 
 ## 能做什么
 
@@ -60,4 +60,4 @@
 - `skill/scripts/install.ps1` 在 Windows PowerShell 5.1 与 PowerShell 7 下的行为（执行策略、中文路径、`npm` 为 `.cmd` 时的调用）。
 - 目录选择弹窗的置顶与取消行为（PowerShell 版本差异）。
 
-CI 会在 `windows-latest` + Node 24/26 上执行全量单元测试，覆盖路径处理、平台分支、升级打包/校验、服务计划生成等逻辑。
+Windows 暂未纳入阻断性 CI 矩阵；可在 Windows 本地执行 `npm test` / `npm run test:packs` 验证路径处理、平台分支、升级打包/校验、服务计划生成等逻辑。

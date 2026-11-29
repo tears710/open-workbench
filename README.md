@@ -34,7 +34,7 @@ npm run test:packs    # 包能力测试（test/packs/**/*.test.js）
 
 - **许可**：[ISC](LICENSE)；第三方组件（three.js / GSAP）许可见 [THIRD_PARTY.md](THIRD_PARTY.md)。
 - **环境**：Node.js **>= 22.5**（数字员工记忆库与升级核心使用 `node:sqlite`）；零运行时依赖，无需 `npm install`。
-- **平台**：macOS 为主力平台；Windows 一期已提供平台适配与常驻托管，**尚未真机验收**（CI 覆盖单元测试），
+- **平台**：macOS 为主力平台；Windows 一期已提供平台适配与常驻托管，**尚未真机验收**（CI 门禁覆盖 Linux / macOS，Windows 待补），
   细节与未验证项见 [Windows 支持](docs/windows.md)。
 - **界面语言**：`?lang=en-US` 或头像菜单切换英文（壳与导航），偏好本地记住，缺词回落中文；
   页面正文暂为中文，范围与扩展方法见 [界面语言](docs/i18n.md)。

@@ -25,6 +25,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const config = require('./config');
+const updater = require('./update');
 const MODEL = require('../../assets/models/datasource-model');
 
 /* 技能名允许中文（qoderwork 自定义插件里大量存在，如「双周报汇总」），口径与 mcp.js NAME_RE 一致 */
@@ -207,9 +208,14 @@ function statusOf(e) {
  * data/health.js 被 22 个页面引入，169 个技能逐项铺开体积很可观：
  * 可选字段为空时整个键都不写（存 null 每字段每项要多花约 19 字节），mtimeMs 只用于内部去重不出站。 */
 function viewOf(name, entries, opts) {
-  /* 同名多处（含插件缓存的多历史版本）合并为一项：生效来源优先，其次取 SKILL.md 最新的那份 */
+  /* 同名多处（含插件缓存的多历史版本）合并为一项：生效来源优先，其次版本号，
+   * 版本不可比或相同再取 SKILL.md 最新的那份（文件系统 mtime 精度在 CI/Linux 上可能相同）。 */
   const sorted = entries.slice().sort(function (a, b) {
     if (a.effective !== b.effective) return a.effective ? -1 : 1;
+    const av = a.fm && a.fm.version, bv = b.fm && b.fm.version;
+    if (av && bv) {
+      try { const d = updater.compareVersion(bv, av); if (d) return d; } catch (e) { /* 非 semver 回落到 mtime */ }
+    }
     return (b.mtimeMs || 0) - (a.mtimeMs || 0);
   });
   const best = sorted[0];
