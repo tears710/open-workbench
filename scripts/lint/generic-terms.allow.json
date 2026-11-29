@@ -1,0 +1,18 @@
+{
+  "exemptDirs": [
+    "docs/business/",
+    "docs/business-packs/",
+    "docs/archive/",
+    "skill-packs/business/",
+    "skill/references/",
+    "test/fixtures/"
+  ],
+  "exemptFiles": [
+    "CHANGELOG.md",
+    "docs/data-inventory-and-governance.md",
+    "docs/genericization-governance.md",
+    "scripts/lint/generic-terms.js",
+    "scripts/lint/generic-terms.allow.json",
+    "test/doc_governance.test.js"
+  ]
+}

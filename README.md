@@ -10,7 +10,7 @@
 架构与数据契约详见 [架构文档](docs/architecture.md)，导航与原子能力重构见 [信息架构重构](docs/ia-refactor.md)，实时化历史方案见
 [实时化改造历史方案](docs/archive/live-architecture-plan.md)。
 办公室 MacMini 主节点部署（联网组 + 完整桥 + 登录页/设备权限对外服务、两机快照互通）见
-[MacMini 部署手册](docs/macmini-deploy.md)。
+[MacMini 部署手册](docs/business/macmini-deploy.md)。
 
 ## 定位与适用范围
 
@@ -199,6 +199,7 @@ npm run refresh                  # 再拉真实数据
 
 
 
+
 数据产物在 `data/`（gitignore；`*.example` 模板入库），写入为原子写（`.tmp` → rename），页面永远读到完整文件；
 `data/*.json` 可被任何 Agent / 脚本直接读取。通用产物（探针聚合 `data.js` / 健康 `health.js` / 日志审计 `logaudit.js` /
 登录态 `sysstatus.js`）随核心刷新生成；业务产物（客户 / OKR / 钉钉 / 案例 / 数字员工等）逐项说明见
@@ -225,7 +226,7 @@ assets/components/core.js          数据加载降级 / 新鲜度徽章 / 导航
 assets/models/atoms-model.js      原子能力注册表与数据契约（浏览器挂 window.OW_ATOMS_MODEL，Node 可 require，浏览器与测试共用）
 assets/components/atoms.js        原子能力渲染层（SA.atom.*；能力关闭时降级为纯文本或空态）
 assets/models/workflow-model.js  SA 四阶段九环节标准模型（浏览器与 Node 共用）
-assets/models/datasource-model.js  数据源注册表：取数通道 / 刷新组 / 源 / 环境入口目录 envSections（浏览器与 Node 共用）
+assets/models/datasource-model.js  数据源注册表：8 类取数通道（含管理要点）/ 24 个刷新组 / 56 个源 / 33 项能力 / 环境入口目录 envSections（浏览器与 Node 共用）
 assets/pages/*.js       各页渲染逻辑（纯函数，无 API 依赖）
 data/                   数据产物（gitignore；*.example 模板入库）
 tools/                  数据面：fetch/（Python 抓取器 + sa_cookies.py 统一取 Cookie（多浏览器）+ whoami.py OA 身份）· sync/（AI 表格同步器）· prompts/（AI 提示词素材）· credctl.js（加密凭据库）· wxkey/（微信密钥提取）；中间产物统一落 inbox/（gitignore），本地配置 *.json 不入库、*.example 模板与 schema 入库
@@ -243,7 +244,8 @@ docs/ia-refactor.md     信息架构重构（历史设计稿）：7 产品域 / 
 docs/plugins.md         外置插件包：清单契约 / 安装升级启停卸载 / 页面托管与护栏
 docs/business-packs/    业务能力叙事与数据产物清单
 plugins/<id>/           外置插件包市场目录（plugin.json + pages/ + assets/）
-docs/archive/            一次性 spec 归档（历史方案快照，现状以 architecture.md 为准）
+docs/archive/            一次性 spec 归档（历史方案快照，现状以 architecture.md 为准；见 docs/archive/README.md）
+docs/business/           业务文档（非通用底座，随业务包维护；索引见 docs/business/README.md）
 ```
 
 ## 功能线收口规范（每条功能线合并前过一遍）

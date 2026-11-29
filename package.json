@@ -76,6 +76,10 @@
     "desktop:verify": "node scripts/desktop.js verify",
     "service": "node scripts/service-install.js",
     "lint": "npx oxlint assets scripts",
+    "lint:docs": "node scripts/lint/doc-links.js",
+    "lint:counts": "node scripts/lint/check-counts.js",
+    "lint:terms": "node scripts/lint/generic-terms.js",
+    "lint:governance": "node scripts/lint/doc-links.js && node scripts/lint/check-counts.js && node scripts/lint/generic-terms.js",
     "remote:install": "bash skill/scripts/install-remote.sh",
     "role": "node tools/sync/role.js",
     "sbom": "node scripts/sbom.js"

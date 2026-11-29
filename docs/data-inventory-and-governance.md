@@ -13,7 +13,7 @@
 3. **表化的正确姿势是「旁路派生」，不是「替换快照」。** 快照继续作为应用层物化视图；新增一层本地结构化库（SQLite/DuckDB），由快照派生。这样页面、MCP、分身三条消费链都不用改。
 4. **治理的最小闭环是六件事**：唯一注册表（目录）、数据契约（schema + 语义 + 分级 + SLA）、质量规则（七类校验）、血缘（source → 表 → 消费方）、权限分级（L1/L2/L3）、变更与事故流程。缺任何一件，表化只会把混乱从 JSON 搬到 SQL。
 5. **现有 AI 表格影子层不是主库。** `Open Workbench 数据` base 的定位是「协作视图 / 对外可见缓冲」，主库应留在本地；否则等于把客户主数据和经营指标托管到一个没有事务、没有版本、没有回滚的表格里。
-6. **本仓已存在目录漂移**：README 与 `datasource-model.js` 注释写「九刷新组 / 十二组」，实际 `groups` 是 **24 组**；注释写「40+ 源」，实际 `sources` 是 **56 条**。治理第一步不是建表，是让目录说真话。
+6. **目录计数已收口**：以 `assets/models/datasource-model.js` 为唯一事实源，实测 **56 源 / 24 组 / 33 能力 / 8 通道**；README、架构文档与本文统一采用该口径，并由 `npm run lint:counts` 在 CI 中防漂移。
 
 ---
 
@@ -43,8 +43,8 @@ Aone/OSS/本机        scripts/bridge.js         data/*.json (原始)       /mcp
 | 刷新组 | **24** | `data/cust/custusage/custfiles/leads/ainews/relations/ppl/okr/presales/ops/dingtalk/todo/wechat/worklog/cases/industry/qwc/campaign/aitable/crs/team/ledger/ontology` |
 | 数据源条目 | **56** | 注册在 `datasource-model.js` 的 `sources` |
 | 快照文件 | **43 个 `.js` + 44 个 `.json`** | 含 `.example` 模板与 `.state.json` 状态文件 |
-| 采集通道 | **8** | `cookie`(6) / `aitable`(8) / `dws`(7) / `local`(17) / `cli`(2) / `probe`(5) / `llm`(1) / `static`(4)，另有 3 条混合通道 |
-| 能力开关 | **33** | `caps` 列表；非 core 页无控制能力时默认隐藏（显式登记才可见） |
+| 采集通道 | **8** | `cookie`(9) / `aitable`(8) / `dws`(9) / `local`(18) / `cli`(4) / `probe`(8) / `llm`(2) / `static`(4)；合计 62 条通道归属，5 个源跨多通道 |
+| 能力开关 | **33** | `caps` 列表，未配置即隐藏 |
 | AI 表格契约 | 8 组 schema + 4 张业务表 | `scripts/lib/aitable_schemas.js`、`tools/aitable_business_schema.json` |
 
 ### 1.3 文件命名约定（现有事实，建议固化）
@@ -59,13 +59,13 @@ Aone/OSS/本机        scripts/bridge.js         data/*.json (原始)       /mcp
 | `ledger/YYYY-MM-DD.jsonl` | 追加型触发账本 | 是（事件表） |
 | `live-cache/` | 上游实时查询缓存 | 否（缓存） |
 
-### 1.4 已发现的目录漂移
+### 1.4 已修正的目录漂移
 
-| 位置 | 声明 | 实际 | 处置 |
+| 位置 | 原声明 | 实际 | 处置 |
 |---|---|---|---|
-| README 快照章节 | 「九刷新组」 | 24 组 | 改为由注册表生成，不手写 |
-| `datasource-model.js` 注释 | 「九刷新组」「十二组」 | 24 组 | 同上 |
-| README 数据源说明 | 「40+ 源」 | 56 条 | 改为数量运行时统计 |
+| README 快照章节 | 「九刷新组」 | 24 组 | 已改为实测口径，并由 `scripts/lint/check-counts.js` 校验 |
+| `datasource-model.js` 注释 | 「十二组」 | 24 组 | 已更新注释，同上 |
+| README 数据源说明 | 「40+ 源」 | 56 条 | 已改为实测口径，同上 |
 | 快照表 | 未收录 `campaign`、`ontology`、`ledger`、`worklog-live` 等 | 已产出 | 补全或改为生成 |
 
 > 治理含义：**任何手写的清单都会过期**。目录必须从代码注册表生成，文档只做解读。
@@ -201,7 +201,7 @@ Aone/OSS/本机        scripts/bridge.js         data/*.json (原始)       /mcp
 | 运行期配置 | `~/.open-workbench/config.json` | JSON 0600 | L3 | 不入库 |
 | 加密凭据库 | `~/.open-workbench/credentials.enc` | AES-256-GCM | L3 | **永不入库** |
 
-### 3.9 分身与治理域（本期新增，需求见 `twin-management-requirements.md`）
+### 3.9 分身与治理域（本期新增，需求见 `docs/business/twin-management-requirements.md`）
 
 | 数据集 | 粒度 | 键 | 敏感级 | 说明 |
 |---|---|---|---|---|

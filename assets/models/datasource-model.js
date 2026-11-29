@@ -73,7 +73,7 @@
       ] }
   ];
 
-  /* 刷新组注册表：npm run refresh -- --only <id> 的十二组，与 scripts/lib/config.js GROUPS 派生自本表 */
+  /* 刷新组注册表：npm run refresh -- --only <id> 的 24 组，与 scripts/lib/config.js GROUPS 派生自本表 */
   const groups = [
     { id: 'data', d: '系统探针（Chrome / a1 / 服务可达）＋ 登录态快照＋ 快照继承' },
     { id: 'cust', d: '客户池 GAAP 盘面 ＋ ECID 画像（每户 5 请求）' },
