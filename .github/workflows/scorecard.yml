@@ -23,7 +23,7 @@ jobs:
         with:
           persist-credentials: false
       # publish_results 需要公开仓库；私有仓库会自动跳过发布（仍上传 SARIF 到 Code Scanning）
-      - uses: ossf/scorecard-action@v2.4.0
+      - uses: ossf/scorecard-action@v2.6.0
         with:
           results_file: results.sarif
           results_format: sarif
