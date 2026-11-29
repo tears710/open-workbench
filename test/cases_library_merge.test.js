@@ -131,7 +131,7 @@ test('切换壳：hash 判库、切库收尾、价值头与页头标记跟着走
   assert.match(shell, /if \(v && v\.resume\) v\.resume\(\);/, '面板转可见时补挂卡面视频（IO 不一定重放）');
   assert.match(shell, /else delete document\.body\.dataset\.cstab;/, '离开案例库撤掉构建历程的页头隐藏标记');
   assert.match(shell, /window\.scrollTo\(0, 0\);/, '换库回到顶部（滚动归 window）');
-  assert.match(shell, /LIBS\.forEach\(function \(id\) \{ const p = libPanel\(id\); if \(p && !libOn\(id\)\) p\.remove\(\); \}\);/, '能力关闭的库整块摘掉');
+  assert.match(shell, /LIBS\.forEach\(function \(id\) \{\s*if \(id === 'hub'\) return;\s*const p = libPanel\(id\); if \(p && !libOn\(id\)\) p\.remove\(\);/, '来源库关闭整块摘掉，统一库通用壳保留');
   assert.match(shell, /const casesOn = libOn\('cases'\);/, '案例库本体被单独关掉时不再往摘掉的面板里渲染');
   assert.match(shell, /document\.body\.dataset\.cslib = id;/, '当前库写 body 标记');
   assert.match(core, /if \(subPagesOf\(id\)\.some\(function \(p\) \{ return pageVisible\(p\.id\); \}\)\) return false;/, '家族页：本体被关但子库仍开时不挡死整页');

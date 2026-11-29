@@ -6,6 +6,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const { freePort } = require('./_net');
 
 const registryMod = require('../scripts/lib/live/registry');
 const cacheMod = require('../scripts/lib/live/cache');
@@ -313,12 +314,12 @@ test('桥端到端：/live 路由接线（schema / 404 / 参数 400 / auth 状�
   const sroot = fs.mkdtempSync(path.join(os.tmpdir(), 'live-root-'));
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'live-home-'));
   t.after(() => { fs.rmSync(sroot, { recursive: true, force: true }); fs.rmSync(home, { recursive: true, force: true }); });
-  const PORT = 19965 + Math.floor(Math.random() * 200);
+  const PORT = await freePort();
   const BASE = 'http://127.0.0.1:' + PORT;
   const { spawn } = require('node:child_process');
   const child = spawn(process.execPath, [path.join(__dirname, '..', 'scripts', 'bridge.js')], {
     env: Object.assign({}, process.env, { OW_HOME: home, OW_ROOT: sroot, OW_BRIDGE_PORT: String(PORT), OW_EVENTS_HOST: 'off' }),
-    stdio: 'ignore'
+    stdio: ['ignore', 'ignore', 'inherit']
   });
   t.after(() => { try { child.kill(); } catch (e) { /* 已退出 */ } });
   let up = false;

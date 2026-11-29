@@ -213,11 +213,16 @@ test('collectCookie：读 sysstatus.json 的 cookie 分组；缺失与旧格式�
   const doc = {
     generatedAt: '2026-10-11 09:00:00',
     cookie: {
-      source: { mode: 'chrome', status: 'ok', cookieCount: 58, domainCount: 13, note: 'Chrome cookie 读取正常' },
+      source: { mode: 'chrome', status: 'ok', cookieCount: 58, domainCount: 13, note: 'Chrome cookie 读取正常', browser: 'chrome', profile: 'Default' },
       platforms: [
-        { key: 'crd', name: 'CRD', domain: 'crd.example.com', status: 'expired', cookieCount: 11, note: 'NOT_LOGIN', renew: 'https://crd.example.com/okr/my/owner', usedBy: ['okr'], checkedAt: '2026-10-11 09:00:00' },
-        { key: 'devata', name: 'devata', domain: 'devata.example.com', status: 'ok', cookieCount: 25, note: 'records JSON', renew: 'https://devata.example.com/', usedBy: ['cust'], checkedAt: '2026-10-11 09:00:00' }
-      ]
+        { key: 'crd', name: 'CRD', domain: 'crd.example.com', status: 'expired', cookieCount: 11, note: 'NOT_LOGIN', renew: 'https://crd.example.com/okr/my/owner', usedBy: ['okr'], checkedAt: '2026-10-11 09:00:00', source: 'chrome·Default' },
+        { key: 'devata', name: 'devata', domain: 'devata.example.com', status: 'ok', cookieCount: 25, note: 'records JSON', renew: 'https://devata.example.com/', usedBy: ['cust'], checkedAt: '2026-10-11 09:00:00', source: 'chrome·Default' }
+      ],
+      scan: {
+        cap: 50, totalHosts: 3, truncated: false, checkedAt: '2026-10-11 09:00:00',
+        sources: [{ browser: 'chrome', profile: 'Default', kind: 'chromium', status: 'ok', cookieCount: 58, hostCount: 13, note: '' }],
+        domains: [{ host: 'cand.example.com', cookieCount: 4, registered: false, enabled: false, platform: '', hits: [], ambiguous: false, caps: [], source: 'chrome·Default', liveness: 'candidate', livenessNote: '30x → 登录页，可桥接' }]
+      }
     }
   };
   fs.writeFileSync(path.join(dataDir, 'sysstatus.json'), JSON.stringify(doc));
@@ -226,6 +231,10 @@ test('collectCookie：读 sysstatus.json 的 cookie 分组；缺失与旧格式�
   assert.equal(c.source.cookieCount, 58);
   assert.equal(c.platforms.length, 2);
   assert.equal(c.generatedAt, '2026-10-11 09:00:00');
+  /* 扫描段与来源字段透传（只含 host→条数口径，无任何 cookie 值） */
+  assert.deepEqual(c.scan, doc.cookie.scan);
+  assert.equal(c.platforms[0].source, 'chrome·Default');
+  assert.equal(c.source.browser, 'chrome');
   assert.equal(JSON.stringify(c).includes('cookie='), false);
 
   /* 旧快照（只有扁平键）：平台清单为可选登记，未登记时不补任何组织平台行 */

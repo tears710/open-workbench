@@ -23,6 +23,13 @@
     el.hidden = !on;
     const t = (id === 'sum' || id === 'maas' || id === 'agent') ? TABS : TABS_SIDE;
     if (t) t.show(id, on);
+    syncStart();
+  }
+  /* 通用首启空态：所有业务块都隐藏时露出「从这里开始」，任一区块出现即收起 */
+  function syncStart() {
+    const box = document.getElementById('blkStart');
+    if (!box) return;
+    box.hidden = !!document.querySelector('#blkFocus:not([hidden]),#blkDaily:not([hidden]),#blkSeats:not([hidden]),#blkQwen:not([hidden]),.ppanel:not([hidden])');
   }
   function secShow(id, el, on) {
     el.hidden = !on;
@@ -998,6 +1005,7 @@
     renderTodo(inp);
     renderTeam(inp);
     renderOpp(inp);
+    syncStart();
 
     /* 全局委托：KPI / 席位卡（data-drill）与表格 Δ、贡献行（data-drillcust）穿透 */
     document.addEventListener('click', function (ev) {

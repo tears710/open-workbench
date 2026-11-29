@@ -1,45 +1,42 @@
-# Open Workbench · 能力总表（17 项）
+# Open Workbench · 通用能力与依赖（核心）
 
 判定口径：`npm run doctor -- --json` 输出 `caps[].state`（ok / unconfigured / disabled）与 `missing[].fix`。
-**凡能力未就绪（unconfigured/disabled），对应页面、导航、健康项自动隐藏——不需要也不可能手工摘除页面。**
+**凡能力未就绪（unconfigured / disabled），对应页面、导航、健康项自动隐藏——不需要也不可能手工摘除页面。**
+
+> 本文件只列**核心技能**覆盖的通用能力。客户经营 / OKR / 钉钉 / 线索 / 案例库 / 数字员工 / AgentLoop 等
+> 业务能力在业务包 `open-workbench-business` 的 `references/capabilities.md`，需单独安装。
 
 ## 通用前置
 
 | 依赖 | 检查 | 说明 |
 |---|---|---|
-| Node.js ≥ 18 | `node -v` | 全部脚本运行时 |
-| python3 | `node scripts/setup.js get bins.python3` | OKR / 客户拉取；可用 `setup.js set bins.python3 <路径>` 指定 |
-| kunpeng_ecid 模块 | 仅客户经营能力（cust / ppl / 画像 / 资源预测）需要 | 可选集成：核心登录 / Cookie / 判活不依赖；缺失时 cust 类能力置灰，其余能力与探针不受影响 |
-| 本地桥 | `npm run bridge`（终端常驻） | 登录态唯一读写方；页面「刷新」按钮升级为直连执行 |
-| 凭据托管 | `node tools/credctl list` | 加密凭据库（llm-api-key / agentloop-sls 等） |
+| Node.js ≥ 22.5 | `node -v` | 全部脚本运行时（部分模块用 `node:sqlite`） |
+| python3 | `node scripts/setup.js get bins.python3` | 可选；核心页面不依赖，业务拉取脚本需要 |
+| 本地桥 | `npm run bridge`（终端常驻） | 登录态与配置的唯一读写方；页面「刷新」按钮升级为直连执行 |
+| 凭据托管 | `node tools/credctl list` | 加密凭据库（如 llm-api-key） |
 
-登录会话只有一种共享形态：**OA 登录态**（同一 OA 域下平台共用，个人中心填 OA 系统链接 + 浏览器登录态或粘贴 Cookie，一次覆盖 CRD/鲲鹏/devata 拉取；公司不同改 OA 链接即可，浏览器支持 Chrome / Chromium / Edge / Brave / Vivaldi）。
-钉钉系能力（leads/dingtalk/ops/worklog/custfiles）单独依赖 **dws CLI 会话**。
+登录态只有一种通用形态：**OA 登录态**（同一 OA 域下平台共用，个人中心填 OA 系统链接 + 浏览器登录态或粘贴 Cookie；
+公司不同改 OA 链接即可，浏览器支持 Chrome / Chromium / Edge / Brave / Vivaldi）。
 
-## 能力一览
+## 通用能力一览
 
-| id | 能力 | 依赖 | 开通入口 | 对应页面 | 刷新 |
-|---|---|---|---|---|---|
-| okr | OKR（CRD） | python3 + OA | [okr.md](okr.md) | —（无页面） | `--only okr` |
-| okrAi | OKR AI 建议 | okr + QoderCLI（或 llm-api-key） | [llm.md](llm.md) | —（CLI） | `npm run okr-ai` |
-| cust | 客户池与画像 | python3 + kunpeng_ecid + OA + devata 配置 + cust_map | [cust.md](cust.md) | —（无页面） | `--only cust` |
-| campaign | 战役 / 述职口径 | OA 或本地口径文件 | [campaign.md](campaign.md) | 首页/画像抽屉 | `--only data` |
-| ppl | 商务项目 PPL | cust + lifecycle.ppl.viewId | [ppl.md](ppl.md) | 画像抽屉 | 随 cust |
-| leads | 拓新雷达 | dws + AI 表格配置 | [leads.md](leads.md) | —（无页面） | `npm run leads:pull` |
-| dingtalk | 钉钉办公 | dws + watch 配置 | [dingtalk.md](dingtalk.md) | dingtalk.html | `dingtalk:todo:*` |
-| ops | 钉群 AI 运营概要 | dws + ops.groups + QoderCLI（或 llm-api-key） | [ops.md](ops.md) | dingtalk.html 内 | 随 dingtalk |
-| presales | 售前知识 | Obsidian 库或钉钉 Wiki | [wake.md](wake.md) | —（无页面） | `--only presales` |
-| worklog | 历史工作 | dws + worklog 配置（或本地 md） | [worklog.md](worklog.md) | —（数据快照） | `npm run worklog` |
-| custfiles | 客户文件清单 | cust + dws + AI 表格 | [custfiles.md](custfiles.md) | —（无页面） | `npm run custfiles:pull` |
-| cases | 解决方案案例库 | cases.json + ossutil 或 a1 或 videos.dirs | [cases.md](cases.md) | 案例检索 / 视频案例 | `npm run refresh -- --only cases` |
-| aone | Aone 仓库 | a1 CLI | [aone.md](aone.md) | ⌘K 仓库搜索 | `--only data` |
-| probes | 自定义服务探活 | probes 配置 | [probes.md](probes.md) | health.html | `--only data` |
-| wake | 数字员工 | QoderWake daemon 或 endpoints | [wake.md](wake.md) | —（无页面） | `--only data` |
-| agentloop | AgentLoop 观测 | pilot 配置 + agentloop-sls 凭据 + bridge | [agentloop.md](agentloop.md) | —（无页面） | 票据到期前自动续期 |
-| kb | 知识库检索 | kb.sources 配置 + bridge | [kb.md](kb.md) | kb.html | 页面内实时 |
+| id | 能力 | 依赖 | 页面 | 文档 |
+|---|---|---|---|---|
+| probes | 自定义服务探活 | `config:probes` | health.html | [probes.md](probes.md) |
+| kb | 知识库检索 | `config:kb.sources` + bridge | kb.html | [kb.md](kb.md) |
+| report | 周期报告管理 | `file:tools/daily_report.json#baseId` + bridge | —（无页面） | — |
+| todo | 待办汇总清单 | `session:oa` | todo.html | — |
+| llm / okrAi 通道 | 外部大模型 / AI 建议 | QoderCLI（或 `cred:llm-api-key`） | —（CLI） | [llm.md](llm.md) |
 
-> 专题域页面（客户经营 / 汇报复盘 / 目标战略 / 数字员工）已移除：能力保留在数据快照、CLI 与 MCP 工具面，
-> 「对应页面」列的「—」表示该能力当前无页面消费方。
+> 「对应页面」为「—」表示该能力当前无页面消费方，仅影响数据快照 / CLI / MCP 工具面。
+
+## 专题参考（非能力线）
+
+| 文档 | 覆盖 |
+|---|---|
+| [prompts.md](prompts.md) | 内置提示词注册表 / 覆盖层 / 写回保护 |
+| [skills-scan.md](skills-scan.md) | 本地技能四维分类与只读红线 |
+| [auto-refresh.md](auto-refresh.md) | launchd 常驻 + 桥内过期监督器（数据自动维护的前提） |
 
 ## 标准开通流程
 
@@ -48,3 +45,9 @@
 3. 需要浏览器登录的：终端 `npm run bridge`（保持常驻）→ 打开 `profile.html#login` 填 OA 系统链接并选浏览器登录态（或粘贴 Cookie）→ 回个人中心「校验」。
 4. 再跑 `npm run doctor -- --json` 确认 state 变化；刷新数据 `npm run refresh`（单组 `--only <组>`）。
 5. 临时关闭某能力（不删配置）：`node scripts/setup.js feature <id> off`；恢复自动探测用 `auto`。
+
+## 插件与通用 MCP
+
+- 插件加载、能力可见性（caps → pages → plugins → atoms）由仓库自带模型驱动，未就绪能力对应入口自动隐藏。
+- 通用 MCP（如本仓库自带的本体 MCP）用 `node scripts/setup.js mcp-register <name>` 注册进宿主；注册动作与能力判定彼此独立。
+- 业务侧宿主 MCP（kunpeng-ecid / crs_demand 等）与 CLI（dws / a1）的接入见业务包。

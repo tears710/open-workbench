@@ -71,6 +71,18 @@
 
       <div class="cols">
         <div class="colmain">
+          <section id="blkStart" hidden>
+            <div class="card pad">
+              <div class="sec-h"><h3>从这里开始</h3><span class="hint">通用驾驶舱 · 无业务数据也可用</span></div>
+              <p class="rs" style="margin-top:6px">驾驶舱按已接入的数据源展示业务区块，当前还没有可用快照。可以先在接入向导里配置数据源；环境入口、数据源、系统健康与日志审计这些核心页始终可用。</p>
+              <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">
+                <a class="btn" href="setup.html">接入向导</a>
+                <a class="btn" href="datasource.html">数据源</a>
+                <a class="btn" href="health.html">系统健康</a>
+              </div>
+            </div>
+          </section>
+
           <section id="blkFocus" hidden>
             <div class="sec-h"><h3>核心指标 <span class="qcnt" id="fcDate"></span></h3><span class="hint">按接入源展示 · T+1 快照口径</span></div>
             <div class="fc-grid" id="fcList"></div>

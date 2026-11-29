@@ -89,8 +89,21 @@
 - 问题反馈入口：顶栏按钮、头像菜单与 ⌘K 都能打开反馈弹窗，提交后按设置页配置写入 GitHub Issues 或
   云效工作项（问题 → 缺陷、建议 → 需求）；远端写失败自动暂存 `~/.open-workbench/feedback.jsonl`，
   并给出 GitHub 预填 issue 链接，反馈不会丢。设置页新增「问题反馈」分栏配置通道与仓库。
+- 会话与 Cookie 接入收敛为「自动扫描 → 自动适配 → 人工切换 → 候选清单」：系统健康页自动扫描本机
+  Chrome / Chromium / Edge / Brave / Vivaldi 各 profile（含工作台专用浏览器）与 Safari 的 Cookie 库，
+  **只取域名与条数，不解密不落值**；命中的域名按父域自动映射到已登记平台与覆盖能力，命中多个平台时标
+  「需确认」由人工在下拉里选定；未登记域用无凭据 GET 判重定向，跳登录页即标「候选可桥接」。
+  矩阵改为「平台 · 来源（浏览器/profile）· 登录态 · 覆盖能力 · 最近检测 · 操作」，右上新增来源下拉
+  统一切换（切换后自动复检），「操作」列可逐平台续期或停用；来源被系统权限拒绝、清单超过 50 个域截断、
+  一个来源都没发现时，分别给出可读说明、截断提示与本地桥连接入口。
 
 ### 开发者与治理更新
+
+- Cookie 多来源扫描契约：`tools/fetch/chrome_cookies.py` 新增 `scan_cookie_sources()` 与 Safari
+  `Cookies.binarycookies` 域名计数解析（复制库后 `GROUP BY host_key`，不派生密钥、不读加密列）；
+  `gen_sysstatus.py` 的 cookie 段新增 `scan.sources / scan.cap / scan.totalHosts / scan.truncated`
+  与 platform 的 `source` 引用，候选域按最长后缀映射平台并标 `ambiguous`，无凭据判活受
+  `SCAN_LIVE_MAX` / `SCAN_LIVE_BUDGET` 约束；均为 cookie 子段内字段，快照顶层键与 `counts` 不变。
 
 - CI 四道门禁：三平台 × Node 22/24 全量测试、oxlint 0 error、数据契约（examples）、行覆盖率 ≥70%；另加 SBOM 冒烟。
 - 数据契约：`scripts/lib/datasets.js` 登记 10 个高频数据集（快照 / 全局变量 / 分组 / schema / 页面），

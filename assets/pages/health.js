@@ -428,44 +428,148 @@
     btn.disabled = busyNow;
     btn.textContent = busyNow ? '续期复检中…' : '续期并复检（' + n + ' 项过期）';
   }
+  /* ---------------- Cookie 矩阵（平台 · 来源 · 登录态 · 能力 · 最近检测 · 操作） ----------------
+   * 快照 cookie 子段：source（生效来源）· platforms（逐平台判活）·
+   * scan{domains,sources,cap,totalHosts,truncated}（多来源只计数扫描 + 候选判活）。
+   * 来源切换复用桥 PUT /profile/source + POST /health/check；接入开关复用 PUT /integrations/toggle。 */
+  const MAP_UI = {}; /* host → 人工确认的平台 key：仅本页展示用，接入仍按域名生效 */
+  function cookieOf() { return (H0() || {}).cookie || null; }
+  function scanOfCookie() { return (cookieOf() || {}).scan || {}; }
+  const BROWSER_NAME = { chrome: 'Chrome', chromium: 'Chromium', edge: 'Edge', brave: 'Brave', vivaldi: 'Vivaldi', safari: 'Safari' };
+  function srcText(mode, browser, profile) {
+    if (mode === 'manual') return '手工粘贴';
+    if (mode === 'auto') return '自动（手工优先）';
+    if (mode === 'cdp') return '工作台专用浏览器';
+    return (BROWSER_NAME[browser] || browser || '浏览器') + ' · ' + (profile || 'Default');
+  }
+  function capTags(list) {
+    return (list || []).map(function (u) {
+      /* usedBy 混登记了能力 id 与刷新组 id（platforms.json 口径）：能力出蓝标，组出灰标 */
+      const c = MODEL && MODEL.capOf ? MODEL.capOf(u) : null;
+      if (c) return '<span class="tag blue">' + esc(c.t) + '</span>';
+      const g = MODEL && MODEL.groupOf ? MODEL.groupOf(u) : null;
+      return '<span class="tag tbd">' + esc(g ? '刷新组 ' + g.id : u) + '</span>';
+    }).join(' ') || '<span class="dim">—</span>';
+  }
+  const LIVE_TAG = {
+    candidate: '<span class="tag blue">候选可桥接</span>',
+    reachable: '<span class="tag green">可达 · 未判登录</span>',
+    down: '<span class="tag red">不可达</span>',
+    unchecked: '<span class="tag tbd">未探测</span>'
+  };
+
+  function renderCookieSrcSel(c) {
+    const sel = document.getElementById('cookieSrcSel');
+    if (!sel) return;
+    /* 当前值以快照 source 为准（gen_sysstatus 记 mode/browser/profile）；S.user() 只有身份来源，不含浏览器来源 */
+    const cur = Object.assign({ mode: 'chrome', browser: 'chrome', profile: 'Default' }, (c && c.source) || {});
+    const opts = [], seen = {};
+    function add(mode, browser, profile, disabled, label) {
+      const v = mode + '|' + (browser || '') + '|' + (profile || '');
+      if (seen[v]) return;
+      seen[v] = 1;
+      opts.push({ v: v, t: label || srcText(mode, browser, profile), disabled: !!disabled });
+    }
+    add(cur.mode, cur.browser, cur.profile);
+    const srcs = (c && c.scan && c.scan.sources) || [];
+    srcs.forEach(function (s) {
+      if (s.kind === 'chromium' && s.status !== 'blocked' && s.status !== 'unavailable') add('chrome', s.browser, s.profile);
+      else if (s.kind === 'workbench' && s.status !== 'blocked' && s.status !== 'unavailable') add('cdp', '', '');
+      else if (s.kind === 'safari') opts.push({ v: '', t: 'Safari（仅扫描，不可切换）', disabled: true });
+    });
+    add('manual', '', '');
+    add('auto', '', '');
+    const curV = cur.mode + '|' + (cur.browser || '') + '|' + (cur.profile || '');
+    sel.innerHTML = opts.map(function (o) {
+      return '<option value="' + esc(o.v) + '"' + (o.disabled ? ' disabled' : '') + (o.v === curV ? ' selected' : '') + '>' + esc(o.t) + '</option>';
+    }).join('');
+    sel.disabled = false;
+  }
+
   function renderCookie() {
     const tb = document.getElementById('cookieBody');
     if (!tb) return;
-    const h = H0(), c = (h && h.cookie) || null;
+    const c = cookieOf(), h = H0() || {};
     const meta = document.getElementById('cookieMeta');
-    const src = c && c.source;
+    const src = (c && c.source) || null;
     syncRenewBtn();
+    renderCookieSrcSel(c);
     if (meta) {
       meta.textContent = src
-        ? 'Cookie 来源 ' + (src.mode === 'manual' ? '手工粘贴' : src.mode === 'auto' ? '自动（手工优先）' : ({ chrome: 'Chrome', chromium: 'Chromium', edge: 'Edge', brave: 'Brave', vivaldi: 'Vivaldi' }[S.user() && (S.user().source || {}).browser] || '浏览器')) + ' · ' + (src.cookieCount || 0) + ' 条 / ' + (src.domainCount || 0) + ' 域名 · ' + ago((h || {}).generatedAt)
+        ? '生效来源 ' + srcText(src.mode, src.browser, src.profile) + ' · ' + (src.cookieCount || 0) + ' 条 / ' + (src.domainCount || 0) + ' 域名 · ' + ago(h.generatedAt)
         : '';
     }
     const plats = (c && c.platforms) || [];
-    if (!plats.length) {
+    const shown = {};
+    plats.forEach(function (p) { shown[p.domain] = 1; });
+    const cands = (((c && c.scan) || {}).domains || []).filter(function (d) { return !shown[d.host]; }).slice(0, 8);
+    if (!plats.length && !cands.length) {
       tb.innerHTML = '<tr><td colspan="6" class="dim" style="white-space:normal">'
         + (c ? '无平台判活结果：' + esc(c.note || '') : '暂无健康检查结果 · 本地服务会自动更新。') + '</td></tr>';
       return;
     }
     tb.innerHTML = plats.map(function (p) {
-      /* usedBy 混登记了能力 id 与刷新组 id（platforms.json 口径）：能力出蓝标，组出灰标 */
-      const caps = (p.usedBy || []).map(function (u) {
-        const c = MODEL && MODEL.capOf ? MODEL.capOf(u) : null;
-        if (c) return '<span class="tag blue">' + esc(c.t) + '</span>';
-        const g = MODEL && MODEL.groupOf ? MODEL.groupOf(u) : null;
-        return '<span class="tag tbd">' + esc(g ? '刷新组 ' + g.id : u) + '</span>';
-      }).join(' ') || '<span class="dim">—</span>';
       const renew = p.renew && p.renew !== '#'
-        ? '<a href="' + esc(S.safeUrl(p.renew)) + '" target="_blank" rel="noopener" style="color:var(--blue);font-weight:650">浏览器打开一次 →</a>'
-        : '<span class="dim">—</span>';
+        ? '<a href="' + esc(S.safeUrl(p.renew)) + '" target="_blank" rel="noopener" class="hint" style="color:var(--blue);font-weight:650">续期 →</a>' : '';
+      const srcTxt = p.source || (src ? srcText(src.mode, src.browser, src.profile) : '—');
       return '<tr>'
         + '<td style="font-weight:650">' + esc(p.name || p.key) + '<span class="tsub">' + esc(p.domain || '') + (p.identity ? ' · 身份校验源' : '') + '</span></td>'
-        + '<td>' + stTag(p.status) + '</td>'
-        + '<td class="wc dim">' + esc(p.note || '—') + (p.cookieCount != null ? '<div class="tsub">该域 Cookie ' + p.cookieCount + ' 条</div>' : '') + '</td>'
-        + '<td>' + caps + '</td>'
+        + '<td class="dim">' + esc(srcTxt) + '</td>'
+        + '<td>' + stTag(p.status) + '<div class="tsub" style="white-space:normal">' + esc(p.note || '—') + (p.cookieCount != null ? ' · 该域 Cookie ' + p.cookieCount + ' 条' : '') + '</div></td>'
+        + '<td>' + capTags(p.usedBy) + '</td>'
         + '<td class="dim">' + esc(p.checkedAt || '—') + '<span class="tsub">' + ago(p.checkedAt) + '</span></td>'
-        + '<td>' + renew + '</td>'
+        + '<td style="white-space:nowrap">' + renew + (renew ? ' ' : '') + intBtn('cookie', p.domain, true) + '</td>'
         + '</tr>';
-    }).join('');
+    }).concat(cands.map(candRow)).join('');
+  }
+
+  /* 扫描发现但未判活的域：自动适配到平台；命中多个标「需确认」，人工选定后才给接入按钮 */
+  function candRow(d) {
+    const chosen = MAP_UI[d.host] || (d.ambiguous ? '' : d.platform);
+    let caps = chosen ? '<span class="tag blue">→ ' + esc(chosen) + '</span>' : capTags(d.caps);
+    let act;
+    if (d.ambiguous && !chosen) {
+      caps = '<span class="dim">待确认</span>';
+      act = '<select class="ct-sel" data-map="' + esc(d.host) + '" aria-label="确认 ' + esc(d.host) + ' 命中的平台">'
+        + '<option value="">选择平台…</option>'
+        + (d.hits || []).map(function (k) { return '<option value="' + esc(k) + '">' + esc(k) + '</option>'; }).join('')
+        + '</select>';
+    } else {
+      act = intBtn('cookie', d.host, !!d.enabled);
+    }
+    const live = d.enabled || d.registered
+      ? '<span class="tag ' + (d.enabled ? 'green">已接入' : 'tbd">已登记 · 未开启') + '</span>'
+      : (LIVE_TAG[d.liveness] || LIVE_TAG.unchecked);
+    return '<tr>'
+      + '<td class="mono" style="font-weight:650">' + esc(d.host) + '<span class="tsub">' + d.cookieCount + ' 条 · '
+      + (d.ambiguous ? '命中多个平台，需确认' : (d.platform ? '自动适配' : '扫描发现')) + '</span></td>'
+      + '<td class="dim">' + esc(d.source || '—') + '</td>'
+      + '<td>' + live + (d.livenessNote && !d.enabled ? '<div class="tsub">' + esc(d.livenessNote) + '</div>' : '') + '</td>'
+      + '<td>' + caps + '</td>'
+      + '<td class="dim">' + esc(scanOfCookie().checkedAt || '—') + '<span class="tsub">' + ago(scanOfCookie().checkedAt) + '</span></td>'
+      + '<td>' + act + '</td></tr>';
+  }
+
+  /* 空态/降级说明：来源不可读（权限）、清单截断、无任何来源时的桥连接入口 */
+  function renderCookieNotice() {
+    const el = document.getElementById('cookieNotice');
+    if (!el) return;
+    const c = cookieOf(), scan = scanOfCookie();
+    const bits = [];
+    (scan.sources || []).forEach(function (s) {
+      if (s.status !== 'blocked' && s.status !== 'unavailable') return;
+      bits.push('<b>' + esc(BROWSER_NAME[s.browser] || s.browser || s.kind || '') + ' · ' + esc(s.profile || 'Default') + '</b>：' + esc(s.note || '不可读'));
+    });
+    if (scan.truncated) bits.push('扫描命中 ' + (scan.totalHosts || 0) + ' 个域，按 Cookie 条数只展示前 ' + (scan.cap || 50) + ' 个；可在「接入管理」逐域查看。');
+    if (!(scan.sources || []).length && c) {
+      const on = S.bridge.state && S.bridge.state().on;
+      bits.push('未发现本机 Cookie 来源（浏览器未装 / 未登录 / 未配置扫描域）。'
+        + (on ? '本地桥在线，可点「重新检测」重试；或在个人中心手工粘贴会话。'
+          : '<button type="button" class="btn xs" data-connect="1">检查本地桥连接</button>'));
+    }
+    if (!bits.length) { el.hidden = true; el.innerHTML = ''; return; }
+    el.hidden = false;
+    el.innerHTML = bits.map(function (b) { return '<div>' + b + '</div>'; }).join('');
   }
 
   /* ---------------- 接入管理（自动扫描 · 开启/关闭） ----------------
@@ -519,23 +623,29 @@
   function renderCookieScan() {
     const bar = document.getElementById('cookieScanBar'), list = document.getElementById('cookieScanList');
     if (!bar || !list) return;
-    const doms = (((H0() || {}).cookie || {}).scan || {}).domains || [];
+    const scan = (((H0() || {}).cookie || {}).scan || {});
+    const doms = scan.domains || [];
     if (!doms.length) { bar.hidden = true; list.hidden = true; list.innerHTML = ''; return; }
     const off = doms.filter(function (d) { return !d.enabled; }).length;
     bar.hidden = false;
-    bar.innerHTML = '<span class="hint">cookie 库发现 ' + doms.length + ' 个内网域 · ' + (doms.length - off) + ' 个已接入</span>'
+    bar.innerHTML = '<span class="hint">cookie 库发现 ' + doms.length + ' 个内网域'
+      + (scan.truncated ? '（共 ' + (scan.totalHosts || doms.length) + '，仅列前 ' + (scan.cap || 50) + '）' : '')
+      + ' · ' + (doms.length - off) + ' 个已接入</span>'
       + '<button type="button" class="btn sm" id="cookieScanExp">' + (SCAN_UI.cookie ? '收起' : '展开未接入') + '（' + off + '）</button>';
     list.hidden = !SCAN_UI.cookie;
     if (!SCAN_UI.cookie) { list.innerHTML = ''; return; }
-    list.innerHTML = '<table class="ctbl"><thead><tr><th scope="col">域</th><th scope="col">Cookie</th><th scope="col">状态</th><th scope="col">接入</th></tr></thead><tbody>'
+    list.innerHTML = '<table class="ctbl"><thead><tr><th scope="col">域</th><th scope="col">Cookie</th><th scope="col">判活</th><th scope="col">状态</th><th scope="col">接入</th></tr></thead><tbody>'
       + doms.map(function (d) {
         const st = d.enabled ? '<span class="tag green">已接入</span>'
-          : d.registered ? '<span class="tag amber">已登记 · 已关</span>' : '<span class="tag tbd">未接入</span>';
+          : d.ambiguous ? '<span class="tag amber">命中多平台 · 待确认</span>'
+            : d.registered ? '<span class="tag amber">已登记 · 已关</span>' : '<span class="tag tbd">未接入</span>';
+        const live = d.enabled || d.registered ? '<span class="dim">—</span>' : (LIVE_TAG[d.liveness] || LIVE_TAG.unchecked);
         return intRow([
-          '<td class="mono" style="font-weight:650">' + esc(d.host) + '</td>',
+          '<td class="mono" style="font-weight:650">' + esc(d.host) + (d.platform && !d.ambiguous ? '<span class="tsub">→ ' + esc(d.platform) + '</span>' : '') + '</td>',
           '<td class="dim">' + d.cookieCount + ' 条</td>',
+          '<td>' + live + '</td>',
           '<td>' + st + '</td>',
-          '<td>' + intBtn('cookie', d.host, d.enabled) + '</td>'
+          '<td>' + (d.ambiguous && !MAP_UI[d.host] ? '<span class="dim">先在矩阵确认平台</span>' : intBtn('cookie', d.host, d.enabled)) + '</td>'
         ]);
       }).join('') + '</tbody></table>';
   }
@@ -582,7 +692,7 @@
 
   function renderAll() {
     renderCli(); renderCliScan(); renderMcp(); renderCookie(); renderCookieScan();
-    renderAgents(); renderAgentsBar(); renderSkills(); renderNote(); S.renderTop();
+    renderCookieNotice(); renderAgents(); renderAgentsBar(); renderSkills(); renderNote(); S.renderTop();
   }
 
   /* ---------------- 现场重检 / MCP 接入（本地桥） ---------------- */
@@ -875,14 +985,45 @@
       });
     });
   }
+  /* Cookie 来源人工切换：写个人中心 source（PUT /profile/source）→ 复检 Cookie 组回传新快照。
+   * 值与选项都来自已扫描来源/个人中心清单，不接受自由输入；Safari 只在扫描侧出现，桥不支持切换。 */
+  function switchCookieSrc(sel) {
+    const v = sel.value;
+    if (!v) return;
+    const parts = v.split('|'), mode = parts[0];
+    const body = { mode: mode };
+    if (mode === 'chrome') {
+      body.browser = parts[1] || 'chrome';
+      body.chromeProfile = parts[2] || 'Default';
+    }
+    sel.disabled = true;
+    S.bridge.ping().then(function (on) {
+      if (!on) { sel.disabled = false; S.fresh.offlineBar(true); return; }
+      S.bridge.put('/profile/source', body, 30000).then(function (r) {
+        if (!r || !r.ok) {
+          sel.disabled = false;
+          alert((r && r.note) || '切换 Cookie 来源失败');
+          loadSession();
+          return;
+        }
+        sel.disabled = false;
+        loadSession();
+        recheck('cookie');
+      });
+    });
+  }
   function wire() {
     document.addEventListener('change', function (e) {
+      const ms = e.target && e.target.closest ? e.target.closest('select[data-map]') : null;
+      if (ms) { if (ms.value) { MAP_UI[ms.getAttribute('data-map')] = ms.value; renderCookie(); renderCookieScan(); } return; }
+      if (e.target && e.target.id === 'cookieSrcSel') { switchCookieSrc(e.target); return; }
       const sel = e.target && e.target.closest ? e.target.closest('select[data-cli-bin]') : null;
       if (sel) switchCliBin(sel);
     });
     document.addEventListener('click', function (e) {
       const b = e.target.closest('button');
       if (!b) return;
+      if (b.hasAttribute('data-connect')) { S.fresh.offlineBar(true); return; }
       if (b.id === 'cliScanExp') { SCAN_UI.cli = !SCAN_UI.cli; renderCliScan(); return; }
       if (b.id === 'cookieScanExp') { SCAN_UI.cookie = !SCAN_UI.cookie; renderCookieScan(); return; }
       if (b.id === 'agScanExp') { SCAN_UI.agents = !SCAN_UI.agents; renderAgents(); renderAgentsBar(); return; }

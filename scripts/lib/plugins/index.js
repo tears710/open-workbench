@@ -19,11 +19,18 @@ const updater = require('../update');
 const statics = require('../statics');
 
 const META = '.open-workbench.json';
+/* SCHEMA 仍是 state.json / trust.json / 安装指纹的写入口径；清单额外接受 schema 2（pack 声明层） */
 const SCHEMA = 1;
+const MANIFEST_SCHEMAS = [1, 2];
 const TRASH = '.trash';
 const ID_RE = /^[a-z][a-z0-9-]{1,31}$/;
 const FILE_RE = /^[a-z0-9][a-z0-9_-]{0,63}\.html$/;
 const CAP_RE = /^[a-z][A-Za-z0-9_-]{0,40}$/;
+const NAME_RE = /^[a-z][a-z0-9_-]{0,63}$/;
+/* cap.requires 既支持能力 id，也支持原子/配置/文件引用与新增 pack 引用 */
+const CAP_REF_RE = /^(?:[a-z][A-Za-z0-9_-]{0,40}|pack\.[a-z0-9-]{1,32}\.[a-z][a-z0-9_-]{0,63}|(?:bin|session|file|cap|packcfg|packfile):[^\s]{1,160})$/;
+const ROUTE_METHODS = new Set(['GET', 'POST', 'PUT', 'PATCH', 'DELETE']);
+const PACK_DECL_FIELDS = ['backend', 'caps', 'groups', 'sources', 'datasets', 'routes', 'mcp', 'jobs', 'workers', 'health'];
 const DATA_NAME_RE = /^[a-z][a-z0-9_-]{0,31}$/;
 const DATA_EXT = new Set(['.json', '.js']);
 const DATA_MAX = 1024 * 1024;
@@ -272,7 +279,7 @@ function verify(options) {
 function validate(m) {
   const errs = [];
   if (!m || typeof m !== 'object' || Array.isArray(m)) return ['plugin.json 必须是对象'];
-  if (m.schema !== SCHEMA) errs.push('schema 必须为 ' + SCHEMA);
+  if (MANIFEST_SCHEMAS.indexOf(m.schema) < 0) errs.push('schema 必须为 1 或 2');
   if (!ID_RE.test(String(m.id || ''))) errs.push('id 需小写字母开头、2–32 位字母数字或连字符');
   if (!String(m.name || '').trim() || String(m.name).length > 60) errs.push('name 需 1–60 字');
   if (!updater.parseVersion(String(m.version || ''))) errs.push('version 需语义化版本（如 1.0.0）');
@@ -334,7 +341,152 @@ function validate(m) {
       }
     }
   }
+  if (m.schema === 2) validateV2(m, dataNames, errs);
   return errs;
+}
+
+/* 包内相对路径：拒绝空段、`..`、绝对路径、反斜杠与 NUL；允许 glob（如 dist 的 data/*.example） */
+function packRelPath(v) {
+  const s = String(v || '');
+  if (!s || s[0] === '/' || s.indexOf('..') >= 0 || s.indexOf('\\') >= 0 || s.indexOf('\0') >= 0) return false;
+  return s.split('/').every(x => x && x !== '.');
+}
+/* 命名空间 id：pack.<packId>.<name> */
+function packNs(id, packId) {
+  const prefix = 'pack.' + packId + '.';
+  return typeof id === 'string' && id.indexOf(prefix) === 0 && NAME_RE.test(id.slice(prefix.length));
+}
+/* 组族命名空间：pack.<packId> 本身或其下的 pack.<packId>.<name> */
+function packGrpNs(id, packId) {
+  return id === 'pack.' + packId || packNs(id, packId);
+}
+
+/* schema 2（pack 声明层）：只校验声明，不加载 backend、不注册任何运行时资源 */
+function validateV2(m, dataNames, errs) {
+  const id = String(m.id || '');
+  const kind = m.kind == null ? 'page' : String(m.kind);
+  if (kind !== 'page' && kind !== 'pack') errs.push('kind 需为 page 或 pack');
+  if (kind === 'page' && PACK_DECL_FIELDS.some(k => m[k] != null)) errs.push('声明了后端/路由/刷新等 pack 字段时 kind 必须为 pack');
+  if (m.engines != null) {
+    if (!m.engines || typeof m.engines !== 'object' || Array.isArray(m.engines)) errs.push('engines 必须是对象');
+    else if (m.engines.core != null) {
+      const core = String(m.engines.core).trim().replace(/^(?:>=|<=|>|<|\^|~)\s*/, '');
+      if (!updater.parseVersion(core)) errs.push('engines.core 需语义化版本');
+    }
+  }
+  if (m.backend != null) {
+    if (!m.backend || typeof m.backend !== 'object' || Array.isArray(m.backend)) errs.push('backend 必须是对象');
+    else if (!packRelPath(m.backend.entry) || path.extname(String(m.backend.entry)).toLowerCase() !== '.js') {
+      errs.push('backend.entry 需为包内相对 .js 路径');
+    }
+  }
+
+  const list = (key) => {
+    if (m[key] == null) return [];
+    if (!Array.isArray(m[key])) { errs.push(key + ' 必须是数组'); return []; }
+    return m[key];
+  };
+
+  const capIds = new Set();
+  for (const c of list('caps')) {
+    if (!c || typeof c !== 'object' || !packNs(c.id, id)) { errs.push('cap id 需以 pack.' + id + '. 开头'); continue; }
+    if (capIds.has(c.id)) errs.push('cap id 重复：' + c.id);
+    capIds.add(c.id);
+    if (!String(c.t || '').trim() || String(c.t).length > 40) errs.push('cap ' + c.id + ' 需要 1–40 字标题');
+    if (c.grp != null && !packGrpNs(c.grp, id)) errs.push('cap ' + c.id + ' 的 grp 需为 pack.' + id + ' 或 pack.' + id + '.<name>');
+    if (c.requires != null && (!Array.isArray(c.requires) || c.requires.some(x => !CAP_REF_RE.test(String(x))))) {
+      errs.push('cap ' + c.id + ' 的 requires 非法');
+    }
+    if (c.pages != null && (!Array.isArray(c.pages) || c.pages.some(x => !ID_RE.test(String(x))))) {
+      errs.push('cap ' + c.id + ' 的 pages 非法');
+    }
+  }
+
+  const groupIds = new Set();
+  for (const g of list('groups')) {
+    if (!g || !packNs(g.id, id)) { errs.push('group id 需以 pack.' + id + '. 开头'); continue; }
+    if (groupIds.has(g.id)) errs.push('group id 重复：' + g.id);
+    groupIds.add(g.id);
+    if (!String(g.title || '').trim() || String(g.title).length > 60) errs.push('group ' + g.id + ' 需要 1–60 字标题');
+    if (g.ttlMs != null && !(Number.isInteger(g.ttlMs) && g.ttlMs > 0)) errs.push('group ' + g.id + ' 的 ttlMs 需为正整数');
+  }
+
+  const sourceIds = new Set();
+  for (const s of list('sources')) {
+    if (!s || !packNs(s.id, id)) { errs.push('source id 需以 pack.' + id + '. 开头'); continue; }
+    if (sourceIds.has(s.id)) errs.push('source id 重复：' + s.id);
+    sourceIds.add(s.id);
+    if (s.cap != null && !CAP_REF_RE.test(String(s.cap))) errs.push('source ' + s.id + ' 的 cap 非法');
+    if (s.grp != null && !packGrpNs(s.grp, id)) errs.push('source ' + s.id + ' 的 grp 需为 pack.' + id + ' 或 pack.' + id + '.<name>');
+  }
+
+  const dsNames = new Set();
+  for (const d of list('datasets')) {
+    if (!d || !DATA_NAME_RE.test(String(d.name || ''))) { errs.push('datasets name 需小写字母开头、1–32 位字母数字或下划线/连字符'); continue; }
+    if (dataNames.has(d.name)) errs.push('datasets name 与 data[] 重名：' + d.name);
+    if (dsNames.has(d.name)) errs.push('datasets name 重复：' + d.name);
+    dsNames.add(d.name);
+    if (!packRelPath(d.file) || !DATA_EXT.has(path.extname(String(d.file)).toLowerCase())) errs.push('datasets ' + d.name + ' 的 file 需为包内相对 .json 或 .js');
+    if (d.kind != null && d.kind !== 'dynamic') errs.push('datasets ' + d.name + ' 的 kind 目前仅支持 dynamic');
+    if (d.maxBytes != null && !(Number.isInteger(d.maxBytes) && d.maxBytes > 0)) errs.push('datasets ' + d.name + ' 的 maxBytes 需为正整数');
+  }
+
+  for (const r of list('routes')) {
+    if (!r || typeof r !== 'object') { errs.push('routes 项必须是对象'); continue; }
+    if (!ROUTE_METHODS.has(String(r.method || '').toUpperCase())) errs.push('route method 非法：' + String(r.method || ''));
+    const rp = String(r.path || '');
+    if (rp[0] !== '/' || rp.indexOf('..') >= 0 || rp.indexOf('//') >= 0) errs.push('route path 需以 / 开头且不含 .. 或 //');
+    if (r.write != null && typeof r.write !== 'boolean') errs.push('route ' + rp + ' 的 write 需为布尔');
+    if (r.scope != null && r.scope !== 'pack:' + id) errs.push('route ' + rp + ' 的 scope 需为 pack:' + id);
+  }
+
+  if (m.mcp != null) {
+    if (!m.mcp || typeof m.mcp !== 'object' || Array.isArray(m.mcp)) errs.push('mcp 必须是对象');
+    else if (m.mcp.tools != null && !Array.isArray(m.mcp.tools)) errs.push('mcp.tools 必须是数组');
+    else {
+      const toolNames = new Set();
+      for (const t of m.mcp.tools || []) {
+        if (!t || !NAME_RE.test(String(t.name || ''))) { errs.push('mcp tool name 需小写字母开头、1–64 位字母数字或下划线/连字符'); continue; }
+        if (toolNames.has(t.name)) errs.push('mcp tool name 重复：' + t.name);
+        toolNames.add(t.name);
+        if (t.kind !== 'dataset' && t.kind !== 'handler') errs.push('mcp tool ' + t.name + ' 的 kind 需为 dataset 或 handler');
+        if (t.scope !== 'pack:' + id) errs.push('mcp tool ' + t.name + ' 的 scope 需为 pack:' + id);
+        if (t.kind === 'dataset' && !dsNames.has(String(t.dataset || ''))) errs.push('mcp dataset 工具 ' + t.name + ' 未指向已声明数据集');
+      }
+    }
+  }
+
+  const jobIds = new Set();
+  for (const j of list('jobs')) {
+    if (!j || !NAME_RE.test(String(j.id || ''))) { errs.push('job id 需小写字母开头、1–64 位字母数字或下划线/连字符'); continue; }
+    if (jobIds.has(j.id)) errs.push('job id 重复：' + j.id);
+    jobIds.add(j.id);
+    if (!Number.isInteger(j.everySec) || j.everySec < 60) errs.push('job ' + j.id + ' 的 everySec 需为 ≥ 60 的整数');
+    if (!String(j.handler || '').trim()) errs.push('job ' + j.id + ' 缺 handler');
+  }
+
+  const workerIds = new Set();
+  for (const w of list('workers')) {
+    if (!w || !NAME_RE.test(String(w.id || ''))) { errs.push('worker id 需小写字母开头、1–64 位字母数字或下划线/连字符'); continue; }
+    if (workerIds.has(w.id)) errs.push('worker id 重复：' + w.id);
+    workerIds.add(w.id);
+    if (!packNs(w.kind, id)) errs.push('worker ' + w.id + ' 的 kind 需以 pack.' + id + '. 开头');
+    if (!String(w.handler || '').trim()) errs.push('worker ' + w.id + ' 缺 handler');
+  }
+
+  const healthIds = new Set();
+  for (const h of list('health')) {
+    if (!h || !NAME_RE.test(String(h.id || ''))) { errs.push('health id 需小写字母开头、1–64 位字母数字或下划线/连字符'); continue; }
+    if (healthIds.has(h.id)) errs.push('health id 重复：' + h.id);
+    healthIds.add(h.id);
+    if (!String(h.title || '').trim()) errs.push('health ' + h.id + ' 缺标题');
+  }
+
+  for (const key of ['tests', 'dist']) {
+    if (m[key] == null) continue;
+    if (!Array.isArray(m[key])) { errs.push(key + ' 必须是数组'); continue; }
+    for (const p of m[key]) if (!packRelPath(p)) errs.push(key + ' 路径非法：' + String(p));
+  }
 }
 
 function readManifest(dir) {
@@ -593,6 +745,7 @@ function activePacks(options) {
 function registry(options) {
   const packs = activePacks(options);
   const modules = [], pages = [], datasets = [];
+  const caps = [], groups = [], sources = [], routes = [], mcpTools = [], jobs = [], workers = [], health = [];
   for (const it of packs) {
     const m = it.manifest;
     for (const mod of m.modules || []) modules.push(Object.assign({}, mod, { plugin: m.id }));
@@ -603,11 +756,24 @@ function registry(options) {
       });
     }
     for (const d of m.data || []) datasets.push({ plugin: m.id, name: d.name, url: '/plugin-data/' + m.id + '/' + d.name });
+    /* schema 2 声明表：只读输出，供后续 caps / 刷新 / MCP / 健康合并消费；不加载任何代码 */
+    if (m.schema !== 2) continue;
+    for (const c of m.caps || []) caps.push(Object.assign({}, c, { plugin: m.id }));
+    for (const g of m.groups || []) groups.push(Object.assign({}, g, { plugin: m.id }));
+    for (const s of m.sources || []) sources.push(Object.assign({}, s, { plugin: m.id }));
+    for (const r of m.routes || []) routes.push(Object.assign({}, r, { plugin: m.id }));
+    for (const j of m.jobs || []) jobs.push(Object.assign({}, j, { plugin: m.id }));
+    for (const w of m.workers || []) workers.push(Object.assign({}, w, { plugin: m.id }));
+    for (const h of m.health || []) health.push(Object.assign({}, h, { plugin: m.id, fullName: 'pack.' + m.id + '.' + h.id }));
+    for (const t of (m.mcp && Array.isArray(m.mcp.tools) ? m.mcp.tools : [])) {
+      mcpTools.push(Object.assign({}, t, { plugin: m.id, fullName: 'pack.' + m.id + '.' + t.name }));
+    }
   }
   return {
     generatedAt: new Date().toISOString(),
     packs: packs.map(it => ({ id: it.manifest.id, name: it.manifest.name, version: it.manifest.version })),
-    modules, pages, datasets
+    modules, pages, datasets,
+    caps, groups, sources, routes, mcp: { tools: mcpTools }, jobs, workers, health
   };
 }
 

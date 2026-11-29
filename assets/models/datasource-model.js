@@ -136,7 +136,10 @@
     { id: 'agentloop', t: 'AgentLoop 观测', grp: null, requires: ['file:~/.loongsuite-pilot/config.json|config:agentloop.views', 'cred:agentloop-sls', 'bridge'], pages: [] },
     { id: 'kb', t: '知识库检索', grp: null, requires: ['config:kb.sources', 'bridge'], pages: ['kb'] },
     { id: 'report', t: '周期报告管理', grp: null, requires: ['file:tools/daily_report.json#baseId', 'bridge'], pages: [] },
-    { id: 'ontology', t: '个人本体（钉钉+微信）', grp: 'ontology', requires: ['cap:dingtalk|config:ontology.wechatDir'], pages: [] }
+    { id: 'im', t: '即时消息通道', grp: null, requires: ['cap:dingtalk|cap:wechat|file:data/feishu.json#items'], pages: ['msgcenter', 'reply-workflow'] },
+    { id: 'ask', t: '工作台问答', grp: null, requires: ['cap:kb|cap:ontology|cap:cases|cap:worklog'], pages: ['ask'] },
+    { id: 'intel', t: '案例索引', grp: 'cases', requires: ['file:tools/case-index.json|file:data/case-index.js'], pages: ['intel'] },
+    { id: 'ontology', t: '个人本体（钉钉+微信）', grp: 'ontology', requires: ['cap:dingtalk|config:ontology.wechatDir|file:data/ontology_edits.json'], pages: ['ontology'] }
   ];
 
   /* 公共平台入口：核心默认零入口、零内网域。入口目录由用户配置（config.entries）或可选业务包提供，

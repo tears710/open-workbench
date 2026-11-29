@@ -79,6 +79,11 @@
         </div>
         <div id="tip-hub-lead" hidden>四个案例库（发布材料 / 千问办公 / 内部证据 / 行业专题）归一成一个列表与一套筛选，不用先想进哪个库。&#10;&#10;筛选按使用排序：客户 · 主体与行业找素材做 PPT；口径轴统一回答「能不能对外讲」（对外可讲 / 需确认 / 仅内部，由各库原有口径映射）；形态轴直达用法（发布材料 / 可复现 Demo / 实践案例 / 文章证据 / 厂商案例 / 视频）；「来源」可切回单库视角。&#10;&#10;卡片与详情复用各库原有呈现（提示词翻面、全屏放映、素材预览、引用块、视频播放）。数据随四库刷新自动重建，也可 npm run casehub 单独重建。</div>
         <div id="hbNote"></div>
+        <div id="hbEmpty" class="card pad ld-setup" hidden>
+          <b>案例库还没有接入来源</b>
+          <p class="dim" style="margin-top:6px">这里是案例统一库的通用外壳：接入解决方案案例 / 行业专题 / 产品案例 / 案例索引任一来源后，条目会自动汇总到这里。</p>
+          <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"><a class="btn sm" href="datasource.html">去数据源接入</a><a class="btn sm" href="setup.html">接入向导</a></div>
+        </div>
 
         <div class="pt-root" id="hbRoot">
           <div class="ppanel fill active" data-panel="hub" id="hbMain">

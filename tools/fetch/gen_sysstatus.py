@@ -43,6 +43,7 @@ os.makedirs(os.path.dirname(OUT), exist_ok=True)
 CRD_BASE = "https://crd.example.com"
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from sa_cookies import cookie_store, CookieError  # noqa: E402  核心 cookie 层（不依赖 kunpeng_ecid）
+from chrome_cookies import scan_cookie_sources  # noqa: E402  多来源只计数扫描（不解密）
 
 
 def stamp():
@@ -682,25 +683,107 @@ def load_extra_cookie_plats(reg_plats):
 
 # 扫描清单噪声过滤：SSO / 账号体系域不是「可接入平台」；父域本身只是作用域容器
 _SCAN_NOISE_RE = re.compile(r"^(login|passport|sso|auth|accounts?|signin|cas|oauth)[.-]", re.I)
+SCAN_CAP = 50           # 清单上限：超出只报 truncated，不在页面铺满长尾
+SCAN_LIVE_MAX = 6       # 无凭据候选判活最多探 6 个域
+SCAN_LIVE_BUDGET = 5.0  # 候选判活总预算（秒），避免拖慢刷新
 
 
-def _scan_domains(scopes, reg_hosts, enabled_hosts, cap=50):
-    """cookie 库里发现的可接入域清单：host → 条数（值不进本模块）。
-    registered=已登记 platforms.json；enabled=已登记或开关显式开启；噪声域与父域剔除，按条数降序。"""
-    counts = {}
+def _match_platform(host, plats):
+    """host 命中哪些已登记平台：最长域优先（更具体），按 key 去重。"""
+    hits = [p for p in plats if host == p["domain"] or host.endswith("." + p["domain"])]
+    hits.sort(key=lambda p: -len(p["domain"]))
+    seen, out = set(), []
+    for p in hits:
+        if p["key"] not in seen:
+            seen.add(p["key"])
+            out.append(p)
+    return out
+
+
+def _probe_candidates(items):
+    """未登记、未启用、无歧义的候选域：不带 Cookie GET / 看是否 30x 跳登录。
+
+    30x（SSO 拦截）= candidate（候选可桥接）；2xx = reachable；网络失败 = down；
+    预算/个数用完的标 unchecked，由页面显示「未探测」。绝不携带任何凭据。
+    """
+    used, start = 0, time.time()
+    for it in items:
+        if it["registered"] or it["enabled"] or it["ambiguous"]:
+            continue
+        if used >= SCAN_LIVE_MAX or time.time() - start > SCAN_LIVE_BUDGET:
+            it["liveness"] = "unchecked"
+            continue
+        used += 1
+        try:
+            r = _http_get("https://" + it["host"] + "/", timeout=6)
+        except (SystemExit, Exception) as e:  # noqa: BLE001  单域失败不影响清单
+            r = {"code": None, "err": (str(e).split("\n")[0] or type(e).__name__)[:80]}
+        if r["code"] is None:
+            it.update(liveness="down", livenessNote=(r.get("err") or "")[:80])
+        elif r["code"] in _REDIRECTS:
+            it.update(liveness="candidate", livenessNote="30x → 登录页，可桥接")
+        else:
+            it.update(liveness="reachable", livenessNote=f"HTTP {r['code']}")
+
+
+def _workbench_profile_dir():
+    """工作台专用浏览器 profile（CDP 登录写入的那个库）；未配置回落默认目录。"""
+    br = _load_cfg().get("browser") or {}
+    root = str(br.get("profileDir") or "").strip() or os.path.join(
+        os.path.expanduser("~"), ".open-workbench", "chrome-profile")
+    return os.path.join(os.path.expanduser(root), "Default")
+
+
+def _src_label(s):
+    return "%s·%s" % (s.get("browser") or s.get("kind") or "?", s.get("profile") or "Default")
+
+
+def _scan_host_counts(sources, scopes, active_label=""):
+    """多来源 host→条数：同名 host 取各来源最大值（不因多浏览器重复累加）；
+    再补 scopes（活跃来源实读）里多来源没覆盖的 host，来源标活跃来源。"""
+    counts, src_of = {}, {}
+    for s in sources:
+        for h, n in (s.get("hostCounts") or {}).items():
+            n = int(n or 0)
+            counts[h] = max(counts.get(h, 0), n)
+            if h not in src_of or n > src_of[h][1]:
+                src_of[h] = (_src_label(s), n)
     for _dom, (_cc, rows, _err) in scopes.items():
+        cnt = {}
         for h, _n in rows:
-            counts[h] = counts.get(h, 0) + 1
-    parents = set(scopes)
-    out = []
+            cnt[h] = cnt.get(h, 0) + 1
+        for h, n in cnt.items():
+            if h not in counts:
+                counts[h] = n
+                src_of[h] = (active_label, n)
+    return counts, src_of, set(scopes)
+
+
+def _scan_domains(sources, scopes, reg_hosts, enabled_hosts, plats, cap=SCAN_CAP, active_label=""):
+    """cookie 库里发现的可接入域清单（host/条数，值不进本模块）：
+    platform=命中的已登记平台；ambiguous=命中多个平台需人工确认；
+    registered=已登记域或其子域；enabled=开关已启用；source=覆盖该 host 的来源（浏览器·profile）。
+    返回 (清单, 命中总数)——超过 cap 时只给前 cap 条，由调用方标 truncated。"""
+    counts, src_of, parents = _scan_host_counts(sources, scopes, active_label)
+    out, total = [], 0
     for host, n in sorted(counts.items(), key=lambda kv: (-kv[1], kv[0])):
         if host in parents or _SCAN_NOISE_RE.match(host):
             continue
-        out.append({"host": host, "cookieCount": n,
-                    "registered": host in reg_hosts, "enabled": host in enabled_hosts})
+        total += 1
         if len(out) >= cap:
-            break
-    return out
+            continue
+        hits = _match_platform(host, plats)
+        keys = [p["key"] for p in hits]
+        out.append({"host": host, "cookieCount": n,
+                    "registered": host in reg_hosts or bool(hits),
+                    "enabled": host in enabled_hosts,
+                    "platform": keys[0] if keys else "",
+                    "hits": keys,
+                    "ambiguous": len(keys) > 1,
+                    "caps": sorted({c for p in hits for c in (p.get("usedBy") or [])})[:10],
+                    "source": src_of.get(host, ("", 0))[0]})
+    _probe_candidates(out)
+    return out, total
 
 
 def _fill_platform(item, p, scopes, reuse):
@@ -761,12 +844,43 @@ def check_cookie_platforms(snap, crd_sem, plats, reg_hosts=None):
              "devata": (dev_flat.get("status") or "unknown", dev_flat.get("note", ""),
                         dev_flat.get("checkedAt") or stamp())}
 
-    scopes, mode = _cookie_scopes([p["domain"] for p in plats] + _security_domains(_load_cfg()))
+    cfg = _load_cfg()
+    sec = _security_domains(cfg)
+    scopes, mode = _cookie_scopes([p["domain"] for p in plats] + sec)
     source["mode"] = mode
+    active = next((cc for cc, _r, _e in scopes.values() if cc is not None), None)
+    source["browser"] = getattr(active, "browser", "") or ""
+    source["profile"] = getattr(active, "profile", "") or ""
+
+    sources = []
+    if sec or scopes:
+        filters = list(dict.fromkeys(sec + [_parent_domain(p["domain"]) for p in plats]))
+        try:
+            scanned = scan_cookie_sources(filters, _workbench_profile_dir())
+        except (SystemExit, Exception) as e:  # noqa: BLE001  扫描失败只降级，不影响判活
+            scanned = []
+            msg = "扫描失败：" + (str(e).split("\n")[0] or type(e).__name__)[:100]
+            source["note"] = (source["note"] + "；" if source["note"] else "") + msg
+        sources = [{k: s.get(k) for k in
+                    ("browser", "profile", "kind", "status", "cookieCount", "hostCount", "note")}
+                   for s in scanned]
+
+    def src_for(domain):
+        best = None
+        for s in scanned:
+            n = sum(v for h, v in (s.get("hostCounts") or {}).items()
+                    if h == domain or h.endswith("." + domain))
+            if n and (best is None or n > best[0]):
+                best = (n, _src_label(s))
+        if best:
+            return best[1]
+        return source["browser"] + "·" + source["profile"] if source["browser"] else mode
 
     items = []
+    active_label = source["browser"] + "·" + source["profile"] if source["browser"] else mode
     for p in plats:
         item = _platform_skeleton(p)
+        item["source"] = src_for(p["domain"])
         sc = scopes.get(_parent_domain(p["domain"]))
         if sc:
             item["cookieCount"] = _domain_cookie_count(sc[1], p["domain"])
@@ -777,9 +891,13 @@ def check_cookie_platforms(snap, crd_sem, plats, reg_hosts=None):
             item.update(status="down", note=f"{type(e).__name__}: {msg}")
         items.append(item)
         print(f"      {item['key']:12s} {item['status']:9s} {item['note']}")
-    scan = {"domains": [], "checkedAt": stamp()}
-    if scopes:
-        scan["domains"] = _scan_domains(scopes, reg_hosts, enabled_hosts)
+    scan = {"domains": [], "sources": [], "cap": SCAN_CAP, "totalHosts": 0,
+            "truncated": False, "checkedAt": stamp()}
+    if sources or scopes:
+        domains, total = _scan_domains(scanned, scopes, reg_hosts, enabled_hosts, plats,
+                                       active_label=active_label)
+        scan.update(domains=domains, sources=sources, totalHosts=total,
+                    truncated=total > len(domains))
     return {"source": source, "platforms": items, "scan": scan}
 
 

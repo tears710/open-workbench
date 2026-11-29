@@ -111,18 +111,19 @@
         <div class="ppanel fill active" data-panel="cookie">
           <div class="sec-h">
             <h3>会话与 Cookie 直连<span class="ti" tabindex="0" aria-label="会话与 Cookie 说明" data-tip-html="#tip-h-cookie"></span></h3>
-            <div class="sec-act"><a class="hint" href="profile.html#cookies">管理凭据 →</a><span class="hint" id="cookieMeta"></span><button type="button" class="btn sm primary" id="cookieRenew" hidden>续期并复检</button><button type="button" class="btn sm" data-recheck="cookie">重新检测</button></div>
+            <div class="sec-act"><a class="hint" href="profile.html#cookies">管理凭据 →</a><select class="ct-sel" id="cookieSrcSel" aria-label="切换 Cookie 来源"></select><span class="hint" id="cookieMeta"></span><button type="button" class="btn sm primary" id="cookieRenew" hidden>续期并复检</button><button type="button" class="btn sm" data-recheck="cookie">重新检测</button></div>
           </div>
-          <div id="tip-h-cookie" hidden>顶部会话卡＝<b>当前账号与共享 OA 登录态状态</b>：本地桥在线取个人中心最近校验、离线取上次判活结果，<b>谁新用谁</b>（结论相反时按时间取新）；下方为逐平台判活。内网平台<b>共用一份 OA 登录态</b>：只存一份、只校验一次身份，取数时对其下所有平台生效。判活由 <code>tools/gen_sysstatus.py</code> 执行——Cookie 只在 Python 侧内存拼请求头，<b>Node 与页面全程不碰 Cookie</b>，只落条数与域名。会话失效表现为跳 SSO 或返回 HTML 拦截页，<b>浏览器打开对应平台一次即续期</b>。本地桥在线时可点<b>「续期并复检」</b>：一次性打开全部过期平台的入口（只开 <code>config/platforms.json</code> 登记的 https 地址，不接受自定义链接），SSO 静默续期后自动重跑本页判活。平台清单与判活规格在 <code>config/platforms.json</code>。<b>接入管理</b>：cookie 库里的内网域自动扫描发现（<code>security.cookieDomains</code> 父域下全部 host，只记条数）；已登记平台默认开启，扫描发现的新域默认关闭、<b>默认隐藏</b>——展开可开启（按「页面可达且不跳 SSO」判活）或关闭，开关持久化在 <code>config.json</code> 的 <code>integrations.cookie</code>。</div>
+          <div id="tip-h-cookie" hidden>顶部会话卡＝<b>当前账号与共享 OA 登录态状态</b>：本地桥在线取个人中心最近校验、离线取上次判活结果，<b>谁新用谁</b>（结论相反时按时间取新）；下方为逐平台判活。内网平台<b>共用一份 OA 登录态</b>：只存一份、只校验一次身份，取数时对其下所有平台生效。判活由 <code>tools/gen_sysstatus.py</code> 执行——Cookie 只在 Python 侧内存拼请求头，<b>Node 与页面全程不碰 Cookie</b>，只落条数与域名。会话失效表现为跳 SSO 或返回 HTML 拦截页，<b>浏览器打开对应平台一次即续期</b>。本地桥在线时可点<b>「续期并复检」</b>：一次性打开全部过期平台的入口（只开 <code>config/platforms.json</code> 登记的 https 地址，不接受自定义链接），SSO 静默续期后自动重跑本页判活。平台清单与判活规格在 <code>config/platforms.json</code>。<b>自动扫描 · 自动适配</b>：刷新时只计数扫描本机 Chrome / Chromium / Edge / Brave / Vivaldi 各 profile（含工作台专用浏览器）与 Safari 的 Cookie 库（<b>只取 host→条数，不解密、不落值</b>；系统权限拒绝的来源标「不可读」，不要求整盘权限），命中的 host 按父域映射到已登记平台与能力；命中多个平台时标<b>「需确认」</b>，必须在下拉里人工选定，不做静默取舍；未登记域以无凭据 GET 判重定向，「跳登录页」即标<b>候选可桥接</b>。<b>人工切换</b>：右上「来源」下拉切换生效来源（浏览器 / 工作台专用浏览器 / 手工粘贴），切换后自动复检；矩阵「操作」列可逐平台续期或停用。<b>接入管理</b>：已登记平台默认开启，扫描发现的新域默认关闭、<b>默认隐藏</b>——展开可开启（按「页面可达且不跳 SSO」判活）或关闭，开关持久化在 <code>config.json</code> 的 <code>integrations.cookie</code>。扫描清单上限 50 个域，超出只提示截断数量。</div>
           <div class="card sess-grid" id="sessWrap"><div class="pf-note">加载中…</div></div>
           <div class="mcp-bar" id="cookieScanBar" hidden></div>
           <div id="cookieScanList" hidden></div>
           <div class="ctbl-wrap" style="max-height:none">
             <table class="ctbl">
-              <thead><tr><th scope="col">平台</th><th scope="col">状态</th><th scope="col">详情</th><th scope="col">覆盖能力</th><th scope="col">检测时间</th><th scope="col">续期</th></tr></thead>
+              <thead><tr><th scope="col">平台</th><th scope="col">来源</th><th scope="col">登录态</th><th scope="col">覆盖能力</th><th scope="col">最近检测</th><th scope="col">操作</th></tr></thead>
               <tbody id="cookieBody"></tbody>
             </table>
           </div>
+          <div class="pf-note" id="cookieNotice" hidden></div>
           <div class="pf-note" id="cookieMsg" hidden></div>
         </div>
 

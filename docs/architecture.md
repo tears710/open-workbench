@@ -168,9 +168,14 @@ core.js 顶部读入：`ENTRIES = PUBLIC_ENTRIES.concat(SITE.entries)`（⌘K �
 `generatedAt` + 各平台登录态探测 `kunpeng` / `devata` / `crd` ＋ config probes 配置项，
 各 `{status, note, checkedAt, cookieCount?, domainCount?, name?, fix?}`。status 含 `ok / expired / degraded / down / unconfigured`
 （devata 的 groupId/poolId/viewId 未配置时标 unconfigured 并跳过探活，参数读 OW_DEVATA_* env 或 config.json devata）。
-另有 `cookie` 分组＝三类健康检测的 Cookie 层：`{source:{mode,status,cookieCount,domainCount,note}, platforms:[…]}`，
+另有 `cookie` 分组＝三类健康检测的 Cookie 层：`{source:{mode,browser,profile,status,cookieCount,domainCount,note}, platforms:[…], scan:{domains,sources,cap,totalHosts,truncated,checkedAt}}`，
 platforms 按可选的 `config/platforms.json` 登记逐平台判活（模板见 `config/platforms.example.json`，未登记则不探测；
 `check.kind`：`api` 按 body 判 NOT_LOGIN / JSON、`redirect` 不跟随重定向看是否跳 SSO、`devata-records` 走 records API）。crd / devata 复用扁平键的同一次请求，不重复打。
+`scan` 来自 `chrome_cookies.scan_cookie_sources()`：逐已装浏览器 × profile（Chromium 系读 `Cookies` 库、Safari 解析
+`Cookies.binarycookies`、工作台专用浏览器独立标注）只取 host→条数（复制库后 `GROUP BY host_key`，不派生密钥、不读加密列），
+按父域过滤；`domains` 项含 `platform/hits/ambiguous/registered/enabled/caps/source/liveness`——命中最长后缀平台，
+命中多个标 `ambiguous` 交页面人工确认，未登记域按无凭据 GET 判 `candidate(30x→登录页)/reachable/down/unchecked`，
+判活数量与总时长受 `SCAN_LIVE_MAX` / `SCAN_LIVE_BUDGET` 约束；超过 `cap`(50) 只列前 50 并置 `truncated`。
 扁平键口径保持不变（`crd` 会话失效写 `degraded` 而非 `expired`），env / datasource / home 页仍按扁平键消费。
 
 ### data/health.js → `window.__SA_HEALTH__`
@@ -185,7 +190,7 @@ health.html 的唯一数据源，也是全站顶栏健康徽标的主源。三�
   mcp:     { sources:[{role,label,shown,effective,writable,exists,count,error}], summary:{…},
              servers:[{name,transport,command?,args?,url?,env?,disabled,effective,sources,valid,
                        status,note,toolCount?,tools?,ms?,checkedAt}], live, liveMs?, skipped?, results },
-  cookie:  { status, source, platforms:[…], note, generatedAt },
+  cookie:  { status, source, platforms:[…], scan:{domains,sources,cap,totalHosts,truncated,checkedAt}, note, generatedAt },
   skills:  { checkedAt, sources:[{role,label,shown,effective,exists,count,error}],
              skills:[{name,status,effective,sources,path,reusable,reusability,description?,
                       bytes?,version?,dirName?,variants?,conflict?,conflictReason?}], summary:{…} },
@@ -202,7 +207,7 @@ health.html 的唯一数据源，也是全站顶栏健康徽标的主源。三�
   握手走 `initialize` → `notifications/initialized` → `tools/list`（stdio 起子进程，HTTP 兼容 SSE 响应与 `Mcp-Session-Id`）。
   默认批次＝生效项 ＋ 本地已装 stdio 项（`npx`/`uvx` 需联网拉包，不自动握），并发与总预算见 `config.json mcp.*`。
   状态：`ok / unauthorized`（宿主 OAuth，命令行拿不到）`/ down / error / disabled / unknown / unconfigured`。
-- **Cookie**：直接读 `data/sysstatus.json` 的 `cookie` 分组；旧格式快照（只有扁平键）自动退化为按可选的 `config/platforms.json` 登记拼行，未登记即 0 行。
+- **Cookie**：直接读 `data/sysstatus.json` 的 `cookie` 分组（`source` / `platforms` / `scan` 原样透传）；旧格式快照（只有扁平键）自动退化为按可选的 `config/platforms.json` 登记拼行，未登记即 0 行。页面「来源」下拉只列已扫描来源（`scan.sources`），切换复用桥 `PUT /profile/source` 后重跑 Cookie 组；Safari 只参与扫描计数，不作为可切换来源。
 - **本地技能**：`scripts/lib/skills.js` 只读扫描 `~/.qoder/skills`、插件缓存、QoderWork、被停用目录与本仓 `skill/`，
   只读目录与 frontmatter、不握手不执行。同名多来源合并为一条；跨 role 同时生效 / 版本或大小不一致时带
   `variants`（每 role 一条、≤6）与 `conflictReason`（`multi-effective｜version-diff｜size-diff`），

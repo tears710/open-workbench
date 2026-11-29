@@ -21,8 +21,8 @@
  *   系统设置：GET|PUT /config · GET /users · DELETE /users/:empId
  *   公众号：GET|PUT /wechat-qr（data/wechat_qr.js 的 url 字段，settings 页维护；空 = 右下角微信图标不渲染）
  *   品牌 Logo：POST /brand/logo?name=（原始图片字节；scripts/lib/brandlogo.js 校验位图魔数后经 ossutil
- *     上传到复用桶 example-owner（tools/cases.json oss 段）的 open-workbench/brand/ 前缀，对象 public-read，
- *     返回公网 URL 由设置页回填 brand.logo；凭据仍只在本机 ~/.ossutilconfig）
+ *     上传到用户配置的 OSS 桶（env OW_LOGO_BUCKET 或 tools/cases.json oss 段）的 open-workbench/brand/ 前缀，
+ *     未配置时返回 503 并提示配置；对象 public-read、返回公网 URL 由设置页回填 brand.logo；凭据仍只在本机 ~/.ossutilconfig）
  *   静态托管：GET|HEAD / 及站点文件（scripts/lib/statics.js 四条护栏：扩展名白名单——.json 恒不服务、
  *     相对段/隐藏段拒绝、resolve+realpath 双层越界检查、OW_HOME 拒绝；页面导航无自定义头，在桥检查序列最前）
  *   视频案例流：GET|HEAD /media/video/<token>（案例库视频区，本地挂载目录见 tools/cases.json videos.dirs；
@@ -970,6 +970,8 @@ function configView() {
     home: p.home, perms: config.permAudit(), root: ROOT_DIR,
     /* 提示词管理面：清单（生效文本 + 代码内默认）与覆盖层指纹，供设置页做 baseHash 冲突检测 */
     prompts: prompts.manifest(), promptsHash: prompts.fileHash(),
+    /* Logo 上传桶是否已配置：未配置时设置页禁用上传并提示，不做任何默认桶回退 */
+    brandLogo: (function () { const t = brandlogo.ossTarget(ROOT_DIR); return { configured: t.configured, bucket: t.bucket, base: t.base }; })(),
     bridge: { pid: process.pid, port: PORTS[portIdx], startedAt: START_AT, busy: BUSY, actions: ACTIONS, node: process.version }
   });
 }
@@ -2548,7 +2550,7 @@ async function handle(req, res) {
     petSvc.voiceAsrUpload(req, u, (code, obj) => sendJson(req, res, code, obj));
     return;
   }
-  /* 品牌 Logo 上传：原始图片字节（≤2MB），校验魔数后经 ossutil 上传复用桶；不写 config，URL 回填后显式保存 */
+  /* 品牌 Logo 上传：原始图片字节（≤2MB），校验魔数后经 ossutil 上传用户配置桶；未配置返回 503，不写 config，URL 回填后显式保存 */
   if (m === 'POST' && url === '/brand/logo') {
     const ossBin = (config.load().bins || {}).ossutil || 'ossutil';
     return brandlogo.upload(req, res, {
@@ -3135,6 +3137,12 @@ let NOTIFIER = null;
 /* 日志审计监控（listening 时创建，每 60s 物化 data/logaudit.js） */
 let LOGAUDIT = null;
 server.on('listening', () => {
+  /* 首启未跑 doctor / refresh 时 data/_caps.js 可能缺失：file:// 下前端把缺失当「全可见」，
+   * 能力门会被绕过。这里补一份空门快照（原子写），后续 doctor / refresh 会按真实判定重写。 */
+  try {
+    const fp = path.join(ROOT_DIR, 'data', '_caps.js');
+    if (!fs.existsSync(fp)) capsdoc.materialize({}, caps.pagesVisible({}));
+  } catch (e) { /* 物化失败不阻塞启动，doctor / refresh 会再写 */ }
   wakeproxy.create({ root: ROOT_DIR, rootHash: site.rootHash(ROOT_DIR) }).then(p => {
     WAKE_PROXIES = p;
     if (p.list.length) console.log('  ECS 反代：' + p.list.map(x => x.id + ' → http://127.0.0.1:' + x.port + '（Basic Auth 桥侧注入）').join(' · '));

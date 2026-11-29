@@ -458,7 +458,16 @@
   function libOn(id) { return id === 'hub' ? SRC_LIBS.some(function (x) { return S.pageVisible(x); }) : S.pageVisible(id); }
   function firstLib() {
     for (let i = 0; i < LIBS.length; i++) if (libPanel(LIBS[i]) && libOn(LIBS[i])) return LIBS[i];
-    return 'cases';
+    /* 来源库全关：退回统一库通用壳（空态），不留一个被摘掉面板的白页 */
+    return libPanel('hub') ? 'hub' : 'cases';
+  }
+  /* 统一库空态：来源库全关时不渲染筛选器，换成接入指引 */
+  function syncHubEmpty() {
+    const empty = document.getElementById('hbEmpty'), root = document.getElementById('hbRoot');
+    if (!empty || !root) return;
+    const any = SRC_LIBS.some(function (x) { return libOn(x); });
+    empty.hidden = any;
+    root.hidden = !any;
   }
   function sayTitle() {
     const h = document.getElementById('title');
@@ -561,9 +570,11 @@
   }
 
   S.boot(function () {
-    /* 能力未开通：capGate 已跳回驾驶舱，此处兜底（四库全关才什么都不做） */
-    if (!LIBS.some(libOn)) return;
-    LIBS.forEach(function (id) { const p = libPanel(id); if (p && !libOn(id)) p.remove(); });
+    /* hub 是通用壳：来源库全关时也保留面板，由空态指引接入（capGate 对整页的拦截不变） */
+    LIBS.forEach(function (id) {
+      if (id === 'hub') return;
+      const p = libPanel(id); if (p && !libOn(id)) p.remove();
+    });
     /* 案例库本体也可能被单独关掉（只留两个子库）：面板已摘，别再往里面渲染 */
     const casesOn = libOn('cases');
     if (casesOn) {
@@ -609,6 +620,7 @@
       : null;
     if (libOn('hub') && window.OW_HUB_VIEW) { VIEWS.hub = window.OW_HUB_VIEW; window.OW_HUB_VIEW.init(CTX); }
     composeFresh(casesOn);
+    syncHubEmpty();
     showLib(libOfHash() || firstLib());
     window.addEventListener('hashchange', route);
     route();
