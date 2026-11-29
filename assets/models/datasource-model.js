@@ -548,7 +548,7 @@
       api: 'dws sheet list · sheet info · sheet range read --range <sheet>!A1:M<n>（配置 tools/customer_ledger.json：node / teamSheet / summarySheet / people / customers）',
       snap: 'data/customer_ledger.js + customer_ledger.json', globals: ['__CUSTOMER_LEDGER__'],
       pages: [], cmd: 'npm run refresh -- --only ledger',
-      note: '团队台账 + 成员分表按事项ID 去重，统一 13 列字段；只读拉取。快照含客户与经营信息，配置与快照均不入 git。部分分表失败标 degraded 并保留旧快照，页面研判口径见 assets/models/ledger-model.js。' },
+      note: '团队台账 + 成员分表按事项ID 去重，统一 13 列字段；只读拉取。快照含客户与经营信息，配置与快照均不入 git。部分分表失败标 degraded 并保留旧快照。' },
     { sys: '钉钉 AI 表格「业务域」（反向写入）', cap: null, ico: '◱', ch: ['aitable'], grp: null, hk: ['dws'],
       auth: '同上', via: 'tools/sync/aitable_business_sync.js',
       api: 'dws aitable table get · record query · record upsert（配置 tools/aitable_business.json + aitable_business_schema.json）',

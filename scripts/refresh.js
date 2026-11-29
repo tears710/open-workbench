@@ -45,7 +45,7 @@
  *               角色归类消费 relations 快照；判定按素材 hash 缓存，失败降级不阻断）
  *               → data/team.js + data/team.json（__TEAM__）
  *   ledger 组   tools/fetch/customer_ledger_fetch.js（钉钉电子表格「客户台账」团队台账 + 成员分表，
- *               按事项ID 去重合并；只落事实，研判由 assets/models/ledger-model.js 在页面侧推导）
+ *               按事项ID 去重合并；只落事实，刷新进程不写 AI 结论）
  *               → data/customer_ledger.js + customer_ledger.json（__CUSTOMER_LEDGER__）
  *   crs 组      tools/fetch/crs_report_fetch.js（CRS MaaS 资源报备：宿主侧产出的 inbox tools/inbox/crs_reports.json → 归一）
  *               → data/crs_reports.js（__CRS_REPORTS__）；本机自持 token 调 CRS 恒 [403/1008]，不在刷新进程内直连
@@ -918,7 +918,7 @@ async function refreshTeam(results) {
 
 /* ---------------- ledger 组：客户台账（钉钉电子表格 → 归一快照） ----------------
  * 团队台账 + 成员分表统一 13 列；按事项ID 去重合并。只落事实（状态 / 日期 / 进展原文），
- * 研判与 Action 由 assets/models/ledger-model.js 在页面侧统一推导，刷新进程不写 AI 结论。 */
+ * 刷新进程不写 AI 结论。 */
 async function refreshLedger(results) {
   const NAME = 'ledger（客户台账）';
   const r = await runNode('customer_ledger_fetch.js', tmo('ledger', 5 * 60 * 1000));

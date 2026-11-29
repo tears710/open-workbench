@@ -7,8 +7,8 @@
  *        状态 / 首次发现日期 / 来源 / 最近进展日期 / 最近进展原文 / 停滞天数 / 停滞周数 / 用户原话）
  *
  * 产物：data/customer_ledger.js（window.__CUSTOMER_LEDGER__）＋ data/customer_ledger.json
- * 口径：按事项ID 去重合并（最近进展取最新）；停滞天数以日期动态重算并取源表较大值，交由
- *      assets/models/ledger-model.js 统一研判；页面只做展示，不在这里写 AI 结论。
+ * 口径：按事项ID 去重合并（最近进展取最新）；停滞天数以日期动态重算并取源表较大值，
+ *      在此归一为快照；页面只做展示，不在这里写 AI 结论。
  * 降级：dws 未登录 / 表格读取失败退出码非 0（refresh 保留旧快照）；个别分表失败记 degraded。
  */
 'use strict';

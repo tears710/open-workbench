@@ -24,7 +24,7 @@
 git clone <repo> && cd open-workbench
 npm run init          # 从 *.example 生成缺失的数据占位（真实数据由 refresh 生成）
 npm run demo          # 只读演示：内置合成数据，不写 data/、不连本地桥
-npm test              # 全量单元测试（跨平台 node --test test/）
+npm test              # 全量单元测试（跨平台 node --test "test/*.test.js"）
 ```
 
 `demo` 完全离线、零业务配置，是验证安装的最短路径；也可 `npm start` 启动本地桥并打开页面，或直接双击
@@ -33,7 +33,7 @@ npm test              # 全量单元测试（跨平台 node --test test/）
 
 ## 开源发行版
 
-- **许可**：[ISC](LICENSE)；第三方组件（three.js / PDF.js / GSAP）许可见 [THIRD_PARTY.md](THIRD_PARTY.md)。
+- **许可**：[ISC](LICENSE)；第三方组件（three.js / GSAP）许可见 [THIRD_PARTY.md](THIRD_PARTY.md)。
 - **环境**：Node.js **>= 22.5**（数字员工记忆库与升级核心使用 `node:sqlite`）；零运行时依赖，无需 `npm install`。
 - **平台**：macOS 为主力平台；Windows 一期已提供平台适配与常驻托管，**尚未真机验收**（CI 覆盖单元测试），
   细节与未验证项见 [Windows 支持](docs/windows.md)。

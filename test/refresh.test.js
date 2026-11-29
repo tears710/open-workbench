@@ -21,8 +21,9 @@ function loadRefreshSubject() {
 }
 
 test('package test script runs every test file', () => {
-  /* 显式 glob 由 Node 自己展开（Node 24 不接受目录形态），Windows cmd/PowerShell 下同样不依赖 shell glob */
-  assert.equal(packageJson.scripts.test, 'node --test "test/**/*.test.js"');
+  /* Node 24.18+ 不再接受目录参数（MODULE_NOT_FOUND），改用通配；
+     通配加引号由 npm 原样传给 Node，展开在 Node 内完成，Windows cmd/PowerShell 下同样不依赖 shell glob */
+  assert.equal(packageJson.scripts.test, 'node --test "test/*.test.js"');
 });
 
 test('M7: runGroup 兜底单组运行器异常，不短路 Promise.all 并行批', () => {

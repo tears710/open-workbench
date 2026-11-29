@@ -10,8 +10,8 @@
     "node": ">=22.5.0"
   },
   "scripts": {
-    "test": "node --test \"test/**/*.test.js\"",
-    "test:coverage": "node --test --experimental-test-coverage --test-coverage-lines=70 \"test/**/*.test.js\"",
+    "test": "node --test \"test/*.test.js\"",
+    "test:coverage": "node --test --experimental-test-coverage --test-coverage-lines=70 \"test/*.test.js\"",
     "validate:data": "node scripts/validate-data.js",
     "refresh": "node scripts/refresh.js",
     "refresh:dingtalk:import": "node tools/fetch/import_dingtalk_snapshot.js",
@@ -48,8 +48,6 @@
     "notify:bootstrap": "node scripts/notify_bootstrap.js",
     "cases": "node tools/fetch/cases_fetch.js",
     "case-index": "node tools/fetch/case_index_build.js",
-    "lingyun:import": "node tools/fetch/lingyun_import.js",
-    "lingyun:media": "node tools/fetch/lingyun_media.js",
     "casehub": "node tools/fetch/casehub_build.js",
     "crs:ingest": "node tools/fetch/crs_report_fetch.js --ingest",
     "dingtalk:todo:process": "node tools/fetch/dingtalk_realtime_todo.js process",
@@ -77,11 +75,9 @@
     "desktop:start": "node scripts/desktop.js start",
     "desktop:verify": "node scripts/desktop.js verify",
     "service": "node scripts/service-install.js",
-    "showcase": "node scripts/build_showcase.js",
     "lint": "npx oxlint assets scripts",
     "remote:install": "bash skill/scripts/install-remote.sh",
     "role": "node tools/sync/role.js",
-    "learn:books": "node tools/fetch/learn_books.js",
     "sbom": "node scripts/sbom.js"
   },
   "license": "ISC"
