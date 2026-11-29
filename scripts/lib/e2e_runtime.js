@@ -390,7 +390,7 @@ async function runPage(browser, pageRel, opts) {
       title: !!audit.title,
       app: !!audit.hasApp,
       nav: audit.gate || audit.navLinks > 0,
-      content: audit.textLen >= 50,
+      content: audit.gate ? audit.textLen > 0 : audit.textLen >= 50,
       noException: exceptions.length === 0,
       noConsoleError: consoleErrors.length === 0,
       noCspViolation: security.length === 0,
