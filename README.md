@@ -24,7 +24,8 @@
 git clone <repo> && cd open-workbench
 npm run init          # 从 *.example 生成缺失的数据占位（真实数据由 refresh 生成）
 npm run demo          # 只读演示：内置合成数据，不写 data/、不连本地桥
-npm test              # 全量单元测试（跨平台 node --test "test/*.test.js"）
+npm test              # 核心单元测试（跨平台 node --test "test/core/*.test.js"）
+npm run test:packs    # 包能力测试（test/packs/**/*.test.js）
 ```
 
 `demo` 完全离线、零业务配置，是验证安装的最短路径；也可 `npm start` 启动本地桥并打开页面，或直接双击

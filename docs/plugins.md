@@ -220,15 +220,15 @@ DSH 自身没有事务：禁用某个 bundle 里的核心插件可能导致它�
 4. 在插件中心（头像菜单 / ⌘K）安装（或 `npm run plugins -- install <id>`）；刷新任意页面查看导航与页面。
 5. 包变更后重新安装即升级；本地改动默认被保护。
 
-示例：`test/plugins.test.js` 在临时 `OW_ROOT` 下生成夹具包 `ow-demo`（清单 + 页面 + 样式 + `data[]`），
+示例：`test/packs/host/plugins.test.js` 在临时 `OW_ROOT` 下生成夹具包 `ow-demo`（清单 + 页面 + 样式 + `data[]`），
 覆盖市场目录、安装 / 幂等 / 改动保护 / 启停 / 卸载与页面、资源、数据面托管。
 
 ## 9. 测试
 
-- `test/plugins.test.js`：清单校验（含 `data[]` 权限面）、真实桥安装/幂等/改动保护/启停/卸载、页面与资源托管、数据面护栏、穿越护栏。
-- `test/plugins_sign.test.js`：签名块校验、keygen/sign/verify、未信任拒绝、篡改后摘要不符阻断、`require` 策略、
+- `test/packs/host/plugins.test.js`：清单校验（含 `data[]` 权限面）、真实桥安装/幂等/改动保护/启停/卸载、页面与资源托管、数据面护栏、穿越护栏。
+- `test/packs/host/plugins_sign.test.js`：签名块校验、keygen/sign/verify、未信任拒绝、篡改后摘要不符阻断、`require` 策略、
   显式公钥验签、CLI 签名到安装的闭环。
-- `test/plugins_cli.test.js`：CLI 参数、清单校验、临时 OW_HOME 下的安装 / 启停 / 卸载闭环。
-- `test/dsh_plugins.test.js`：假 `dsh` 二进制 + 临时 `DSH_HOME`，覆盖合成结果解析、profile / 全局 patch 写入、
+- `test/packs/host/plugins_cli.test.js`：CLI 参数、清单校验、临时 OW_HOME 下的安装 / 启停 / 卸载闭环。
+- `test/core/dsh_plugins.test.js`：假 `dsh` 二进制 + 临时 `DSH_HOME`，覆盖合成结果解析、profile / 全局 patch 写入、
   拒绝清单、安装 / 卸载命令参数、桥路由与页面接线。
 - 失败样例参考 `validate()` 的错误文案；新增字段需同步清单契约与测试。

@@ -208,7 +208,7 @@ node scripts/mcpkeys.js snippet --key owk_…       # 再出一次接入片段�
   Bearer 成为唯一主门，无 key 恒 401。
 - **浏览器跨源三重拦截**：无 key 401；CORS 预检 `Access-Control-Allow-Headers` 不回显 `Authorization`（跨源预检必失败）；
   非 `application/json` 的 Content-Type 415。再加上桥的 Origin 回环检查，网页侧无法静默拿到数据。
-- **只读红线**：工具目录是白名单制；写面只有 `task` scope 的 4 个任务工具，策略在 `scripts/lib/tasks/inbound.js`（kind 白名单 + 资源推导 + agent 隔离），测试反向断言数据面不含写工具、任务面不含其它写面（`test/mcpserver_tools.test.js`）。
+- **只读红线**：工具目录是白名单制；写面只有 `task` scope 的 4 个任务工具，策略在 `scripts/lib/tasks/inbound.js`（kind 白名单 + 资源推导 + agent 隔离），测试反向断言数据面不含写工具、任务面不含其它写面（`test/core/mcpserver_tools.test.js`）。
 - **快照沙箱**：`vm.createContext({window:{}})` 求值自产 `data/*.js`，1s 超时，无 require / process；
   `path` 点取不穿透原型链。
 - **隐私边界（重要）**：一枚 key ＝ 授予该工作台**全部只读数据面**（客户画像 / OKR / 商务项目 / 知识库 / 日周报）；勾上 `task` 时另含三条白名单长任务的提交权。
@@ -236,8 +236,8 @@ P1 默认只挂主桥回环监听。推到常驻部署时，在 `config.json` �
 
 ## 测试
 
-- 单测：`test/mcpserver_protocol.test.js`（错误码 / 会话 / 版本协商）、`mcpserver_keys.test.js`（哈希存储 / 热重载 / 越权 / 429）、`mcpserver_tools.test.js`（目录与 registry 严格一一对应防漂移 / vm 沙箱）
-- e2e：`test/mcpserver_e2e.test.js`——spawn 真桥 + 把服务登记进工作台自有源（`config.json mcpServers`），
+- 单测：`test/core/mcpserver_protocol.test.js`（错误码 / 会话 / 版本协商）、`test/core/mcpserver_keys.test.js`（哈希存储 / 热重载 / 越权 / 429）、`test/core/mcpserver_tools.test.js`（目录与 registry 严格一一对应防漂移 / vm 沙箱）
+- e2e：`test/core/mcpserver_e2e.test.js`——spawn 真桥 + 把服务登记进工作台自有源（`config.json mcpServers`），
   用内置客户端 `mcp.handshake / callTool` 走**真实客户端代码路径**自环：握手 20 工具 → 调用快照 / 新鲜度 / 目录 →
   scope 过滤与 403 → 令牌桶 429 → DELETE 会话 → 吊销热生效 → 审计落盘
-- 隐私护栏：`test/no_personal.test.js` 对本服务全部过绿（文档 / 片段一律 `<YOUR_API_KEY>` 占位）
+- 隐私护栏：`test/core/no_personal.test.js` 对本服务全部过绿（文档 / 片段一律 `<YOUR_API_KEY>` 占位）

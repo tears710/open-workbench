@@ -55,5 +55,5 @@
 
 - ACTIONS 白名单插入必须保 `'guide','ontology'` 相邻、`'live',...,'pick-dir'` 收尾（四份测试断言），
   新动作插在 `'ontology'` 与 `'live'` 之间。
-- `test/schedule.test.js` 的 poller ids 硬计数（现 9 个）随新增 poller 同 commit 更新。
-- 新增账本生产者必须遵守字段约定（见 P0 隐私决策），test/ledger.test.js 的 redact 兜底不动。
+- `test/core/schedule.test.js` 的 poller ids 硬计数（现 9 个）随新增 poller 同 commit 更新。
+- 新增账本生产者必须遵守字段约定（见 P0 隐私决策），test/core/ledger.test.js 的 redact 兜底不动。

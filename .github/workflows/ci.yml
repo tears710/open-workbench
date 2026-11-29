@@ -16,7 +16,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
-        node: ['22.x', '24.x']
+        node: ['24.x', '26.x']
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -24,8 +24,10 @@ jobs:
           node-version: ${{ matrix.node }}
       - name: Show runtime
         run: node -v && npm -v
-      - name: Run tests (zero dependencies)
+      - name: Run core tests (zero dependencies)
         run: npm test
+      - name: Run pack tests (zero dependencies)
+        run: npm run test:packs
 
   lint:
     name: lint (oxlint · 0 errors)

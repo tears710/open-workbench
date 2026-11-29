@@ -11,7 +11,8 @@
 ## 开发与自测
 
 ```bash
-npm test                 # 全量单元测试（跨平台：node --test test/）
+npm test                 # 核心单元测试（跨平台：node --test "test/core/*.test.js"）
+npm run test:packs       # 包能力测试（test/packs/**/*.test.js；CI 与 npm test 同时跑）
 npm run lint             # oxlint（可选，走 npx）
 npm run bridge           # 本地桥
 npm run doctor           # 环境体检

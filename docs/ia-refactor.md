@@ -39,7 +39,7 @@
 - 一个页面只归属一个域；`PAGES[].grp` 是唯一归属声明。
 - `PAGES[].tab: false` 的页面不进域内 Tab 条（配置页、助手页、系统页）。
 - 域内页面全部被插件/能力隐藏时，域入口自动隐藏；不出现空域。
-- 新增页面必须同时登记 `PAGES`、`MODULES`、`plugins-model.js`，否则 `test/nav_modules.test.js` 与 `test/plugins.test.js` 会失败。
+- 新增页面必须同时登记 `PAGES`、`MODULES`、`plugins-model.js`，否则 `test/core/nav_modules.test.js` 与 `test/packs/host/plugins.test.js` 会失败。
 
 ## 3. 原子能力清单
 
