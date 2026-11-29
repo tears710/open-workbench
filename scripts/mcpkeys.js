@@ -72,8 +72,8 @@ function cmdAdd(flag) {
   let scopes = null;
   if (flag.scopes != null && flag.scopes !== true) {
     scopes = String(flag.scopes).split(',').map(s => s.trim()).filter(Boolean);
-    const bad = scopes.filter(s => keys.SCOPES.indexOf(s) < 0);
-    if (bad.length) return fail('未知 scope：' + bad.join(',') + '（可选：' + keys.SCOPES.join(',') + '；缺省=全量）');
+    const bad = scopes.filter(s => !keys.isScope(s));
+    if (bad.length) return fail('未知 scope：' + bad.join(',') + '（可选：' + keys.SCOPES.join(',') + ' 或 pack:<包id>；缺省= ' + keys.DEFAULT_SCOPES.join(',') + '）');
     if (!scopes.length) return fail('--scopes 不能为空');
   }
   const r = keys.add(name, {

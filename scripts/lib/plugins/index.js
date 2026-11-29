@@ -30,7 +30,7 @@ const NAME_RE = /^[a-z][a-z0-9_-]{0,63}$/;
 /* cap.requires 既支持能力 id，也支持原子/配置/文件引用与新增 pack 引用 */
 const CAP_REF_RE = /^(?:[a-z][A-Za-z0-9_-]{0,40}|pack\.[a-z0-9-]{1,32}\.[a-z][a-z0-9_-]{0,63}|(?:bin|session|file|cap|packcfg|packfile):[^\s]{1,160})$/;
 const ROUTE_METHODS = new Set(['GET', 'POST', 'PUT', 'PATCH', 'DELETE']);
-const PACK_DECL_FIELDS = ['backend', 'caps', 'groups', 'sources', 'datasets', 'routes', 'mcp', 'jobs', 'workers', 'health'];
+const PACK_DECL_FIELDS = ['backend', 'caps', 'groups', 'sources', 'live', 'datasets', 'routes', 'mcp', 'jobs', 'workers', 'health'];
 const DATA_NAME_RE = /^[a-z][a-z0-9_-]{0,31}$/;
 const DATA_EXT = new Set(['.json', '.js']);
 const DATA_MAX = 1024 * 1024;
@@ -420,6 +420,15 @@ function validateV2(m, dataNames, errs) {
     if (s.grp != null && !packGrpNs(s.grp, id)) errs.push('source ' + s.id + ' 的 grp 需为 pack.' + id + ' 或 pack.' + id + '.<name>');
   }
 
+  /* live[]：只读数据面声明，形状与 scripts/lib/live/registry.js 条目一致（id 走包命名空间） */
+  for (const e of list('live')) {
+    if (!e || !packNs(e.id, id)) { errs.push('live id 需以 pack.' + id + '. 开头'); continue; }
+    if (!Array.isArray(e.channel) || !e.channel.length) { errs.push('live ' + e.id + ' 缺 channel'); continue; }
+    if (e.channel.some(c => !c || c.type !== 'mcp' || !String(c.server || '').trim() || !String(c.tool || '').trim())) {
+      errs.push('live ' + e.id + ' 的 channel 项需 {type:mcp, server, tool}');
+    }
+  }
+
   const dsNames = new Set();
   for (const d of list('datasets')) {
     if (!d || !DATA_NAME_RE.test(String(d.name || ''))) { errs.push('datasets name 需小写字母开头、1–32 位字母数字或下划线/连字符'); continue; }
@@ -745,7 +754,7 @@ function activePacks(options) {
 function registry(options) {
   const packs = activePacks(options);
   const modules = [], pages = [], datasets = [];
-  const caps = [], groups = [], sources = [], routes = [], mcpTools = [], jobs = [], workers = [], health = [];
+  const caps = [], groups = [], sources = [], live = [], routes = [], mcpTools = [], jobs = [], workers = [], health = [];
   for (const it of packs) {
     const m = it.manifest;
     for (const mod of m.modules || []) modules.push(Object.assign({}, mod, { plugin: m.id }));
@@ -761,6 +770,7 @@ function registry(options) {
     for (const c of m.caps || []) caps.push(Object.assign({}, c, { plugin: m.id }));
     for (const g of m.groups || []) groups.push(Object.assign({}, g, { plugin: m.id }));
     for (const s of m.sources || []) sources.push(Object.assign({}, s, { plugin: m.id }));
+    for (const e of m.live || []) live.push(Object.assign({}, e, { plugin: m.id }));
     for (const r of m.routes || []) routes.push(Object.assign({}, r, { plugin: m.id }));
     for (const j of m.jobs || []) jobs.push(Object.assign({}, j, { plugin: m.id }));
     for (const w of m.workers || []) workers.push(Object.assign({}, w, { plugin: m.id }));
@@ -773,8 +783,13 @@ function registry(options) {
     generatedAt: new Date().toISOString(),
     packs: packs.map(it => ({ id: it.manifest.id, name: it.manifest.name, version: it.manifest.version })),
     modules, pages, datasets,
-    caps, groups, sources, routes, mcp: { tools: mcpTools }, jobs, workers, health
+    caps, groups, sources, live, routes, mcp: { tools: mcpTools }, jobs, workers, health
   };
+}
+
+/* 刷新组：已启用包声明的组 id（与核心 GROUPS 同源消费，由调用方去重合并） */
+function groupIds(options) {
+  return registry(options).groups.map(g => g.id);
 }
 
 function visibility(reg, results) {
@@ -865,7 +880,7 @@ module.exports = {
   META, SCHEMA, TRASH, ID_RE,
   validate, readManifest, inspect, readMeta,
   catalogDir, installedDir, stateFile, list, install, toggle, uninstall,
-  activePacks, registry, visibility,
+  activePacks, registry, visibility, groupIds,
   resolvePage, resolveAsset, resolveData, treeDigest, packDigest,
   trustFile, readTrust, trustList, trustAdd, trustRemove, trustRequire,
   keygen, sign: signPack, verify, verifyDir

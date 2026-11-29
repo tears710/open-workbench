@@ -18,6 +18,10 @@ const gate = require('../live/gate');
 
 const DEFAULT_LIMIT = { capacity: 20, refillPerSec: 0.2 };
 const FLUSH_MS = 60000;
+/* 默认 scope 只放核心只读面：live / report 属业务面，需显式勾选（能力/包就绪才在线上出现） */
+const DEFAULT_SCOPES = ['snapshot', 'kb', 'meta', 'task'];
+/* pack scope 由包安装期命名空间保证，不属固定白名单，必须原样保留 */
+const PACK_SCOPE_RE = /^pack:[a-z][a-z0-9-]{1,31}$/;
 
 function create(opts) {
   opts = opts || {};
@@ -32,10 +36,18 @@ function create(opts) {
   function sha256(s) { return crypto.createHash('sha256').update(s).digest('hex'); }
   function generateKey() { return PREFIX + crypto.randomBytes(16).toString('hex'); }
 
+  function isScope(s) {
+    const v = String(s == null ? '' : s);
+    return SCOPES.indexOf(v) >= 0 || PACK_SCOPE_RE.test(v);
+  }
   function cleanScopes(list) {
-    if (!Array.isArray(list)) return SCOPES.slice();
-    const out = SCOPES.filter(s => list.indexOf(s) >= 0);
-    return out.length ? out : [];
+    if (!Array.isArray(list)) return DEFAULT_SCOPES.slice();
+    const out = [];
+    for (const s of list) {
+      const v = String(s == null ? '' : s);
+      if (isScope(v) && out.indexOf(v) < 0) out.push(v);
+    }
+    return out;
   }
   function cleanLimit(x) {
     /* 注意 Number(null)=0 是有限值：非对象直接判 null，否则 rateLimit:null 会在重载时被
@@ -176,7 +188,7 @@ function create(opts) {
     createdAt: rec.createdAt, lastUsedAt: rec.lastUsedAt, revokedAt: rec.revokedAt, note: rec.note
   });
 
-  return { SCOPES, DEFAULT_LIMIT, generateKey, add, revoke, verify, allow, enabled, list, state, file };
+  return { SCOPES, DEFAULT_SCOPES, PACK_SCOPE_RE, isScope, DEFAULT_LIMIT, generateKey, add, revoke, verify, allow, enabled, list, state, file };
 }
 
 /* 默认实例：owk_ 前缀 + ~/.open-workbench/mcp-keys.json（既有消费方零改动） */

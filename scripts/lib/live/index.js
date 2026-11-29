@@ -22,7 +22,13 @@ function stable(v) {
 
 function create(opts) {
   const o = opts || {};
-  const registry = o.registry || registryMod.create(registryMod.defaults());
+  /* 数据面注册表 = 核心内置 + 已启用包声明（live[]）；包启停后 reload() 重建，无需重启桥 */
+  const buildRegistry = () => {
+    let extra = [];
+    try { extra = require('../plugins').registry({}).live || []; } catch (e) { /* 插件目录不可读按空 */ }
+    return registryMod.create(registryMod.defaults().concat(extra));
+  };
+  let registry = o.registry || buildRegistry();
   const cache = o.cache || cacheMod.create(o.cacheDir ? { dir: o.cacheDir } : {});
   const gate = o.gate || gateMod.create(o.gateOpts || {});
   const callTool = o.callTool || mcp.callTool;
@@ -105,6 +111,7 @@ function create(opts) {
   return {
     handle,
     schema: () => ({ ok: true, entries: registry.list() }),
+    reload: () => { registry = buildRegistry(); return { ok: true, entries: registry.list() }; },
     cache
   };
 }

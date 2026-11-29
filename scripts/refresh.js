@@ -73,6 +73,10 @@ const capsdoc = require('./lib/capsdoc');
 const health = require('./lib/health');
 const util = require('./lib/util');
 const MODEL = require('../assets/models/datasource-model');
+/* 刷新组 = 核心组 + 已启用包声明的组（--only 与白名单同源）；包组没有核心 runner，交由包内后端 */
+let PACK_GROUPS = [];
+try { PACK_GROUPS = require('./lib/plugins').groupIds({}); } catch (e) { /* 插件目录不可读按空处理 */ }
+const ALL_GROUPS = PACK_GROUPS.filter(g => config.GROUPS.indexOf(g) < 0).reduce((a, g) => a.concat(g), config.GROUPS.slice());
 
 const ROOT = path.join(__dirname, '..');
 const DATA = path.join(ROOT, 'data');
@@ -1310,8 +1314,8 @@ async function main() {
     const i = process.argv.indexOf('--only');
     return i >= 0 ? process.argv[i + 1] : null;
   })();
-  if (only && !config.GROUPS.includes(only)) {
-    console.error('用法：npm run refresh [-- --only ' + config.GROUPS.join('|') + ']');
+  if (only && ALL_GROUPS.indexOf(only) < 0) {
+    console.error('用法：npm run refresh [-- --only ' + ALL_GROUPS.join('|') + ']');
     process.exitCode = 1;
     return;
   }
@@ -1362,6 +1366,13 @@ async function runAll(only, t0) {
   }
   async function runGroup(g) {
     const local = [];
+    if (!RUNNERS[g]) {
+      /* 包声明组：核心不执行（数据由包内后端刷新），显式 --only 时给可读说明 */
+      local.push({ name: g, status: 'unconfigured', ms: 0, out: '包组由包内后端刷新，核心无 runner' });
+      results.push(...local);
+      lastRun[g] = { state: 'unconfigured', at: nowStamp(), note: local[0].out };
+      return;
+    }
     const cs = groupCapState(g);
     if (cs !== 'ok' && g !== 'data') {
       local.push({ name: capLabel(g), status: cs, ms: 0, out: cs === 'disabled'
@@ -1379,7 +1390,11 @@ async function runAll(only, t0) {
     lastRun[g] = { state, at: nowStamp(), note: String(rep.out || '').slice(0, 120) };
   }
 
-  const plan = config.GROUPS.filter(g => (only ? only === g : enabled[g] !== false));
+  /* 包组只在显式 --only 时纳入（默认全量不跑无 runner 的组） */
+  const plan = ALL_GROUPS.filter(g => {
+    if (g.indexOf('pack.') === 0) return only === g;
+    return only ? only === g : enabled[g] !== false;
+  });
   if (!only) for (const g of config.GROUPS) if (enabled[g] === false) skipped.push(g);
   if (skipped.length) console.log('  已在系统设置停用：' + skipped.join(' · '));
   try {

@@ -82,10 +82,10 @@ test('auto 模式：无 key 时 /mcp/service 404 隐藏、/health 不暴露明�
 });
 
 test('发 key 后：无凭据 401 + WWW-Authenticate + JSON-RPC -32004；GET 405；415 拒非 JSON', async () => {
-  const add = JSON.parse(cli(['add', '--name', 'e2e-full']));
+  const add = JSON.parse(cli(['add', '--name', 'e2e-full', '--scopes', 'live,snapshot,kb,report,meta,task']));
   mainKey = add.key;
   assert.match(mainKey, /^owk_[0-9a-f]{32}$/);
-  assert.equal(add.record.scopes.length, 6, '缺省全量 scope');
+  assert.equal(add.record.scopes.length, 6, '全量面 key 显式勾选 6 个 scope');
 
   const no = await req('POST', '/mcp/service', { body: rpc('initialize', {}) });
   assert.equal(no.status, 401);
@@ -108,11 +108,12 @@ test('浏览器跨源拦截：预检 Allow-Headers 不含 Authorization；非回
   assert.equal(evil.status, 403, '非回环 Origin 在 allowedReq 层被拒');
 });
 
-test('真客户端自环：mcp.handshake 握手成功，26 个工具（22 只读 + 4 任务）；ping 前后行为一致', async () => {
+test('真客户端自环：mcp.handshake 握手成功（report 能力未配置时不注册 report 工具）；ping 前后行为一致', async () => {
   register('sa-self', mainKey);
   const r = await mcp.handshake('sa-self', { timeoutMs: 15000 });
   assert.equal(r.status, 'ok', '握手应成功：' + r.note);
-  assert.equal(r.toolCount, 26);
+  assert.equal(r.toolCount, 22, '7 live + 4 kb + 4 meta + 3 snapshot + 4 task（report 未配置不注册）');
+  assert.equal(r.tools.some(n => n.indexOf('sa_report_') === 0), false, 'report 能力未就绪时工具不注册');
   assert.ok(r.tools.includes('sa_freshness'));
   assert.ok(r.tools.includes('sa_live_cust_base'));
   assert.ok(r.tools.includes('sa_snapshot_read'));
@@ -139,6 +140,17 @@ test('真客户端调用：sa_snapshot_list / sa_freshness / sa_catalog 全链�
   assert.equal(cat.status, 'ok');
   assert.equal(cat.data.live.length, 7);
   assert.equal(cat.data.snapshots.includes('data/okr.js'), true);
+});
+
+test('缺省 scope 收缩：不指定 --scopes 只开 snapshot/kb/meta/task，live/report 不进目录', async () => {
+  const add = JSON.parse(cli(['add', '--name', 'e2e-default']));
+  assert.deepEqual(add.record.scopes, ['snapshot', 'kb', 'meta', 'task']);
+  register('sa-default', add.key);
+  const h = await mcp.handshake('sa-default', { timeoutMs: 15000 });
+  assert.equal(h.status, 'ok');
+  assert.equal(h.toolCount, 15, '4 kb + 4 meta + 3 snapshot + 4 task');
+  assert.equal(h.tools.some(n => n.indexOf('sa_live_') === 0), false);
+  assert.equal(h.tools.some(n => n.indexOf('sa_report_') === 0), false);
 });
 
 test('scope 最小化：meta-only key 的 tools/list 只见 4 个元信息工具；越权调用 unauthorized(403)', async () => {
@@ -231,7 +243,8 @@ test('审计落盘：成功/越权/限流/未授权尝试都有记录，不含 k
   assert.ok(out.rows.some(r => r.http === 429), '限流被记录');
   assert.ok(out.rows.some(r => r.ok === true && r.m === 'tools/call' && r.t === 'sa_snapshot_list'), '工具调用带 tool 名');
   assert.ok(out.rows.some(r => r.ok === false && r.http === 403), 'scope 越权被记录');
-  const keyed = JSON.parse(cli(['audit', '--json', '--key', '2']));
+  const metaId = JSON.parse(cli(['list', '--json'])).keys.filter(k => k.name === 'e2e-meta')[0].id;
+  const keyed = JSON.parse(cli(['audit', '--json', '--key', String(metaId)]));
   assert.ok(keyed.rows.length >= 1);
   assert.equal(keyed.rows.every(r => r.n === 'e2e-meta'), true, '--key 按 keyId 过滤');
 });

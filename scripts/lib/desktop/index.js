@@ -27,7 +27,39 @@ function git(root, args) {
   return r.stdout;
 }
 
-function wanted(rel) {
+/* 仓库内市场包：有 dist[] 时只分发清单与其声明的文件（schema 2 分发口径）；无 dist 按原样 */
+const PACK_DIR_RE = /^plugins\/([a-z][a-z0-9-]{1,31})\/(.+)$/;
+const PACK_MANIFEST_CACHE = new Map();
+function packManifest(root, id) {
+  const file = path.join(root, 'plugins', id, 'plugin.json');
+  let mtime = 0;
+  try { mtime = fs.statSync(file).mtimeMs; } catch (e) { return null; }
+  const hit = PACK_MANIFEST_CACHE.get(id);
+  if (hit && hit.mtime === mtime) return hit.manifest;
+  let manifest = null;
+  try { manifest = JSON.parse(fs.readFileSync(file, 'utf8')); } catch (e) { manifest = null; }
+  PACK_MANIFEST_CACHE.set(id, { mtime, manifest });
+  return manifest;
+}
+function globHit(pattern, rel) {
+  const re = String(pattern).replace(/[.+?^${}()|[\]\\]/g, '\\$&')
+    .split('**').join('\u0000').split('*').join('[^/]*').split('\u0000').join('.*');
+  return new RegExp('^' + re + '$').test(rel);
+}
+function packDistAllows(root, rel) {
+  const m = PACK_DIR_RE.exec(rel);
+  if (!m) return true;
+  const manifest = packManifest(root, m[1]);
+  if (!manifest || !Array.isArray(manifest.dist)) return true;
+  const inner = m[2];
+  if (inner === 'plugin.json') return true;
+  const pages = (manifest.pages || []).map(p => String(p.entry || ('pages/' + p.file)));
+  const data = (manifest.data || []).map(d => String(d.file));
+  if (pages.indexOf(inner) >= 0 || data.indexOf(inner) >= 0) return true;
+  return manifest.dist.some(p => globHit(p, inner));
+}
+
+function wanted(rel, root) {
   const parts = rel.split('/');
   if (EXCLUDE_TOP.has(parts[0])) return false;
   if (SECRET_RE.test(rel)) return false;
@@ -35,13 +67,14 @@ function wanted(rel) {
   if (parts[0] === 'tools' && parts.length === 2 && /\.json$/.test(rel)) {
     return /\.example$/.test(rel) || rel === 'tools/aitable_business_schema.json';
   }
+  if (root && parts[0] === 'plugins') return packDistAllows(root, rel);
   return true;
 }
 
 /* 工作区安全文件清单：已跟踪 + 未忽略的新文件，再按分发白名单过滤 */
 function listPayloadFiles(root) {
   const raw = git(root, ['ls-files', '-z', '-co', '--exclude-standard']);
-  return raw.split('\0').filter(Boolean).filter(wanted).sort();
+  return raw.split('\0').filter(Boolean).filter(rel => wanted(rel, root)).sort();
 }
 
 function readVersion(root) {

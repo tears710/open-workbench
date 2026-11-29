@@ -68,17 +68,27 @@
   仅签名/受信包可激活是唯一边界（已写入「五条硬约束」）。
 - **本 PR 不做**：不注册路由/能力/刷新组/定时任务/MCP 工具，也不删除任何核心业务能力（消费面在 PR-2）。
 
-## 未在本 ADR 覆盖（后续 PR）
+## PR-2 消费面收缩（ow/60727）
 
-- 生命周期消费面（把已激活包接入路由、caps、刷新、MCP、desktop 白名单）：PR-2。
-- caps `extraCaps`、config `pack.` 组、刷新动态组、MCP scope 拆分、live 空默认、router 注册、desktop 白名单：PR-2。
-- ledger 试点（先加包后删核心，解耦 `presales/classify.js`）：独立分支 `ow/60667-ledger-pilot`。
+- **caps**：`caps.evaluate()` 接受 `extraCaps`（来自已安装包的 `caps[]`），桥的 `capsView` 与物化缓存同源注入；
+  禁用/卸载的包不再贡献能力，页面与健康总览同步消失。
+- **刷新组**：`refresh.groups` 只保留核心组；包组名 `pack.<id>.<name>` 由注册表动态并入，`--only pack.<id>.<name>`
+  可用；没有核心 runner 的包组记为「包内后端刷新」，不落失败。
+- **live 数据面**：包的 `live[]` 声明（`{type:'mcp',server,tool}`，channel 前缀 `pack.<id>.`）注册进 live 注册表，
+  桥可 `reload()` 热挂；核心表（7 条业务数据面）保持原位——移除会破坏既有能力，与「不动核心里程碑」相悖。
+- **MCP**：key 缺省 scope 收缩为 `snapshot/kb/meta/task`；`live/report` 仅在对应能力就绪时可见；
+  包工具以 `pack_<id>_<name>` 暴露、scope 固定 `pack:<id>`，调用时校验包仍激活（未激活返 403，不静默丢弃）；
+  `pack:<id>` 写入前按 `^pack:[a-z][a-z0-9-]{1,31}$` 校验，非法值直接报错。
+- **desktop 白名单**：`dist[]` glob 限定包内可取文件；`plugin.json` 与入口页/数据文件始终可读。
+- **未做**：`router.reply.triage` / `crs.scan` / `report.weekly` 仍由核心注册（无包可承接，删掉即回归）；
+  ledger 试点（先加包后删核心，解耦 `presales/classify.js`）走独立分支 `ow/60667-ledger-pilot`。
 
 ## 影响
 
 - `scripts/lib/plugins/index.js`：`validate()` 接受 `1|2` 并新增 v2 校验；`registry()` 输出
   `caps/groups/sources/routes/mcp/jobs/workers/health`（schema 1 包与无包时为空集合）。
-- 现有消费者（`capsdoc.js`、`bridge.js`）只读 `packs/modules/pages/datasets`，新增键为向后兼容增量。
+- 现有消费者：`capsdoc.js`、`bridge.js` 读 `packs/modules/pages/datasets`；PR-2 起 `bridge.js`、
+  `refresh.js`、`mcpserver`、`desktop` 另读 `caps/groups/live/mcp/dist`（无包时均为空集合，行为不变）。
 
 ## 关联
 

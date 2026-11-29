@@ -134,7 +134,7 @@ async function dispatch(msg, sctx) {
     }
     const found = sctx.lookup(name);
     if (!found) return rpcError(msg.id, -32602, '未知工具：' + name.slice(0, 80), 200);
-    if (!found.allowed) return rpcError(msg.id, -32003, 'key 的 scope 不包含 ' + found.tool.scope + '，无权调用 ' + name, 403);
+    if (!found.allowed) return rpcError(msg.id, -32003, found.reason || ('key 的 scope 不包含 ' + found.tool.scope + '，无权调用 ' + name), 403);
     const r = await sctx.run(found.tool, args || {});
     return rpcResult(msg.id, r);
   }

@@ -120,11 +120,11 @@ test('POST /health/check {group:skills,quick}：只刷技能并落盘', async ()
   assert.equal(Array.isArray(snap.skills.skills), true);
 });
 
-test('MCP key：默认只读五项、task 需二次确认、明文只回一次、可吊销', async () => {
+test('MCP key：缺省四项、task 需二次确认、明文只回一次、可吊销', async () => {
   const made = await req('POST', '/mcp/key', { name: 'page-test' });
   assert.equal(made.status, 200);
   assert.match(made.json.key, /^owk_[0-9a-f]{32}$/);
-  assert.deepEqual(made.json.record.scopes, ['live', 'snapshot', 'kb', 'report', 'meta']);
+  assert.deepEqual(made.json.record.scopes, ['snapshot', 'kb', 'meta', 'task']);
   assert.ok(made.json.snippet.indexOf(made.json.key) >= 0, 'snippet 应包含本次明文 key');
 
   const list = await req('GET', '/mcp/keys');

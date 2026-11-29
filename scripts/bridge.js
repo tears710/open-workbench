@@ -230,6 +230,16 @@ const mcpsvc = require('./lib/mcpserver').create({
   redact,
   root: ROOT_DIR,
   inbound: () => inboundSvc,
+  /* 外置包：MCP 工具随包启停出现/消失，pack:<id> scope 调用时复核包仍启用 */
+  packs: pluginLib,
+  /* 业务 scope 只在对应能力就绪时上线；核心只读 scope 恒可用 */
+  scopeReady: (scope) => {
+    if (scope === 'live') return livegw.schema().entries.length > 0;
+    if (scope === 'report') {
+      try { const c = capsView().caps.report; return !!(c && c.state === 'ok'); } catch (e) { return false; }
+    }
+    return true;
+  },
   freshness: () => freshnessView(),
   healthState: () => ({
     ok: true, snapshot: prevHealth(), groups: MODEL.healthGroups(),
@@ -1491,16 +1501,16 @@ function capsView(force) {
   const cfg = config.load();
   let cred = [];
   try { cred = require('../tools/credctl').names(); } catch (e) { /* 无凭据库按空处理 */ }
-  const results = caps.evaluate({ cfg, profile: userspace.activeProfile(), cred }, { bridge: () => true });
+  let registry = { packs: [], modules: [], pages: [], caps: [] };
+  try { registry = pluginLib.registry({}); } catch (e) { /* 插件目录不可读按空处理 */ }
+  const results = caps.evaluate({ cfg, profile: userspace.activeProfile(), cred, extraCaps: registry.caps }, { bridge: () => true });
   const plugins = {};
   for (const p of caps.pluginsVisible(results, cfg)) plugins[p.id] = p;
   /* 产品域插件：默认呈现，可关闭/卸载（config.plugins['mod-<id>']） */
   const modules = {};
   for (const m of caps.modulesVisible(cfg)) modules[m.id] = m;
   /* 外置插件包：已安装且启用的包并入页面可见性（页面 id 与产品域不冲突由安装期校验保证） */
-  let registry = { packs: [], modules: [], pages: [] };
   try {
-    registry = pluginLib.registry({});
     const pv = pluginLib.visibility(registry, results);
     for (const id of Object.keys(pv.pages)) plugins[id] = pv.pages[id];
   } catch (e) { /* 插件目录不可读按空处理 */ }
@@ -1529,10 +1539,21 @@ function refreshPluginCaps() {
     const prev = (v.registry && v.registry.pages) || [];
     for (const p of prev) { if (v.plugins[p.id] && v.plugins[p.id].mode === 'plugin') delete v.plugins[p.id]; }
     const reg = pluginLib.registry({});
+    /* 新包的 cap 首次出现时重评能力表（安装/启用是低频写路径，可承受一次同步探活），
+     * 否则包能力在所有页面恒为未知 id → 未配置 */
+    if (reg.caps.some(c => !v.caps[c.id])) {
+      let cred = [];
+      try { cred = require('../tools/credctl').names(); } catch (e) { /* 无凭据库按空处理 */ }
+      v.caps = caps.evaluate({ cfg: config.load(), profile: userspace.activeProfile(), cred, extraCaps: reg.caps }, { bridge: () => true });
+      v.pages = caps.pagesVisible(v.caps);
+      v.atoms = caps.atomsVisible(v.caps, config.load());
+    }
     const pv = pluginLib.visibility(reg, v.caps);
     v.registry = reg;
     for (const id of Object.keys(pv.pages)) v.plugins[id] = pv.pages[id];
-  } catch (e) { v.registry = { packs: [], modules: [], pages: [] }; }
+  } catch (e) { v.registry = { packs: [], modules: [], pages: [], caps: [] }; }
+  /* 包声明的 live 数据面随包启停重建（/live 入口下一请求即生效） */
+  try { livegw.reload(); } catch (e) { /* 网关重建失败保留旧表 */ }
   capsdoc.materialize(v.caps, v.pages);
 }
 /* 组级状态（与 refresh.js groupCapState 同口径）：data 组常驻只内部跳子项 */
@@ -2133,15 +2154,17 @@ function mcpSnippetText(rawKey, port) {
     }
   }, null, 2);
 }
-/* 页面内签发 key：默认只读五项；task 会放宽到任务面，必须显式 taskAck 二次确认；明文只回一次 */
+/* 页面内签发 key：缺省四项（snapshot/kb/meta/task）；live/report 业务面与 pack:<id> 需显式勾选；
+ * 显式勾选 task 时放宽到任务面，必须 taskAck 二次确认；明文只回一次 */
 function actMcpKey(body, port) {
   const keys = require('./lib/mcpserver/keys');
   const name = String((body && body.name) || '').trim();
   if (!name) return { code: 400, obj: { ok: false, note: '缺少 key 名称（便于审计追溯）' } };
-  const raw = body && Array.isArray(body.scopes) ? body.scopes.map(String) : READ_SCOPES.slice();
-  const scopes = raw.filter(s => keys.SCOPES.indexOf(s) >= 0);
+  const explicit = !!(body && Array.isArray(body.scopes));
+  const raw = explicit ? body.scopes.map(String) : keys.DEFAULT_SCOPES.slice();
+  const scopes = raw.filter(s => keys.isScope(s));
   if (!scopes.length) return { code: 400, obj: { ok: false, note: '至少选择一个 scope' } };
-  if (scopes.indexOf('task') >= 0 && body.taskAck !== true) {
+  if (explicit && scopes.indexOf('task') >= 0 && body.taskAck !== true) {
     return { code: 400, obj: { ok: false, note: 'task scope 会放宽到任务面，需显式二次确认后才可签发' } };
   }
   const r = keys.add(name, { scopes: scopes, note: body.note });
@@ -2149,7 +2172,7 @@ function actMcpKey(body, port) {
 }
 function mcpKeysView() {
   const keys = require('./lib/mcpserver/keys');
-  return { ok: true, keys: keys.list(), state: keys.state(), scopes: keys.SCOPES, readScopes: READ_SCOPES };
+  return { ok: true, keys: keys.list(), state: keys.state(), scopes: keys.SCOPES, defaultScopes: keys.DEFAULT_SCOPES, readScopes: READ_SCOPES };
 }
 function actMcpKeyRevoke(body) {
   const keys = require('./lib/mcpserver/keys');
@@ -2647,7 +2670,9 @@ async function handle(req, res) {
     }
     case 'POST /refresh': {
       const g = body.group ? String(body.group) : '';
-      if (g && !config.GROUPS.includes(g)) return sendJson(req, res, 400, { ok: false, note: '未知刷新组：' + g.slice(0, 20) });
+      let allGroups = config.GROUPS;
+      try { allGroups = config.GROUPS.concat(pluginLib.groupIds({}).filter(x => config.GROUPS.indexOf(x) < 0)); } catch (e) { /* 插件目录不可读按核心组 */ }
+      if (g && allGroups.indexOf(g) < 0) return sendJson(req, res, 400, { ok: false, note: '未知刷新组：' + g.slice(0, 20) });
       if (g && g !== 'data') {
         const v = capsView();
         const cs = groupCapState(g, v.caps);
@@ -3094,7 +3119,7 @@ async function handle(req, res) {
         want ? { snippet: mcp.snippet(String(want).slice(0, 80), cfg) } : {}));
     }
     case 'POST /mcp/check': return locked(req, res, 'mcp-check', () => actMcpCheck(body));
-    /* 工作台 MCP 服务 key：页面内签发（默认只读五项）/ 列表（无明文）/ 吊销 */
+    /* 工作台 MCP 服务 key：页面内签发（缺省四项）/ 列表（无明文）/ 吊销 */
     case 'POST /mcp/key': return locked(req, res, 'mcp-key', () => actMcpKey(body, req.socket.localPort));
     case 'GET /mcp/keys': return sendJson(req, res, 200, mcpKeysView());
     case 'DELETE /mcp/key': return locked(req, res, 'mcp-key-revoke', () => actMcpKeyRevoke(body));

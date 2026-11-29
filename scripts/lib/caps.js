@@ -234,11 +234,15 @@ function evaluate(input, probes) {
   const now = new Date().toISOString();
   const memo = {};
   const visiting = new Set();
+  /* 已激活包的能力声明与核心同表判定（id 已在包安装期命名空间校验）；同 id 核心优先 */
+  const extraCaps = (Array.isArray(input && input.extraCaps) ? input.extraCaps : [])
+    .filter(c => c && typeof c.id === 'string' && c.id && !MODEL.caps.some(x => x.id === c.id));
+  const ALL_CAPS = MODEL.caps.concat(extraCaps);
   const ctx = { cfg, profile, credNames, probe, compute };
 
   function compute(id) {
     if (memo[id]) return memo[id];
-    const c = MODEL.caps.find(x => x.id === id);
+    const c = ALL_CAPS.find(x => x.id === id);
     if (!c)
       return { t: id, state: 'unconfigured', enabled: true, missing: [{ kind: 'cap', name: id, fix: '能力注册表无此 id' }], checkedAt: now };
     if (visiting.has(id))
@@ -283,7 +287,7 @@ function evaluate(input, probes) {
   }
 
   const results = {};
-  for (const c of MODEL.caps) results[c.id] = compute(c.id);
+  for (const c of ALL_CAPS) results[c.id] = compute(c.id);
   return results;
 }
 

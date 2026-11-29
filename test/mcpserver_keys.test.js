@@ -108,14 +108,14 @@ test('热重载：外部改文件（CLI 吊销）下一请求即生效；损坏�
   assert.equal(keys.list().some(k => k.id === 999), false);
 });
 
-test('scopes 清洗：未知 scope 丢弃；非法（非数组）回退全量；空数组=无权限', () => {
-  const a = keys.add('weird', { scopes: ['live', 'nope', 'kb'] });
-  assert.deepEqual(a.record.scopes, ['live', 'kb']);
+test('scopes 清洗：未知 scope 丢弃；非法（非数组）回退默认收缩集；空数组=无权限；pack:<id> 保留', () => {
+  const a = keys.add('weird', { scopes: ['live', 'nope', 'kb', 'pack:demo-pack', 'pack:Bad'] });
+  assert.deepEqual(a.record.scopes, ['live', 'kb', 'pack:demo-pack'], 'pack scope 不被白名单静默丢弃');
   const doc = JSON.parse(fs.readFileSync(KEY_FILE, 'utf8'));
   const hit = doc.keys.find(k => k.id === a.record.id);
   hit.scopes = 'not-an-array';
   fs.writeFileSync(KEY_FILE, JSON.stringify(doc));
-  assert.deepEqual(keys.verify(a.key).scopes, keys.SCOPES, '非数组回退全量（默认宽松，CLI 校验在入口）');
+  assert.deepEqual(keys.verify(a.key).scopes, keys.DEFAULT_SCOPES, '非数组回退默认收缩集');
   hit.scopes = [];
   fs.writeFileSync(KEY_FILE, JSON.stringify(doc));
   assert.deepEqual(keys.verify(a.key).scopes, [], '显式空 = 无任何权限');
@@ -123,6 +123,11 @@ test('scopes 清洗：未知 scope 丢弃；非法（非数组）回退全量；
 
 test('keys.SCOPE 枚举与 DEFAULT_LIMIT 常量口径', () => {
   assert.deepEqual(keys.SCOPES, ['live', 'snapshot', 'kb', 'report', 'meta', 'task']);
+  assert.deepEqual(keys.DEFAULT_SCOPES, ['snapshot', 'kb', 'meta', 'task']);
+  assert.equal(keys.isScope('live'), true);
+  assert.equal(keys.isScope('pack:demo'), true);
+  assert.equal(keys.isScope('pack:Bad'), false);
+  assert.equal(keys.isScope('nope'), false);
   assert.equal(keys.DEFAULT_LIMIT.capacity, 20);
   assert.equal(keys.DEFAULT_LIMIT.refillPerSec, 0.2);
 });

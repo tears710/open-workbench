@@ -10,6 +10,7 @@
  * 主门仍是 API KEY，不依赖回环信任。
  */
 const http = require('http');
+const fs = require('fs');
 const config = require('../config');
 const keysMod = require('./keys');
 const auditMod = require('./audit');
@@ -25,6 +26,7 @@ function create(opts) {
   const cfg = o.cfg || config.load;
   const redact = o.redact || (s => String(s));
   const keys = o.keys || keysMod;
+  const packs = o.packs || null;
   const serverInfo = o.serverInfo || { name: 'open-workbench', version: '2.0.0' };
   const instructions = o.instructions
     || 'Open Workbench 数据面：live 通道（客户/OKR/项目/钉钉文档）、静态快照、统一数据目录、知识库检索、日周报、健康元信息、Router-Worker 只读规划；写操作仅限 task scope 的白名单长任务（提交 / 查询 / 取消）。';
@@ -36,9 +38,54 @@ function create(opts) {
     inbound: o.inbound,
     freshness: o.freshness || (() => ({ ok: false, note: '未接线' })),
     healthState: o.healthState || (() => ({ ok: false, note: '未接线' }))
-  });
+  }).concat(packTools());
   const byName = new Map(tools.map(t => [t.name, t]));
   let own = null;
+
+  /* 已启用包的 MCP 工具：只开放 data[] 声明过的数据集（handler 类需包后端，T3 试点再接）。
+   * 每次会话重建目录，包停用/卸载后下一次请求即消失。 */
+  function packTools() {
+    if (!packs || typeof packs.registry !== 'function') return [];
+    let reg;
+    try { reg = packs.registry({}); } catch (e) { return []; }
+    const out = [];
+    for (const t of (reg.mcp && reg.mcp.tools) || []) {
+      if (t.kind !== 'dataset') continue;
+      const id = t.plugin;
+      out.push({
+        name: 'pack_' + id.replace(/-/g, '_') + '_' + t.name,
+        scope: t.scope,
+        description: String(t.description || ('插件包 ' + id + ' 数据集 ' + t.dataset)),
+        inputSchema: { type: 'object', properties: {} },
+        run: async () => {
+          const r = packs.resolveData('/plugin-data/' + id + '/' + t.dataset, {});
+          if (!r.ok) return { content: [{ type: 'text', text: JSON.stringify({ ok: false, note: redact(r.note || '数据集不可读') }) }], isError: true };
+          try {
+            return { content: [{ type: 'text', text: fs.readFileSync(r.abs, 'utf8').slice(0, 512 * 1024) }] };
+          } catch (e) {
+            return { content: [{ type: 'text', text: JSON.stringify({ ok: false, note: '读取失败' }) }], isError: true };
+          }
+        }
+      });
+    }
+    return out;
+  }
+  /* scope 就绪：live/report 依赖能力判定，pack:<id> 依赖包当前启用；其余核心 scope 恒可用 */
+  function scopeReady(scope) {
+    if (typeof o.scopeReady === 'function') return o.scopeReady(scope) !== false;
+    return true;
+  }
+  function packActive(scope) {
+    const m = /^pack:([a-z][a-z0-9-]{1,31})$/.exec(String(scope || ''));
+    if (!m) return false;
+    if (!packs || typeof packs.activePacks !== 'function') return true;
+    try { return packs.activePacks({}).some(it => it.manifest.id === m[1]); } catch (e) { return false; }
+  }
+  function allowed(rec, tool) {
+    if (rec.scopes.indexOf(tool.scope) < 0) return false;
+    if (tool.scope.indexOf('pack:') === 0) return packActive(tool.scope);
+    return scopeReady(tool.scope);
+  }
 
   function serviceEnabled() {
     const svc = ((cfg() || {}).mcp || {}).service || {};
@@ -165,12 +212,16 @@ function create(opts) {
       sessions,
       serverInfo,
       instructions,
-      tools: () => tools.filter(t => rec.scopes.indexOf(t.scope) >= 0)
+      tools: () => tools.filter(t => allowed(rec, t))
         .map(t => ({ name: t.name, description: t.description, inputSchema: t.inputSchema })),
       lookup: name => {
         const t = byName.get(name);
         if (!t) return null;
-        return { tool: t, allowed: rec.scopes.indexOf(t.scope) >= 0 };
+        const ok = allowed(rec, t);
+        const reason = ok ? null
+          : rec.scopes.indexOf(t.scope) < 0 ? null
+            : '包未启用或已卸载（' + t.scope + '），无权调用 ' + name;
+        return { tool: t, allowed: ok, reason };
       },
       run: (tool, args) => runTool(tool, args).then(r => {
         meta.isError = r.isError === true;
@@ -210,6 +261,7 @@ function create(opts) {
       path: '/mcp/service',
       tools: tools.length,
       scopes: keys.SCOPES,
+      defaultScopes: keys.DEFAULT_SCOPES,
       keys: { active: ks.active, revoked: ks.revoked },
       sessions: sessions.size
     };
