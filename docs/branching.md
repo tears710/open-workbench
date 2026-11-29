@@ -20,7 +20,7 @@
 | `fix/<scope>-<desc>` | 普通缺陷修复 | `develop` | `develop` |
 | `hotfix/<version>-<desc>` | 已发布版本紧急修复 | `master` | `master`（打 patch tag）并回合并 `develop` |
 | `release/<x.y.z>` | 版本冻结与验收 | `develop` | `master`（打 tag）并回合并 `develop` |
-| `ow/<工单号>-<短描述>` | 数字小队工单分支（AutoWonder 派单，按工单性质等同于 `feature/` 或 `fix/`） | `develop` | `develop` |
+| `ow/<工单号>-<短描述>` | 数字小队工单分支（AutoWonder 派单，按工单性质等同于 `feature/` 或 `fix/`）；一个工单只用一条，禁止复用他人工单分支，也不在他人分支上提交 | `develop` | `develop` |
 | `chore/` `docs/` `refactor/` `test/` `perf/` | 杂务、文档、重构、测试、性能 | `develop` | `develop` |
 
 `release/*` 上只收修复（`fix/` 与文档），功能开发一律进 `develop`，避免冻结范围漂移。
@@ -66,9 +66,9 @@ hotfix/*  ─→ master（tag vX.Y.(Z+1)）─→ develop
 
 新增长期分支时，同步修改 `ci.yml` 的 `push.branches`，否则该分支没有推送门禁。
 
-## 当前落地状态（2026-11-28）
+## 当前落地状态（2026-11-29）
 
 - `master`：发布主干，含分支模型初始化提交；`package.json` 版本 0.1.0。
-- `develop`：日常集成分支，从 `master` 切出，后续日常提交默认落在这里。
+- `develop`：日常集成分支，远端已创建；由代码合并师直推或人工 MR 合入，master 的发布提交按期回合。
 - `release/0.1.0`：0.1.0 版本线起点；不单独提功能，只收发布前修复。
 - tag：`v0.1.0` 尚未打，等 `release/0.1.0` 合回 `master` 时创建。
