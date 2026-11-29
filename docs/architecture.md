@@ -25,7 +25,7 @@ pages/ 静态页（file:// 双击 pages/index.html 直开，零查询零等待�
 | `dingtalk.html` | 钉钉办公：会话盘面 KPI / 客户&BTE 相关会话矩阵 / 近期活跃群 / 聊天待办工作项；「关系全景」子 Tab 承载力导向星图（原 env.html Tab2，`#rel` hash 深链直达、首次激活才挂载） | `__DINGTALK__`（客户名单取自 `__CUST_POOL__` 口径的快照内嵌）+ `__RELATIONS__` + `__ONTOLOGY__` + `__PPL__` + `__WORKLOG__` + `__OKR__`（星图层） |
 | `env.html` | 环境入口（系统入口，头像菜单 / ⌘K 进入）：一屏不滚的紧凑总控——按 `config.envSections` 分组（核心默认空，模板 `config/env.example.json` 示例五组）＋ 个人分组（`config.entries`，未配置不出现），两列面板（CSS columns，`main` 满高 flex + 内容区仅在窗口过矮时内部滚动）平铺；平台行整行即入口（图标 · 名称 / 健康 / 认证 / 直达 ＋ 描述 · 探活说明，异常状态把修复说明提行标色，完整探活 / 修复口径与链接全文在悬停提示），轻量入口为紧凑链接片；宽高双档媒体查询（高 ≤830px / 宽 ≤1420px 自动收紧一档）保住「一屏完整展示」；状态经 `SA.healthState()` 推断，零现场请求；关系全景星图已迁至 `dingtalk.html#rel`，本页不再设页级 Tab（单内容一屏） | `OW_DATASOURCE.envSections`（核心默认空）＋ `config.envSections`（经 `data/_site.js` 物化） ＋ `__SA_DATA__` + `__SYS_STATUS__` + `__PPL__` + `__PRESALES__` + `__OPS__`（仅供状态列） |
 | `datasource.html` | 数据源管理（不进侧栏，头像菜单 / ⌘K 进入）：八类通道管理卡（凭据续期 / 配置位置 / 触发命令 / 护栏）+ 九刷新组管理（状态 / 源数 / 终端命令 / 本地桥在线一键 `POST /refresh {group}`、离线降级为终端命令、执行期间互斥；**全站刷新动作的唯一入口**，头部链至设置页「数据刷新」做启用与超时配置）+ 40 个源的取数通道总表（脚本 → 接口 → 快照 → 消费页面 → 状态）+ 数据契约与口径 | `OW_DATASOURCE`（静态注册表，含 channels.mgmt / groups）+ `__SA_DATA__` + `__SYS_STATUS__` + `__PPL__` + `__PRESALES__` + `__OPS__`（后四者仅供「状态」列经 `SA.healthState()` 推断）+ `SA.bridge.ping()` / `SA.refreshMine(group)` |
-| `health.html` | 系统健康（不进侧栏，头像菜单 / ⌘K 进入）：只回答「现在还能不能取到数」——**会话与 Cookie 直连**（当前账号与共享 OA 登录态状态：在线取 `/profile` lastCheck 与快照 Cookie 层**谁新用谁**，避免自相矛盾；下接逐平台判活 · 覆盖能力 · 浏览器续期入口）/ CLI 登录态（身份 · 有效期 · 检测方式 · 修复命令；个人中心旧「本机授权」只读卡已并入此处）/ MCP 连接器（Qoder 连接器口径卡片：传输徽标 · 状态 · 工具数可展开 · 来源与「未加载」告警 · 重新检测 / 接入生效宿主 / 启停 / 配置片段 · 添加连接器）/ Agent 应用 / 凭据托管清单；快照 `_owner` 与当前用户不一致时提示条。**旧三类之外不再检测**：Chrome CDP、QoderWake daemon、自定义服务探针、案例库已移出本页（状态仍在 `env.html` / `datasource.html` 经 `SA.healthState()` 可查，也不再计入顶栏徽标）。数据源清单在 `datasource.html`，环境入口目录在 `env.html` | `__SA_HEALTH__`（主源）+ `__SA_DATA__` + `__SYS_STATUS__`（兜底）+ `__PPL__` + `__PRESALES__` + `__OPS__` |
+| `health.html` | 系统健康（不进侧栏，头像菜单 / ⌘K 进入）：只回答「现在还能不能取到数」——**会话与 Cookie 直连**（当前账号与共享 OA 登录态状态：在线取 `/profile` lastCheck 与快照 Cookie 层**谁新用谁**，避免自相矛盾；下接逐平台判活 · 覆盖能力 · 浏览器续期入口）/ CLI 登录态（身份 · 有效期 · 检测方式 · 修复命令；接入管理按用途分组呈现本机扫描结果，人工勾选接入范围后批量落盘，未勾选不检测、失效给可复制修复命令与目标页；个人中心旧「本机授权」只读卡已并入此处）/ MCP 连接器（Qoder 连接器口径卡片：传输徽标 · 状态 · 工具数可展开 · 来源与「未加载」告警 · 重新检测 / 接入生效宿主 / 启停 / 配置片段 · 添加连接器）/ Agent 应用 / 凭据托管清单；快照 `_owner` 与当前用户不一致时提示条。**旧三类之外不再检测**：Chrome CDP、QoderWake daemon、自定义服务探针、案例库已移出本页（状态仍在 `env.html` / `datasource.html` 经 `SA.healthState()` 可查，也不再计入顶栏徽标）。数据源清单在 `datasource.html`，环境入口目录在 `env.html` | `__SA_HEALTH__`（主源）+ `__SA_DATA__` + `__SYS_STATUS__`（兜底）+ `__PPL__` + `__PRESALES__` + `__OPS__` |
 | `logs.html` | 日志审计（系统入口，头像菜单 / ⌘K 进入）：把 `~/.open-workbench/logs/` 下的 `bridge.log` / `bridge.err.log` / `actions.jsonl`（及同目录自动发现的 `*.log` / `*.jsonl`，只读末尾 2MB、不轮转不改写）收在一处，回答「有没有出事 / 出在哪 / 为什么」——**异常诊断**（确定性规则签名聚合 + 类别 / 严重度 / 原因 / 建议 / 证据，按严重度与类别筛选、搜索、复制诊断）、**日志流**（级别 / 来源 / 关键词过滤，堆栈展开与单条复制，正文脱敏）、**日志源与上下文**（逐源存在性 / 大小 / 解析行 / 噪声过滤 / 状态；桥进程 / PID 文件 / 近 1 小时重启 / 自动更新熔断 / 刷新锁 / 审计监控自身 / 各组最近刷新）。桥在线 30s 自动刷新，桥离线回退 `data/logaudit.js` 快照；归因不调用模型，日志内容只展示与复制、不执行 | `__SA_LOGAUDIT__` + bridge `GET /logs/audit`（`scripts/lib/logaudit.js`） |
 | `profile.html` | 个人中心（不进侧栏，头像菜单 / ⌘K 进入）：登录页 `#login`、个人信息、Cookie 来源（浏览器 profile / 默认浏览器唯一选择入口）、OA 会话凭据 `#cookies`（OA 链接 + 共享 Cookie，同域平台共用一份）、偏好；归属不符横幅保留「用我的身份全部刷新」。旧「我的数据」（按组刷新）已收敛到 `datasource.html` 刷新组、旧「本机授权」收敛到 `health.html` CLI 登录态 | bridge `/auth/*` `/profile*` `/refresh` + 各快照 `_owner` |
 | `settings.html` | 系统设置：能力与页面（**域 → 能力两级插件中心**：按产品域分组、域行一键批量设置，域内逐项列页面开关 / 数据能力 / 原子能力，跨域能力单独成组；一次保存提交 `{features, plugins, atoms}`；`#plugins` 旧锚点别名兼容）、外观（自动 / 浅色 / 深色，存本机 `sa.theme`，演示期禁用）、本地桥、可执行文件与路径、浏览器（仅 CDP；默认 Chrome profile 选择已收敛到个人中心）、数据刷新、本地工作 LIVE、知识库接入、用户空间、安全（域白名单 + 权限自检）、公众号、关于 | bridge `/health` `/config` `/users` |
@@ -194,7 +194,9 @@ health.html 的唯一数据源，也是全站顶栏健康徽标的主源。三�
   skills:  { checkedAt, sources:[{role,label,shown,effective,exists,count,error}],
              skills:[{name,status,effective,sources,path,reusable,reusability,description?,
                       bytes?,version?,dirName?,variants?,conflict?,conflictReason?}], summary:{…} },
-  scan:    { checkedAt, cli:[…], agents:[…] },
+  scan:    { checkedAt,
+             cli:[{k,name,ico,integrated,enabled,cat,caps,adapter,bin,version,pinned,autoBin,
+                   candidates:[{bin,label,version,ver?,current}],fix,fixCmd,fixHref}], agents:[…] },
   counts:  { cli,cliOk,cliBad, mcp,mcpOk,mcpBad,mcpNotLoaded, cookie,cookieOk,cookieBad,
              agents,agentsOn, skills,skillsOk,skillsEffective,skillsNotLoaded,skillsReusable,skillsBroken } }
 ```
@@ -202,6 +204,13 @@ health.html 的唯一数据源，也是全站顶栏健康徽标的主源。三�
 - **CLI**：规格登记在 `datasource-model.js` 的 `CLI_CHECKS`（`kind: exec|http`），跑各 CLI 自己的登录态子命令
   （`a1 auth whoami -f json` / `aliyun sts GetCallerIdentity` / `ossutil ls` / `dws auth status`），工作台不读也不存令牌。
   **未装、凭据门未过（百炼无 API Key）、关联能力被关闭 → 整项隐藏**（`checkCli` 返回 null），不渲染灰色行。
+- **接入管理（自动扫描 → 人工选择范围）**：`scripts/lib/scan.js` 沿 PATH 与 `~/.qoder/bin` 等补充目录发现本机 CLI，
+  按 `datasource-model.js` 的 `CLI_CATS` 用途分组（阿里云 / 钉钉 / 代码平台 / AI 网关 / 其他），每项列出源目录、版本、
+  登录态与可提供的数据能力（`cat` / `caps`）。已登记（`CLI_CHECKS`）默认接入；扫描发现的其他 CLI 默认关闭、默认隐藏，
+  展开后可勾选，无数据适配的（`adapter:false`，无登录态检测规格）标「暂不支持接入」，只探安装与版本。
+  勾选改动先落本地草稿，点「应用范围」按目标态批量提交 `PUT /integrations/toggle`（收 `ks` 数组，逐项按注册表校验，
+  单次写盘、单次重检），持久化在 `config.json` 的 `integrations.cli`，重启后一致；未勾选项不跑登录检测、不进检测表。
+  登录态失效时页面给出可复制的 `fixCmd` 与 `fixHref` 目标页。同名多安装由「来源目录」下拉切换（写 `bins.<k>`，候选外拒绝）。
 - **MCP**：`scripts/lib/mcp.js` 读四处配置（`~/.qoder/settings.json` 生效宿主 / `~/.qoder/mcp.json` / `~/.qoderwork/mcp.json` /
   `config.json mcpServers`），同名合并、生效来源的定义优先；只注册在非生效来源的标 `effective:false`（页面显示「未加载」）。
   握手走 `initialize` → `notifications/initialized` → `tools/list`（stdio 起子进程，HTTP 兼容 SSE 响应与 `Mcp-Session-Id`）。

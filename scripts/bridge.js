@@ -2215,28 +2215,38 @@ async function actHealthRenew(body) {
   } };
 }
 /* 接入开关（health 页三类扫描）：写 config.integrations 后重跑受影响组并返回新快照。
- * cli / agent 键须在注册表内；cookie 键须是已登记平台域或扫描发现的域——不让任意 host 进配置。 */
+ * cli / agent 键须在注册表内；cookie 键须是已登记平台域或扫描发现的域——不让任意 host 进配置。
+ * 单键 k 与批量 ks（分组 / 全选一次提交）同口径：逐项校验，单次落盘、单次重检。 */
 async function actIntegrationsToggle(body) {
   const kind = ['cli', 'agent', 'cookie'].indexOf(body.kind) >= 0 ? body.kind : '';
-  const k = String(body.k || '').trim().toLowerCase();
-  if (!kind || !/^[\w][\w.-]{0,63}$/.test(k) || typeof body.enabled !== 'boolean')
-    return { code: 400, obj: { ok: false, note: '需要 kind（cli|agent|cookie）、k 与 enabled 布尔值' } };
-  if (kind === 'cli' && !MODEL.cliScanSet().some(s => s.k === k))
-    return { code: 400, obj: { ok: false, note: '未登记的 CLI：' + k } };
-  if (kind === 'agent' && !MODEL.agentApps().some(a => a.k === k))
-    return { code: 400, obj: { ok: false, note: '未登记的 Agent：' + k } };
+  if (!kind || typeof body.enabled !== 'boolean')
+    return { code: 400, obj: { ok: false, note: '需要 kind（cli|agent|cookie）、k 或 ks 与 enabled 布尔值' } };
+  const raw = Array.isArray(body.ks) ? body.ks : [body.k];
+  const ks = Array.from(new Set(raw.map(v => String(v == null ? '' : v).trim().toLowerCase()).filter(Boolean)));
+  if (!ks.length || ks.length > 100)
+    return { code: 400, obj: { ok: false, note: '需要 1-100 个接入键（k 或 ks）' } };
+  if (ks.some(k => !/^[\w][\w.-]{0,63}$/.test(k)))
+    return { code: 400, obj: { ok: false, note: '接入键含非法字符：' + ks.filter(k => !/^[\w][\w.-]{0,63}$/.test(k)).join(', ') } };
+  if (kind === 'cli' && !ks.every(k => MODEL.cliScanSet().some(s => s.k === k)))
+    return { code: 400, obj: { ok: false, note: '未登记的 CLI：' + ks.filter(k => !MODEL.cliScanSet().some(s => s.k === k)).join(', ') } };
+  if (kind === 'agent' && !ks.every(k => MODEL.agentApps().some(a => a.k === k)))
+    return { code: 400, obj: { ok: false, note: '未登记的 Agent：' + ks.filter(k => !MODEL.agentApps().some(a => a.k === k)).join(', ') } };
   if (kind === 'cookie') {
     const reg = (((config.readJson(path.join(ROOT, 'config', 'platforms.json')) || {}).platforms) || [])
       .map(p => String(p.domain || '').toLowerCase());
     const found = (((prevHealth() || {}).cookie || {}).scan || {}).domains || [];
-    if (reg.indexOf(k) < 0 && !found.some(d => d.host === k))
-      return { code: 400, obj: { ok: false, note: '不在已登记平台或扫描发现清单里的域：' + k } };
+    const bad = ks.filter(k => reg.indexOf(k) < 0 && !found.some(d => d.host === k));
+    if (bad.length) return { code: 400, obj: { ok: false, note: '不在已登记平台或扫描发现清单里的域：' + bad.join(', ') } };
   }
-  config.save({ integrations: { [kind]: { [k]: body.enabled } } });
+  const map = {};
+  ks.forEach(k => { map[k] = body.enabled; });
+  config.save({ integrations: { [kind]: map } });
   /* cookie 开关要重跑 Python 判活；cli / agents 走 collect（其余组沿上一轮快照） */
   const r = await actHealthCheck({ group: kind === 'agent' ? 'agents' : kind });
   if (!r.obj || !r.obj.ok) return r;
-  return { code: 200, obj: Object.assign({}, r.obj, { toggled: { kind: kind, k: k, enabled: body.enabled } }) };
+  const toggled = { kind: kind, ks: ks, enabled: body.enabled };
+  if (ks.length === 1) toggled.k = ks[0];
+  return { code: 200, obj: Object.assign({}, r.obj, { toggled: toggled }) };
 }
 /* 同名 CLI 多安装手动切换（health 页接入管理）：写 config.bins[k] 后重跑 CLI 组并回传新快照。
  * bin 必须等于本机现场解析出的候选之一；bin 为空串＝恢复自动（清覆盖，仍按默认与 PATH 解析）。 */

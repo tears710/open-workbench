@@ -337,7 +337,8 @@ test('快照契约：五类齐备、CLI 项字段完整、无任何凭据值', a
   assert.equal(snap.counts.mcp, snap.mcp.servers.length);
   /* 扫描段：cli / agents 只含已装项（未装即隐藏），开关与版本字段齐备 */
   for (const i of snap.scan.cli)
-    for (const f of ['k', 'name', 'integrated', 'enabled', 'bin']) assert.ok(i[f] != null, 'scan.cli 项缺字段 ' + f + '：' + i.k);
+    for (const f of ['k', 'name', 'integrated', 'enabled', 'bin', 'cat', 'caps', 'adapter'])
+      assert.ok(i[f] != null, 'scan.cli 项缺字段 ' + f + '：' + i.k);
   for (const a of snap.scan.agents)
     for (const f of ['k', 'name', 'integrated', 'enabled']) assert.ok(a[f] != null, 'scan.agents 项缺字段 ' + f + '：' + a.k);
   assert.equal(snap.counts.agents, snap.scan.agents.length);

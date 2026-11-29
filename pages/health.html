@@ -85,9 +85,10 @@
             <h3>CLI 登录态<span class="ti" tabindex="0" aria-label="CLI 登录态说明" data-tip-html="#tip-h-cli"></span></h3>
             <div class="sec-act"><span class="hint" id="cliMeta"></span><button type="button" class="btn sm" data-recheck="cli">重新检测</button></div>
           </div>
-          <div id="tip-h-cli" hidden>本机命令行<b>自管登录态</b>：工作台不读也不存任何令牌，只跑各 CLI 自己的登录态子命令（如 <code>a1 auth whoami</code> / <code>dws auth status</code>），解析身份与到期时间。<b>未安装或未配置凭据的项整项隐藏</b>——例如百炼 DashScope 没有 API Key 时不出现在这里。<b>接入管理</b>：本机可用 CLI 自动扫描（检测规格登记在 <code>assets/models/datasource-model.js</code> 的 <code>CLI_CHECKS</code> ＋ <code>CLI_MARKET</code>，由 <code>scripts/lib/health.js</code> 执行）；当前已接入项默认开启，扫描发现的其他项默认关闭、<b>默认隐藏</b>——展开「接入管理」可开启或关闭单项，开关持久化在 <code>~/.open-workbench/config.json</code> 的 <code>integrations.cli</code>。同名 CLI 装了多份（如 <code>dws</code> 同时存在于 <code>~/.qoder/bin</code> 与 <code>~/.qoderwork/bin</code>）时，「发现于」列出下拉，可手动切换生效路径（写 <code>config.json</code> 的 <code>bins.&lt;k&gt;</code>，候选外的路径桥侧拒绝）。</div>
+          <div id="tip-h-cli" hidden>本机命令行<b>自管登录态</b>：工作台不读也不存任何令牌，只跑各 CLI 自己的登录态子命令（如 <code>a1 auth whoami</code> / <code>dws auth status</code>），解析身份与到期时间。<b>未安装或未配置凭据的项整项隐藏</b>——例如百炼 DashScope 没有 API Key 时不出现在这里。<b>接入管理</b>：本机 CLI 自动扫描（PATH 与 <code>~/.qoder/bin</code> 等补充目录）并按用途分组（阿里云 / 钉钉 / 代码平台 / AI 网关 / 其他），每项列出源目录、版本、登录态与可提供的数据能力；勾选即接入、不勾选不检测也不进检测表，<b>改动点「应用范围」一次落盘</b>（持久化在 <code>~/.open-workbench/config.json</code> 的 <code>integrations.cli</code>，重启后一致）。已登记 CLI 默认接入；扫描发现的其他 CLI 默认关闭、<b>默认隐藏</b>，展开后可接入——其中无数据适配的标「暂不支持接入」，只做安装与版本监测，不跑无意义探测。登录态失效时给出可复制的修复命令与「去修复」入口。同名 CLI 装了多份（如 <code>dws</code> 同时存在于 <code>~/.qoder/bin</code> 与 <code>~/.qoderwork/bin</code>）时，「来源目录」列出下拉，可手动切换生效路径（写 <code>config.json</code> 的 <code>bins.&lt;k&gt;</code>，候选外的路径桥侧拒绝）。</div>
           <div class="mcp-bar" id="cliScanBar" hidden></div>
           <div id="cliScanList" hidden></div>
+          <div class="mcp-msg" id="cliScopeMsg" hidden></div>
           <div class="ctbl-wrap" style="max-height:none">
             <table class="ctbl">
               <thead><tr><th scope="col">CLI</th><th scope="col">状态</th><th scope="col">登录身份 / 有效期</th><th scope="col">检测时间 · 耗时</th><th scope="col">失效修复</th></tr></thead>

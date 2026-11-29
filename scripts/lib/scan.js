@@ -123,6 +123,11 @@ async function scanClis(cfg) {
     const item = {
       k: spec.k, name: spec.name, ico: spec.ico || '⌨️', group: 'cli',
       integrated, enabled: enabledOf(cfg, 'cli', spec.k, integrated),
+      /* 用途分组 / 可提供的数据能力 / 登录修复目标页：均由注册表声明，页面只渲染不推断 */
+      cat: spec.cat || 'other', caps: Array.isArray(spec.caps) ? spec.caps : [],
+      /* adapter＝有登录态检测规格（CLI_CHECKS）；市场候选只探存在与版本，标「暂不支持接入」 */
+      adapter: integrated,
+      fix: spec.fix || '', fixCmd: spec.fixCmd || '', fixHref: spec.fixHref || '',
       bin: r.resolved, version: null,
       pinned: pinnedOf(cfg, spec.bin || spec.k),
       autoBin: autoBinOf(spec.bin || spec.k),
