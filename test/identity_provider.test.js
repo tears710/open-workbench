@@ -45,10 +45,33 @@ test('config 读时迁移：显式 oaUrl 原值保留并推导会话域', (t) =>
   fs.writeFileSync(path.join(home, 'config.json'), JSON.stringify({ login: { oaUrl: 'https://crd.corp.example.com/okr' } }));
   const c = config.load();
   assert.equal(c.login.oaUrl, 'https://crd.corp.example.com/okr');
-  assert.deepEqual(c.login.domains, ['example.com']);
+  assert.deepEqual(c.login.domains, ['crd.corp.example.com', 'example.com']);
   /* 迁移不写回：文件仍只有用户原始 oaUrl 字段 */
   const raw = JSON.parse(fs.readFileSync(path.join(home, 'config.json'), 'utf8'));
   assert.deepEqual(raw, { login: { oaUrl: 'https://crd.corp.example.com/okr' } });
+});
+
+test('config 读时迁移：com.cn 等多级公共后缀只推导到注册域', (t) => {
+  const home = tmpHome(t);
+  fs.writeFileSync(path.join(home, 'config.json'), JSON.stringify({ login: { oaUrl: 'https://sso.corp.com.cn/login' } }));
+  const c = config.load();
+  assert.deepEqual(c.login.domains, ['sso.corp.com.cn', 'corp.com.cn']);
+  assert.equal(c.login.domains.includes('com.cn'), false);
+  assert.equal(c.login.domains.includes('cn'), false);
+});
+
+test('config 读时迁移：3 段 com.cn 主机只保留自身，不产出公共后缀', (t) => {
+  const home = tmpHome(t);
+  fs.writeFileSync(path.join(home, 'config.json'), JSON.stringify({ login: { oaUrl: 'https://example.com.cn/x' } }));
+  const c = config.load();
+  assert.deepEqual(c.login.domains, ['example.com.cn']);
+  assert.equal(c.login.domains.includes('com.cn'), false);
+});
+
+test('domainsForUrl：3 段公共后缀主机不追加后缀本身', () => {
+  assert.deepEqual(identity.domainsForUrl('https://example.com.cn/x'), ['example.com.cn']);
+  assert.deepEqual(identity.domainsForUrl('https://weibo.com.cn/z'), ['weibo.com.cn']);
+  assert.deepEqual(identity.domainsForUrl('https://sso.corp.com.cn/login'), ['sso.corp.com.cn', 'corp.com.cn']);
 });
 
 test('resolve：通用 SSO 不再回落阿里地址与头像', () => {

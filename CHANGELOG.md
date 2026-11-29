@@ -56,8 +56,9 @@
 - 首启去组织化：核心默认零内网域、零组织平台、零组织身份——入口与环境矩阵默认空（模板见
   `config/entries.example.json` / `config/env.example.json`），身份默认 `generic`（无 OA 地址、无头像模板、无 Cookie 域）；
   `config/platforms.json` 改为可选登记（模板 `config/platforms.example.json`，未登记不判活）。
-  旧配置里显式填写的 OA 链接原值保留，读时按其推导会话域，不把内网默认写回文件；
-  需要组织平台时复制示例文件自行维护即可。
+  旧配置里显式填写的 OA 链接原值保留，读时按其推导会话域（host + eTLD+1，含 `com.cn` 等多级公共后缀），不把内网默认写回文件；
+  需要组织入口 / 平台时，把示例数组内容并入 `~/.open-workbench/config.json` 的 `entries`（入口分组）/ `envSections`（平台矩阵）字段，
+  `config/platforms.example.json` 复制为 `config/platforms.json` 后生效。
 - 接入向导新增「数据接入」步骤：先盘点 `data/` 下待办 / IM / 连接器 / 钉钉快照是否就位，给出
   `npm run demo`、`refresh --only todo`、`connect` 与飞书导入的一行命令；Cookie 与 CLI 步骤标注为可选，
   通用客户不再需要内网平台也能先看到数据。

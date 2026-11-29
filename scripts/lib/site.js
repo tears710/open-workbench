@@ -37,6 +37,8 @@ function doc() {
     /* 身份展示最小集：页面头像与「登录入口」文案不再写死阿里域名 */
     identity: identity.publicView(identity.resolve(config.load().login || {})),
     entries: Array.isArray(c.entries) ? c.entries : [],
+    /* 环境矩阵（env.html 平台卡）：核心默认空，由 config.envSections / 业务包提供；清洗口径与 save 一致 */
+    envSections: config.sanitizeEnvSections(c.envSections),
     syshost: Array.isArray(c.syshost) ? c.syshost : []
   };
 }
@@ -50,7 +52,7 @@ function materialize() {
   fs.mkdirSync(path.dirname(fp), { recursive: true });
   const tmp = fp + '.' + process.pid + '.tmp';
   fs.writeFileSync(tmp,
-    '// Open Workbench · 站点快照（brand + entries，由 scripts/lib/site.js 物化，无凭据）\n'
+    '// Open Workbench · 站点快照（brand + entries + envSections，由 scripts/lib/site.js 物化，无凭据）\n'
     + 'window.__SA_SITE__=' + JSON.stringify(doc()) + ';\n');
   fs.renameSync(tmp, fp);
   return fp;

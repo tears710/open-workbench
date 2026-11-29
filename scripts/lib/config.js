@@ -13,6 +13,8 @@ const path = require('path');
 const ROOT = path.join(__dirname, '..', '..');
 /* 刷新组单一登记于 assets/models/datasource-model.js（groups 表），此处派生 */
 const GROUPS = require('../../assets/models/datasource-model').groupIds();
+/* 域推导（eTLD+1）口径单一登记于 identity.js，供旧配置迁移与 profile / bridge 共用 */
+const identity = require('./identity');
 /* env 映射：配置路径 → 环境变量名（env 优先，页面上标注“env 覆盖”） */
 const ENV_MAP = {
   'bins.a1': 'A1_BIN',
@@ -244,6 +246,7 @@ function defaults() {
     brand: { title: '个人本体工作台', subtitle: 'Personal Ontology Workbench', logo: '' },
     probes: [],
     entries: [],
+    envSections: [],
     devata: { groupId: '', poolId: '', viewId: '' },
     agentloop: { pilotConfig: '', views: [] },
     /* 个人本体：wechatDir = wxdump 产物目录（graph_data.json / export/*.csv）；maxAgeDays = 产物新鲜度阈值（天） */
@@ -313,14 +316,13 @@ function merge(base, over) {
 }
 
 /* 旧配置迁移（读时进行，不写回文件）：仅保留用户显式填写的 login.oaUrl，
- * 并据此补齐 domains（旧隐式内网默认已移除，不做反向填充）。 */
+ * 并据此补齐 domains（旧隐式内网默认已移除，不做反向填充）。
+ * 推导复用 identity.domainsForUrl（host + eTLD+1，com.cn 等多级公共后缀单独处理）。 */
 function migrateLegacy(c) {
   const l = c.login;
   if (l && typeof l.oaUrl === 'string' && l.oaUrl.trim() && (!Array.isArray(l.domains) || !l.domains.length)) {
-    try {
-      const host = new URL(l.oaUrl).hostname.toLowerCase();
-      if (host) l.domains = host.split('.').length >= 3 ? [host.split('.').slice(-2).join('.')] : [host];
-    } catch (e) { /* 非法 URL：保持空 */ }
+    const ds = identity.domainsForUrl(l.oaUrl);
+    if (ds.length) l.domains = ds;
   }
   return c;
 }
@@ -539,6 +541,36 @@ const cleanEntryGroup = g => {
   const links = g.links.slice(0, 30).map(cleanLink).filter(Boolean);
   return links.length ? { g: g.g.trim(), links } : null;
 };
+/* 环境矩阵（env.html）：分组 → 平台行（需真实 http(s) 地址）＋轻量链接。
+ * bg / fg 直接进 style 属性，只收 CSS 变量、十六进制或颜色关键字，挡住样式注入。 */
+const CSS_COLOR = /^(var\(--[\w-]+\)|#[0-9a-fA-F]{3,8}|[a-z]{3,20})$/;
+const cleanEnvPlatform = c => {
+  if (!c || typeof c !== 'object' || !str(c.t, 60) || !c.t.trim()) return null;
+  const url = c.url === '#' ? '#' : (URL_OK(c.url) ? c.url.trim() : null);
+  if (!url) return null;
+  const o = { t: c.t.trim(), url };
+  for (const k of ['ico', 'auth', 'd', 'how']) if (str(c[k], k === 'ico' ? 8 : 300)) o[k] = c[k].trim();
+  if (typeof c.hkey === 'string' && /^[\w-]{1,40}$/.test(c.hkey)) o.hkey = c.hkey;
+  for (const k of ['bg', 'fg']) {
+    const v = typeof c[k] === 'string' ? c[k].trim() : '';
+    if (v && v.length <= 60 && CSS_COLOR.test(v)) o[k] = v;
+  }
+  return o;
+};
+const cleanEnvSection = s => {
+  if (!s || typeof s !== 'object' || !str(s.g, 40) || !s.g.trim()) return null;
+  const platforms = Array.isArray(s.platforms) ? s.platforms.slice(0, 20).map(cleanEnvPlatform).filter(Boolean) : [];
+  const links = Array.isArray(s.links) ? s.links.slice(0, 20).map(cleanLink).filter(Boolean) : [];
+  if (!platforms.length && !links.length) return null;
+  const o = { g: s.g.trim(), platforms, links };
+  if (str(s.env, 12) && s.env.trim()) o.env = s.env.trim();
+  if (str(s.d, 120) && s.d.trim()) o.d = s.d.trim();
+  return o;
+};
+/* 环境矩阵清洗（save patch 与 site 快照物化共用同一口径） */
+function sanitizeEnvSections(list) {
+  return Array.isArray(list) ? list.slice(0, 10).map(cleanEnvSection).filter(Boolean) : [];
+}
 const cleanAgentView = v => {
   if (!v || typeof v !== 'object') return null;
   if (typeof v.id !== 'string' || !/^[\w-]{1,40}$/.test(v.id)) return null;
@@ -595,7 +627,7 @@ function sanitize(patch) {
     if (str(b.browser, 20) && /^[a-z][a-z0-9-]*$/.test(b.browser)) out.browser.browser = b.browser.trim();
   }
   if (patch && patch.login && typeof patch.login === 'object') {
-    const l = patch.login, o = {}, identity = require('./identity');
+    const l = patch.login, o = {};
     if (str(l.oaUrl, 500) && /^https?:\/\/[^\s]+$/.test(l.oaUrl)) o.oaUrl = l.oaUrl.trim();
     if (typeof l.oaUrl === 'string' && !l.oaUrl.trim()) o.oaUrl = '';
     if (str(l.oaName, 60)) o.oaName = l.oaName.trim();
@@ -927,6 +959,7 @@ function sanitize(patch) {
   }
   if (patch && Array.isArray(patch.probes)) out.probes = patch.probes.slice(0, 20).map(cleanProbe).filter(Boolean);
   if (patch && Array.isArray(patch.entries)) out.entries = patch.entries.slice(0, 30).map(cleanEntryGroup).filter(Boolean);
+  if (patch && Array.isArray(patch.envSections)) out.envSections = sanitizeEnvSections(patch.envSections);
   if (patch && Array.isArray(patch.syshost)) out.syshost = patch.syshost.slice(0, 20).map(cleanSyshostItem).filter(Boolean);
   { const ints = patch && cleanIntegrations(patch.integrations); if (ints) out.integrations = ints; }
   if (patch && patch.devata && typeof patch.devata === 'object') {
@@ -1226,5 +1259,5 @@ function childEnv(extra) {
 
 module.exports = {
   ROOT, GROUPS, ENV_MAP, PROBE_BUILTIN, home, paths, defaults, load, loadFile, resolved, save, sanitize,
-  secureWrite, ensureDir, readJson, resolveBin, resolveBins, resolveKunpeng, resolveModuleDir, expand, childPath, childEnv, permAudit
+  sanitizeEnvSections, secureWrite, ensureDir, readJson, resolveBin, resolveBins, resolveKunpeng, resolveModuleDir, expand, childPath, childEnv, permAudit
 };
